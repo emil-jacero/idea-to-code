@@ -44,11 +44,15 @@ A finding of the docs check, and a finding of the two docs checks by machine, SH
 - **THEN** its commits are, in order, the tests commit, the fix commit, the docs commit and the commit of the report
 
 ### Requirement: Each record of a round gets its route and its outcome
-The session SHALL write the route of each finding of a round into its record before the writers start, and its outcome after the round.
+The session SHALL write the route of each finding of a round into its record before the writers start, and its outcome after the round. A change that the owner asks for at the result gate SHALL be a record of the kind `finding` of the last pass, with the check `result_gate`, that cites the owner's comment.
 
 #### Scenario: The routes of a round
 - **WHEN** a round sorts one finding to Fix and one to the docs writer, and both are fixed
 - **THEN** both records hold their route and the outcome `fixed`
+
+#### Scenario: A change that the owner asks for at the result gate
+- **WHEN** the owner asks for one change at the result gate after pass 2, and the round that it starts leaves the change open
+- **THEN** the record tool holds it as a record of the kind `finding` of pass 2 with the check `result_gate`, and the report of pass 3 lists it under `## Open from earlier passes`
 
 ### Requirement: The commands run after the docs writer of a round
 After the docs commit of a fix round, the session SHALL run the test command and the check command. When one of them fails, the session SHALL start a fresh docs writer once more, with the failure in its brief, and make the docs commit again. A failure that stays after that SHALL go to the owner as one question, with the output of the command, and the round SHALL write no report before the answer.

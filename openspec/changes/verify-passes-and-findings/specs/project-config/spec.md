@@ -17,7 +17,7 @@ The block `repo` MAY hold four keys of verify, each optional: `repo.commands.cov
 
 #### Scenario: The keys of verify are listed
 - **WHEN** the check script runs with `--keys`
-- **THEN** it lists the four keys, each with its kind and `not required`
+- **THEN** it lists the four keys, each with its kind and `optional`
 
 #### Scenario: A file with none of the keys
 - **WHEN** a file of version 7 holds none of the four keys

@@ -3613,3 +3613,36 @@ entries:
     leads_to: "none"
     doubt: "A reader that leaves the two options out writes an entry with no thread, and nothing refuses it, because a run with Plannotator off has none."
     observed: null
+  - id: "q90"
+    type: "decision"
+    phase: "verify"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q25"
+    replaces: null
+    asked: "2026-12-14T17:31:35Z"
+    question: "How does the record tool take a change that the owner asks for at the result gate?"
+    options:
+      a: "A record of the kind finding on the last pass, with the check result_gate, which cites the owner's comment, and counts like any finding"
+      b: "The same record, left out of the count of the next pass"
+      c: "A record of a new kind, owner"
+    cons:
+      b: "A special case in the count rule for a rare path"
+      c: "The verdict and the report count only the kind finding, so each would have to learn a new kind"
+    recommended: "a"
+    reason: "The owner answered that such a change gets a route and an outcome like any finding; one more check name does that with no new kind and no special case."
+    predicted_answer: null
+    predicted_outcome: "findings.py add takes --check result_gate; a change left open after its round shows under Open from earlier passes of the next pass"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-14T17:31:35Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A result gate with three or more comments after a full last pass makes the next pass full, which reads the whole diff for a few changes."
+    observed: null

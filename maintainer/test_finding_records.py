@@ -35,10 +35,14 @@ interface sheet of design.md, The verify record tool:
   earlier pass whose outcome is empty or `open`, and each line names `pass <n>` and the full `to`
   commit of that pass; then `## Leads`, `## Outside the change` and `## Answered`, each record
   with its debt entry; then the notes.
-- The checks that `--check` takes: `test`, `check`, `slice_check`, `test_lock`, `doc_examples`,
-  `retired_name`, `removed_link`, `scenario_line`, `fails_when_line`, `libraries`,
-  `past_commits`, `code_review`, `smell`, `unasked`, `docs`, `adr`, `decisions`, `verify_rules`,
-  `openspec` and `leads`.
+- The checks that `--check` takes, twenty-one: the mechanical `test`, `check`, `slice_check`,
+  `test_lock`, `doc_examples`, `retired_name`, `removed_link`, `scenario_line`,
+  `fails_when_line`, `libraries` and `past_commits`; the reading `code_review`, `smell`,
+  `unasked`, `docs`, `adr`, `decisions`, `verify_rules`, `openspec` and `leads`; and the check of
+  the owner, `result_gate`: a change that the owner asks for at the result gate, a record of the
+  kind `finding` of the last pass that cites the owner's comment. Such a record counts like any
+  finding, in the count rule too, with no new kind and no special case (decisions.md, the choice
+  on the result gate).
 - `findings.yaml` holds `passes`, each with `number`, `kind`, `base`, `rules`, `from`, `to`, `at`,
   `ran` and `notes`, and `findings`, each with `id`, `pass`, `check`, `kind`, `cites`, `why`,
   `where`, `introduced_by`, `type`, `route`, `outcome` and `debt`. It holds no thread of the
@@ -80,6 +84,12 @@ The contract that these tests read beyond the interface sheet (the code writer f
 - Two calls at once: each runs `findings.py` as its own process, as `__main__`, from the start line
   START of maintainer/test_debt_log.py, so their reads and writes meet.
 
+The tests of finding F164 of verify, the scenario A change that the owner asks for at the result
+gate of the fix-rounds spec (slice S10), stand here beside the classes whose helpers they use:
+the refusals of the check of the owner in AChangeThatTheOwnerAsksFor and AnUnknownCheck, its line
+under `## Open from earlier passes` in AFindingThatAnEarlierPassLeftOpen, and its count in
+TheCountRule. Its record, its route and its outcome stand in maintainer/test_finding_routes.py.
+
 Each test names its scenario and the wrong behaviour that makes it fail, in a `Scenario:` and a
 `Fails when:` line.
 """
@@ -104,7 +114,8 @@ MECHANICAL = ("test", "check", "slice_check", "test_lock", "doc_examples", "reti
               "removed_link", "scenario_line", "fails_when_line", "libraries", "past_commits")
 READING = ("code_review", "smell", "unasked", "docs", "adr", "decisions", "verify_rules",
            "openspec", "leads")
-CHECKS = MECHANICAL + READING
+OWNER = ("result_gate",)
+CHECKS = MECHANICAL + READING + OWNER
 
 NOTE = "Project rules: CODING_STANDARDS.md"
 SMELL_NOTE = "Smell lists: Fowler second edition, test smells, CWE Top 25 of 2025"
@@ -150,6 +161,12 @@ ANSWERED_PAST = {"check": "past_commits",
 NAME_FINDING = {"check": "unasked", "cites": "Requirement: A file is uploaded",
                 "why": "The upload also renames the file, which no requirement asks for.",
                 "where": "src/upload.py:3"}
+# A change that the owner asks for at the result gate, with the check of the owner: it cites the
+# owner's comment, and stands at the line of the diff that the comment is on.
+OWNER_CHANGE = {"check": "result_gate",
+                "cites": "Owner's comment at the result gate: refuse a file with no data",
+                "why": "The owner asks that the upload refuse a file with no data, which it stores.",
+                "where": "src/upload.py:4"}
 
 OPEN = "Open from earlier passes"
 # The headings of level 2 of the report, in their order.
@@ -373,14 +390,14 @@ class AnUnknownCheck(ARefusalCase):
 
     def test_the_refusal_of_the_check_review_names_each_check_that_add_takes(self):
         # Scenario: An unknown check
-        # Fails when: the refusal of the check `review` by `add` leaves out of its line on stderr one of the twenty checks of the interface sheet
+        # Fails when: the refusal of the check `review` by `add` leaves out of its line on stderr one of the twenty-one checks of the interface sheet, the check of the owner `result_gate` included
         done = self.add("finding", dict(TEST_FINDING, check="review"))
         self.assertEqual(done.returncode, 2, self.where(done))
         self.assertNamesEachCheck(done)
 
-    def test_add_takes_each_of_the_twenty_checks_of_the_interface_sheet(self):
+    def test_add_takes_each_of_the_twenty_one_checks_of_the_interface_sheet(self):
         # Scenario: An unknown check
-        # Fails when: `add` refuses a finding of one of the twenty checks that the interface sheet names, mechanical or reading
+        # Fails when: `add` refuses a finding of one of the twenty-one checks that the interface sheet names, mechanical, reading or of the owner
         for number, check in enumerate(CHECKS, start=1):
             with self.subTest(check=check):
                 self.assertDone(self.add("finding", dict(TEST_FINDING, check=check,
@@ -395,12 +412,21 @@ class AnUnknownCheck(ARefusalCase):
         self.assertRefused(done, before)
         self.assertNamesEachCheck(done)
 
-    def test_done_takes_each_of_the_twenty_checks_of_the_interface_sheet(self):
+    def test_done_takes_each_of_the_twenty_one_checks_of_the_interface_sheet(self):
         # Scenario: An unknown check
-        # Fails when: `done` refuses to mark one of the twenty checks of the interface sheet as run
+        # Fails when: `done` refuses to mark one of the twenty-one checks of the interface sheet as run, the check of the owner `result_gate` included
         for check in CHECKS:
             with self.subTest(check=check):
                 self.assertDone(self.mark(check))
+
+    def test_a_check_name_close_to_result_gate_is_refused_by_add_and_by_done(self):
+        # Scenario: A change that the owner asks for at the result gate
+        # Fails when: `add` of a finding or `done` takes a check name close to `result_gate` that the interface sheet does not name (`result-gate`, `Result_gate`, `resultgate`, `result_gates`, `owner` or `gate`), exits other than 2 for it or writes a file, as if the tool matched the check of the owner loosely or took the name of its group for a check
+        for check in ("result-gate", "Result_gate", "resultgate", "result_gates", "owner", "gate"):
+            with self.subTest(check=check):
+                before = self.files()
+                self.assertRefused(self.add("finding", dict(OWNER_CHANGE, check=check)), before)
+                self.assertRefused(self.mark(check), before)
 
 
 class ALeadWithNoType(ARefusalCase):
@@ -481,6 +507,29 @@ class AnAnsweredRecordWithNoPlace(ARefusalCase):
                 self.assertRefused(self.add("answered", dict(ANSWERED_PAST, where=where)),
                                    self.before)
         self.assertDone(self.add("answered", dict(ANSWERED_PAST, where="src/upload.py:6")))
+
+
+class AChangeThatTheOwnerAsksFor(ARefusalCase):
+    """A change that the owner asks for at the result gate after pass 1, the last pass: a record
+    of the kind `finding` with the check `result_gate`, which needs what any finding needs."""
+
+    def test_a_change_of_the_owner_with_no_citation_is_refused_and_one_that_cites_the_comment_is_taken(self):
+        # Scenario: A change that the owner asks for at the result gate
+        # Fails when: `add` of a finding of the check `result_gate` with no `--cites`, or an empty or blank one, writes a record or exits other than 2, as if the check of the owner needed no citation, or the same record that cites the owner's comment is refused
+        for cites in (None, "", "  "):
+            with self.subTest(cites=cites):
+                self.assertRefused(self.add("finding", dict(OWNER_CHANGE, cites=cites)),
+                                   self.before)
+        self.assertDone(self.add("finding", OWNER_CHANGE))
+
+    def test_a_change_of_the_owner_needs_a_why_and_a_place_with_a_line_as_any_finding(self):
+        # Scenario: A change that the owner asks for at the result gate
+        # Fails when: `add` of a finding of the check `result_gate` with no why, a blank why, no place, a place with no line or a word for a line writes a record or exits other than 2, as if the owner's comment stood in for them, or the same record with a why and a place with a line is refused
+        for given in ({"why": None}, {"why": "  "}, {"where": None}, {"where": "src/upload.py"},
+                      {"where": "src/upload.py:four"}):
+            with self.subTest(**given):
+                self.assertRefused(self.add("finding", dict(OWNER_CHANGE, **given)), self.before)
+        self.assertDone(self.add("finding", OWNER_CHANGE))
 
 
 # ---------------------------------------------------------------------------
@@ -752,6 +801,32 @@ class AFindingThatAnEarlierPassLeftOpen(RecordCase):
                                   "the line names a pass: %r" % line)
                 for to in (self.tip, second_to):
                     self.assertNotIn(to[:7], line, "the line holds the `to` commit %s" % to)
+
+    def test_an_open_change_of_the_owner_of_pass_2_is_listed_in_the_report_of_pass_3_with_pass_2_and_its_to(self):
+        # Scenario: A change that the owner asks for at the result gate
+        # Fails when: a finding of the check `result_gate` that pass 2 holds with the outcome `open` is left out of `## Open from earlier passes` of the report of pass 3, or its line there names not `pass 2` and the full `to` commit of pass 2, or names `pass 3` or the `to` commit of pass 3, as if a change of the owner were no finding of the pass that it was recorded on
+        _, second_to = self.next_pass()
+        (owner_id,) = self.add_done("finding", OWNER_CHANGE, number=2)
+        self.give(owner_id, "open")
+        _, third_to = self.next_pass()
+        text = self.report(3)
+        line = self.line_holding(self.open_body(text), OWNER_CHANGE, text)
+        self.assertTrue(names(line, "pass 2") and second_to in line,
+                        "the line names not `pass 2` and the full `to` %s: %r" % (second_to, line))
+        self.assertFalse(names(line, "pass 3") or third_to[:7] in line,
+                         "the line names `pass 3` or its `to` %s: %r" % (third_to, line))
+
+    def test_a_change_of_the_owner_stands_under_the_heading_while_open_and_no_more_once_fixed(self):
+        # Scenario: A change that the owner asks for at the result gate
+        # Fails when: the report of pass 3 leaves out of `## Open from earlier passes` a finding of the check `result_gate` of pass 2 that no `set` gave an outcome, or still lists it there after `set --outcome fixed`, as if the outcome of a change of the owner were not read
+        self.next_pass()
+        (owner_id,) = self.add_done("finding", OWNER_CHANGE, number=2)
+        self.next_pass()
+        text = self.report(3)
+        self.assertIn(OWNER_CHANGE["why"], flat(self.open_body(text)), text)
+        self.give(owner_id, "fixed")
+        text = self.report(3)
+        self.assertNotIn(OWNER_CHANGE["why"], flat(self.open_body(text)), text)
 
 
 class ACheckWithNoFinding(RecordCase):
@@ -1244,6 +1319,27 @@ class TheCountRule(RecordCase):
         self.assertCommit(match.group(3), self.merge_base, "the first commit of the full pass")
         self.assertCommit(match.group(4), fix, "the last commit of the full pass")
         self.assertEqual(self.own_pass(2).get("kind"), "full")
+
+    def test_two_findings_of_readers_and_a_change_of_the_owner_start_a_full_pass_from_the_merge_base(self):
+        # Scenario: A change that the owner asks for at the result gate
+        # Fails when: after full pass 1 of two findings of readers and one finding of the check `result_gate`, `pass` starts a scoped pass, as if the change of the owner were left out of the count of 3, or a full pass that does not run from the merge base to HEAD
+        self.record_all("finding", (DOCS_FIRST, CODE_FINDING, OWNER_CHANGE))
+        match, fix = self.next_pass()
+        self.assertEqual(match.group(1, 2), ("2", "full"), match.group(0))
+        self.assertCommit(match.group(3), self.merge_base, "the first commit of the full pass")
+        self.assertCommit(match.group(4), fix, "the last commit of the full pass")
+
+    def test_a_change_of_the_owner_on_a_scoped_pass_after_a_full_pass_of_two_findings_starts_a_scoped_pass(self):
+        # Scenario: A change that the owner asks for at the result gate
+        # Fails when: full pass 1 holds two findings of readers and no finding of the check `result_gate`, the scoped pass 2 holds one, and `pass` starts a full pass 3, as if a change of the owner counted on the last pass whatever its kind in place of the last full pass, or a scoped pass 3 that does not start at the last commit of pass 2
+        self.record_all("finding", (DOCS_FIRST, CODE_FINDING))
+        second, second_fix = self.next_pass()
+        self.assertEqual(second.group(1, 2), ("2", "scoped"), second.group(0))
+        self.add_done("finding", OWNER_CHANGE, number=2)
+        third, third_fix = self.next_pass()
+        self.assertEqual(third.group(1, 2), ("3", "scoped"), third.group(0))
+        self.assertCommit(third.group(3), second_fix, "the first commit of the third pass")
+        self.assertCommit(third.group(4), third_fix, "the last commit of the third pass")
 
     def test_a_scoped_pass_with_three_findings_does_not_make_the_next_pass_full(self):
         # Scenario: Done when of S3

@@ -58,6 +58,12 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 **Doubt:** A reader that leaves the two options out writes an entry with no thread, and nothing refuses it, because a run with Plannotator off has none.
 
+### How does the record tool take a change that the owner asks for at the result gate?
+
+> A record of the kind finding on the last pass, with the check result_gate, which cites the owner's comment, and counts like any finding
+
+**Doubt:** A result gate with three or more comments after a full last pass makes the next pass full, which reads the whole diff for a few changes.
+
 ## Changed in the build
 
 ### Where do the tests of the part The skill texts go?
@@ -680,6 +686,7 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | The verify rules template still lists the code review and the check for unasked work, which verify now runs with readers of their own: do we take the two rules out of the template? | Take them out: the template and this repo's rules file lose the two checks, and the version 7 section of the migration guide tells the session to remove them from a repo's file where they stand as the template wrote them | owner |
 | Where does the project of a debt entry come from? | The debt tool takes the folder name of the main checkout, the word the Inbox uses for the project | agent |
 | How does the thread of the run reach a debt entry? | The session passes the thread id and the thread name to the record tool and the debt tool as two options; the record tool passes them on and writes them into no file of the repo | agent |
+| How does the record tool take a change that the owner asks for at the result gate? | A record of the kind finding on the last pass, with the check result_gate, which cites the owner's comment, and counts like any finding | agent |
 
 ### Where do the two new tools live?
 
@@ -924,6 +931,19 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 **Not chosen:**
 
 - The record tool reads the thread from run.yaml in the run folder: run.yaml holds no thread today, so it needs a new field and a new ledger command
+
+---
+
+### How does the record tool take a change that the owner asks for at the result gate?
+
+> A record of the kind finding on the last pass, with the check result_gate, which cites the owner's comment, and counts like any finding
+
+**Why:** The owner answered that such a change gets a route and an outcome like any finding; one more check name does that with no new kind and no special case.
+
+**Not chosen:**
+
+- The same record, left out of the count of the next pass: A special case in the count rule for a rare path
+- A record of a new kind, owner: The verdict and the report count only the kind finding, so each would have to learn a new kind
 
 ## Slices and tests
 

@@ -26,6 +26,12 @@ from the interface sheet of design.md, The verify record tool and The debt tool:
 - Exit 2 is a refusal, with one line on stderr that starts with `findings:`, and nothing written:
   an unknown route, outcome or type, a missing type, an id that does not exist, a change folder
   that does not exist.
+- A change that the owner asks for at the result gate is a record of the kind `finding` of the
+  last pass, with the check of the owner `result_gate`, that cites the owner's comment (the
+  fix-rounds spec, requirement Each record of a round gets its route and its outcome, and the line
+  of the checks of the interface sheet). It gets its route and its outcome with `set` like any
+  finding. The checks that `--check` takes, the refusals of a change of the owner, its count and
+  its line in the report of the next pass are tested in maintainer/test_finding_records.py.
 
 The contract that these tests read beyond the interface sheet (the code writer follows it):
 
@@ -50,8 +56,8 @@ Each test names its scenario and the wrong behaviour that makes it fail, in a `S
 import unittest
 
 from maintainer.test_debt_log import THREAD_ID, THREAD_NAME, thread_of
-from maintainer.test_finding_records import CODE_FINDING, RecordCase
-from maintainer.test_findings import CHANGE, DOCS_FIRST, DOCS_SECOND, TEST_FINDING
+from maintainer.test_finding_records import CODE_FINDING, OWNER_CHANGE, RecordCase
+from maintainer.test_findings import CHANGE, DOCS_FIRST, DOCS_SECOND, RECORD_ID, TEST_FINDING
 
 ROUTES = ("fix", "test-first", "owner", "past-commit", "docs")
 OUTCOMES = ("fixed", "kept", "answered", "open")
@@ -174,6 +180,45 @@ class TheRoutesOfARound(RouteCase):
                 self.assertRefused(self.set(self.fix_id, outcome=outcome), before)
         self.set_done(self.fix_id, outcome="fixed")
         self.assertEqual(self.record(self.fix_id).get("outcome"), "fixed")
+
+
+class AChangeThatTheOwnerAsksForAtTheResultGate(RouteCase):
+    """Pass 1 holds one finding; after a fix commit, the scoped pass 2 is the last pass, and the
+    owner asks at the result gate for one change, OWNER_CHANGE of
+    maintainer/test_finding_records.py, which the round records on pass 2."""
+
+    def setUp(self):
+        super().setUp()
+        self.start_pass()
+        self.record_ids((TEST_FINDING,))
+        self.next_pass()
+
+    def test_the_change_is_held_as_a_finding_of_pass_2_with_the_check_result_gate(self):
+        # Scenario: A change that the owner asks for at the result gate
+        # Fails when: `add --check result_gate --kind finding` on pass 2, the last pass, with the owner's comment as its citation, exits non-zero or prints not one record id, or its record names another pass than 2, another check than `result_gate` or another kind than `finding`, or lacks the owner's comment, the why or the place given
+        done = self.add("finding", OWNER_CHANGE, number=2)
+        self.assertDone(done)
+        ids = RECORD_ID.findall(done.stdout)
+        self.assertEqual(len(ids), 1, self.where(done))
+        record = self.record(ids[0])
+        self.assertSameNumber(record.get("pass"), 2, "the pass of the record")
+        self.assertEqual({key: record.get(key) for key in ("check", "kind", "cites", "why")},
+                         {"check": "result_gate", "kind": "finding",
+                          "cites": OWNER_CHANGE["cites"], "why": OWNER_CHANGE["why"]}, record)
+        self.assertPlace(record.get("where"), OWNER_CHANGE["where"])
+
+    def test_set_writes_the_route_before_the_writers_and_the_outcome_open_after_the_round(self):
+        # Scenario: A change that the owner asks for at the result gate
+        # Fails when: `set --route test-first` or `set --outcome open` on the finding of the check `result_gate` is refused, or leaves the record with another route or outcome than the one given, such as an outcome before the writers ran or no route after the round that leaves the change open
+        (owner_id,) = self.add_done("finding", OWNER_CHANGE, number=2)
+        outcome = self.record(owner_id).get("outcome")
+        self.set_done(owner_id, route="test-first")
+        self.assertEqual((self.record(owner_id).get("route"), self.record(owner_id).get("outcome")),
+                         ("test-first", outcome), self.records())
+        self.fix()
+        self.set_done(owner_id, outcome="open")
+        self.assertEqual((self.record(owner_id).get("route"), self.record(owner_id).get("outcome")),
+                         ("test-first", "open"), self.records())
 
 
 # ---------------------------------------------------------------------------
