@@ -1,0 +1,120 @@
+# Build report: verify-passes-and-findings
+
+Base: main
+
+## Slices and commits
+
+- S1: `b002b59` test(verify): cover a pass record, a lead in the debt log and verify stages; `10f9e3f` feat(verify): record each pass and log each lead as debt. The tests title is 75 characters, over the cap of 72; the flow never amends, so it stands.
+- S2: `b27b48a` test(verify): cover close, list and whole writes of the debt log; `b9ef4eb` feat(verify): close, list and lock the debt log.
+- S3: `ac9ba84` test(verify): cover finding kinds, check marks and the count rule; `c1f5fb3` feat(verify): mark checks done and choose full or scoped passes.
+- S4: `aa04987` test(verify): cover retired names and removed links in living docs; `4020955` feat(verify): find retired names and removed links by machine.
+- Merge of main: `a96cd25`, after #63 merged (with #64 and #65). One conflict in `skills/slice-build/SKILL.md`, the runner line, resolved by keeping main's wording and this change's stages.
+- Refine before S5: plan commit `f95d7d3` docs(openspec): refine the verify plan after the merge of main (`Refine-Of: S5`), and the record of its plan gate `a3bb8f7` docs(openspec): record the plan gate of the verify refine.
+- S5: `4b677cf` test(setup): cover the keys of verify and the step to version 7; `bd84da3` feat(setup): add the keys of verify and the step to version 7.
+- S6: `cc3936f` test(runner): cover the base of the lead tools and the doc examples; `abb609d` feat(runner): run the lead tools with the base and the doc examples.
+- S7 (text only): `0e5a991` feat(verify): run each pass with a mechanical sub-agent and readers.
+- S8 (text only): `190b865` feat(code-review): split the review into a standards and a smell brief.
+- S9 (text only): `3a43561` feat(verify): run the lead tools on the first pass and the doc examples.
+- S10: `3f0c150` test(verify): cover the route and the outcome of a finding record; `bbebe78` feat(verify): set the route and the outcome of a finding record.
+- S11 (text only): `e52b9c9` feat(verify): hold the code to the decisions and gate a changed one.
+- S12 (text only): `982b44e` feat(setup): ask for the coverage, planted-bug and doc-example commands.
+- S13 (text only): `c943af2` feat(verify): run up to three fix rounds with a docs writer.
+- Owner's answer on the verify rules template: plan commit `59080c2` docs(openspec): add slice S14 for the verify rules template.
+- S14 (text only): `410f33f` feat(setup): take the code review and unasked work out of verify rules.
+
+## Assumptions
+
+- S1 test writer: the project of a temporary repo is its real path with each `/` as `-` (how is a project named?); the first id is `D1` (where do ids start?); a place is `<path>:<line>[-<line>]` (what form has a place?); hashes are full or short, 7 characters or more (which hash forms count?); a lead prints `F<n>` then `D<n>` (in which order do the ids print?); times are ISO 8601 (what time form?).
+- S1 code writer: a later pass is full from the merge base until S3 adds the count rule (what does a later pass read before S3?); a lead's debt entry takes the record's why as its text and its why (what text has the entry of a lead?); `findings.py` imports `debt` from its folder (how does the record tool call the debt tool?); the runner keeps exit 125 for an unknown stage, and the interface sheet was corrected to match (which exit code refuses a stage?).
+- S2 code writer: the lock is `debt.lock` beside the log, outside the repo (where does the lock live?); `list` takes no lock, because each write is a rename (does a read lock?); a failure to make or open the debt folder is exit 1 (which exit for a folder that cannot be made?); `close` in a project with no debt folder is exit 2 (which exit for no log?).
+- S3 test writer: `No finding.` means no record of the kind `finding` (what does an empty check print?); an `answered` record needs only a check and a why and adds no debt entry (what does an answered record need?); only `lead` and `outside` add a debt entry, whatever the type (which kinds make debt?).
+- S3 count rule as written: only the last full pass counts, so once a pass is scoped every later pass is scoped. This is the owner's answer word for word, and the owner was told in the S3 message (does a scoped pass count toward the next full one?).
+- S3 code writer: empty `## Leads`, `## Outside the change` and `## Answered` print `None.` (what does an empty section print?); the lock of the records is `i2c-findings.lock` at `git rev-parse --git-path`, per worktree (where does the records lock live?); the count key falls back to 3 when absent or not a whole number (what does a bad count do before S5 checks it?).
+- S4 code writer: a retired name matches as written, in its own letter case, with no letter or digit right before or after it, on every line, fenced blocks too (how does a retired name match?); only inline links outside fenced blocks are read (which links count?); renames count as deletions (is a renamed doc removed?); with no `repo.adr_folder`, no ADR folder is left out (which folder holds no living doc?).
+- S5 test writer: the fixtures and texts of a current file are raised to version 7 in the tests commit, as the tracking-item change did (when do the fixtures change version?); `--keys` has no line for the map `repo.verify`, so the record of version 7 adds exactly four keys (how many keys does version 7 add?); 2.5, the text "3" and `on` are no whole number (what is a whole number?).
+- S5 code writer: a command of only spaces counts as empty and is refused (is a blank command empty?); the kind of the three commands reads "text that is not empty" (how is the kind named?); `hashes.txt` of record 7 equals that of record 6 at S5, because no copied example file changed then (S14 later changed the line of `examples/verify.md`).
+- S6 test writer: the refusal of a lead tool with no base names `--base` (what does the refusal say?); `run doc_examples` takes no `--base` and refuses it with 125 (does the docs command take a base?); the base stands after the words after `--` (where does the base go?); the commit where the work left the default branch is kept when made (which commit is the base?).
+- S6 code writer: a `git merge-base` that fails becomes a `runner:` refusal, exit 125, nothing run (what does an unknown branch do?); the log line of a lead tool holds the command with the hash (what is logged?); a base that starts with `-` on a lead tool is refused, as the session's brief asked, with no test (is a dash base refused on the lead tools?).
+- S7 writer: a checkout failure stops the mechanical sub-agent, and the session asks the owner and starts it again (who handles a checkout failure?); the docs checks by machine record under `retired_name` and `removed_link` (under which checks?); `past_commits` records each `past` record as `answered` (how is an answered commit recorded?); `adr` starts only when the diff touches the ADR folder, and `verify_rules` only when `openspec/verify.md` exists (when do those readers start?); the verify-rules reader skips the code review and unasked work where the file names them (what of a file that still names them?).
+- S8 writer: the CWE Top 25 of 2025 names the nine entries of the evidence file and points to MITRE's list for the rest (how much of the list is written out?); Fowler's 24 smells come from the second edition, which the session checked (which smell list?); a commit-message breach is an ordinary `finding` (what kind has a commit-message breach?).
+- S9 writer: the S7 text of the verify skill already holds the later-pass, no-tool and only-leads cases (what does S9 still add?); a failing doc example cites the doc that holds it (what does a failing example cite?).
+- S10 test writer: only `kept` makes debt (which outcome makes debt?); `set` changes only the field it is given, and `debt` for `kept` (what does `set` change?); route and outcome values are case-sensitive (does case count?).
+- S10 code writer: `set` with neither `--route` nor `--outcome` is refused (what of an empty call?); a type outside the four is refused, and a valid `--type` with another outcome is ignored (what of a type without `kept`?); `kept` on a record with no place is refused, because the debt tool needs a place (can an answered record be kept?); a second `kept` adds no second entry (what of a repeat?).
+- S11 writer: `owner` and `delegated` mark an owner answer, because the ledger tool settles a replaced owner answer only with those (who counts as the owner?); the gate reads `changed-decision` from `questions.yaml` (`phase`, `scope`, `replaces`), because `decisions.md` holds no scope (where does the gate read a changed decision?).
+- S12 writer: the three questions sit in step 5 after the other command questions, as the spec says (where do the questions go?); the workspace path also writes `version: 7`, because setup writes the current version in every `i2c.yaml` it creates (which version does a workspace file get?).
+- S13 writer: docs findings are those of `docs`, `retired_name` and `removed_link`, and a failing doc example stays a Fix finding (which findings go to the docs writer?); with no Docs section the docs writer gets the findings alone (what of a repo without specs?); the report commit also carries `findings.yaml`, since `set` writes it (what does the report commit hold?); `answered` closes a finding by an owner's answer, and `kept` comes only after the third round (which outcome for which answer?).
+- S14 writer: the session's review removed one assumption of the writer (renumbering the checks that stay); none remains.
+- Docs writer: one extra `##` section in `docs/reference/verify.md` for passes, records and the debt log (where do the new terms go?); the old Open note on a rules file with no code review and the matching question of `profiles/TEMPLATE.md` were deleted, as the migration makes that gap unreachable (does the note still hold?); `docs/research/*` and the build's "once more" lines stay, as history and as the build's own docs pass (are they stale?).
+
+## Bugs, fix slices and leads
+
+No bug was fixed and no fix slice was made. Leads:
+
+- `maintainer/test_docs_checks.py`, `maintainer/test_reference_docs.py` (its `PHASES` list) and `maintainer/test_runner.py` hold the retired name `Repo checks` in fixtures, lists and comments. They are test files, which no writer of the build changes; `findings.py docs` lists them, and verify's check `retired_name` will too.
+- The delta of command-runner adds `--base` to `run coverage` and `run planted_bugs`, and does not modify the main spec's requirement that refuses a base that starts with `-` "in a call that reads them". The code refuses such a base on the lead tools too, with no test. The delta could name the lead tools in that requirement.
+- The debt entry of a lead, an outside item or a kept finding is written before `findings.yaml` (in `add` and in `set`). When the write of the records fails after it, the entry stays with no record that names it. No test reaches it.
+- The S1 lead on `--rules none` is closed: since S7 the verify skill passes `--rules none` to `findings.py pass`, and only the tool prints the line `Verify rules: none`.
+- The docstring of `maintainer/test_build_stages.py` (about line 57) still says `--stage` takes only the build stages. A test file, so no writer changed it.
+- The merge commit `a96cd25` holds git's two `# Conflicts:` lines in its body, a slip of the commit rules (title only); the flow never amends.
+- The S1 tests commit title `b002b59` is 75 characters, over the cap of 72.
+
+## Disputed tests
+
+None.
+
+## Guard tests
+
+- S1: `test_guard_each_stage_of_the_build_is_still_taken` and `test_guard_a_stage_of_neither_phase_is_refused_and_runs_nothing` (`maintainer/test_runner.py`, class `AStageOfVerify`), guarding The runner takes the stages of verify.
+- S2: 21 guards of the debt log built in S1, each failing under its break.
+- S3: 9 guards of the records built in S1, each failing under its break.
+- S5: `test_a_file_that_is_ahead_exits_1_writes_nothing_and_names_the_update` (`maintainer/test_migrate_config.py`, its text raised to version 8), guarding A file that is ahead.
+
+## Base failures and checkout failures
+
+None. No command ran in a changed form.
+
+## Failed checks
+
+- Whole suite and docs, after the docs commit `50c65c4`: the test command failed in one file, `maintainer/test_diagrams.py`, the guard `test_fix_round_svg_viewbox_height_under_640` (the scenario The branch SVGs stay short): the docs writer had raised the viewBox of `diagrams/fix-round.svg` from 584 to 640 for the new step of the docs writer. A fresh docs writer, started once more with the failure, tightened the spacing to 628 and kept every label; the docs commit was made again as `b4cb026`, and the test command passed after it. The check command passed both times.
+
+None of the red checks, test locks, or test or check commands of the slices failed at a commit. Each red check failed on assertions only, with 0 errors, and each test lock held. Session reviews sent seven texts back to the same writer before a commit: S5 (the meaning of `repo.verify.full_pass_at`), S7 (nested code spans), S11 (the column `By`), S12 (`version: 7` in `CONVERT.md`), S13 (two pointers to old verify steps), S14 (renumbering against the spec) and the docs pass (the scoped pass of the example). The session also restored two out-of-scope edits: S5's edits of `skills/setup/SKILL.md` and `docs/reference/setup.md` (later carried by S12 and the docs pass) and S8's edit of `openspec/verify.md` (decided by the owner's answer on the template, built in S14).
+
+## Stops
+
+- 2026-12-13, before S5: the owner chose that the build waits until the tracking item change (#63) merged with config version 6. The build stopped after S4 (`4020955`) and resumed when #63 merged as `e0a62f2`; main was merged into the branch as `a96cd25`. A resume counts as a stop.
+- 2026-12-13, after the merge: claims c20 (the plugin's config version is 6) and c28 (the requirement on the stages of the phase documents changed with #64) changed, and #64 brought the rule that the suite keeps no word test. The build stopped for a refine, and the owner answered to refine in the session at once.
+- 2026-12-14: the refine rewrote the open slices into S5 to S13, six of them text only; the plan gate waited for the owner, who approved it with "Approve and build". The build resumed at S5.
+- 2026-12-14, after S13 (`c943af2`): the docs pass waited for the owner's answer on the verify rules template (raised by the S7 writer). The owner answered "Take them out", which added the text-only slice S14 before the docs pass. The build resumed at S14.
+
+## Project rules
+
+Project rules: i2c.yaml rules.release, AGENTS.md ## Text rules (the `rules` block holds no `commit` section, so the defaults of the commit skill hold)
+
+## Check command
+
+Check command: python3 -I -B maintainer/check_tree.py, passed at each code commit and text-only commit (10 checks, 0 failed after the merge of main).
+
+## Docs
+
+Docs commits: `50c65c4` docs(verify): describe the passes, readers and up to three fix rounds; and, after the failed test command, `b4cb026` docs(verify): fit the fix-round diagram under its height limit.
+
+## Numbers
+
+| Slice | Scenarios | Tests | Seconds of its test list |
+| --- | --- | --- | --- |
+| S1 | 9 | 35 | 1138.5 |
+| S2 | 16 | 54 | 1120.2 |
+| S3 | 13 | 52 | 1162.6 |
+| S4 | 7 | 31 | 938.9 |
+| S5 | 12 | 53 | 148.4 |
+| S6 | 3 | 12 | 147.7 |
+| S10 | 3 | 15 | 147.8 |
+
+| Stage | Seconds of the whole suite |
+| --- | --- |
+| Set-up | 1054.2 |
+| Whole suite and docs | 149.2 |
+| Whole suite and docs | 134.9 |
+| Whole suite and docs | 128.8 |
+
+The seconds of S1 to S4 and of Set-up come from the suite before the merge of main, which ran its files one after another; from S5 the suite runs them in parallel. The three runs of Whole suite and docs are the run after S13, the run after the docs commit `50c65c4` (one failed file, under Failed checks) and the run after `b4cb026` (40 files passed). The text-only slices S7, S8, S9, S11, S12, S13 and S14 have no test list.
