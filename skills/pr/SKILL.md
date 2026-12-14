@@ -112,6 +112,8 @@ Clients rename the field in each request; nothing else changes.
 
 At the plan gate, the `idea-to-code:owner-gate` skill sends you here: run steps 1 to 4, then create the draft with `gh pr create --draft`. The draft holds only the change folder and the files that the write stage wrote from captures, because its diff is the plan commits. Give the draft the title of the change as it will merge (its type and `!` from the change folder), not the title of the plan commit. Its body starts with the box, then gives the why and links the change folder; Risk and Reviewer action wait for Ship. The pull request stays a draft until Ship.
 
+A change that is part of a tracking item ends its body with `Part of <item URL>` as its last line, before a squash footer when the title has one. At the draft, the session adds the change name and the link of the pull request to the line of its repo in the item, by Join an item of `ITEM.md` in the tracking skill (`skills/tracking/ITEM.md`), which reads the body of the item first.
+
 At Ship, run steps 1 to 4 for the built diff: run `ledger.py block` again and keep the box first, update the body for the diff of the working branch, check the title against the built change, and run the Done when check again. Then Ship marks the draft ready for review with `gh pr ready`, the last act before Merge. Before the result gate has its outcome, no pull request is marked ready.
 
 ## Merge

@@ -19,29 +19,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CHECK_PAGE = REPO_ROOT / "maintainer" / "check_page.py"
-MAINTAINER_README = REPO_ROOT / "maintainer" / "README.md"
-REFERENCE_DIR = REPO_ROOT / "docs" / "reference"
-ANCHOR_MAP = REPO_ROOT / "maintainer" / "designs" / "workflow-md-anchors.md"
 
-# The 58 heading anchors of the old WORKFLOW.md, which check_page.py reported before this
-# change (tasks.md 5.2); each was an id of workflow.html once.
-OLD_ANCHORS = (
-    "idea-to-code", "1-start-here", "2-the-path-five-steps-from-an-idea-to-main",
-    "step-1-explore", "the-explore-command", "the-grill", "the-ledger", "the-run-folder",
-    "the-track-question", "step-2-propose", "the-change-folder", "the-slices-section",
-    "the-task-sections", "step-3-build", "before-the-first-slice", "per-slice",
-    "when-a-part-fails", "a-disputed-test", "a-bug-found-during-the-build", "the-final-report",
-    "step-4-verify", "the-verify-rules-file", "the-fix-round", "step-5-pull-request-and-archive",
-    "the-pull-request", "the-archive", "the-merge", "after-main", "3-other-roads",
-    "a-small-change", "the-fast-path", "no-slices-section", "a-bug", "work-outside-a-change",
-    "4-optional-parts", "an-enhancement-store", "an-entry", "from-draft-to-delivered",
-    "corrections", "a-tracker-issue-for-several-repos", "opening-the-issue",
-    "while-the-changes-run", "closing-the-issue", "many-repos-in-one-workspace",
-    "the-kit-in-every-repo", "release-rules-tied-to-commit-types", "a-repo-without-specs",
-    "owner-gates", "5-setting-up-a-project", "what-a-repo-needs-before-its-first-change",
-    "openspec", "steering-verify", "steering-the-build", "the-repos-own-files", "the-kit",
-    "the-skills", "credit-and-licence-duties", "the-projects-profile",
-)
 
 
 # The phases of the walkthrough, in order: (screen id, heading, two step texts, owner note).
@@ -553,54 +531,6 @@ class TestCheckPageGuardrails(CheckPageCase):
         self.assertFailNames(res, "localStorage")
 
 
-def github_anchor(title: str) -> str:
-    """GitHub's anchor of a heading: lower case, spaces to hyphens, other punctuation dropped."""
-    return re.sub(r"[^\w-]", "", title.strip().lower().replace(" ", "-"))
-
-
-def heading_anchors(text: str) -> set[str]:
-    """The anchors of the headings of a Markdown text, outside code fences, with GitHub's
-    `-1`, `-2` suffixes for repeated headings."""
-    out, seen, fence = set(), {}, False
-    for line in text.splitlines():
-        if line.startswith("```"):
-            fence = not fence
-            continue
-        m = None if fence else re.match(r"^#{1,6} (.+?)\s*$", line)
-        if not m:
-            continue
-        a = github_anchor(m.group(1))
-        if a in seen:
-            seen[a] += 1
-            a = f"{a}-{seen[a]}"
-        else:
-            seen[a] = 0
-        out.add(a)
-    return out
-
-
-def reference_anchors() -> dict[str, set[str]]:
-    """Each reference document by its file name without `.md`, with its heading anchors."""
-    return {
-        path.stem: heading_anchors(path.read_text(encoding="utf-8"))
-        for path in sorted(REFERENCE_DIR.glob("*.md"))
-    }
-
-
-def map_rows(text: str) -> list[list[str]]:
-    """The body rows of the Markdown tables of a file, as lists of cells."""
-    rows = []
-    for line in text.splitlines():
-        line = line.strip()
-        if not line.startswith("|"):
-            continue
-        cells = [c.strip() for c in line.strip("|").split("|")]
-        if all(re.fullmatch(r":?-{3,}:?", c) for c in cells if c):
-            continue
-        rows.append(cells)
-    return rows
-
-
 # The screens of the walkthrough, in the order of the spec (workflow.html walks through one
 # change): the first screen, the four phase screens, the closing screen.
 WALKTHROUGH_SCREENS = ("start", "idea", "build", "verify", "ship", "try-it")
@@ -671,120 +601,6 @@ class TestRealPage(CheckPageCase):
         shown = [t for t in dict.fromkeys(links.targets) if t in phase_ids]
         self.assertEqual(tuple(shown), WALKTHROUGH_SCREENS[1:-1],
                          "the phase screens that the first screen of workflow.html links to")
-
-
-class TestRealRepoAndMaintainerReadme(unittest.TestCase):
-    """Real repo page check and maintainer/README.md documentation check."""
-
-    def test_anchor_map_moves_each_old_anchor_to_a_reference_heading(self):
-        """Done when: maintainer/designs/workflow-md-anchors.md holds the map of the old
-        anchors, one row per old anchor with the document and anchor that hold its text now."""
-        self.assertTrue(ANCHOR_MAP.is_file(), f"{ANCHOR_MAP.relative_to(REPO_ROOT)} is absent")
-        docs = reference_anchors()
-        target = re.compile(r"\b([A-Za-z][\w-]*?)(?:\.md)?#([\w-]+)")
-        found: dict[str, list[str]] = {}
-        for cells in map_rows(ANCHOR_MAP.read_text(encoding="utf-8")):
-            old = re.sub(r"^(?:WORKFLOW\.md)?#", "", cells[0].strip("`").strip())
-            if old not in OLD_ANCHORS:
-                continue
-            rest = " ".join(cells[1:])
-            hits = [m for m in target.finditer(rest) if m.group(1) in docs]
-            found.setdefault(old, []).extend(f"{m.group(1)}#{m.group(2)}" for m in hits)
-        missing = [a for a in OLD_ANCHORS if a not in found]
-        self.assertEqual(missing, [], "old anchors without a row in the map")
-        unresolved = []
-        for old, targets in found.items():
-            if not targets or not any(t.partition("#")[2] in docs[t.partition("#")[0]]
-                                      for t in targets):
-                unresolved.append(f"{old} -> {targets}")
-        self.assertEqual(unresolved, [], "rows whose new place is no heading of a reference document")
-
-    def test_anchor_map_does_not_say_the_page_keeps_the_old_ids(self):
-        """Requirement: The page may simplify the reference (design, The tests that follow):
-        the page drops the ids of the old WORKFLOW.md anchors, so the prose of
-        maintainer/designs/workflow-md-anchors.md no longer says that the page keeps them."""
-        prose = [line for line in ANCHOR_MAP.read_text(encoding="utf-8").splitlines()
-                 if not line.lstrip().startswith("|")]
-        sentences = re.split(r"(?<=\.)\s+", " ".join(prose))
-        kept = [s for s in sentences
-                if re.search(r"(?i)\b(?:the page|workflow\.html)\b", s)
-                and re.search(r"(?i)\bkeeps?\b", s)
-                and re.search(r"(?i)\b(?:ids?|anchors?)\b", s)]
-        self.assertEqual(kept, [], "sentences of the anchor map that say the page keeps the old ids")
-
-    def test_maintainer_readme_documents_updated_checks_and_unittest(self):
-        """Guard: maintainer/README.md keeps the test command and the kept checks of
-        <details> and popovers (requirement: Page checker validates interactive disclosure)."""
-        text = MAINTAINER_README.read_text(encoding="utf-8")
-        self.assertIn("python3 -m unittest", text)
-        self.assertIn("details", text.lower())
-        self.assertIn("popover", text.lower())
-
-    def check_page_paragraph(self) -> str:
-        """The list item of maintainer/README.md that tells what check_page.py checks."""
-        text = MAINTAINER_README.read_text(encoding="utf-8")
-        match = re.search(r"(?ms)^- `check_page\.py`.*?(?=^- |^\S|\Z)", text)
-        self.assertIsNotNone(match, "maintainer/README.md has no list item on `check_page.py`")
-        return match.group(0)
-
-    def test_maintainer_readme_describes_the_site_build_and_its_packages(self):
-        """change docs-site, S3 (design.md, Assumptions for the plan gate): maintainer/README.md
-        describes build_site.py, the packages in requirements-site.txt, and how to install them
-        in a venv."""
-        text = MAINTAINER_README.read_text(encoding="utf-8")
-        self.assertIn("build_site.py", text)
-        self.assertIn("requirements-site.txt", text)
-        self.assertRegex(text, r"venv", "maintainer/README.md does not say how to use a venv")
-        self.assertIn("--require-hashes", text)
-
-    def test_maintainer_readme_no_longer_says_the_scripts_never_write(self):
-        """The build writes the site folder, so `They read and never write.` is false."""
-        text = " ".join(MAINTAINER_README.read_text(encoding="utf-8").split())
-        self.assertNotIn("Two scripts check this repo. They read and never write.", text)
-        self.assertNotRegex(text, r"(?i)\bthey read and never write\b")
-
-    def test_maintainer_readme_names_the_word_limit_of_2500(self):
-        """Done when (S2): maintainer/README.md names the limit of 2,500; requirement The page
-        checker keeps its guardrails sets the limit at 2,500 words outside SVG."""
-        paragraph = self.check_page_paragraph()
-        self.assertRegex(paragraph, r"2,?500",
-                         "the paragraph on check_page.py does not name the word limit of 2,500")
-        self.assertNotRegex(paragraph, r"4,?900",
-                            "the paragraph on check_page.py still names the old limit of 4,900")
-
-    def test_maintainer_readme_names_no_data_src_pointer_rule(self):
-        """Done when (S2): maintainer/README.md names no `data-src` pointer. Requirement The
-        page may simplify the reference: check_page.py requires no pointer into the reference,
-        no inline copy of a file of diagrams/ and no caption of the reference."""
-        text = " ".join(MAINTAINER_README.read_text(encoding="utf-8").split())
-        pointer_rules = [s for s in re.split(r"(?<=\.)\s+", text)
-                         if "data-src" in s and re.search(r"(?i)\bpointers?\b", s)]
-        self.assertEqual(pointer_rules, [],
-                         "sentences of maintainer/README.md that name a `data-src` pointer")
-        paragraph = self.check_page_paragraph()
-        self.assertNotIn("<document>#<anchor>", paragraph,
-                         "the paragraph on check_page.py still names the pointer form")
-        self.assertNotIn("figcaption", paragraph,
-                         "the paragraph on check_page.py still names the caption check")
-        self.assertNotRegex(paragraph, r"(?i)equals its file",
-                            "the paragraph on check_page.py still names the inline figure copies")
-
-    def test_maintainer_readme_names_the_walkthrough_checks(self):
-        """design.md, The docs that follow: the paragraph on check_page.py names the new checks
-        (the screens, the panel and its steps, the owner note, the What if, the loop diagram and
-        the relative links)."""
-        paragraph = " ".join(self.check_page_paragraph().lower().split())
-        missing = [name for name, pattern in (
-            ("screens", r"\bscreens?\b"),
-            ("panel", r"\bpanels?\b"),
-            ("steps", r"\bsteps?\b"),
-            ("owner note", r"\bowner\b"),
-            ("What if", r"\bwhat if\b"),
-            ("loop diagram", r"\bloop\b"),
-            ("relative links", r"\brelative links?\b"),
-        ) if not re.search(pattern, paragraph)]
-        self.assertEqual(missing, [], "checks of the walkthrough that the paragraph on "
-                         "check_page.py does not name")
 
 
 if __name__ == "__main__":

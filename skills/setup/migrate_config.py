@@ -12,19 +12,20 @@ pass the check script, or the program writes nothing.
 
 With `--kind` the program also turns the file into the kind of its folder. `--kind workspace`
 makes a workspace file: `global` stays, `repo.openspec_store` becomes `workspace.openspec_store`,
-and each other value of `repo` is removed and printed. It also lists what an earlier setup wrote
+`repo.tracker` becomes `workspace.tracker`, and each other value of `repo` is removed and printed. It also lists what an earlier setup wrote
 into the folder as a repo and a workspace does not hold: the block `repo`, `openspec/` (refused,
 with exit 1, when it holds a change or a spec, unless `--keep-openspec`), the folders
 `openspec-*` and the file `.openspec-target` under `.agents/skills/`, the folders or links
 `openspec-*` under `.claude/skills/`, the build line and the verify line word for word in
 `AGENTS.md` and `CLAUDE.md`, and each folder that the removal leaves empty. `--kind repo` makes a
-repo file, with the switches of a repo at the defaults of examples/i2c.yaml; its list holds the
+repo file, with the switches of a repo at the defaults of examples/i2c.yaml, `workspace.openspec_store` as
+`repo.openspec_store` and `workspace.tracker` as `repo.tracker`; its list holds the
 two sections of the workspace guide that setup wrote into `AGENTS.md` and `CLAUDE.md`, as
 examples/workspace-guide.md gives them. Without `--kind` the kind of the file stays and the program lists nothing. A list that
 is not empty is printed, and it is removed only with `--yes`.
 
 A file from before the version goes through the step to version 1, which moves each key, and
-the steps to versions 2, 3, 4 and 5. The program writes it anew, with `version: 5` as its first line. A
+the steps to versions 2, 3, 4, 5 and 6. The program writes it anew, with `version: 6` as its first line. A
 file of version 1 or above needs no move: the program changes the number on the line of the
 version and keeps each other byte of the file, each comment and each line end included.
 
@@ -131,6 +132,22 @@ GUIDE_LINES = [
 # The template of the two sections that setup writes into the guide of a workspace. The plugin
 # root, which holds `examples/`, is two folders above this file's folder.
 GUIDE_TEMPLATE = Path(__file__).resolve().parent.parent.parent / "examples" / "workspace-guide.md"
+# Lines of the template of version 5 that the template of today words otherwise: the third bullet
+# of the places of the work and the sentence on shared terms and decisions, as setup wrote them.
+VERSION_5_GUIDE_LINES = (
+    ("- Work of several repos that is no enhancement becomes one run of the workspace, which ends "
+     "with the repos in merge order and one idea line for each. When `workspace.tracker` in "
+     "`i2c.yaml` names a tracker, the run of the workspace also writes one tracking item there, "
+     "after you approve the list of repos, and each idea line ends with `Part of` and the item.",
+     "- Work of several repos that is no enhancement becomes one run of the workspace, which ends "
+     "with the repos in merge order and one idea line for each."),
+    ("The workspace stores no term and no decision. A decision that binds several repos goes to "
+     "the OpenSpec store of the workspace, to a tracking item, or nowhere when it needs no "
+     "record. A term that several repos use goes to the glossary of each repo that uses it.",
+     "The workspace stores no term and no decision. A decision that binds several repos goes to "
+     "the OpenSpec store of the workspace, to a tracking issue, or nowhere when it needs no "
+     "record. A term that several repos use goes to the glossary of each repo that uses it."),
+)
 TABLE_LINE = re.compile(r"^\s*\|.*\|\s*$")
 FENCE = re.compile(r"^\s*(```|~~~)")
 HEADING = re.compile(r"^#{1,2} ")
@@ -795,6 +812,22 @@ class StepToFive:
         return new
 
 
+# The step to version 6.
+
+
+class StepToSix:
+    """Version 6 changes no key: the state of the file stays, and its version becomes 6."""
+
+    def __init__(self, old, root, given, report, spelling=None):
+        self.old = old
+        self.needs = []
+
+    def run(self):
+        new = dict(self.old)
+        new["version"] = 6
+        return new
+
+
 # The steps of the program: one entry for each version, in order. The current version is the
 # number of the last entry.
 STEPS = [
@@ -803,6 +836,7 @@ STEPS = [
     (3, StepToThree),
     (4, StepToFour),
     (5, StepToFive),
+    (6, StepToSix),
 ]
 CURRENT_VERSION = STEPS[-1][0]
 
@@ -818,16 +852,20 @@ def removed_leaves(block, name, report, why):
 
 def to_workspace(state, report):
     """The state as a workspace file, and whether it changed: `global` stays,
-    `repo.openspec_store` becomes `workspace.openspec_store`, each other value of `repo` goes."""
+    `repo.openspec_store` becomes `workspace.openspec_store`, `repo.tracker` becomes
+    `workspace.tracker`, each other value of `repo` goes."""
     if "repo" not in state:
         return state, False
     repo = state["repo"] if isinstance(state["repo"], dict) else {}
     new = {key: item for key, item in state.items() if key != "repo"}
     workspace = dict(state["workspace"]) if isinstance(state.get("workspace"), dict) else {}
-    others = {key: item for key, item in repo.items() if key != "openspec_store"}
+    others = {key: item for key, item in repo.items() if key not in ("openspec_store", "tracker")}
     if "openspec_store" in repo:
         workspace.setdefault("openspec_store", repo["openspec_store"])
         report.append("repo.openspec_store -> workspace.openspec_store")
+    if "tracker" in repo:
+        workspace.setdefault("tracker", repo["tracker"])
+        report.append("repo.tracker -> workspace.tracker")
     new["workspace"] = workspace
     if others or not repo:
         removed_leaves(others, "repo", report, "a workspace file holds no block repo")
@@ -836,7 +874,8 @@ def to_workspace(state, report):
 
 def to_repo(state, report):
     """The state as a repo file, and whether it changed: the switches of a repo at the defaults
-    of examples/i2c.yaml, and `workspace.openspec_store` becomes `repo.openspec_store`."""
+    of examples/i2c.yaml, `workspace.openspec_store` becomes `repo.openspec_store`, and
+    `workspace.tracker` becomes `repo.tracker`."""
     if "workspace" not in state:
         return state, False
     workspace = state["workspace"] if isinstance(state["workspace"], dict) else {}
@@ -852,7 +891,11 @@ def to_repo(state, report):
     if "openspec_store" in workspace:
         repo.setdefault("openspec_store", workspace["openspec_store"])
         report.append("workspace.openspec_store -> repo.openspec_store")
-    others = {key: item for key, item in workspace.items() if key != "openspec_store"}
+    if "tracker" in workspace:
+        repo.setdefault("tracker", workspace["tracker"])
+        report.append("workspace.tracker -> repo.tracker")
+    others = {key: item for key, item in workspace.items()
+              if key not in ("openspec_store", "tracker")}
     if others:
         removed_leaves(others, "workspace", report, "a repo file holds no block workspace")
     glob = dict(new["global"]) if isinstance(new.get("global"), dict) else {}
@@ -952,14 +995,20 @@ class Cleanup:
         return self.items
 
     def template_sections(self):
-        """The sections of examples/workspace-guide.md: (heading, fixed lines)."""
+        """The sections of examples/workspace-guide.md: (heading, fixed lines), then the same
+        sections in the form of version 5 when a fixed line differs there."""
         try:
             with open(str(GUIDE_TEMPLATE), encoding="utf-8") as stream:
                 lines = stream.read().splitlines()
         except (OSError, UnicodeDecodeError) as error:
             raise Unmigratable("%s cannot be read: %s" % (GUIDE_TEMPLATE, error))
-        return [(heading, fixed_lines(lines[start + 1:end]))
-                for heading, start, end in split_sections(lines)]
+        sections = [(heading, fixed_lines(lines[start + 1:end]))
+                    for heading, start, end in split_sections(lines)]
+        older = dict(VERSION_5_GUIDE_LINES)
+        for heading, fixed in list(sections):
+            if any(line in older for line in fixed):
+                sections.append((heading, [older.get(line, line) for line in fixed]))
+        return sections
 
     def find_sections(self):
         """Fill the list with the sections that setup wrote into a workspace guide."""
@@ -1251,7 +1300,7 @@ def migrate(path, args):
             report.append("%d comment line%s at the top of the old file stay below the version"
                           % (len(top), "" if len(top) == 1 else "s"))
     else:
-        # A file with a version is not written anew, and the steps to versions 2, 3, 4 and 5 use no given
+        # A file with a version is not written anew, and the steps to versions 2, 3, 4, 5 and 6 use no given
         # value: each one gets the note.
         report.extend(not_needed_notes(given))
     for line in report:

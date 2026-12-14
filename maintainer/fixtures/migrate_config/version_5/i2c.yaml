@@ -1,0 +1,28 @@
+# The config of the orders service.
+version: 5
+
+global:
+  plannotator: on    # the owner reads the Inbox
+  autonomy: step
+
+# The repo block: the switches, the gates, the commands and the tests.
+repo:
+  specs: on
+  openspec_store: "platform-enhancements"
+  tracker:
+    kind: issues
+    place: "example-org/.github"
+  side_steps: on
+  gates:
+    plan: on
+    result: off    # the owner reads each result in the pull request
+  commands:
+    check: "make check"
+    test: "make test"
+    test_scope:
+      command: [python3, -m, pytest]
+  property_tool: "hypothesis"
+  program_design:
+    libraries: off
+  rules:
+    merge: "The owner merges after a review."

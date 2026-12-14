@@ -357,7 +357,7 @@ Configures [An enhancement store](https://github.com/emil-jacero/idea-to-code/bl
 
 Answer:
 
-**Which repo hosts tracker issues, and which label marks them?**
+**Which place hosts the tracking items of the tracker?**
 Configures [A tracker issue for several repos](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/optional-parts.md#a-tracker-issue-for-several-repos).
 
 Answer:

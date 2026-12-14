@@ -100,8 +100,8 @@ Everything else remains forbidden. These are flow rules:
 A commit message ends with its last line of real content. Where the `Attribution:` point gives a
 line, that one line may follow it, and it must follow it when the point says required. In a tests
 commit, the last lines are the trailer block: the `Tests-For` line first, then any other trailer
-line, then the attribution line where the repo gives one, with no empty line between them. Nothing
-is appended after that.
+line, then the attribution line where the repo gives one, with no empty line between them. The one commit of a text-only slice ends the same way, with the
+line `Text-Only: <slice name>` in place of `Tests-For`. Nothing is appended after that.
 
 These bans hold against any default of the agent tool that asks for such a line. Only the owner, in this session, lifts one.
 

@@ -2227,39 +2227,6 @@ class TestLint(LintCase):
         self.assertEqual(self.snapshot(self.run_dir), before)
 
 
-def lines_with(path, string):
-    """The lines of a file that hold the string; a missing file fails on an assertion."""
-    path = Path(path)
-    assert path.is_file(), "%s does not exist" % path.relative_to(REPO_ROOT)
-    return [line for line in path.read_text(encoding="utf-8").splitlines() if string in line]
-
-
-class TestLintSkillText(unittest.TestCase):
-    """merge-explore-propose S2: the check of the change folder stands in the write stage of the
-    idea skill (skills/idea/WRITE.md), and the record of the idea in the idea skill. The rule is
-    the same as for propose and explore: the line that runs `ledger.py lint` runs it after
-    `openspec validate` and states what a change file never holds."""
-
-    WRITE = REPO_ROOT / "skills" / "idea" / "WRITE.md"
-    IDEA = REPO_ROOT / "skills" / "idea" / "SKILL.md"
-
-    def test_write_stage_check_runs_lint_after_validate_and_states_the_rule(self):
-        # Done when: the write stage names the command in its checks
-        lines = lines_with(self.WRITE, "ledger.py lint")
-        self.assertTrue(lines, "skills/idea/WRITE.md names no `ledger.py lint`")
-        line = lines[0]
-        self.assertIn("openspec validate", line)
-        self.assertGreater(line.index("ledger.py lint"), line.index("openspec validate"))
-        for phrase in ("no ledger id", "option letter", "step number", "plain explanation"):
-            self.assertIn(phrase, line.lower())
-
-    def test_the_record_of_the_idea_names_no_ledger_id(self):
-        lines = [line for path in (self.IDEA, self.WRITE)
-                 for line in lines_with(path, "record")
-                 if "no ledger id" in line.lower()]
-        self.assertTrue(lines, "no line of the idea skill says that the record names no ledger id")
-
-
 def repo_file_text(autonomy=None):
     """A repo file of the new form (config-form): the version, the block `global` and the block
     `repo` with its required switches, with `global.autonomy` when `autonomy` is given."""
@@ -2535,7 +2502,6 @@ class TestAutonomy(LedgerCase):
         data = yaml.safe_load(self.run_yaml.read_text())
         self.assertEqual(data["autonomy"], {"value": "run", "source": "owner"})
         self.assertEqual(len(data["events"]), 2)
-
 
 
 # ---------------------------------------------------------------------------

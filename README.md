@@ -1,7 +1,7 @@
 # Idea to Code
 
 Idea to Code takes an idea to merged code with a coding agent in four phases. The flow, its
-fifteen method skills, three step commands and the setup command ship as one plugin,
+sixteen method skills, three step commands and the setup command ship as one plugin,
 `idea-to-code`, for Claude Code and for the Google Antigravity CLI (`agy`).
 
 ![The four-phase path from an idea to main](diagrams/the-path-overview.svg)
@@ -93,7 +93,7 @@ guide, and for Claude Code the `.claude/settings.json` of
 one question per message, and writes the answers to `i2c.yaml` at the root of the repo. Setup
 makes no commit: at its end it lists each file that it wrote or changed, and you commit them, so
 that a lone clone works. Run it again to change one choice: `/idea-to-code:setup plannotator`
-goes to that choice. Setup also migrates an `i2c.yaml` of an older version to the current form: it moves each old key to its place, and asks about a value that it cannot move. In a workspace, a folder that holds the checkouts of several repos (or a git repo with no child repo whose workspace file the owner confirms), setup asks three questions (Plannotator, the autonomy and the OpenSpec store) and writes only the workspace file, two sections of the guide, the `CLAUDE.md` line and the plugin; it also removes, after one yes, what an earlier setup wrote there as if the folder were one repo ([Setting up a workspace](docs/reference/setup.md#setting-up-a-workspace)).
+goes to that choice. Setup also migrates an `i2c.yaml` of an older version to the current form: it moves each old key to its place, and asks about a value that it cannot move. In a workspace, a folder that holds the checkouts of several repos (or a git repo with no child repo whose workspace file the owner confirms), setup asks four questions (Plannotator, the autonomy, the OpenSpec store and the tracker) and writes only the workspace file, two sections of the guide, the `CLAUDE.md` line and the plugin; it also removes, after one yes, what an earlier setup wrote there as if the folder were one repo ([Setting up a workspace](docs/reference/setup.md#setting-up-a-workspace)).
 
 <details>
 <summary>What setup asks before it changes the machine</summary>
@@ -239,7 +239,7 @@ A repo whose `.claude/settings.json` names the marketplace with no `ref` adds `"
 
 ## The plugin
 
-The plugin holds fifteen method skills, three step commands and the setup command. It has no
+The plugin holds sixteen method skills, three step commands and the setup command. It has no
 agent and no MCP server. It has three hooks, which run in Claude Code only: one makes the summary
 of a compaction start with the state of the session, one tells the session after a compaction
 to read that state and the run files, and one saves each summary as a file in the run folder
@@ -283,7 +283,7 @@ mkdir -p "$HOME/.i2c/runs/<project>/<name>" && mv openspec/explore/<name>/questi
 The next step command then writes `run.yaml`.
 
 <details>
-<summary>The fifteen method skills</summary>
+<summary>The sixteen method skills</summary>
 
 Every skill of the plugin has the plugin name as a prefix: `idea-to-code:<skill>`. A person types
 `/idea-to-code:grilling`. With the plugin, a short skill name in prose means the plugin's skill.
@@ -309,6 +309,7 @@ on Claude Code 2.1.331), so those short names load Claude Code's skill in the sa
 | `idea-to-code:ledger` | Writes and checks the question ledger and the events of a run. |
 | `idea-to-code:inbox` | Holds every rule of Plannotator: the thread, the question block, the cards and the messages of a run. |
 | `idea-to-code:library-check` | Fetches the public facts of a library and writes its library sheet. |
+| `idea-to-code:tracking` | Finds the open tracking items and picks the next step of one; holds the form of an item. |
 
 The skill `idea-to-code:worker` holds the rules of a worker session that the chief of staff started. It is a role skill, not a method skill, so it has no row and no place in the count.
 
@@ -359,7 +360,7 @@ the flow from the first question to verify, end to end, on 2026-11-24. No real c
 - The *owner* is the person who runs the flow and answers its questions.
 - An *owner gate* is a stop where the owner reviews the work when its criteria trigger: the plan
   gate after the Idea phase, and the result gate after a passed verify.
-- The *test lock* is the check at verify that only a tests commit changes a test file: no other
+- The *test lock* is the check at verify that only a tests commit (or the one commit of a text-only slice) changes a test file: no other
   commit on the branch, and no uncommitted change, adds, changes, deletes or renames one.
 - A *profile* is one project's answers to the questions in `profiles/TEMPLATE.md`, a plan for
   building the flow into that project.
@@ -385,8 +386,10 @@ the flow from the first question to verify, end to end, on 2026-11-24. No real c
 
 **Edit the flow.** Change the document of `docs/reference/` that holds the rule. Each rule has one
 home: other sections link to it. Never write an em-dash or an en-dash.
-The scripts `maintainer/check_tree.py` and `maintainer/check_page.py`, plus `python3 -m unittest`,
-check the repo and the page.
+The scripts `maintainer/check_tree.py` and `maintainer/check_page.py` check the repo and the
+page. `python3 maintainer/run_tests.py` runs the suite. The tree check reads the files that git
+would commit, and it keeps only checks that a tool, a link or a leak guard relies on; it checks no
+wording.
 
 **Edit the page.** `workflow.html` walks through one change: a first screen, one screen per
 phase, and a closing screen that links to the setup and to `docs/reference/`. It is not a copy

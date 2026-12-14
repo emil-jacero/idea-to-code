@@ -77,9 +77,9 @@ The stages follow; the overview lists all phases
 5. If the title has `!` (a *breaking pull request*): `pr` ends the body with a fenced
    *breaking-change footer* that states what broke and how consumers migrate
    ([`skills/pr/SKILL.md#squash-footer`](../../skills/pr/SKILL.md#squash-footer)).
-6. Optional: With tracker issues
-   ([While the changes run](optional-parts.md#while-the-changes-run)), the body ends with a
-   `Part of <issue URL>` line. With an enhancement store
+6. Optional: With a tracking item
+   ([While the changes run](optional-parts.md#while-the-changes-run)), the body has a
+   `Part of <item URL>` line as its last line, before a squash footer. With an enhancement store
    ([From draft to delivered](optional-parts.md#from-draft-to-delivered)), the body names the entry
    line that the change delivers.
 7. The agent marks the draft ready for review, and gives the owner the link to the pull request.
