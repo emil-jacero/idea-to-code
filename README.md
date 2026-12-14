@@ -138,7 +138,7 @@ where direnv has loaded it.
   A verify run on an OpenSpec change also applies `openspec/verify.md`, because the generated verify skill does not name that file.
   ```
 
-  A repo that wants no verify rules of its own has neither; verify then checks by hand.
+  A repo that wants no verify rules of its own has neither; verify then runs its other checks with the readers, on every pass.
 - The repo guide that the harness loads. Claude Code loads `CLAUDE.md` at session start. Where the
   repo guide is `AGENTS.md`, add a `CLAUDE.md` that holds the one line `@AGENTS.md`, so that the
   guide binds a session that loaded no skill. `agy` loads `AGENTS.md` at session start and not
@@ -265,7 +265,7 @@ a command of its own named `verify`.
 
 Type a command to start its phase. A request in words to build a change, or a yes after the
 session named the build command, also loads `/idea-to-code:build`. Run `/idea-to-code:verify` in
-a fresh session, so that verify reads the work without the context that wrote it. At `run`, the session that built starts a fresh sub-agent for verify.
+a fresh session, so that verify reads the work without the context that wrote it. At `run`, the session that built starts the sub-agents of the first pass, one mechanical sub-agent and one reader for each reading check.
 
 The step commands keep the working files of each run in your home folder, under
 `$HOME/.i2c/runs/<project>/<name>/`. `<project>` is the full path of the main checkout with each `/`

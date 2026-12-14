@@ -2,7 +2,7 @@
 
 <!-- Copy this file to openspec/verify.md, and edit it to fit the repo. Delete this comment. -->
 
-The `/idea-to-code:verify` command applies this file on every verify run, before OpenSpec's comparison. Each breach of a rule here, and each failed check, is a finding that cites its rule.
+The `/idea-to-code:verify` command applies this file on every verify run, in a reader that starts beside the one for OpenSpec's comparison. Each breach of a rule here, and each failed check, is a finding that cites its rule.
 
 ## Checks
 

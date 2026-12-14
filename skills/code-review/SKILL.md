@@ -1,9 +1,9 @@
 ---
 name: code-review
-description: "Review a diff with two briefs: this repo's written standards, and smells, test smells and CWE weaknesses. Use once in each verify run, or when the user asks for a review of a branch, a PR or the changes since a fixed point."
+description: "Review a diff with two briefs: this repo's written standards, and smells, test smells and CWE weaknesses. Use on every pass of a verify run, or when the user asks for a review of a branch, a PR or the changes since a fixed point."
 ---
 
-Review of the diff between `HEAD` and a fixed point with two briefs: the standards brief asks whether the code follows this repo's written standards, and the smell brief asks which smells, test smells and CWE Top 25 weaknesses the change holds. Each brief runs in a sub-agent of its own with a fresh context window, so the diff is read without the context that wrote it. During verify it runs once in each verify run: the repo's `openspec/verify.md` calls it, and in a repo without that file the verify command, `/idea-to-code:verify`, loads it. Outside verify, it runs on any branch. Whether the code matches its spec, and whether it adds behaviour the spec and tasks did not ask for, is verify's check, not this skill's.
+Review of the diff between `HEAD` and a fixed point with two briefs: the standards brief asks whether the code follows this repo's written standards, and the smell brief asks which smells, test smells and CWE Top 25 weaknesses the change holds. Each brief runs in a sub-agent of its own with a fresh context window, so the diff is read without the context that wrote it. During verify, the verify command, `/idea-to-code:verify`, loads it and starts each brief as a reader of its own on every pass of a run, with or without an `openspec/verify.md` in the repo. Outside verify, it runs on any branch. Whether the code matches its spec, and whether it adds behaviour the spec and tasks did not ask for, is verify's check, not this skill's.
 
 ## Project rules
 

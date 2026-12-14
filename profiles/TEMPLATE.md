@@ -205,7 +205,7 @@ Configures [The rules of every phase](https://github.com/emil-jacero/idea-to-cod
 Answer:
 
 **Which files hold the written standards, and which of them does `repo.rules.written_standards` list?**
-Configures [The verify rules file](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/verify.md#the-verify-rules-file).
+Configures [Stage 3: Reading checks](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/verify.md#stage-3-reading-checks).
 
 Answer:
 

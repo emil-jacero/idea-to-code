@@ -329,7 +329,7 @@ details li + li { margin-top: 6px; }
   <div class="story">
     <p class="kicker">Phase 3 of 4</p>
     <h2 id="h-verify">Verify: check the whole change</h2>
-    <p class="promise">A fresh session, which did not write the code, runs every check and reviews the diff against the repo's written rules and the change folder.</p>
+    <p class="promise">A mechanical sub-agent and one reader for each reading check, started by the session of verify, run every check and review the diff against the repo's written rules and the change folder.</p>
     <div class="io"><div>Goes in<strong>The built branch, no build commit pushed</strong></div><span aria-hidden="true">&rarr;</span><div>Comes out<strong>A verified change, or a finding put to you</strong></div></div>
   </div>
   <div class="repo" aria-label="The repo in the example">
@@ -344,7 +344,7 @@ details li + li { margin-top: 6px; }
       <li data-step id="verify-4"><p class="cap"><b>Report and verdict.</b> The report goes to you. One finding is open, so a fix round runs.</p>
         <div class="state"><code>report: 1 finding, 1 lead</code><code class="bad">verdict: fix round</code></div></li>
       <li data-step id="verify-5"><p class="cap"><b>Fix round.</b> A fresh code writer fixes the finding, with the tests locked.</p>
-        <div class="state"><code>~ upload/messages.py</code><code>~ upload/handler.py</code><code class="commit">refactor(upload): keep the error text in upload/messages.py</code><code class="commit">build-report.md: the fix round, alone</code></div></li>
+        <div class="state"><code>~ upload/messages.py</code><code>~ upload/handler.py</code><code class="commit">refactor(upload): keep the error text in upload/messages.py</code><code class="commit">build-report.md and findings.yaml: the fix round</code></div></li>
       <li data-step id="verify-6"><p class="cap"><b>Verify again.</b> A scoped pass reads the new commits. Only the lead is left, and a lead does not block.</p>
         <div class="state"><code class="ok">$ pytest   14 passed</code><code class="ok">verdict: passed</code><code>7 commits, none pushed</code></div></li>
     </ol>

@@ -127,7 +127,7 @@ An *owner decision* is a choice of one of five kinds:
 - a new dependency.
 
 The agent works as one session and many sub-agents. The *session* is the conversation that the
-owner talks to. It runs the checks, makes every commit and asks the owner each question. A
+owner talks to. In verify it runs no check itself: it starts the sub-agents that run them. Elsewhere it runs the checks. It makes every commit and asks the owner each question. A
 *sub-agent* is a fresh agent that the session starts for one job. It gets its whole task in one
 brief.
 Sub-agent sizes: `small`, `medium`, `large` ([`MODELS.md`](../../skills/grilling/MODELS.md)).

@@ -55,7 +55,7 @@ A record has one of four kinds:
 - **Answered:** an item that the owner answered before, such as a past commit or a base failure, listed and no
   finding.
 
-Each record names its place as a file and a line, and the commit at which it was written. The type of a lead and of an
+Each record names its place as a file and a line, except a record of the kind answered, which needs no place, and the commit at which it was written. The type of a lead and of an
 outside item is `security`, `code`, `test` or `docs`. The records are the source of the report: no sub-agent writes the
 report, and the session prints it with `findings.py report`
 ([Stage 4: Report and verdict](#stage-4-report-and-verdict)).
@@ -77,7 +77,7 @@ by type or by change, or with `--archive` the closed ones.
 | Goes in | The change name, or the active changes of the repo. |
 | Who acts | The agent; the owner starts verify and picks the change when several are active. |
 | Checks | No script check. |
-| Comes out | The change to verify and a started run, in a fresh session. |
+| Comes out | The change to verify and a started run, in a fresh session at `step` and in the session that built at `run`. |
 | Stops for the owner | No change is named and several are active; the run is in work; no default branch matches; no command that the checks need is named. |
 
 1. At `step`, the owner starts verify in a fresh session. At `run`, the session that built starts the sub-agents of
@@ -234,7 +234,7 @@ adds, and skips a check that it names and that another reader runs.
    ([The fix round](#the-fix-round)).
 2. The session puts each Owner finding and each Past commit finding to the owner.
 3. The round runs its parts in order, for the Fix, Test first and Docs findings.
-4. The session writes the outcome of each record, appends the round's report to `build-report.md`, commits it alone,
+4. The session writes the outcome of each record, appends the round's report to `build-report.md`, commits it with `findings.yaml`, which holds the routes and the outcomes, and nothing else,
    and starts the next pass ([Passes, finding records and the debt log](#passes-finding-records-and-the-debt-log)),
    with new sub-agents and a report of its own.
 5. A verify run runs up to three rounds this way. A finding still open in the pass after the third round goes to the
@@ -298,7 +298,7 @@ The round runs its parts in order:
    section of the change's `design.md`: New, Changed, Retired, Removed. The session commits the docs.
 6. The session writes the outcome of each record (`fixed`, `answered` or `open`), appends the round's report
    (findings, commits, questions, leads, `Project rules:`, `Check command:`, and any `lock`/`past`/`base` answers) to
-   `build-report.md`, commits it alone, and starts the next pass.
+   `build-report.md`, commits it with `findings.yaml` and nothing else, and starts the next pass.
 
 A round makes only the commits whose part ran: the tests commit, the fix commit, the docs commit and the commit of the
 report.

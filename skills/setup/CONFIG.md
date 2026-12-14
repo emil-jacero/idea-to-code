@@ -13,7 +13,7 @@
 
 ## `version`
 
-A whole number of 1 or more. The current version is 6. Setup writes it as the first line of the file. Each change of the plugin that changes what setup writes into a repo raises it by one.
+A whole number of 1 or more. The current version is 7. Setup writes it as the first line of the file. Each change of the plugin that changes what setup writes into a repo raises it by one.
 
 ## `global`
 
@@ -33,7 +33,7 @@ The workspace file wins for each key of `global`: a key that it states wins over
 
 ## `repo`
 
-The choices of one repo. A key that names a place or a command is the switch of its part: a present key means that the repo has the part, and an absent key means that it has none. This holds for `repo.glossary`, `repo.adr_folder`, `repo.openspec_store`, `repo.tracker`, `repo.commands.slice_check`, `repo.commands.test_check`, `repo.commands.test_scope`, `repo.property_tool`, `repo.test_strategy` and `repo.rules.release.releases`. The file holds no second key that turns such a part on or off.
+The choices of one repo. A key that names a place or a command is the switch of its part: a present key means that the repo has the part, and an absent key means that it has none. This holds for `repo.glossary`, `repo.adr_folder`, `repo.openspec_store`, `repo.tracker`, `repo.commands.slice_check`, `repo.commands.test_check`, `repo.commands.coverage`, `repo.commands.planted_bugs`, `repo.commands.doc_examples`, `repo.commands.test_scope`, `repo.property_tool`, `repo.test_strategy` and `repo.rules.release.releases`. The file holds no second key that turns such a part on or off.
 
 | Key | Value | Read by |
 |---|---|---|
@@ -64,7 +64,7 @@ The switch of the owner gates. Both are required.
 
 ### `repo.commands`
 
-The commands of the repo. A command has no default: a skill that needs a command that the file does not name asks the owner.
+The commands of the repo. A command has no default: a skill that needs `repo.commands.check` or `repo.commands.test` and finds the file does not name it asks the owner. Each of `repo.commands.coverage`, `repo.commands.planted_bugs` and `repo.commands.doc_examples` is optional, and an absent key turns its step of verify off: verify asks no question for it.
 
 | Key | Value | Read by |
 |---|---|---|
@@ -73,9 +73,20 @@ The commands of the repo. A command has no default: a skill that needs a command
 | `repo.commands.test_files` | list of text, one pattern each | `idea-to-code:slice-build` |
 | `repo.commands.slice_check` | text, one command; a present key means that the repo has a slice check script | `idea-to-code:idea`, `idea-to-code:slice-build`, `idea-to-code:verify` |
 | `repo.commands.test_check` | text, one command; a present key means that the repo has a test check script | `idea-to-code:slice-build` |
+| `repo.commands.coverage` | text that is not empty, one command; a present key means that the repo has a coverage tool, and the runner adds the merge base as its last argument | `idea-to-code:verify` |
+| `repo.commands.planted_bugs` | text that is not empty, one command; a present key means that the repo has a planted-bug (mutation) tool, and the runner adds the merge base as its last argument | `idea-to-code:verify` |
+| `repo.commands.doc_examples` | text that is not empty, one command; a present key means that the repo has examples in its docs to run | `idea-to-code:verify` |
 | `repo.commands.test_scope` | the block of the two keys below; a present key means that the repo runs the tests of a slice by their own list | `idea-to-code:slice-build` |
 | `repo.commands.test_scope.command` | list of words, not empty; required with `repo.commands.test_scope` | `idea-to-code:slice-build` |
 | `repo.commands.test_scope.each` | `path` or `folder`: how a test is passed to the command | `idea-to-code:slice-build` |
+
+### `repo.verify`
+
+The choices of verify, a block that holds no other key than the one below, and is optional.
+
+| Key | Value | Read by |
+|---|---|---|
+| `repo.verify.full_pass_at` | a whole number of 1 or more; a later pass reads the whole diff again when the last full pass recorded at least this many findings of the change; absent means 3 | `idea-to-code:verify` |
 
 ## `repo.rules`
 
