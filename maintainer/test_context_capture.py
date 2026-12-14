@@ -24,6 +24,20 @@ reached the stub model, so a hook that runs nothing cannot pass it.
 
 Slice S2 (The key sets what a proposal does): the i2c.yaml of the scratch repo holds
 `global.capture.proposals: off`, written with no quotes, as the owner writes it.
+
+Slice S5 (The hook events): the events `prompt`, `stop`, `compact`, `end` and the rest of `propose`. The stdin
+fixtures of maintainer/fixtures/context/capture/ hold the fields that the hooks prototype names for each event
+(`Stop`: `stop_hook_active`, `last_assistant_message`; `PreCompact`: `trigger`, `custom_instructions`;
+`SessionEnd`: `reason`), with made-up text. PLANNOTATOR_DATA_DIR is a scratch copy of the reader fixture of change
+2, maintainer/fixtures/context/inbox/data, whose project names the root of the scratch repo; the run links its
+thread LINKED by an `event` of kind `thread` that names the session, so the run stays the run of the session.
+That Inbox holds one settled reaction of LINKED that no read has recorded, so a reader run writes one
+`interaction` `reaction`. The cards, answers, format breaks and comments are the overlays of change 2, appended to
+the files of the project as the tests of context-inbox append them. maintainer/fixtures/context/capture/many holds
+30 new agent messages of LINKED (seq 21 to 50), each naming its own path, so a read hands 30 messages to the
+extractor, one subprocess each, which is far past the budget of `end`. A test of a scenario that the code before
+the slice already meets (a skipped prompt, a session with no run, unreadable input) also runs the same event on a
+good input afterwards and asserts that it wrote something, so a hook that does nothing cannot pass it.
 """
 import json
 import os
@@ -33,6 +47,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -292,6 +307,532 @@ class ProposeOffTest(ProposeEventCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         with open(os.path.join(self.run_dir, "log.jsonl"), "rb") as f:
             self.assertEqual(f.read(), self.before)
+
+
+# Slice S5: the hook events. Expected values come from the spec context-capture of the change (the requirements
+# "The hook config registers the capture events" to "A hook exits 0 on every fault") and the interface sheet
+# (### The capture hooks).
+
+CAPTURE_FIXTURES = os.path.join(FIXTURES, "capture")
+PROMPT_PATH = os.path.join(CAPTURE_FIXTURES, "prompt-path.json")
+PROMPT_GH = os.path.join(CAPTURE_FIXTURES, "prompt-gh.json")
+PROMPT_SHELL_PATH = os.path.join(CAPTURE_FIXTURES, "prompt-shell-path.json")
+PROMPT_TASK = os.path.join(CAPTURE_FIXTURES, "prompt-task.json")
+PROMPT_WAKE = os.path.join(CAPTURE_FIXTURES, "prompt-wake.json")
+STOP = os.path.join(CAPTURE_FIXTURES, "stop.json")
+COMPACT = os.path.join(CAPTURE_FIXTURES, "compact.json")
+END = os.path.join(CAPTURE_FIXTURES, "end.json")
+MANY = os.path.join(CAPTURE_FIXTURES, "many")
+MODEL_FAIL = os.path.join(FIXTURES, "propose", "model-fail")
+INBOX_DATA = os.path.join(FIXTURES, "inbox", "data")
+INBOX_OVERLAYS = os.path.join(FIXTURES, "inbox")
+ARTIFACTS = os.path.join(CONTEXT, "context-artifacts.py")
+MAIN_KEY = "wombat-repo-3f9a1c2b7d4e"
+
+# The reader fixture of change 2 (maintainer/test_context_inbox.py names the same values).
+LINKED = "msg_01HXTESTLINKED00000000000"
+SETTLED_SOURCE = "inbox:%s#13" % LINKED
+TALLY = "Which file holds the tally?"
+UNMATCHED_CARD = "msg_01HXTESTUNMATCHED00000000/which-branch-holds-the-draft"
+UNMATCHED_LINE = "Which branch holds the draft?"
+COMMENT_ID = "ann_01HXTESTCOMMENT00000000000"
+
+# The values of the capture fixtures.
+TALLY_PATH = "docs/wombat-tally.md"
+HERD_PATH = "notes/herd.md"
+GH_PLACE = "acme/tools#42"
+WAKE_LINE = "Plannotator Inbox: Wombat plan (msg_01HXTESTWAKEREPLY000000000)"
+WAKE_REPLY = "msg_01HXTESTWAKEREPLY000000000"
+WAKE_WORDS = "From now on I like the herd notes kept in one file."
+OTHER_SESSION = "7e2a4c6d-1b3f-4d5e-9a8b-0c1d2e3f4a5b"
+THIRD_SESSION = "8f3b5d7e-2c4a-4e6f-8b9c-1d2e3f4a5b6c"
+MANY_COUNT = 30
+MANY_NEWEST_SEQ = 50
+
+# The timeouts of the spec (requirement "Each capture hook has a timeout and appends whole records").
+TIMEOUTS = {"prompt": 5, "stop": 10, "compact": 10, "end": 2}
+EVENT_OF = {"prompt": "UserPromptSubmit", "propose": "UserPromptSubmit", "stop": "Stop", "compact": "PreCompact",
+            "end": "SessionEnd"}
+FIXTURE_OF = {"prompt": PROMPT_PATH, "propose": TYPED, "stop": STOP, "compact": COMPACT, "end": END}
+RESUME_PRINT = re.compile(r"context-print(\.py)? resume")
+
+
+class HookEventCase(ProposeEventCase):
+    """The scratch of ProposeEventCase, with PLANNOTATOR_DATA_DIR a scratch copy of the reader fixture of change 2.
+
+    The run links nothing until a test calls `link`. `fresh` makes a new scratch, for a test that runs each event
+    on a scratch of its own.
+    """
+
+    model_reply = ONE_LIKE
+    model_script = MODEL_STUB
+    gh_mode = "fail"
+
+    def setUp(self):
+        super().setUp()
+        os.rmdir(self.data)
+        shutil.copytree(INBOX_DATA, self.data)
+        project = os.path.join(self.data, "inbox", "projects", MAIN_KEY, "project.json")
+        with open(project, encoding="utf-8") as f:
+            text = f.read()
+        with open(project, "w", encoding="utf-8") as f:
+            f.write(text.replace("__ROOT__", json.dumps(self.repo)[1:-1]))
+        self.log = os.path.join(self.run_dir, "log.jsonl")
+
+    def fresh(self):
+        self.setUp()
+
+    def env(self):
+        env = super().env()
+        self.model_command = shlex.join([sys.executable, self.model_script, self.calls, self.model_reply])
+        env["CONTEXT_MODEL"] = self.model_command
+        env["CONTEXT_GH"] = shlex.join([sys.executable, GH_STUB, self.gh_calls, self.gh_mode, GH_PLACE])
+        return env
+
+    def link(self, thread=LINKED):
+        self.record("add", "event", "--kind", "thread", "--thread", thread, "--session", SESSION)
+
+    def ask(self, text):
+        return self.record("add", "question", "--ask", text, "--background", "A made-up background.",
+                           "--choice", "In the core", "--choice", "In the reader")
+
+    def append_overlay(self, *parts):
+        """Append the lines of an overlay folder of change 2 (or of the capture fixtures) to the files of the same
+        name in the project, and raise `seq.json` to the newest seq of the Inbox."""
+        folder = os.path.join(*parts)
+        project = os.path.join(self.data, "inbox", "projects", MAIN_KEY)
+        newest = 20
+        for name in sorted(os.listdir(folder)):
+            with open(os.path.join(folder, name), "rb") as f:
+                lines = f.read()
+            newest = max([newest] + [json.loads(x)["seq"] for x in lines.split(b"\n") if x.strip()])
+            with open(os.path.join(project, name), "ab") as f:
+                f.write(lines)
+        seq_file = os.path.join(self.data, "inbox", "seq.json")
+        with open(seq_file, encoding="utf-8") as f:
+            newest = max(newest, json.load(f)["seq"])
+        with open(seq_file, "w", encoding="utf-8") as f:
+            f.write('{"seq":%d}\n' % newest)
+
+    def hook_data(self, event, data):
+        return subprocess.run([sys.executable, CAPTURE, event], input=json.dumps(data), capture_output=True,
+                              text=True, env=self.env(), cwd=self.repo, timeout=60)
+
+    def hook_text(self, event, text):
+        return subprocess.run([sys.executable, CAPTURE, event], input=text, capture_output=True, text=True,
+                              env=self.env(), cwd=self.repo, timeout=60)
+
+    def timed(self, event, fixture):
+        start = time.monotonic()
+        done = self.hook(event, fixture)
+        return done, time.monotonic() - start
+
+    def log_bytes(self, run=None):
+        with open(os.path.join(run or self.run_dir, "log.jsonl"), "rb") as f:
+            return f.read()
+
+    def records(self):
+        return [json.loads(line) for line in self.log_bytes().decode("utf-8").splitlines() if line.strip()]
+
+    def of_type(self, kind):
+        return [r for r in self.records() if r["type"] == kind]
+
+    def artifacts(self, normalized):
+        return [r for r in self.of_type("artifact") if r["body"].get("normalized") == normalized]
+
+    def reactions(self):
+        return [r for r in self.of_type("interaction")
+                if r["body"].get("kind") == "reaction" and r["source"] == SETTLED_SOURCE]
+
+    def context_line(self, done):
+        """The `additionalContext` of the `hookSpecificOutput` of a prompt hook."""
+        self.assertTrue(done.stdout.strip(), "the prompt hook printed nothing; it said:\n%s" % done.stderr)
+        output = json.loads(done.stdout)
+        specific = output["hookSpecificOutput"]
+        self.assertEqual(specific.get("hookEventName"), "UserPromptSubmit", output)
+        line = specific["additionalContext"]
+        self.assertIsInstance(line, str)
+        self.assertTrue(line.strip(), output)
+        self.assertNotIn("\n", line.strip(), "more than one line: %r" % line)
+        return line
+
+    def assert_whole_records(self, run=None):
+        for number, line in enumerate(self.log_bytes(run).decode("utf-8").split("\n")[:-1], 1):
+            with self.subTest(line=number):
+                record = json.loads(line)
+                self.assertIsInstance(record, dict)
+                self.assertTrue(record.get("id") and record.get("type"), record)
+        self.assertTrue(self.log_bytes(run).endswith(b"\n"), "the log ends in a part of a line")
+
+
+class PromptReportTest(HookEventCase):
+    """Scenario "The prompt event reports what it recorded": the owner's prompt names a path and the linked thread
+    holds a new answer (the question TALLY, its card and its sent pick, the overlays `card/same-line` and
+    `answer/sent-pick` of change 2)."""
+
+    def setUp(self):
+        super().setUp()
+        self.link()
+        self.question = self.ask(TALLY)
+        self.append_overlay(INBOX_OVERLAYS, "card", "same-line")
+        self.append_overlay(INBOX_OVERLAYS, "answer", "sent-pick")
+
+    def test_the_log_holds_the_artifact_record_and_the_answer_record(self):
+        """Fails when the prompt event runs no reader or no extractor on the owner's text."""
+        done = self.hook("prompt", PROMPT_PATH)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(len(self.artifacts(TALLY_PATH)), 1, self.of_type("artifact"))
+        self.assertEqual(self.artifacts(TALLY_PATH)[0]["body"]["kind"], "path")
+        answers = [r for r in self.of_type("answer") if self.question in r["about"]]
+        self.assertEqual(len(answers), 1, self.of_type("answer"))
+
+    def test_the_output_holds_one_additional_context_line_that_names_what_was_recorded(self):
+        """Fails when the prompt event prints no `hookSpecificOutput`, prints more than one line of context, or
+        leaves the artifact or the answer out of it."""
+        done = self.hook("prompt", PROMPT_PATH)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        line = self.context_line(done)
+        artifact = self.artifacts(TALLY_PATH)
+        answers = [r for r in self.of_type("answer") if self.question in r["about"]]
+        self.assertEqual((len(artifact), len(answers)), (1, 1), self.records())
+        # The line names each record: by its id, or by its type.
+        for record in (artifact[0], answers[0]):
+            with self.subTest(type=record["type"]):
+                self.assertTrue(record["id"] in line or record["type"] in line, line)
+
+
+class PromptFormatBreakTest(HookEventCase):
+    """Scenario "A format break shows as one line": the Inbox holds the overlay `format/version-2` of change 2, a
+    message line of `v` 2 in the linked thread."""
+
+    def test_the_output_names_the_format_break_and_the_hook_exits_0(self):
+        """Fails when the prompt event runs no reader, or says nothing of the reader's stop on a format break."""
+        self.link()
+        self.append_overlay(INBOX_OVERLAYS, "format", "version-2")
+        done = self.hook("prompt", TYPED)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        line = self.context_line(done)
+        self.assertIn("format break", line.lower())
+
+
+class PromptCardFaultTest(HookEventCase):
+    """Scenario "A card fault shows as one line": the run asks TALLY and the Inbox holds the overlay `unmatched` of
+    change 2, an answered card whose first line UNMATCHED_LINE no question of the run has."""
+
+    def test_the_output_holds_one_additional_context_line_that_names_the_card(self):
+        """Fails when the prompt event runs no reader, or says nothing of the card fault that the reader wrote."""
+        self.link()
+        self.ask(TALLY)
+        self.append_overlay(INBOX_OVERLAYS, "unmatched")
+        done = self.hook("prompt", TYPED)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        faults = [r for r in self.of_type("status") if r["body"].get("state") == "fault"]
+        self.assertEqual(len(faults), 1, self.records())
+        line = self.context_line(done)
+        self.assertTrue(UNMATCHED_CARD in line or UNMATCHED_LINE in line, line)
+
+
+class PromptNoGhTest(HookEventCase):
+    """Scenario "The prompt event runs no gh": the owner's prompt names acme/tools#42 and CONTEXT_GH names the stub
+    gh, which records its calls and would answer `merged` for that place."""
+
+    gh_mode = "merged"
+
+    def test_the_artifact_record_holds_the_state_pending_and_the_stub_was_not_called(self):
+        """Fails when the prompt event writes no record of the mention, or asks gh for its state."""
+        done = self.hook("prompt", PROMPT_GH)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        found = self.artifacts(GH_PLACE)
+        self.assertEqual(len(found), 1, self.of_type("artifact"))
+        self.assertEqual(found[0]["body"].get("state"), "pending")
+        self.assertFalse(os.path.exists(self.gh_calls), "the stub gh was called")
+
+
+class PromptExtractorStdinTest(HookEventCase):
+    """Scenario "The extractor gets the owner's text on standard input": the prompt holds `$(touch marker)`,
+    backticks, quotes and the path notes/herd.md."""
+
+    def test_the_extractor_records_the_path_and_no_file_named_marker_exists(self):
+        """Fails when the extractor does not get the owner's text, or when any part of the hook runs it."""
+        done = self.hook("prompt", PROMPT_SHELL_PATH)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(len(self.artifacts(HERD_PATH)), 1, self.of_type("artifact"))
+        made = [os.path.join(folder, "marker") for folder, _dirs, files in os.walk(self.tmp) if "marker" in files]
+        self.assertEqual(made, [])
+        self.assertFalse(os.path.exists(os.path.join(ROOT, "marker")))
+
+
+class TaskNotificationTest(HookEventCase):
+    """Scenario "A task notification is skipped": the prompt starts with `<task-notification>` and names a path;
+    the run links LINKED, whose settled reaction a reader run would record."""
+
+    def test_the_prompt_and_propose_events_write_no_record_and_print_nothing(self):
+        """Fails when the prompt or the propose event reads the Inbox, scans the text or calls the model for a
+        prompt that the harness made; or when the prompt event on an owner's prompt records nothing."""
+        self.link()
+        before = self.log_bytes()
+        for event in ("prompt", "propose"):
+            with self.subTest(event=event):
+                done = self.hook(event, PROMPT_TASK)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertEqual(done.stdout, "")
+                self.assertEqual(self.log_bytes(), before)
+        self.assertEqual(self.model_calls(), [])
+        # The same event on an owner's prompt runs the reader: so the hook above was live and chose to skip.
+        done = self.hook("prompt", TYPED)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(len(self.reactions()), 1, self.records())
+
+
+class InboxWakeTest(HookEventCase):
+    """Scenario "An Inbox reply goes to the proposer with its message id": the prompt is a wake, its first line
+    `Plannotator Inbox: <subject> (<reply id>)`, then the owner's words, then a line that names the thread."""
+
+    def test_the_proposer_gets_the_owners_words_and_not_the_first_line_of_the_wake(self):
+        """Fails when the propose event hands the whole wake to the proposer, its first line with it."""
+        done = self.hook("propose", PROMPT_WAKE)
+        calls = self.model_calls()
+        self.assertTrue(calls, "the stub model was not called; the hook said:\n%s" % done.stderr)
+        for call in calls:
+            self.assertIn(WAKE_WORDS, call["stdin"])
+            self.assertNotIn(WAKE_LINE, call["stdin"])
+            self.assertNotIn("Plannotator Inbox:", call["stdin"])
+
+    def test_the_source_of_the_proposal_names_the_message_id(self):
+        """Fails when the proposal of an Inbox reply has the session as its source and not the message id."""
+        done = self.hook("propose", PROMPT_WAKE)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        proposals = self.proposals()
+        self.assertEqual(len(proposals), 1, done.stderr)
+        self.assertIn(WAKE_REPLY, proposals[0]["source"].partition(":")[2])
+
+
+class StopReaderTest(HookEventCase):
+    """Scenario "The stop event runs the reader": the settled reaction of LINKED started no turn."""
+
+    def test_the_log_holds_an_interaction_record_for_the_reaction(self):
+        """Fails when the stop event runs no Inbox reader."""
+        self.link()
+        done = self.hook("stop", STOP)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(len(self.reactions()), 1, self.records())
+
+
+class StopStampTest(HookEventCase):
+    """Scenario "The stop event stamps the pending mentions": the log holds a pending `pr_or_issue` record of
+    acme/tools#42, written by `context-artifacts scan --no-stamp`, and the stub gh prints the state `MERGED`."""
+
+    gh_mode = "merged"
+
+    def test_the_log_holds_one_later_artifact_record_of_that_place_with_the_state(self):
+        """Fails when the stop event runs no stamp of the pull requests and issues that wait."""
+        scan = subprocess.run([sys.executable, ARTIFACTS, "scan", "--run", self.run_dir, "--source",
+                               "tool:context-record", "--author", "owner", "--no-stamp"],
+                              input="Look at %s later." % GH_PLACE, capture_output=True, text=True,
+                              env=self.env(), cwd=self.repo, timeout=60)
+        self.assertEqual(scan.returncode, 0, scan.stderr)
+        pending = self.artifacts(GH_PLACE)
+        self.assertEqual([r["body"].get("state") for r in pending], ["pending"])
+        done = self.hook("stop", STOP)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        found = self.artifacts(GH_PLACE)
+        self.assertEqual(len(found), 2, found)
+        later = found[1]
+        self.assertEqual(later["body"].get("state"), "merged")
+        self.assertEqual(later["about"], [pending[0]["id"]])
+
+
+class EndReaderTest(HookEventCase):
+    """Scenario "The end event runs the reader": the Inbox holds the overlays `interaction/plan` and
+    `interaction/comment` of change 2, a new sent comment on message text of LINKED."""
+
+    def test_the_log_holds_an_interaction_record_for_the_comment(self):
+        """Fails when the end event runs no Inbox reader."""
+        self.link()
+        self.append_overlay(INBOX_OVERLAYS, "interaction", "plan")
+        self.append_overlay(INBOX_OVERLAYS, "interaction", "comment")
+        done = self.hook("end", END)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        comments = [r for r in self.of_type("interaction")
+                    if r["body"].get("kind") == "comment" and COMMENT_ID in r["source"]]
+        self.assertEqual(len(comments), 1, self.records())
+
+
+class CompactTest(HookEventCase):
+    """Scenario "The compact event runs the reader and names the resume print": the session is the one the run
+    names, and the run links LINKED."""
+
+    def test_the_reader_has_run(self):
+        """Fails when the compact event runs no Inbox reader."""
+        self.link()
+        done = self.hook("compact", COMPACT)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(len(self.reactions()), 1, self.records())
+
+    def test_standard_output_holds_one_line_that_names_context_print_resume(self):
+        """Fails when the compact event prints nothing, more than one line, or a line that names no resume print."""
+        self.link()
+        done = self.hook("compact", COMPACT)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        lines = [line for line in done.stdout.splitlines() if line.strip()]
+        self.assertEqual(len(lines), 1, done.stdout)
+        self.assertRegex(lines[0], RESUME_PRINT)
+
+
+class HookTimeoutTest(unittest.TestCase):
+    """Scenario "Each hook entry has its timeout". The entry of `propose` is async, so it keeps the default timeout
+    (interface sheet: "with `async: true`, `propose` (the default timeout)")."""
+
+    def test_the_entries_of_prompt_stop_compact_and_end_hold_the_timeouts_5_10_10_and_2(self):
+        """Fails when an entry of a waiting capture hook has no timeout or another one, or when the async entry
+        of `propose` sets one."""
+        config = read_config()
+        found = {}
+        for event in ("UserPromptSubmit", "Stop", "PreCompact", "SessionEnd"):
+            for _group, hook in capture_hooks(config, event):
+                found[event_word(hook)] = hook
+        for word, seconds in TIMEOUTS.items():
+            with self.subTest(event=word):
+                self.assertEqual(found[word].get("timeout"), seconds, found[word])
+        self.assertNotIn("timeout", found["propose"])
+
+
+class BudgetTest(HookEventCase):
+    """Scenario "A hook stops at its budget and writes nothing partial": the Inbox holds the 30 new messages of
+    maintainer/fixtures/context/capture/many, each of which the reader hands to the extractor."""
+
+    def herd_artifacts(self):
+        return [r for r in self.of_type("artifact") if r["body"].get("normalized", "").startswith("notes/herd-")]
+
+    def test_the_end_event_exits_0_within_2_seconds_and_writes_whole_records(self):
+        """Fails when the end event runs past its timeout, or leaves a part of a record in the log."""
+        self.link()
+        self.append_overlay(MANY)
+        done, seconds = self.timed("end", END)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertLess(seconds, 2.0)
+        self.assert_whole_records()
+        # The reader ran (the settled reaction of seq 13 comes before the 30 messages), and the fixture holds more
+        # than the budget of `end` allows: the read was cut short.
+        self.assertEqual(len(self.reactions()), 1, "the end event ran no reader")
+        self.assertLess(len(self.herd_artifacts()), MANY_COUNT, "the end event read every message")
+
+    def test_the_next_stop_event_writes_the_records_that_were_left(self):
+        """Fails when a read cut short at the budget of `end` does not go on at the next event, or writes a
+        record twice."""
+        self.link()
+        self.append_overlay(MANY)
+        cut = self.hook("end", END)
+        self.assertEqual(cut.returncode, 0, cut.stderr)
+        done = self.hook("stop", STOP)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assert_whole_records()
+        found = sorted(r["body"]["normalized"] for r in self.herd_artifacts())
+        self.assertEqual(found, ["notes/herd-%02d.md" % n for n in range(1, MANY_COUNT + 1)])
+        self.assertEqual(len(self.reactions()), 1, self.records())
+
+
+class ProposerFaultTest(HookEventCase):
+    """Scenario "A failing proposer becomes a fault record": the stub model command
+    maintainer/fixtures/context/propose/model-fail exits 3."""
+
+    model_script = MODEL_FAIL
+
+    def test_the_hook_exits_0_and_the_log_holds_one_capture_fault(self):
+        """Fails when the propose event lets the proposer's failure pass with no record, or exits other than 0."""
+        done = self.hook("propose", TYPED)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertTrue(self.model_calls(), "the stub model was not called; the hook said:\n%s" % done.stderr)
+        faults = [r for r in self.of_type("status")
+                  if r["body"].get("part") == "capture" and r["body"].get("state") == "fault"]
+        self.assertEqual(len(faults), 1, self.records())
+
+
+class NoRunTest(HookEventCase):
+    """Scenario "A session with no run writes nothing": the project holds the run `my-run` of SESSION, which links
+    LINKED, and the run `other-run` of THIRD_SESSION; the event comes from OTHER_SESSION, which no run names."""
+
+    def scratch_with_two_runs(self):
+        self.fresh()
+        self.link()
+        self.other_run = os.path.join(os.path.dirname(self.run_dir), "other-run")
+        os.makedirs(self.other_run)
+        done = subprocess.run([sys.executable, RECORD, "add", "event", "--kind", "started", "--step", "build",
+                               "--session", THIRD_SESSION, "--run", self.other_run], capture_output=True, text=True,
+                              env=self.env(), cwd=self.repo)
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_any_event_for_a_session_that_no_run_names_leaves_every_log_unchanged(self):
+        """Fails when an event writes to a run that does not name its session; or when the same event for the
+        session of the run writes nothing."""
+        for event in ("prompt", "propose", "stop", "compact", "end"):
+            with self.subTest(event=event):
+                self.scratch_with_two_runs()
+                before = (self.log_bytes(), self.log_bytes(self.other_run))
+                data = self.payload(FIXTURE_OF[event])
+                data["session_id"] = OTHER_SESSION
+                done = self.hook_data(event, data)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertEqual((self.log_bytes(), self.log_bytes(self.other_run)), before)
+                # The same event for the session of the run writes to its log.
+                live = self.hook(event, FIXTURE_OF[event])
+                self.assertEqual(live.returncode, 0, live.stderr)
+                self.assertNotEqual(self.log_bytes(), before[0], "the %s event wrote nothing" % event)
+
+
+class UnreadableInputTest(HookEventCase):
+    """Scenario "Unreadable input exits 0": standard input is text that is not JSON."""
+
+    def test_each_event_exits_0_and_writes_nothing(self):
+        """Fails when an event exits other than 0 or writes on input that is no JSON; or when the same event on
+        its JSON fixture writes nothing."""
+        for event in ("prompt", "propose", "stop", "compact", "end"):
+            with self.subTest(event=event):
+                self.fresh()
+                self.link()
+                before = self.log_bytes()
+                done = self.hook_text(event, "this is no JSON { $(touch marker)")
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertEqual(done.stdout, "")
+                self.assertEqual(self.log_bytes(), before)
+                live = self.hook(event, FIXTURE_OF[event])
+                self.assertEqual(live.returncode, 0, live.stderr)
+                self.assertNotEqual(self.log_bytes(), before, "the %s event wrote nothing" % event)
+
+
+class HookEventsDoneWhenTest(HookEventCase):
+    """Done when: each event fed its stdin JSON fixture exits 0 within its timeout, writes the records the specs
+    name, whole, and prints the one line they name. Each event runs on a scratch of its own whose run links
+    LINKED: `prompt` (the prompt names TALLY_PATH) writes the artifact and the reaction and prints one line of
+    context; `stop`, `compact` and `end` write the reaction, and `compact` prints one line that names the resume
+    print; `propose` writes one proposal. `stop`, `end` and `propose` print nothing (interface sheet: "otherwise
+    nothing"). The async `propose` has the default timeout, so its time is not checked."""
+
+    def test_each_event_on_its_fixture(self):
+        """Fails when an event exits other than 0, runs past its timeout, leaves a part of a record, misses the
+        records its scenarios name, or prints other than its one line."""
+        for event in ("prompt", "propose", "stop", "compact", "end"):
+            with self.subTest(event=event):
+                self.fresh()
+                self.link()
+                done, seconds = self.timed(event, FIXTURE_OF[event])
+                self.assertEqual(done.returncode, 0, done.stderr)
+                if event in TIMEOUTS:
+                    self.assertLess(seconds, TIMEOUTS[event])
+                self.assert_whole_records()
+                if event == "propose":
+                    self.assertEqual(len(self.proposals()), 1, self.records())
+                else:
+                    self.assertEqual(len(self.reactions()), 1, self.records())
+                if event == "prompt":
+                    self.assertEqual(len(self.artifacts(TALLY_PATH)), 1, self.records())
+                    self.context_line(done)
+                elif event == "compact":
+                    lines = [line for line in done.stdout.splitlines() if line.strip()]
+                    self.assertEqual(len(lines), 1, done.stdout)
+                    self.assertRegex(lines[0], RESUME_PRINT)
+                else:
+                    self.assertEqual(done.stdout, "")
 
 
 if __name__ == "__main__":
