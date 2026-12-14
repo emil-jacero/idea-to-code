@@ -1,9 +1,9 @@
 ---
 name: code-review
-description: "Review a diff against this repo's written standards and a code-smell baseline. Use once in each verify run, or when the user asks for a review of a branch, a PR or the changes since a fixed point."
+description: "Review a diff with two briefs: this repo's written standards, and smells, test smells and CWE weaknesses. Use once in each verify run, or when the user asks for a review of a branch, a PR or the changes since a fixed point."
 ---
 
-One-axis review of the diff between `HEAD` and a fixed point: does the code follow this repo's written standards? It runs in one sub-agent with a fresh context window, so the diff is read without the context that wrote it. During verify it runs once in each verify run: the repo's `openspec/verify.md` calls it, and in a repo without that file the verify command, `/idea-to-code:verify`, loads it. Outside verify, it runs on any branch. Whether the code matches its spec, and whether it adds behaviour the spec and tasks did not ask for, is verify's check, not this skill's.
+Review of the diff between `HEAD` and a fixed point with two briefs: the standards brief asks whether the code follows this repo's written standards, and the smell brief asks which smells, test smells and CWE Top 25 weaknesses the change holds. Each brief runs in a sub-agent of its own with a fresh context window, so the diff is read without the context that wrote it. During verify it runs once in each verify run: the repo's `openspec/verify.md` calls it, and in a repo without that file the verify command, `/idea-to-code:verify`, loads it. Outside verify, it runs on any branch. Whether the code matches its spec, and whether it adds behaviour the spec and tasks did not ask for, is verify's check, not this skill's.
 
 ## Project rules
 
@@ -17,7 +17,7 @@ A key replaces only the default of the same label, and the value `none` switches
 
 When a path that a rule of the project names is not in the repo, stop and put it to the owner as one question in the form of the `idea-to-code:grilling` skill. The question offers three options: correct the rule (fix or remove the path), create the file, or stop. The recommended option is to correct the rule. It never offers to go on without the file.
 
-In your report, write one line that starts with `Project rules:` and names `i2c.yaml` with each section of it that you read (for example `Project rules: i2c.yaml repo.rules.written_standards`), or write `Project rules: defaults`.
+Write one line that starts with `Project rules:` and names `i2c.yaml` with each section of it that you read (for example `Project rules: i2c.yaml repo.rules.written_standards`), or write `Project rules: defaults`.
 
 ## Process
 
@@ -27,7 +27,7 @@ First resolve the repo the work is about. Run every git and file command from th
 
 ### 2. Pin the fixed point
 
-Whatever the user said is the fixed point (a commit SHA, branch name, tag, the default branch, `HEAD~5`, etc.). When verify called you without one, use the merge-base with the branch the work merges into (the default branch, unless the branch was cut from another long-lived branch such as a maintenance branch) and ask nothing. Otherwise, with none given, put it to the owner as one question in the form of the `idea-to-code:grilling` skill, with that merge-base as the recommended option.
+In verify, the pass gives the range of its commits: the readers read it, and this step only confirms that it resolves and holds a diff. Otherwise whatever the user said is the fixed point (a commit SHA, branch name, tag, the default branch, `HEAD~5`, etc.). When verify called you without one, use the merge-base with the branch the work merges into (the default branch, unless the branch was cut from another long-lived branch such as a maintenance branch) and ask nothing. Otherwise, with none given, put it to the owner as one question in the form of the `idea-to-code:grilling` skill, with that merge-base as the recommended option.
 
 Capture the diff command once: `git diff <fixed-point>...HEAD` (three-dot, so the comparison is against the merge-base). Also note the list of commits via `git log <fixed-point>..HEAD --oneline`.
 
@@ -37,38 +37,60 @@ Before going further, confirm the fixed point resolves (`git rev-parse <fixed-po
 
 Search the repo for every file that documents how code should be written. When the repo guide (`AGENTS.md`, else `CLAUDE.md`), `openspec/config.yaml`, `CODING_STANDARDS.md` or `CONTRIBUTING.md` exists in the repo, it must be on the list, and so must the repo's glossary (`GLOSSARY.md`, or the glossary file the repo guide names) and the ADRs in the repo's ADR folder (`repo.adr_folder` in `i2c.yaml`) that cover the area the diff touches, where they exist. Every file that the repo's `## Written standards` section lists must be on the list too: that section adds to this default list and never shortens it. Read only files inside the repo.
 
-On top of whatever the repo documents, the Standards axis always carries the **smell baseline** below: a fixed set of Fowler code smells (_Refactoring_, ch.3) that applies even when a repo documents nothing. Two rules bind it:
+## The two briefs
 
-- **The repo overrides.** A documented repo standard always wins; where it endorses something the baseline would flag, suppress the smell.
-- **Always a judgement call.** Each smell is a labelled heuristic ("possible Feature Envy"), never a hard violation. Like any standard here, skip anything tooling already enforces.
+The two briefs are independent: each reads the whole diff and answers for itself. Fill each `<placeholder>`. In verify each is the second part of the prompt of a reader, after Every brief of [READERS.md](../slice-build/READERS.md); the check of the standards brief is `code_review` and the check of the smell brief is `smell`. Where the prompt holds the record commands of Every brief, the reader records with them and replies with its ids. Outside verify there are no records: each reader replies with its items under the three headings `Findings`, `Leads` and `Outside the change`, each item with its place and its one-sentence why.
 
-Each smell reads *what it is* → *how to fix*; match it against the diff:
+### The standards brief
 
-- **Mysterious Name**: a function, variable, or type whose name doesn't reveal what it does or holds. → rename it; if no honest name comes, the design's murky.
-- **Duplicated Code**: the same logic shape appears in more than one hunk or file in the change. → extract the shared shape, call it from both.
-- **Feature Envy**: a method that reaches into another object's data more than its own. → move the method onto the data it envies.
-- **Data Clumps**: the same few fields or params keep travelling together (a type wanting to be born). → bundle them into one type, pass that.
-- **Primitive Obsession**: a primitive or string standing in for a domain concept that deserves its own type. → give the concept its own small type.
-- **Repeated Switches**: the same `switch`/`if`-cascade on the same type recurs across the change. → replace with polymorphism, or one map both sites share.
-- **Shotgun Surgery**: one logical change forces scattered edits across many files in the diff. → gather what changes together into one module.
-- **Divergent Change**: one file or module is edited for several unrelated reasons. → split so each module changes for one reason.
-- **Speculative Generality**: abstraction, parameters, or hooks added for needs no caller in the diff or the repo has yet. → delete it; inline back until a real need shows.
-- **Message Chains**: long `a.b().c().d()` navigation the caller shouldn't depend on. → hide the walk behind one method on the first object.
-- **Middle Man**: a class or function that mostly just delegates onward. → cut it, call the real target direct.
-- **Refused Bequest**: a subclass or implementer that ignores or overrides most of what it inherits. → drop the inheritance, use composition.
+Your check is `code_review`. Read the diff and these standards sources: `<standards sources>`. Report, per file or hunk where relevant: (a) every place the diff violates a documented standard, as a finding that cites the standard (file and rule); when the diff breaks one rule in several places, list each place, not only the first; (b) each commit message of the listed commits that breaks the commit rules of the repo (the section `repo.rules.commit` in `i2c.yaml` at the root of the repo, else the defaults of the `idea-to-code:commit` skill): name the commit, quote its title and cite the rule, as a Past commit finding. Skip anything tooling enforces. This brief has one axis: breaches of the listed files. Do not report whether the code matches a spec, or whether it adds behaviour the spec and tasks did not ask for, and do not judge smells: other checks do that. A breach of a rule in a listed file stays a finding. A step that the flow itself skips by its own rule is no breach: the check command does not run before a tests commit (a commit with a `Tests-For` trailer), so `repo.commands.check` in `i2c.yaml` is no standard that such a commit breaks. Mark the check with `done` and put `<Project rules line>` in its `--note`. Under 400 words. Do not invoke the `idea-to-code:code-review` skill or start more agents: do this review yourself.
 
-### 4. Start the sub-agent
+### The smell brief
 
-Start one sub-agent in the foreground and wait for its report. If you are already a sub-agent, apply the brief below yourself instead.
+Your check is `smell`. Read in full each file that the diff touches, not the hunks alone, and for a test file also the code that the test calls, in a file that the diff does not touch too: read it before you judge the test. Judge the code of the change against three lists. Each match is a judgement call and never a hard violation: name it with its list ("possible Feature Envy") and quote the hunk.
 
-The sub-agent runs at the size `large`; [MODELS.md](../grilling/MODELS.md) holds the model of that size, and you name no model.
+**Fowler's 24 smells** (_Refactoring_, 2nd edition, ch.3):
 
-**Standards sub-agent prompt** should include:
+- Mysterious Name: a name that does not reveal what the thing does or holds.
+- Duplicated Code: the same logic shape in more than one place.
+- Long Function: a function that is hard to take in at one glance, or whose parts need comments to say what they do.
+- Long Parameter List: a function with so many parameters that a call is hard to read.
+- Global Data: data that any code can change from anywhere.
+- Mutable Data: data that changes where a copy or a constant would do.
+- Divergent Change: one module edited for several unrelated reasons.
+- Shotgun Surgery: one logical change forces scattered edits across many files.
+- Feature Envy: a function that reaches into another object's data more than its own.
+- Data Clumps: the same few fields or parameters keep travelling together.
+- Primitive Obsession: a primitive or string standing in for a domain concept.
+- Repeated Switches: the same `switch` or `if`-cascade on the same type in several places.
+- Loops: a loop where a pipeline of operations reads better.
+- Lazy Element: a function, class or module that does too little to earn its place.
+- Speculative Generality: abstraction, parameters or hooks for needs that no caller in the diff or the repo has yet.
+- Temporary Field: a field that holds a value only in some cases.
+- Message Chains: long `a.b().c().d()` navigation that the caller should not depend on.
+- Middle Man: a class or function that mostly delegates onward.
+- Insider Trading: modules that trade data behind the scenes, with too much coupling.
+- Large Class: a class that does too much or holds too many fields.
+- Alternative Classes with Different Interfaces: two classes that do the same job under different interfaces.
+- Data Class: a class that holds fields and nothing else, with its data worked on from outside.
+- Refused Bequest: a subclass that ignores or overrides most of what it inherits.
+- Comments: a comment that makes up for unclear code, where a rename or an extraction would say it.
 
-- The full diff command and commit list.
-- The list of standards-source files you found in step 3, **plus the smell baseline from step 3** pasted in full (the sub-agent has no other access to it).
-- The brief: "Report, per file/hunk where relevant, (a) every place the diff violates a documented standard: cite the standard (file + the rule). When the diff breaks one rule in several places, list each place, not only the first; (b) any baseline smell you spot: name it and quote the hunk; and (c) each commit message of the listed commits that breaks the commit rules of the repo (the section `repo.rules.commit` in `i2c.yaml` at the root of the repo, else the defaults of the `idea-to-code:commit` skill): name the commit, quote its title and cite the rule. Report such a breach as a Past commit finding. Distinguish hard violations from judgement calls: documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces. This review has one axis: breaches of the listed files, and baseline smells. Do not report whether the code matches a spec, or whether it adds behaviour the spec and tasks did not ask for. Another check does that. A breach of a rule in a listed file stays a finding. A step that the flow itself skips by its own rule is no breach: the check command does not run before a tests commit (a commit with a `Tests-For` trailer), so `repo.commands.check` in `i2c.yaml` is no standard that such a commit breaks. Under 400 words. Do not invoke the `idea-to-code:code-review` skill or start more agents: do this review yourself."
+**Test smells** (van Deursen and others, Meszaros, tsDetect): Mystery Guest (a test that depends on an external file or resource that it does not show), Resource Optimism (a test that assumes a resource is there), Test Run War (tests that share a resource and fail when they run side by side), General Fixture (a set-up wider than each test needs), Eager Test (one test that checks several behaviours), Lazy Test (several tests that check the same behaviour), Assertion Roulette (several assertions with no message to tell them apart), Indirect Testing (a test that reaches its target through another object), For Testers Only (production code that only a test uses), Sensitive Equality (a check on a string that a format or `toString` makes, which breaks on a small change), Test Code Duplication, Conditional Test Logic (a branch or loop in a test), Empty Test, Ignored Test, Unknown Test (no assertion), Magic Number (a bare number in an assertion), Sleepy Test (a sleep to wait for a result), Redundant Print, Duplicate Assert, Exception Handling (a test that catches an exception where the framework can expect it).
 
-### 5. Report
+**The CWE Top 25** of 2025 (MITRE, https://cwe.mitre.org/top25/archive/2025/2025_cwe_top25.html), judged on the touched code and the code it calls: CWE-79 cross-site scripting, CWE-89 SQL injection, CWE-352 cross-site request forgery, CWE-22 path traversal, CWE-78 OS command injection, CWE-306 missing authentication for a critical function, and the other entries of that list. The authorization entries (CWE-862, CWE-863, CWE-639) need the access rules of the whole system: judge them only where the diff shows the missing check.
 
-Present the report under a `## Standards` heading, verbatim or lightly cleaned. Put the `Project rules:` line directly under that heading. End with a one-line summary: the number of findings and the worst one, if any. When verify called you, hand the report back to verify.
+What each match becomes:
+
+- A smell or a test smell in the change is a lead: `--kind lead --type code` for a smell of code and `--type test` for a smell of a test, with `--where`. A lead starts no fix round.
+- A weakness of the CWE Top 25 in the change is a finding: `--kind finding --type security --cites CWE-<n>`, also where it is a smell of code or of a test too. A shell command built from a value that a caller gives, with no quoting, is `CWE-78`. The fix round fixes it.
+- What you find in the files you read, in lines that the change did not touch, is an item outside the change: `--kind outside` with its `--type` (`code`, `test` or `security`). Debt next to the change is such an item.
+- A documented repo standard wins: where it endorses what a smell would flag, record nothing. Skip anything tooling already enforces.
+
+Do not judge whether the code matches a spec or adds behaviour that nobody asked for, and do not report a breach of a written standard: other checks do that. Mark the check with `done`, also when you found nothing. Under 400 words. Do not invoke the `idea-to-code:code-review` skill or start more agents: do this review yourself.
+
+## Run and report
+
+Start the two readers side by side in the foreground, each with its own brief, and wait for both. They run at the size `large`; [MODELS.md](../grilling/MODELS.md) holds the model of that size, and you name no model. In verify, the verify command starts them, each with Every brief and its brief, and the report is the one that `findings.py report` prints; this skill reports nothing more. Outside verify, start them yourself with the diff command, the commit list and, for the standards brief, the standards sources from step 3. If you are already a sub-agent, apply both briefs yourself instead.
+
+Outside verify, give one report with both briefs: a `## Standards` heading with the `Project rules:` line directly under it and the findings of the standards brief, then a `## Smells` heading with the findings, the leads and the items outside the change of the smell brief, verbatim or lightly cleaned. End with a one-line summary: the number of findings and the worst one, if any.

@@ -50,7 +50,7 @@ A writer that edits a skill loads the `writing-for-agents` skill first.
 
 A writer that edits a skill loads the `writing-for-agents` skill first.
 
-- [ ] 8.1 Split the brief of `skills/code-review/SKILL.md` into the standards brief and the smell brief, with Fowler's 24 smells, the test smells and the CWE Top 25, the lead and the security finding, the files read in full and the items outside the change; have verify start each brief as a reader of its own.
+- [x] 8.1 Split the brief of `skills/code-review/SKILL.md` into the standards brief and the smell brief, with Fowler's 24 smells, the test smells and the CWE Top 25, the lead and the security finding, the files read in full and the items outside the change; have verify start each brief as a reader of its own.
 
 ## 9. The lead tools and the examples of the docs
 

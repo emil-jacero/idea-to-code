@@ -54,7 +54,7 @@ Done when the mechanical sub-agent has replied and has marked each of its checks
 
 Start one reader for each reading check of the pass, each with Every brief and its section of [READERS.md](../slice-build/READERS.md), together with the mechanical sub-agent:
 
-- the code review (`code_review`), with `### The standards brief` of the `idea-to-code:code-review` skill, and the smell check (`smell`), with its `### The smell brief`: two readers;
+- the code review (`code_review`), with `### The standards brief` of the `idea-to-code:code-review` skill, and the smell check (`smell`), with its `### The smell brief`: two readers, each with a brief of its own. Load the `idea-to-code:code-review` skill, take the standards sources of its step 3 and its `Project rules:` line, and fill `<standards sources>` and `<Project rules line>` of the standards brief with them;
 - the check for unasked work (`unasked`);
 - the docs (`docs`): each doc that the diff touched or that names a thing that it changed, and each sentence that the change made false;
 - the ADRs (`adr`), only when the diff of the pass adds or changes a file in the repo's ADR folder (`repo.adr_folder` in `i2c.yaml`);
