@@ -2436,5 +2436,205 @@ class BudgetAcrossProjectsTest(FixRoundBase):
                                           "inbox:%s#%d" % (BADGER, BADGER_SETTLED_SEQ)]))
 
 
+
+BATCH = os.path.join(FIXTURES, "batch")
+BATCH_MESSAGE = "msg_01HXTESTBATCH000000000000"
+RULE_NOTE = "Every report of the kit should follow it."
+OWN_TYPE_WORDS = "this is a like"
+OWN_NO_TYPE_WORDS = "Fine by me, it can stay."
+# The proposals that the batch cards of the fixtures ask about: name -> (type, summary, quote, card key).
+# The first line of each card is the one the batch print gives: `Keep this as a <type>: <summary>?`.
+BATCH_PROPOSALS = {
+    "like": ("like", "The owner likes a table more than a list in a report",
+             "In a report I like a table far more than a long list of bullets.", "keep-like-table"),
+    "want": ("want", "The owner wants each report to end with a short summary",
+             "End each report with a short summary, please.", "keep-want-summary"),
+    "correction": ("correction", "The tally counts each sighting once",
+                   "No, the tally counts each sighting once, not twice.", "keep-correction-once"),
+    "decision": ("decision", "The reader keeps its cursor in the run folder",
+                 "Keep the cursor in the run folder.", "keep-decision-cursor"),
+    "claim": ("claim", "A sighting is one line of the tally",
+              "A sighting is one line of the tally.", "keep-claim-sighting"),
+    "want2": ("want", "The owner wants a sound at each sighting",
+              "Play a sound at each sighting.", "keep-want-sound"),
+    "unsure": ("unsure", "The owner prefers short commit titles",
+               "Short commit titles read better to me.", "keep-unsure-titles"),
+}
+
+
+class BatchCardConfirmTest(FixRoundBase):
+    """Slice S7 of context-capture: the owner's word on a batch card becomes a confirm.
+
+    Expected values come from the spec context-propose of the change context-capture (Requirements "The Inbox
+    reader maps an answered batch card to a confirm" and "An answer in the owner's own words gives the type")
+    and the block ### The Inbox reader of its interface sheet. Each folder under
+    maintainer/fixtures/context/inbox/batch is whole by itself and adds, in thread LINKED, an agent message
+    BATCH_MESSAGE (seq 15) whose body is the batch print of its cards, the unanswered snapshot of each card,
+    the owner's reply, and the sent snapshot of each answered card (Plannotator 0.29.29 field names only,
+    made-up text). The card of a proposal has the key of BATCH_PROPOSALS and the first line
+    `Keep this as a <type>: <summary>?`; its choices are the six of the batch print, in order.
+    `keep`: cards of `like` and `want`; `like` sent with the pick `keep as it is` and no note, `want` not answered.
+    `rule`: the card of `like` sent with `keep, and make it a rule` and the note RULE_NOTE.
+    `drop`: the card of `like` sent with `drop`.
+    `own-words`: the card of `unsure` sent with the owner's own words OWN_TYPE_WORDS (`answer.other`).
+    `own-words-no-type`: the card of `unsure` sent with the own words OWN_NO_TYPE_WORDS, which name no type.
+    `all`: the cards of all seven proposals, each sent: `like` keep as it is; `want` a rule with RULE_NOTE;
+    `correction` a check; `decision` a decision record; `claim` a glossary term; `want2` drop; `unsure` the
+    own words OWN_TYPE_WORDS.
+    The run's proposals are written by `model` with `context-record add proposal`, as the proposer writes them.
+    Whether a proposal still waits is read through the replay of the core, the public reading of a log.
+    """
+
+    def propose(self, name):
+        type_, summary, quote, _key = BATCH_PROPOSALS[name]
+        done = subprocess.run([sys.executable, RECORD, "add", "proposal", "--by", "model", "--type", type_,
+                               "--summary", summary, "--quote", quote, "--run", self.run_dir],
+                              capture_output=True, text=True, env=self.env(), cwd=self.repo)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout.strip()
+
+    def setup_case(self, case, names):
+        """Links LINKED, writes the proposals of `names`, appends the fixture folder; returns name -> id."""
+        self.link(LINKED)
+        ids = {name: self.propose(name) for name in names}
+        self.append_folder(os.path.join(BATCH, case))
+        return ids
+
+    def confirms(self):
+        return [r for r in self.records() if r["type"] == "confirm"]
+
+    def one_confirm(self):
+        confirms = self.confirms()
+        self.assertEqual(len(confirms), 1, self.records())
+        return confirms[0]
+
+    def waiting(self):
+        sys.path.insert(0, os.path.join(ROOT, "skills", "context"))
+        import context_core
+        return context_core.replay(context_core.read(self.run_dir)[0]).waiting
+
+    def test_a_keep_card_becomes_an_owner_confirm_with_keep_true_and_output_none(self):
+        """Fails when an answered batch card writes no confirm, a confirm not by the owner, or one that names another proposal than the card's, or keep as it is gives another output than none."""
+        # Scenario "A keep card becomes a confirm": the owner sends "keep as it is" on the card of the
+        # waiting `like` proposal; the run also holds a waiting `want` whose card is not answered.
+        ids = self.setup_case("keep", ["like", "want"])
+        done = self.read()
+        confirm = self.one_confirm()
+        self.assertEqual(confirm["by"], "owner")
+        self.assertEqual(confirm["about"], [ids["like"]])
+        self.assertIs(confirm["body"]["keep"], True)
+        self.assertEqual(confirm["body"]["output"], "none")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    def test_a_kept_proposal_no_longer_waits_and_the_other_still_does(self):
+        """Fails when the confirm leaves the kept proposal waiting, or the reader confirms a proposal whose card was not answered."""
+        # Scenario "A keep card becomes a confirm": "and the proposal no longer waits".
+        ids = self.setup_case("keep", ["like", "want"])
+        self.assertIn(ids["like"], self.waiting())
+        self.read()
+        waiting = self.waiting()
+        self.assertNotIn(ids["like"], waiting)
+        self.assertIn(ids["want"], waiting)
+
+    def test_the_confirm_comes_from_the_card_and_is_printed(self):
+        """Fails when the confirm carries no Inbox source that names the card, or the read prints no line for it."""
+        # Scenario "A keep card becomes a confirm", with the forms of the reader (skills/context/REFERENCE.md,
+        # 5.3): a record of a card has the source `inbox:<message id>/<key>#<seq>`, and the output holds one
+        # line for each record written, the id first.
+        self.setup_case("keep", ["like", "want"])
+        done = self.read()
+        confirm = self.one_confirm()
+        card = "%s/%s" % (BATCH_MESSAGE, BATCH_PROPOSALS["like"][3])
+        self.assertTrue(confirm["source"].startswith("inbox:%s#" % card), confirm["source"])
+        self.assertTrue([x for x in done.stdout.splitlines() if re.match(r"%s confirm(\s|$)" % confirm["id"], x)],
+                        done.stdout)
+
+    def test_a_card_that_makes_a_rule_gives_output_rule_and_the_note_as_why(self):
+        """Fails when "keep, and make it a rule" gives another output than rule, or the note is not the why."""
+        # Scenario "A card that makes a rule".
+        ids = self.setup_case("rule", ["like"])
+        self.read()
+        confirm = self.one_confirm()
+        self.assertEqual(confirm["about"], [ids["like"]])
+        self.assertIs(confirm["body"]["keep"], True)
+        self.assertEqual(confirm["body"]["output"], "rule")
+        self.assertEqual(confirm["body"]["why"], RULE_NOTE)
+
+    def test_a_drop_card_gives_keep_false(self):
+        """Fails when "drop" writes no confirm or a confirm that keeps the proposal."""
+        # Scenario "A drop card".
+        ids = self.setup_case("drop", ["like"])
+        self.read()
+        confirm = self.one_confirm()
+        self.assertEqual(confirm["about"], [ids["like"]])
+        self.assertEqual(confirm["by"], "owner")
+        self.assertIs(confirm["body"]["keep"], False)
+
+    def test_a_batch_card_writes_no_fault_and_exits_0(self):
+        """Fails when an answered batch card is taken for a card that matches no question: a fault and exit 1."""
+        # Scenario "A batch card is no fault": the run holds no question, so the card can match only a proposal.
+        self.setup_case("drop", ["like"])
+        done = self.read()
+        self.assertEqual(self.faults(), [])
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertNotIn("matches no question", done.stderr)
+
+    def test_a_card_answered_in_the_owners_own_words_gives_the_type_they_name(self):
+        """Fails when own words on a batch card write no confirm, drop the proposal, or leave out the type the words name or the words as why."""
+        # Scenario "A card answered in the owner's own words": the card of an `unsure` proposal, answered
+        # "this is a like".
+        ids = self.setup_case("own-words", ["unsure"])
+        done = self.read()
+        confirm = self.one_confirm()
+        self.assertEqual(confirm["about"], [ids["unsure"]])
+        self.assertEqual(confirm["by"], "owner")
+        self.assertIs(confirm["body"]["keep"], True)
+        self.assertEqual(confirm["body"]["type"], "like")
+        self.assertEqual(confirm["body"]["why"], OWN_TYPE_WORDS)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    def test_own_words_that_name_no_type_give_a_confirm_with_no_type(self):
+        """Fails when own words that name no type write no confirm, or a confirm with a type the owner never named."""
+        # Requirement "An answer in the owner's own words gives the type": keep true and the words as why, and
+        # `type` set only when the words name one of the five types.
+        ids = self.setup_case("own-words-no-type", ["unsure"])
+        self.read()
+        confirm = self.one_confirm()
+        self.assertEqual(confirm["about"], [ids["unsure"]])
+        self.assertIs(confirm["body"]["keep"], True)
+        self.assertEqual(confirm["body"]["why"], OWN_NO_TYPE_WORDS)
+        self.assertNotIn("type", confirm["body"])
+
+    def test_done_when_each_answered_batch_card_gives_one_confirm_with_its_pick_and_no_fault(self):
+        """Fails when a pick of the six choices or the owner's own words maps to the wrong keep, output or type, when a card gives no confirm or two, or when a batch card writes a fault."""
+        # Done when: a fixture thread with answered batch cards gives one `confirm` per card with the `keep`,
+        # `output` and `type` that the pick gives, and no fault. The outputs of the four keeps that make one
+        # come from the requirement text: "each keep that makes an output SHALL give keep true and that output".
+        names = ["like", "want", "correction", "decision", "claim", "want2", "unsure"]
+        ids = self.setup_case("all", names)
+        done = self.read()
+        expected = {
+            "like": {"keep": True, "output": "none"},
+            "want": {"keep": True, "output": "rule", "why": RULE_NOTE},
+            "correction": {"keep": True, "output": "check"},
+            "decision": {"keep": True, "output": "decision-record"},
+            "claim": {"keep": True, "output": "glossary-term"},
+            "want2": {"keep": False},
+            "unsure": {"keep": True, "type": "like", "why": OWN_TYPE_WORDS},
+        }
+        confirms = self.confirms()
+        self.assertEqual(sorted(i for c in confirms for i in c["about"]), sorted(ids.values()), confirms)
+        for name in names:
+            with self.subTest(card=name):
+                mine = [c for c in confirms if c["about"] == [ids[name]]]
+                self.assertEqual(len(mine), 1, confirms)
+                self.assertEqual(mine[0]["by"], "owner")
+                for field, value in expected[name].items():
+                    self.assertEqual(mine[0]["body"].get(field), value, mine[0]["body"])
+        self.assertEqual(self.faults(), [])
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.waiting(), [])
+
+
 if __name__ == "__main__":
     unittest.main()
