@@ -62,3 +62,9 @@
 ## 13. The reference
 
 - [x] 13.1 Write `skills/context/REFERENCE.md`: every record type and its fields, every command with its flags, output and exits, and the functions of the core library
+
+## 14. Fix round 2
+
+- [ ] 14.1 Add tests at the command line for the scenarios "A path with an anchor" (the path record), "A file path with an anchor", "A JSON escape inside a word", "A scan that fails after it wrote a record" and "A kept message whose line is gone", and make the test of "A budget spent before a scan" independent of the speed of the machine
+- [ ] 14.2 Drop the anchor of a path; end a word at a JSON escape of a line break or a tab; print the lines of a failed scan; write a fault for a kept message whose line is gone; read the raw copy only when a message is kept
+- [ ] 14.3 Correct `skills/context/REFERENCE.md`, `docs/design/context-system.md` and the docstrings where verify 2 found them false or incomplete

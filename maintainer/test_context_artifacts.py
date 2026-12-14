@@ -92,6 +92,11 @@ test writes: it appends the `--source` of each call to a calls file, sleeps and 
 (the exit only for the sources the mode names, when it names any). The fixture data of the reader already holds messages
 of the linked thread, so a test that counts the calls reads those first, with a stub that exits 0 and does not sleep.
 The guard tests of this round end in `_guard` and pass before the code of the round by design.
+Fix round 2 (after verify pass 2): a path and a file path with an anchor (`docs/guide#2`, `docs/guide.md#intro`), the
+JSON escape of a line break or a tab inside a word, a scan that prints a record line and then fails (the stub prints the
+line that its mode file names), and a kept message whose line is gone from the run folder. The budget tests of this
+round and of round 1 share BudgetCutBase: its stub sleeps longer than the budget from its own start, so the budget is
+spent in the first scan on any machine, and the budget is long enough for the read before that scan.
 """
 import json
 import os
@@ -2244,6 +2249,22 @@ class PathAnchorTest(PrBase):
         self.assertEqual([r["body"]["normalized"] for r in self.of_kind("pr_or_issue")], ["acme/tools#42"],
                          self.artifacts())
 
+    def test_path_with_an_anchor_is_recorded_as_a_path_without_its_anchor(self):
+        """Fails when: `docs/guide#2` is recorded as a path that keeps its anchor in `normalized`, or as no path."""
+        # Scenario: A path with an anchor ("the log holds one record of kind `path` with the normalized location
+        # `docs/guide`").
+        self.scan_ok("The steps are in docs/guide#2 for now.\n")
+        self.assertEqual([r["body"]["normalized"] for r in self.of_kind("path")], ["docs/guide"], self.artifacts())
+
+    def test_file_path_with_an_anchor_is_the_tracked_file(self):
+        """Fails when: the anchor of `docs/guide.md#intro` stays in `normalized`, so the record does not name the
+        tracked file `docs/guide.md` and its `exists` is false."""
+        # Scenario: A file path with an anchor.
+        self.scan_ok("The intro is in docs/guide.md#intro for now.\n")
+        found = self.of_kind("path")
+        self.assertEqual([r["body"]["normalized"] for r in found], ["docs/guide.md"], self.artifacts())
+        self.assertIs(found[0]["body"]["exists"], True, found[0])
+
 
 class NoRemoteNotAssumedTest(NoRemotePrWordTest):
     def test_pr_word_with_no_github_remote_is_not_marked_repo_assumed(self):
@@ -2292,6 +2313,25 @@ class JsonEscapeTest(PathRuleBase):
         # before a letter, as in `plan.md\\n`").
         self.scan_ok("Read docs/guide.md%sn then docs/notes.md%s to go on.\n" % (BACKSLASH * 2, BACKSLASH * 2))
         self.assert_clean()
+
+    def test_json_escape_of_a_line_break_inside_a_word_ends_the_word(self):
+        """Fails when: an escape of a line break inside a word does not end it, so `docs/guide.md`, a backslash and
+        `n` twice and `Next` is recorded as one path that holds the escapes and `Next`."""
+        # Scenario: A JSON escape inside a word.
+        self.scan_ok("Read docs/guide.md%sn%snNext to go on.\n" % (BACKSLASH, BACKSLASH))
+        self.assertEqual([r["body"]["normalized"] for r in self.paths()], ["docs/guide.md"], self.artifacts())
+
+    def test_json_escapes_of_a_tab_a_carriage_return_and_several_backslashes_inside_a_word_end_the_word(self):
+        """Fails when: only the escape of a line break after one backslash ends a word, so the escape of a tab or a
+        carriage return, or two backslashes before `n` or `t`, stays in the path with the word after it."""
+        # Requirement: JSON escapes and the repo root are not paths ("A JSON escape of a line break or a tab (`\\n`,
+        # `\\r` or `\\t`, after one or more backslashes) inside a word SHALL end the word").
+        for escape in (BACKSLASH + "t", BACKSLASH + "r", BACKSLASH * 2 + "n", BACKSLASH * 2 + "t"):
+            with self.subTest(escape=escape):
+                before = len(self.paths())
+                self.scan_ok("Read docs/guide.md%sNext to go on.\n" % escape, source="inbox:msg-%d" % before)
+                found = self.paths()[before:]
+                self.assertEqual([r["body"]["normalized"] for r in found], ["docs/guide.md"], self.artifacts())
 
 
 class RepoRootTest(PathRuleBase):
@@ -2398,7 +2438,10 @@ with open(os.path.join(here, "calls.txt"), "a", encoding="utf-8") as f:
 with open(os.path.join(here, "mode.json"), encoding="utf-8") as f:
     mode = json.load(f)
 time.sleep(mode["sleep"])
-sys.exit(mode["exit"] if mode["only"] is None or source in mode["only"] else 0)
+picked = mode["only"] is None or source in mode["only"]
+if picked and mode.get("print"):
+    print(mode["print"])
+sys.exit(mode["exit"] if picked else 0)
 """
 
 
@@ -2417,9 +2460,9 @@ class StubExtractorBase(InboxHandOverBase):
             f.write(STUB_EXTRACTOR)
         self.mode(sleep=0, exit=0)
 
-    def mode(self, sleep, exit, only=None):
+    def mode(self, sleep, exit, only=None, line=None):
         with open(os.path.join(self.tool, "mode.json"), "w", encoding="utf-8") as f:
-            json.dump({"sleep": sleep, "exit": exit, "only": only}, f)
+            json.dump({"sleep": sleep, "exit": exit, "only": only, "print": line}, f)
 
     def settle(self):
         """Read the messages of the fixture data with a stub that exits 0 and does not sleep; forget its calls."""
@@ -2475,11 +2518,47 @@ class FailedScanTest(StubExtractorBase):
         self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
         self.assertEqual(self.faults(), first)
 
+    def test_record_line_of_a_scan_that_fails_is_printed_beside_the_fault(self):
+        """Fails when: the reader drops the output of a scan that exits other than 0, so the record line that the
+        scan printed before it failed is lost from the reader's output, or the line of the fault is not printed."""
+        # Scenario: A scan that fails after it wrote a record. The stub prints one record line and exits 1 for the
+        # owner's message only.
+        line = "r-abcdefghijkl artifact path docs/guide.md"
+        self.mode(sleep=0, exit=1, only=["inbox:" + OWNER_MESSAGE], line=line)
+        self.append("owner")
+        done = self.read_copy()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        printed = done.stdout.splitlines()
+        self.assertIn(line, printed)
+        faults = self.faults()
+        self.assertEqual(len(faults), 1, self.records())
+        self.assertIn("%s status fault" % faults[0]["id"], printed)
 
-class ScanBudgetTest(StubExtractorBase):
-    BUDGET = "2"  # seconds; each scan of the first read sleeps twice as long, so the budget is spent in the first
-    SLEEP = 4
 
+class BudgetCutBase(StubExtractorBase):
+    """StubExtractorBase with a read whose budget the first scan spends."""
+
+    # The budget is spent while the first scan runs, on any machine: the reader starts its clock before the scan,
+    # and the stub sleeps SLEEP seconds from its own start, so the scan ends more than BUDGET seconds after the
+    # clock started. The first scan starts on any machine on which the read of the fixture lines, before it, takes
+    # less than BUDGET seconds; it takes well under one second.
+    BUDGET = 6
+    SLEEP = BUDGET + 0.5
+
+    def cut_read(self, *cases):
+        """Read the fixture data, then `cases` with a budget that the first scan spends: only the first is scanned."""
+        self.settle()
+        self.append(*cases)
+        self.mode(sleep=self.SLEEP, exit=0)
+        cut = self.read_copy("--budget", str(self.BUDGET))
+        self.assertEqual(cut.returncode, 0, cut.stdout + cut.stderr)
+        self.assertEqual(self.calls(), ["inbox:" + OWNER_MESSAGE],
+                         "no scan, or more than one, in the cut read; no scan means the read before it took more "
+                         "than %d seconds" % self.BUDGET)
+        self.mode(sleep=0, exit=0)
+
+
+class ScanBudgetTest(BudgetCutBase):
     def test_budget_spent_in_the_first_scan_leaves_the_other_two_for_the_next_read_first(self):
         """Fails when: the reader starts a scan after its budget is spent, or drops the messages that it did not
         hand over, or the next read does not hand them over before a newer message, or with another source than
@@ -2487,13 +2566,7 @@ class ScanBudgetTest(StubExtractorBase):
         # Scenario: A budget spent before a scan. Three new messages of the linked thread wait (owner, agent and
         # third, in seq order); a fourth arrives before the next read, so "first" can be seen. The messages of the
         # fixture data are read before, by settle().
-        self.settle()
-        self.append("owner", "agent", "third")
-        self.mode(sleep=self.SLEEP, exit=0)
-        cut = self.read_copy("--budget", self.BUDGET)
-        self.assertEqual(cut.returncode, 0, cut.stdout + cut.stderr)
-        self.assertEqual(self.calls(), ["inbox:" + OWNER_MESSAGE])
-        self.mode(sleep=0, exit=0)
+        self.cut_read("owner", "agent", "third")
         self.append("fourth")
         done = self.read_copy()
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
@@ -2501,6 +2574,37 @@ class ScanBudgetTest(StubExtractorBase):
         self.assertEqual(len(later), 3, self.calls())
         self.assertEqual(sorted(later[:2]), sorted(["inbox:" + AGENT_MESSAGE, "inbox:" + THIRD_MESSAGE]), later)
         self.assertEqual(later[2], "inbox:" + FOURTH_MESSAGE, later)
+
+
+class KeptLineGoneTest(BudgetCutBase):
+    def drop_raw_lines(self, ident):
+        """Remove each line of the message `ident` from the run folder's copy of the linked thread."""
+        path = os.path.join(self.run_dir, "inbox", LINKED_THREAD + ".jsonl")
+        with open(path, encoding="utf-8") as f:
+            lines = f.read().splitlines(keepends=True)
+        kept = [x for x in lines if json.loads(x).get("id") != ident]
+        self.assertLess(len(kept), len(lines), "the copy of the thread holds no line of %s" % ident)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("".join(kept))
+
+    def test_kept_message_whose_line_is_gone_writes_one_inbox_fault_and_is_kept_no_longer(self):
+        """Fails when: the next read drops a kept message whose line is gone from the run folder in silence,
+        writes its fault without part `inbox` or the message id in `ref`, scans something for it, keeps it in the
+        list, or exits other than 0."""
+        # Scenario: A kept message whose line is gone. The cut read scans the owner's message and keeps the agent's.
+        self.cut_read("owner", "agent")
+        self.assertEqual(self.faults(), [], self.records())
+        self.drop_raw_lines(AGENT_MESSAGE)
+        done = self.read_copy()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.calls(), ["inbox:" + OWNER_MESSAGE])
+        faults = self.faults()
+        self.assertEqual(len(faults), 1, self.records())
+        self.assertEqual(faults[0]["body"].get("part"), "inbox", faults[0])
+        self.assertEqual(faults[0]["body"].get("ref"), AGENT_MESSAGE, faults[0])
+        self.assertIn("%s status fault" % faults[0]["id"], done.stdout.splitlines())
+        with open(os.path.join(self.run_dir, "inbox-cursor.json"), encoding="utf-8") as f:
+            self.assertNotIn(AGENT_MESSAGE, json.load(f).get("unscanned") or [])
 
 
 if __name__ == "__main__":

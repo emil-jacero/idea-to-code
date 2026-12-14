@@ -90,11 +90,15 @@ The extractor SHALL record a pull request and an issue with the kind `pr_or_issu
 
 ### Requirement: A path with an anchor is no pull request
 
-The extractor MUST NOT record an `owner/repo#N` whose owner part is a top folder of the checkout as a pull request or an issue, since it is a path with an anchor.
+The extractor MUST NOT record an `owner/repo#N` whose owner part is a top folder of the checkout as a pull request or an issue, since it is a path with an anchor. A path SHALL be normalized without its anchor: a `#` and what follows it are removed.
 
 #### Scenario: A path with an anchor
 - **WHEN** `docs` is a top folder of the scratch repo and a text holds `docs/guide#2`
-- **THEN** no record of kind `pr_or_issue` is written
+- **THEN** no record of kind `pr_or_issue` is written, and the log holds one record of kind `path` with the normalized location `docs/guide`
+
+#### Scenario: A file path with an anchor
+- **WHEN** a text holds `docs/guide.md#intro`
+- **THEN** the log holds one record of kind `path` with the normalized location `docs/guide.md` and `exists` true
 
 ### Requirement: The state of a pull request or issue is stamped through gh
 
@@ -166,11 +170,15 @@ The extractor SHALL NOT record a path that holds a placeholder sign (`<`, `>`, `
 
 ### Requirement: JSON escapes and the repo root are not paths
 
-The extractor SHALL remove the JSON escapes at the end of a word before the path checks: one or more backslashes, each alone or before a letter, as in `plan.md\` and `plan.md\\n`. It MUST NOT record a path whose normal form is the root of the repo, `.`.
+The extractor SHALL remove the JSON escapes at the end of a word before the path checks: one or more backslashes, each alone or before a letter, as in `plan.md\` and `plan.md\\n`. A JSON escape of a line break or a tab (`\n`, `\r` or `\t`, after one or more backslashes) inside a word SHALL end the word. It MUST NOT record a path whose normal form is the root of the repo, `.`.
 
 #### Scenario: JSON escapes at the end of a word
 - **WHEN** a text holds `docs/guide.md` followed by a backslash and the letter `n`, and `docs/notes.md` followed by one backslash
 - **THEN** the log holds the normalized locations `docs/guide.md` and `docs/notes.md`, and no location that ends in a backslash or in `n`
+
+#### Scenario: A JSON escape inside a word
+- **WHEN** a text holds `docs/guide.md` followed by a backslash, the letter `n`, a backslash, the letter `n` and the word `Next`, with no space
+- **THEN** the log holds one record of kind `path` with the normalized location `docs/guide.md`
 
 #### Scenario: The root of the repo
 - **WHEN** a text names the absolute path of the root of the scratch repo
@@ -306,11 +314,15 @@ The extractor SHALL mark a mention inside a fenced code block `in_fence`, and MU
 
 ### Requirement: A failed scan of a message is a fault
 
-When the scan of a message fails (the extractor exits other than 0), `context-inbox read` SHALL write one `status` `fault` with part `inbox` whose `ref` is the message id, once for each message, and that failure alone SHALL NOT make the reader exit other than 0.
+When the scan of a message fails (the extractor exits other than 0), `context-inbox read` SHALL write one `status` `fault` with part `inbox` whose `ref` is the message id, once for each message, and that failure alone SHALL NOT make the reader exit other than 0. The reader SHALL still print each record line that the failed scan printed.
 
 #### Scenario: A scan that fails
 - **WHEN** the extractor exits 1 for a new message of a linked thread
 - **THEN** the log holds one `status` `fault` with part `inbox` and the message id in `ref`, the reader exits 0, and a second read from the start writes no second fault
+
+#### Scenario: A scan that fails after it wrote a record
+- **WHEN** the extractor prints one record line and then exits 1 for a new message of a linked thread
+- **THEN** the reader's output holds that line and the line of the fault
 
 ### Requirement: The hand-over keeps to the budget
 
@@ -319,6 +331,14 @@ With `--budget`, `context-inbox read` SHALL start the scan of a message only whi
 #### Scenario: A budget spent before a scan
 - **WHEN** three new messages of a linked thread wait and the budget is spent while the first scan runs
 - **THEN** the reader scans only the first message and exits 0, and the next read scans the other two first, with their own sources
+
+### Requirement: A kept message whose line is gone is a fault
+
+When the next read finds no line in the run folder for a message that an earlier read kept, `context-inbox read` SHALL write one `status` `fault` with part `inbox` whose `ref` is the message id and drop the message from the kept list; that alone SHALL NOT make the reader exit other than 0.
+
+#### Scenario: A kept message whose line is gone
+- **WHEN** a read kept a message for the next read, and the run folder's copy of its thread no longer holds its line
+- **THEN** the next read writes one `status` `fault` with part `inbox` and that message id in `ref`, scans nothing for it, keeps it no longer and exits 0
 
 ### Requirement: Artifact records hold metadata only, never content
 

@@ -36,7 +36,8 @@ None. The capabilities of the core, record command and Inbox reader changes are 
 ## Impact
 
 - New: `skills/context/context-artifacts.py` and its tests `maintainer/test_context_artifacts.py`, with fixtures under `maintainer/fixtures/context/artifacts/`.
-- Changed: the Inbox reader of change 2 calls `scan` for each new message body.
+- New: `skills/context/REFERENCE.md`, the reference of every field, command and function of the context system built so far (asked for by the owner in fix round 1).
+- Changed: the Inbox reader of change 2 calls `scan` for each new message body, writes a fault for a failed scan, and keeps its hand-over to `--budget`.
 - No new library. No change to `i2c.yaml`, so no new config version.
 
 ## User stories
