@@ -58,8 +58,20 @@ it writes; a text with no mention prints nothing.
 
 `--repo` is the checkout in which the paths are resolved; default the current folder's checkout.
 Exit 0 done, 2 a wrong call: no run folder, or no git checkout at `--repo`.
+
+    context-artifacts transcript --run <run folder> [--session <id>] [--since <time>] [--repo <folder>]
+
+`transcript` reads the transcript file of the session and those of its sub-agents, found by the session id in
+Claude Code's project folder (CLAUDE_CONFIG_DIR, else the `.claude` folder of the home folder). `--session`
+defaults to CLAUDE_CODE_SESSION_ID; `--since` to the time of the run's newest `started` event (no limit
+without one). Each line at or after `--since` is scanned with its author: `owner` for the text of a user line,
+`agent` for the text of an assistant line, `tool` for a tool result, of which only commits, pull requests,
+issues and claude.ai artifact links count. A `pr-link` line is one `pr_or_issue` record by `session`. The
+source is `transcript:<session id>#<line>`, or `transcript:<session id>/<sub-agent id>#<line>`. A pull request
+is stamped at once. Exit 2 also when the session has no transcript.
 """
 import argparse
+import datetime
 import json
 import os
 import re
@@ -420,6 +432,45 @@ def mentions(text, top, tracked, tops):
     return unique
 
 
+def record_text(run, top, tracked, tops, text, source, author, no_stamp, kinds=None):
+    """Write the new mentions of `text` to the log of `run` with `source` and `author`; print one line each.
+
+    `kinds`, when given, keeps only the mentions of those kinds. A mention already in the log for the same
+    source is not written again."""
+    everything = mentions(text, top, tracked, tops)
+    prose = mentions(prose_of(text), top, tracked, tops) if "```" in text or "~~~" in text else everything
+    outside = {(body["kind"], body["normalized"]) for body in prose}
+    written = written_keys(run, source)
+    for body in everything:
+        if kinds is not None and body["kind"] not in kinds:
+            continue
+        key = (body["kind"], body["normalized"])
+        if key in written:
+            continue
+        if key not in outside:
+            body["in_fence"] = True
+        write_body(run, body, source, author, no_stamp)
+
+
+def written_keys(run, source):
+    """The (kind, normalized) pairs that the log of `run` already holds as artifact records of `source`."""
+    found = set()
+    for record in context_core.read(run)[0]:
+        body = context_core.body_of(record)
+        if record.get("type") == "artifact" and record.get("source") == source:
+            found.add((body.get("kind"), body.get("normalized")))
+    return found
+
+
+def write_body(run, body, source, author, no_stamp):
+    """Stamp the state of a pull request or issue that has a repo, then append the record and print its line."""
+    if body["kind"] == "pr_or_issue" and body.get("repo"):
+        body["state"] = "pending" if no_stamp else gh_state(body["repo"], body["normalized"].rpartition("#")[2])
+    body["author"] = author
+    made = context_core.append(run, "artifact", body, by="tool", source=source)
+    print("%s artifact %s %s" % (made["id"], body["kind"], body["normalized"]))
+
+
 def scan(args):
     if not os.path.isdir(args.run):
         return context_core.wrong("no run folder: %s" % args.run)
@@ -428,26 +479,7 @@ def scan(args):
         return context_core.wrong("no git checkout at %s" % (args.repo or os.getcwd()))
     tracked = git_lines(top, "ls-files") or []
     tops = {name.split("/")[0] for name in tracked if "/" in name}
-    text = sys.stdin.read()
-    everything = mentions(text, top, tracked, tops)
-    prose = mentions(prose_of(text), top, tracked, tops) if "```" in text or "~~~" in text else everything
-    outside = {(body["kind"], body["normalized"]) for body in prose}
-    written = set()
-    for record in context_core.read(args.run)[0]:
-        body = context_core.body_of(record)
-        if record.get("type") == "artifact" and record.get("source") == args.source:
-            written.add((body.get("kind"), body.get("normalized")))
-    for body in everything:
-        key = (body["kind"], body["normalized"])
-        if key in written:
-            continue
-        if key not in outside:
-            body["in_fence"] = True
-        if body["kind"] == "pr_or_issue" and body.get("repo"):
-            body["state"] = "pending" if args.no_stamp else gh_state(body["repo"], body["normalized"].rpartition("#")[2])
-        body["author"] = args.author
-        made = context_core.append(args.run, "artifact", body, by="tool", source=args.source)
-        print("%s artifact %s %s" % (made["id"], body["kind"], body["normalized"]))
+    record_text(args.run, top, tracked, tops, sys.stdin.read(), args.source, args.author, args.no_stamp)
     return 0
 
 
@@ -470,8 +502,146 @@ def stamp(args):
     return 0
 
 
+def parse_clock(value):
+    """A time of a transcript line or of `--since` as an aware datetime, or None when it has no time form."""
+    if not isinstance(value, str):
+        return None
+    try:
+        when = datetime.datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return when if when.tzinfo else when.replace(tzinfo=datetime.timezone.utc)
+
+
+def started_time(run):
+    """The time of the newest record of the run that starts a step (a `run.phase` rule of a type file), or None."""
+    known = context_core.types()
+    for record in reversed(context_core.read(run)[0]):
+        rule = (known.get(record.get("type")) or {}).get("run", {}).get("phase")
+        body = context_core.body_of(record)
+        if rule and all(body.get(key) == value for key, value in rule["when"].items()):
+            return parse_clock(record.get("at"))
+    return None
+
+
+def transcript_files(session, top):
+    """The session's transcript file and those of its sub-agents, as `(path, agent id or None)` pairs; empty
+    when the session has no transcript.
+
+    The file is `<session id>.jsonl` in a project folder of Claude Code's folder (CLAUDE_CONFIG_DIR, else the
+    `.claude` folder of the home folder). The project folder of the checkout comes first."""
+    if not session or "/" in session or session.startswith("."):
+        return []
+    config = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
+    projects = os.path.join(config, "projects")
+    if not os.path.isdir(projects):
+        return []
+    own = "".join(c if c.isascii() and c.isalnum() else "-" for c in top)
+    names = sorted(os.listdir(projects), key=lambda name: (name != own, name))
+    for name in names:
+        session_file = os.path.join(projects, name, session + ".jsonl")
+        if os.path.isfile(session_file):
+            files = [(session_file, None)]
+            folder = os.path.join(projects, name, session, "subagents")
+            if os.path.isdir(folder):
+                for entry in sorted(os.listdir(folder)):
+                    agent = entry[len("agent-"):-len(".jsonl")]
+                    if entry.startswith("agent-") and entry.endswith(".jsonl") and agent:
+                        files.append((os.path.join(folder, entry), agent))
+            return files
+    return []
+
+
+def _block_text(content):
+    """The text of a message content that is a string or a list of text blocks."""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return "\n".join(block["text"] for block in content
+                         if isinstance(block, dict) and block.get("type") == "text"
+                         and isinstance(block.get("text"), str))
+    return ""
+
+
+def line_texts(entry):
+    """The `(author, text)` pairs of a transcript line: owner for the text of a user line, agent for the text of
+    an assistant line, tool for a tool result. Thinking and the input of a tool call are not read."""
+    message = entry.get("message")
+    content = message.get("content") if isinstance(message, dict) else None
+    kind = entry.get("type")
+    if kind == "assistant":
+        return [("agent", _block_text(content))]
+    if kind != "user":
+        return []
+    if isinstance(content, str):
+        return [("owner", content)]
+    found = []
+    for block in content if isinstance(content, list) else []:
+        if not isinstance(block, dict):
+            continue
+        if block.get("type") == "text" and isinstance(block.get("text"), str):
+            found.append(("owner", block["text"]))
+        elif block.get("type") == "tool_result":
+            found.append(("tool", _block_text(block.get("content"))))
+    return found
+
+
+TOOL_KINDS = ("commit", "pr_or_issue", "claude_artifact")
+_REPO_SLUG = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+
+
+def pr_link_body(entry):
+    """The record body of a `pr-link` line, or None when the line names no repo and number."""
+    repo, number = entry.get("prRepository"), entry.get("prNumber")
+    if not isinstance(repo, str) or not _REPO_SLUG.match(repo) or isinstance(number, bool) \
+            or not isinstance(number, int) or number < 1:
+        return None
+    normalized = "%s#%d" % (repo, number)
+    url = entry.get("prUrl")
+    return {"kind": "pr_or_issue", "location": url if isinstance(url, str) and url else normalized,
+            "normalized": normalized, "repo": repo}
+
+
 def transcript(args):
-    raise NotImplementedError("context-artifacts transcript")
+    if not os.path.isdir(args.run):
+        return context_core.wrong("no run folder: %s" % args.run)
+    top = checkout_of(args.repo or os.getcwd())
+    if top is None:
+        return context_core.wrong("no git checkout at %s" % (args.repo or os.getcwd()))
+    session = args.session or os.environ.get("CLAUDE_CODE_SESSION_ID") or ""
+    files = transcript_files(session, top)
+    if not files:
+        return context_core.wrong("no transcript for the session: %s" % (session or "(none named)"))
+    if args.since:
+        since = parse_clock(args.since)
+        if since is None:
+            return context_core.wrong("--since is not a time: %s" % args.since)
+    else:
+        since = started_time(args.run)
+    tracked = git_lines(top, "ls-files") or []
+    tops = {name.split("/")[0] for name in tracked if "/" in name}
+    for path, agent in files:
+        with open(path, encoding="utf-8", errors="replace") as handle:
+            for number, raw in enumerate(handle, 1):
+                try:
+                    entry = json.loads(raw)
+                except ValueError:
+                    continue
+                if not isinstance(entry, dict):
+                    continue
+                when = parse_clock(entry.get("timestamp"))
+                if since is not None and when is not None and when < since:
+                    continue
+                source = "transcript:%s%s#%d" % (session, "/" + agent if agent else "", number)
+                if entry.get("type") == "pr-link":
+                    body = pr_link_body(entry)
+                    if body and ("pr_or_issue", body["normalized"]) not in written_keys(args.run, source):
+                        write_body(args.run, body, source, "session", False)
+                    continue
+                for author, text in line_texts(entry):
+                    record_text(args.run, top, tracked, tops, text, source, author, False,
+                                TOOL_KINDS if author == "tool" else None)
+    return 0
 
 
 def run_cli(argv):

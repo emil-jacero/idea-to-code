@@ -41,8 +41,8 @@
 
 ## 9. The transcript
 
-- [ ] 9.1 Add the fixture transcript, a fixture sub-agent transcript and tests at the command line of `context-artifacts transcript` for the scenarios "User, assistant and tool lines", "Paths in tool output", "A pr-link line", "Lines before the start time", "A sub-agent's transcript" and "No transcript for the session"
-- [ ] 9.2 Add `transcript`: find the file of the session and those of its sub-agents, read each line, take the author from the line kind, keep only four kinds from a tool result, record a `pr-link` line, honour `--since`, and exit 2 with no transcript
+- [x] 9.1 Add the fixture transcript, a fixture sub-agent transcript and tests at the command line of `context-artifacts transcript` for the scenarios "User, assistant and tool lines", "Paths in tool output", "A pr-link line", "Lines before the start time", "A sub-agent's transcript" and "No transcript for the session"
+- [x] 9.2 Add `transcript`: find the file of the session and those of its sub-agents, read each line, take the author from the line kind, keep only four kinds from a tool result, record a `pr-link` line, honour `--since`, and exit 2 with no transcript
 
 ## 10. The Inbox reader hands over each message
 
