@@ -43,11 +43,11 @@ The **autonomy** of a run is how far the session drives the run by itself. Read 
 
 ## Verify after a build
 
-- At `run`, a session that built starts the sub-agents of the first pass of verify by itself, one mechanical sub-agent and one reader for each reading check, and runs no check of verify itself.
+- At `run`, a session that built starts the sub-agents of the first pass of verify by itself, one mechanical sub-agent and one reader for each reading check, and runs no check of that pass itself.
 - The brief of each sub-agent names the change, the working branch, the pass and its commits, and nothing of the build.
 - The session shows the report that `findings.py report` prints to the owner word for word.
-- The session changes no word of the report and runs no check itself.
-- A worker starts the sub-agents of verify too, and runs no check of verify in its own session.
+- The session changes no word of the report and runs no check of a pass itself.
+- A worker starts the sub-agents of verify too, and runs no check of a pass in its own session. In a fix round it runs the red check, the test-file check, the whole suite and the test and check commands, as in every session.
 - When the pass holds a finding that is open, the session runs a fix round, up to three, and starts new sub-agents for each next pass. A finding still open after the third round goes to the owner, and no fourth round starts before the answers.
 - When the pass holds no finding that is open, the session applies the result gate itself, and no sub-agent applies it.
 - At `step`, the build ends by naming verify for a fresh session of the owner, and the session starts no sub-agent and no verify.

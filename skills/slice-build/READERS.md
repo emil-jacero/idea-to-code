@@ -2,7 +2,7 @@
 
 The briefs of the sub-agents of a pass of verify: one mechanical sub-agent and one reader for each reading check. The session sends each brief as the sub-agent's whole prompt: [Every brief](#every-brief), then the section of that sub-agent. Fill every `<placeholder>` and leave out each line that does not fit the pass.
 
-The mechanical sub-agent runs at the size `medium` and each reader at the size `large`; [MODELS.md](../grilling/MODELS.md) holds the model of each size, and you name no model. The session starts them side by side, in the foreground, and runs no check itself.
+The mechanical sub-agent runs at the size `medium` and each reader at the size `large`; [MODELS.md](../grilling/MODELS.md) holds the model of each size, and you name no model. The session starts them side by side, in the foreground, and runs no check of the pass itself.
 
 The reader of the code review has the brief `### The standards brief` of the `idea-to-code:code-review` skill, and the reader of the smell check has `### The smell brief` of the same skill. They get Every brief in front of it. All other readers have a section below.
 

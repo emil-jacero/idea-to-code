@@ -28,7 +28,7 @@ Run `ledger.py autonomy show` for the run before your first answer, and name the
 
 Verify runs in six stages, in this order: Intake, Mechanical checks, Reading checks, Report and verdict, Fix round, and Result gate and hand-off. A stage starts only when the stage before it is done. The stage Fix round runs only when the report of a pass holds a finding.
 
-Verify keeps a clean context. In every session, one that built and one that did not, a worker included, the session runs no check of verify itself: it starts the sub-agents of a pass, and the sub-agents run the checks and record what they find. The session starts them with the briefs of [READERS.md](../slice-build/READERS.md), and names the change, the working branch, the pass and its commits, and nothing of the build. No brief names a path under `evidence/`. The mechanical sub-agent runs at the size `medium` and each reader at the size `large`; [MODELS.md](../grilling/MODELS.md) holds the model of each size, and the session names no model.
+Verify keeps a clean context. In every session, one that built and one that did not, a worker included, the session runs no check of a pass itself: it starts the sub-agents of a pass, and the sub-agents run the checks and record what they find. In the stage Fix round the session runs the checks of the fix round itself, as that stage says. The session starts the sub-agents with the briefs of [READERS.md](../slice-build/READERS.md), and names the change, the working branch, the pass and its commits, and nothing of the build. No brief names a path under `evidence/`. The mechanical sub-agent runs at the size `medium` and each reader at the size `large`; [MODELS.md](../grilling/MODELS.md) holds the model of each size, and the session names no model.
 
 ## Intake
 

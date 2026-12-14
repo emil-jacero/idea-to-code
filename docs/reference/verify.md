@@ -7,11 +7,11 @@ on the working branch goes in, with nothing pushed but the plan commits and `bui
 change comes out, or an open finding put to the owner
 ([Stage 5: Fix round](#stage-5-fix-round)).
 
-The agent runs verify. The session that runs the command runs no check itself, in a fresh session and in one that built
+The agent runs verify. The session that runs the command runs no check of a pass itself, in a fresh session and in one that built
 alike, a worker included: it starts the sub-agents of a *pass*, one *mechanical sub-agent* and one *reader* for each
 reading check, and each records what it finds. Their briefs name the change, the working branch, the pass and its
 commits, and nothing of the build. The mechanical sub-agent runs at the size `medium` and each reader at the size
-`large` ([`MODELS.md`](../../skills/grilling/MODELS.md)). The fix round adds fresh writers. The owner acts
+`large` ([`MODELS.md`](../../skills/grilling/MODELS.md)). In the fix round the session runs the red check, the test-file check, the whole suite and the test and check commands itself, and the round adds fresh writers. The owner acts
 only on a condition: starts verify in a fresh session at `step`; reviews
 the default-on result gate when its criteria hold ([Owner gates](optional-parts.md#owner-gates));
 and answers any fix-round question or stop of a stage below.
