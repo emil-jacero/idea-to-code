@@ -4,13 +4,13 @@ The fix rounds of a verify run: up to three, started by the session, and then th
 
 In this round the test writer runs at the size `large`, and the code writer and the docs writer at the size `medium`, as in the build; [MODELS.md](../grilling/MODELS.md) holds the model of each size, and you name no model.
 
-When the report of a pass holds a finding, the session that ran verify loads this skill for a fix round. You orchestrate it as you do a slice: fresh writers do the work, you make the commits, and When a step fails ([FAILURES.md](FAILURES.md)) applies, except for Bugs left: in this round every bug on that line goes to the owner (below), never to a fix slice.
+When the report of a pass holds an open finding, under `## Findings` or under `## Open from earlier passes`, the session that ran verify loads this skill for a fix round. You orchestrate it as you do a slice: fresh writers do the work, you make the commits, and When a step fails ([FAILURES.md](FAILURES.md)) applies, except for Bugs left: in this round every bug on that line goes to the owner after the round (The rounds, below), never to a fix slice.
 
 `<default branch>` in this round is the `Base:` branch of the verify report that started it. First read the trailers as [CHECKS.md](CHECKS.md), Resume, says. When the working branch ends in a tests commit with the value `verify`, an earlier fix round stopped after its tests commit: put it to the owner as one question in the form of the `idea-to-code:grilling` skill, before you sort a finding.
 
 Each finding is a record of `findings.yaml` with an id `F<n>`, which the report of the pass shows. The records are written with `findings.py set`, from the repo root: `python3 <folder of the slice-build skill>/findings.py set --change <name> --id <F<n>> [--route <fix|test-first|owner|past-commit|docs>] [--outcome <fixed|kept|answered|open>] [--type <type>]`.
 
-1. Sort every finding into one route, and write the route into its record with `findings.py set --route` before any writer starts (the routes `fix`, `test-first`, `owner`, `past-commit`, `docs`). A route that an answer of the owner changes is written again. A lead has no route.
+1. Sort every open finding, one of the pass and one from an earlier pass, into one route, and write the route into its record with `findings.py set --route` before any writer starts (the routes `fix`, `test-first`, `owner`, `past-commit`, `docs`). A route that an answer of the owner changes is written again. A lead has no route.
    - **Docs:** a finding of the check `docs`, `retired_name` or `removed_link`: a doc that names what the change made false, a retired name, a link to a removed doc. A fresh docs writer corrects it (step 6), and no code writer changes a doc in the round.
    - **Fix:** a finding of code or tests that cites something written: an unticked task, a requirement or scenario not met, a behaviour nobody asked for, or a breach of a written repo standard. A failure of the test command or of the check command at verify is a Fix finding, unless it is a base failure (Owner, below).
    - **Test first:** a Fix finding that needs a test changed or added before the code.
@@ -33,9 +33,11 @@ In a repo without specs, skip steps 2 and 4, and put a finding that needs a test
 
 ## The rounds
 
-A verify run runs up to three rounds, one after each pass that holds a finding. Count them: a later verify run counts from one again, with a `## Fix round` section of its own in `build-report.md`; the records of every section count. A finding that the owner answered with Stop has no record line, so it is asked again.
+A verify run runs up to three rounds, one after each pass that leaves a finding of the change open. Count them: a later verify run counts from one again, with a `## Fix round` section of its own in `build-report.md`; the records of every section count. A finding that the owner answered with Stop has no record line, so it is asked again.
 
-After the pass that follows the third round, each finding still open goes to the owner as one question in the form of the `idea-to-code:grilling` skill, and so does a bug that a code writer listed under Bugs left. With Plannotator on, all the questions go in one Inbox message, one block each, as the `idea-to-code:inbox` skill says. The session starts no fourth round before the answers, and verify has not passed.
+After the round whose code writer listed a bug under Bugs left, that bug goes to the owner as one question in the form of the `idea-to-code:grilling` skill, and verify has not passed before the answer.
+
+After the pass that follows the third round, each finding of the change still open, one of that pass or one from an earlier pass, goes to the owner as one question in the form of the `idea-to-code:grilling` skill. With Plannotator on, all the questions go in one Inbox message, one block each, as the `idea-to-code:inbox` skill says. The session starts no fourth round before the answers, and verify has not passed.
 
 Each answer is applied in turn:
 
@@ -46,4 +48,4 @@ A round that the owner's answer at the result gate starts (`idea-to-code:owner-g
 
 Report to the owner: each finding with its route and outcome, each offending commit and each past commit with the owner's answer, the round's commits, every question put to the owner, every lead, and the `Project rules:` line and the `Check command:` line that the `idea-to-code:commit` skill gave at the commit of step 5.
 
-Done when the next pass holds no finding, or every finding still open is with the owner after the third round.
+Done when no finding of the change is open after the next pass, or every finding still open is with the owner after the third round.

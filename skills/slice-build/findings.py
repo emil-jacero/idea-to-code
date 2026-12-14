@@ -26,7 +26,11 @@ outcome of the record that `--id` names, as given, and no other field but `debt`
 and the `to` commit of its pass, as `add` does for a lead; the record's `debt` holds its id, which
 the call prints. A route and the other outcomes add no entry.
 
-`findings.py report --change <name> --pass <n>` prints the report of the pass in Markdown.
+`findings.py report --change <name> --pass <n>` prints the report of the pass in Markdown: the
+three first lines, `## Findings` with one section per check that ran, `## Open from earlier
+passes`, `## Leads`, `## Outside the change`, `## Answered`, then the notes. `## Open from earlier
+passes` lists each record of the kind `finding` of an earlier pass whose outcome is empty or
+`open`, in the line form of a finding, and says `None.` with no such record.
 
 `findings.py docs --change <name> --base <branch>` runs the docs checks by machine. It reads, writes
 no file and takes no lock. It prints one line per hit, `<path>:<line>: retired name <name>` or
@@ -403,6 +407,16 @@ def report(root, change, number):
             print("No finding.")
         for record in own:
             print(line_of(record))
+    print()
+    print("## Open from earlier passes")
+    print()
+    earlier = [r for r in data["findings"]
+               if r.get("kind") == "finding" and isinstance(r.get("pass"), int)
+               and r["pass"] < number and r.get("outcome") in (None, "open")]
+    if not earlier:
+        print("None.")
+    for record in earlier:
+        print(line_of(record))
     for kind, heading in (("lead", "Leads"), ("outside", "Outside the change"),
                           ("answered", "Answered")):
         print()
