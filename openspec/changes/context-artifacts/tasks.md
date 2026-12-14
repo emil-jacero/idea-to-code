@@ -51,5 +51,5 @@
 
 ## 11. No private content
 
-- [ ] 11.1 Add tests at the command line for the scenarios "No text around the mention", "A home path in a mention" and "Shell characters in a text"
-- [ ] 11.2 Check that no record field holds message text, that every field goes through the home-path rewrite of the core, and that message text reaches only the matchers
+- [x] 11.1 Add tests at the command line for the scenarios "No text around the mention", "A home path in a mention" and "Shell characters in a text"
+- [x] 11.2 Check that no record field holds message text, that every field goes through the home-path rewrite of the core, and that message text reaches only the matchers
