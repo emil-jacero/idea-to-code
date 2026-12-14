@@ -1,13 +1,24 @@
 {
   "hooks": {
+    "UserPromptSubmit": [
+      {"hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/context/context-capture.py\" prompt", "timeout": 5}]},
+      {"hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/context/context-capture.py\" propose", "async": true}]}
+    ],
+    "Stop": [
+      {"hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/context/context-capture.py\" stop", "timeout": 10}]}
+    ],
     "PreCompact": [
-      {"hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/compaction.py\" pre", "timeout": 10}]}
+      {"hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/compaction.py\" pre", "timeout": 10}]},
+      {"hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/context/context-capture.py\" compact", "timeout": 10}]}
     ],
     "PostCompact": [
       {"hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/compaction.py\" post", "timeout": 10}]}
     ],
     "SessionStart": [
       {"matcher": "compact", "hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/compaction.py\" start", "timeout": 10}]}
+    ],
+    "SessionEnd": [
+      {"hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/context/context-capture.py\" end", "timeout": 2}]}
     ]
   }
 }

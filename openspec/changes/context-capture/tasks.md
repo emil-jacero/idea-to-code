@@ -1,10 +1,10 @@
 ## 1. S1: A message becomes a proposal and a card
 
-- [ ] 1.1 Write the tests in `maintainer/test_context_capture.py`, `maintainer/test_context_propose.py` and `maintainer/test_context_print_batch.py`, with a scratch run folder, a stub model command in `maintainer/fixtures/context/` and the hook fixtures. They cover the scenarios: Shell characters in a message reach the model on standard input; The five events are registered; The compaction hooks stay registered; A typed prompt goes to the proposer; A proposal with its required fields is accepted; A general message becomes a proposal; A proposal waits when no key is set; A waiting proposal gets one card.
-- [ ] 1.2 Add the type files `proposal` and `confirm` to `skills/context/context_core/types/`; the `proposal` file names `confirm` as the type it waits for, so the general replay of the core needs no change.
-- [ ] 1.3 Write `skills/context/context-propose.py` with `message`: fixed argument list, text on standard input, the reply form, one `proposal` record by `model` for each candidate.
-- [ ] 1.4 Write `skills/context/context-capture.py` with the event `propose`, and register the five events in `.claude-plugin/hooks.json` beside the compaction hooks.
-- [ ] 1.5 Add `batch` to `skills/context/context-print.py` with one card per waiting proposal.
+- [x] 1.1 Write the tests in `maintainer/test_context_capture.py`, `maintainer/test_context_propose.py` and `maintainer/test_context_print_batch.py`, with a scratch run folder, a stub model command in `maintainer/fixtures/context/` and the hook fixtures. They cover the scenarios: Shell characters in a message reach the model on standard input; The five events are registered; The compaction hooks stay registered; A typed prompt goes to the proposer; A proposal with its required fields is accepted; A general message becomes a proposal; A proposal waits when no key is set; A waiting proposal gets one card.
+- [x] 1.2 Add the type files `proposal` and `confirm` to `skills/context/context_core/types/`; the `proposal` file names `confirm` as the type it waits for, so the general replay of the core needs no change.
+- [x] 1.3 Write `skills/context/context-propose.py` with `message`: fixed argument list, text on standard input, the reply form, one `proposal` record by `model` for each candidate.
+- [x] 1.4 Write `skills/context/context-capture.py` with the event `propose`, and register the five events in `.claude-plugin/hooks.json` beside the compaction hooks.
+- [x] 1.5 Add `batch` to `skills/context/context-print.py` with one card per waiting proposal.
 
 ## 2. S2: The key sets what a proposal does
 

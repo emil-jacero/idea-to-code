@@ -5,6 +5,7 @@
     context-print autonomy --run <run folder> [--repo <folder>]
     context-print decisions --run <run folder> [--out <file>]
     context-print cards --run <run folder> [--chat]
+    context-print batch --run <run folder> [--phase <phase>]
 
 resume prints the idea, the autonomy as the autonomy print gives it (the repo is the current folder), the last event, the linked threads, the open questions with where each
 was sent, and the decisions with their why and a mark on each second look. It then lists what the
@@ -25,6 +26,11 @@ file and prints nothing. It exits 1, writing nothing, when decisions of the agen
 cards prints one Inbox question block for each open question not yet sent, with the line
 `idempotency_key: <key>` on standard error; with --chat it prints the lettered chat form and no key. It
 prints nothing when no question waits.
+
+batch prints one Inbox question block for each proposal of the phase that no `confirm` names (the phase
+is `--phase`, by default the step of the newest `started` event). Its first line is `Keep this as a <type>:
+<summary>?` and its background is the owner's quote. It prints nothing when no proposal waits. The six
+choices, the idempotency key and the chat form are not built yet.
 
 Every print checks its output for a home path before it writes, and a print that finds one writes
 nothing and exits 1.
@@ -446,9 +452,43 @@ def _checked(command, *args):
     return code
 
 
+def render_batch_card(proposal):
+    """One Inbox question block for a proposal: the first line names the type and the summary, the
+    background is the owner's quote."""
+    b = body_of(proposal)
+    return "\n".join([":::question", "Keep this as a %s: %s?" % (b.get("type", ""), _one_line(b.get("summary"))),
+                      "", _one_line(b.get("quote")), ":::"]) + "\n"
+
+
+def batch(run, phase):
+    records, _problems = context_core.read(run)
+    state = context_core.replay(records)
+    by_id = {r.get("id"): r for r in records}
+    phase = phase or context_core._newest_started_step(run)
+    waiting = [by_id[i] for i in state.waiting
+               if by_id[i].get("type") == "proposal" and by_id[i].get("phase") == phase]
+    if not waiting:
+        return 0
+    text = "\n".join(render_batch_card(p) for p in waiting)
+    if refuse_home_path(text):
+        return 1
+    sys.stdout.write(text)
+    return 0
+
+
 def run_command(argv):
     if argv and argv[0] == "batch":
-        raise NotImplementedError("context-print batch")
+        rest = argv[1:]
+        phase = None
+        if len(rest) == 4 and rest[2] == "--phase":
+            phase = rest[3]
+        elif len(rest) != 2:
+            return wrong("batch needs --run <run folder> [--phase <phase>]")
+        if rest[0] != "--run":
+            return wrong("batch needs --run <run folder> [--phase <phase>]")
+        if not os.path.isdir(rest[1]):
+            return wrong("no run folder: %s" % rest[1])
+        return batch(rest[1], phase)
     if argv and argv[0] == "cards":
         rest = argv[1:]
         chat = "--chat" in rest
