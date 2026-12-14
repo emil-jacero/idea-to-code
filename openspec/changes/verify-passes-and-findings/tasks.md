@@ -56,7 +56,7 @@ A writer that edits a skill loads the `writing-for-agents` skill first.
 
 A writer that edits a skill loads the `writing-for-agents` skill first.
 
-- [ ] 9.1 Write the section `## Leads` of `READERS.md` and the run of the examples of the docs in the brief of the mechanical sub-agent, each skipped where its key is absent.
+- [x] 9.1 Write the section `## Leads` of `READERS.md` and the run of the examples of the docs in the brief of the mechanical sub-agent, each skipped where its key is absent.
 
 ## 10. The route and the outcome of a record
 
