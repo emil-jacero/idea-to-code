@@ -39,5 +39,5 @@
 
 ## 7. S7: The owner's word on a batch card becomes a confirm
 
-- [ ] 7.1 Write the tests in `maintainer/test_context_inbox.py` with fixture copies of Plannotator's JSONL that hold answered batch cards (field names only, made-up text). They cover the scenarios: A keep card becomes a confirm; A card that makes a rule; A drop card; A batch card is no fault; A card answered in the owner's own words.
-- [ ] 7.2 Make `skills/context/context-inbox.py` match an answered card against the batch cards of the proposals of the run, and write a `confirm` by `owner` with the `keep`, `output`, `type` and `why` that the answer gives.
+- [x] 7.1 Write the tests in `maintainer/test_context_inbox.py` with fixture copies of Plannotator's JSONL that hold answered batch cards (field names only, made-up text). They cover the scenarios: A keep card becomes a confirm; A card that makes a rule; A drop card; A batch card is no fault; A card answered in the owner's own words.
+- [x] 7.2 Make `skills/context/context-inbox.py` match an answered card against the batch cards of the proposals of the run, and write a `confirm` by `owner` with the `keep`, `output`, `type` and `why` that the answer gives.

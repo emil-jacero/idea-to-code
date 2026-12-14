@@ -46,6 +46,13 @@ It prints one line for each record it writes, `<id> <type> <kind>` and, from the
 of each file read, the Plannotator version and `unscanned`, the ids kept for the next read). It only reads Plannotator's files. A run with no
 linked thread gets no write at all, so a thread linked later is read from the start.
 
+A card whose first line is the batch card of a proposal of the run (`Keep this as a <type>: <summary>?`, as
+`context-print batch` prints it) is matched to that proposal, never a fault: its sent answer writes one `confirm`
+by `owner` that names a proposal that still waits, once for each card. A pick gives `keep` true and `output`
+`none` (keep as it is), `rule`, `check`, `decision-record` or `glossary-term`, or `keep` false (drop), with the
+note as `why`; the owner's own words give `keep` true, the words as `why` and `type` when they name exactly one
+of `want`, `like`, `correction`, `decision`, `claim`.
+
 A card is matched to the open question of its first line first, else to the newest question of that line
 that the run settled (an answer in the chat, a drop or a replace). A card whose answer was sent after its
 question was settled writes one `interaction` of kind `late-answer` that names the question, with the card in
@@ -95,6 +102,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -107,7 +115,7 @@ FILES = ("messages.jsonl", "questions.jsonl", "annotations.jsonl")
 KIND_OF_FILE = {"messages.jsonl": "message", "questions.jsonl": "question",
                 "annotations.jsonl": "annotation"}
 # Who writes each type of record the reader makes.
-BY = {"interaction": "owner", "answer": "owner", "artifact": "tool", "status": "tool"}
+BY = {"interaction": "owner", "answer": "owner", "confirm": "owner", "artifact": "tool", "status": "tool"}
 # The fields of the line and of its record that the reader relies on, by kind.
 RELIES_ON = {"message": (("id",), ("record", "thread_id")),
              "question": (("id",), ("record", "message_id"), ("record", "key"), ("record", "prompt")),
@@ -248,6 +256,46 @@ def sent_answer(record):
     if isinstance(note, str) and note:
         body["why"] = note
         body["quote"] = note
+    return body
+
+
+# The six choices of a batch card (the order of `context-print batch`) and the output each keep gives; drop is None.
+BATCH_PICKS = {"keep as it is": "none", "keep, and make it a rule": "rule",
+               "keep, and make it a check": "check", "keep, and make it a decision record": "decision-record",
+               "keep, and make it a glossary term": "glossary-term", "drop": None}
+PROPOSAL_TYPES = ("want", "like", "correction", "decision", "claim")
+
+
+def batch_first_line(proposal):
+    """The normalized first line of the batch card of a proposal, as `context-print batch` prints it."""
+    body = proposal.get("body") or {}
+    summary = " ".join(str(body.get("summary") or "").split())
+    return context_core.first_line_key("Keep this as a %s: %s?" % (body.get("type", ""), summary))
+
+
+def named_type(words):
+    """The one proposal type that the owner's words name, else None (no type, or more than one)."""
+    found = {t for t in PROPOSAL_TYPES if re.search(r"\b%s\b" % t, words.lower())}
+    return found.pop() if len(found) == 1 else None
+
+
+def batch_confirm(answer):
+    """The body of the `confirm` that the sent answer body of a batch card gives: the pick gives `keep` and
+    `output`; the owner's own words give `keep` true, the words as `why` and the type they name."""
+    pick = answer.get("choice")
+    if pick in BATCH_PICKS:
+        output = BATCH_PICKS[pick]
+        body = {"keep": output is not None}
+        if output is not None:
+            body["output"] = output
+        if answer.get("why"):
+            body["why"] = answer["why"]
+        return body
+    words = answer.get("other") or pick
+    body = {"keep": True, "why": words}
+    kind = named_type(words)
+    if kind:
+        body["type"] = kind
     return body
 
 
@@ -439,6 +487,12 @@ def read(args):
         ask = (r.get("body") or {}).get("ask") if r.get("type") == "question" else None
         if isinstance(ask, str):
             known_lines[context_core.first_line_key(ask)] = r["id"]
+    # The batch cards of the run: first line -> its newest proposal, and the proposals that still wait.
+    proposal_lines = {}
+    for r in records:
+        if r.get("type") == "proposal":
+            proposal_lines[batch_first_line(r)] = r["id"]
+    still_waiting = set(context_core.replay(records).waiting)
     chat_answers = {}  # question id -> its newest answer record, or the answer this read queued
     for r in records:
         if r.get("type") == "answer":
@@ -496,6 +550,12 @@ def read(args):
                     queue("answer", source, body, about=[match], settles=queued)
                     chat_answers[match] = queued
                     del open_by_line[line]
+            elif line in proposal_lines:
+                # A batch card is matched, never a fault: its answer is the owner's word on a proposal.
+                target = proposal_lines[line]
+                if body is not None and target in still_waiting:
+                    still_waiting.discard(target)
+                    queue("confirm", source, batch_confirm(body), about=[target])
             elif body is not None and line not in known_lines:
                 queue("status", source, {"state": "fault", "part": "inbox", "card": ident})
             elif body is not None and ("answer", None, "inbox:" + ident, None) not in done:
