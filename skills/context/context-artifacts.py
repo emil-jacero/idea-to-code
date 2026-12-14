@@ -20,7 +20,8 @@ recorded twice. It finds six kinds:
   true. No record for a word with a placeholder sign (`<`, `>`, `*`, `{`, `}`, `$`, `|`, `...`), a date or
   fraction shape, a last stem that ends in `_` or `-`, or an absolute fragment such as `/foo/bar.md`. The JSON
   escapes at the end of a word (one or more backslashes, each alone or before a letter, as in `plan.md\\n`) are
-  removed before these checks, and a path whose normal form is the root of the checkout (`.`) writes nothing.
+  removed before these checks, and an escape of a line break or a tab (`\\n`, `\\r`, `\\t`, after one or more
+  backslashes) inside a word ends it; a `#` and what follows it (an anchor) are removed from `normalized`, and a path whose normal form is the root of the checkout (`.`) writes nothing.
 - `path`, bare name: a name with a known extension and no folder (`AGENTS.md`) counts only when `git ls-files`
   lists a file of that name. With one file, `normalized` is its path and the stamps are those of that file. With
   several, the record is marked `ambiguous`, `normalized` is the name, and `candidates` lists the paths. A name
@@ -62,8 +63,9 @@ it writes; a text with no mention prints nothing.
 
 `--repo` is the checkout in which the paths are resolved; default the current folder's checkout.
 `--source` is checked before the text is read.
-Exit 0 done, 2 a wrong call: no run folder, no git checkout at `--repo`, or a `--source` that is not
-`<kind>:<ref>` with a source kind of the core (no record is written, whatever the text).
+Exit 0 done; 1 the core refused a record (the message goes to standard error; the records before it stay);
+2 a wrong call: no run folder, no git checkout at `--repo`, or a `--source` that is not `<kind>:<ref>` with a
+source kind of the core (no record is written, whatever the text).
 
     context-artifacts transcript --run <run folder> [--session <id>] [--since <time>] [--repo <folder>]
 
@@ -78,7 +80,7 @@ issues and claude.ai artifact links count. A harness line writes nothing: a user
 `<task-notification>`. A `pr-link` line is one `pr_or_issue` record by `session`. The
 source is `transcript:<session id>#<line>`, or `transcript:<session id>/<sub-agent id>#<line>`. A pull request
 is stamped at once. The log is read once for the run, not once for each line. Exit 2 also when the session has
-no transcript, and when `--since` is not a time.
+no transcript, and when `--since` is not a time; exit 1 as for `scan`. `stamp` exits 0, 1 as for `scan`, or 2 for no run folder.
 """
 import argparse
 import datetime
@@ -98,6 +100,7 @@ KNOWN_EXTENSIONS = ("md", "py", "yaml", "yml", "json", "jsonl", "txt", "sh", "to
 _TRAILING = ".,;:!?"
 _SPLIT = re.compile(r"[\s\"'`()\[\],;=]+")
 _JSON_ESCAPES = re.compile(r"(?:\\[A-Za-z]?)+$")
+_LINE_ESCAPE = re.compile(r"\\+[nrt]")
 _LINE_SUFFIX = re.compile(r":\d+(?::\d+)?$")
 _SLICE_PREFIX = re.compile(r"^S\d+/")
 _PLACEHOLDER_SIGNS = ("<", ">", "*", "{", "}", "$", "|", "...")
@@ -149,7 +152,10 @@ def path_mentions(text, tops):
 
 def _clean_word(word):
     """The word without trailing JSON escapes, markdown bold marks, a `:line` suffix and trailing sentence
-    punctuation. A JSON escape is a backslash alone or before a letter (`plan.md\\` and `plan.md\\n`), repeated."""
+    punctuation. A JSON escape is a backslash alone or before a letter (`plan.md\\` and `plan.md\\n`), repeated.
+    The escape of a line break or a tab (`\\n`, `\\r`, `\\t`, after one or more backslashes) ends the word, also
+    inside it: what follows it is cut."""
+    word = _LINE_ESCAPE.split(word, maxsplit=1)[0]
     word = _JSON_ESCAPES.sub("", word.rstrip(_TRAILING)).rstrip(_TRAILING)
     if len(word) > 4 and word.startswith("**") and word.endswith("**"):
         word = word[2:-2].rstrip(_TRAILING)
@@ -219,8 +225,9 @@ def bare_mentions(text, tracked):
 
 def normalize_path(top, location):
     """The normal form and the full path of a path as written: relative to the checkout `top` inside it,
-    `<home>/...` under the home folder outside it, else the cleaned absolute path."""
-    word = _SLICE_PREFIX.sub("", location, count=1)
+    `<home>/...` under the home folder outside it, else the cleaned absolute path. A `#` and what follows it
+    (an anchor) are removed first."""
+    word = _SLICE_PREFIX.sub("", location, count=1).partition("#")[0]
     home = os.path.realpath(os.path.expanduser("~"))
     if word.startswith("<home>/"):
         full = os.path.join(home, word[len("<home>/"):])

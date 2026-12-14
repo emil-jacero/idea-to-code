@@ -32,14 +32,18 @@ and `agent` otherwise, so the artifacts that the message names reach the log onc
 record for each location and source, also over a later snapshot or a read from the start).
 A scan that exits other than 0 writes one `status` `fault` with part `inbox`, the message id in `ref` and the
 exit in `why`, once for each message (source `inbox:<message id>`); it does not change the exit of the read.
+The record lines that the failed scan printed before it failed are printed beside the fault.
 With `--budget` a scan starts only while the budget is not spent, and a scan that has started runs to its end.
 The ids of the messages not handed over are kept as `unscanned` in `inbox-cursor.json`; the next read hands them
-over first, from their newest line in the run folder's `inbox/<thread id>.jsonl` (an id with no line there is
-dropped), then the new messages of its own read.
+over first, from their newest line in the run folder's `inbox/<thread id>.jsonl`, then the new messages of its
+own read; with nothing kept no file of `inbox/` is read. A kept id with no line there is a fault: one `status`
+`fault` with part `inbox`, the message id in `ref` and a `why` that says the line is gone, source
+`inbox:<message id>`, once for each message, since the id leaves the kept list; it does not change the exit of
+the read.
 It prints one line for each record it writes, `<id> <type> <kind>` and, from the extractor,
 `<id> artifact <kind> <normalized>`, then
 `cursor <seq>`, and writes `inbox-cursor.json` (the last `seq`, the floor of `seq.json`, the size
-of each file read and the Plannotator version). It only reads Plannotator's files. A run with no
+of each file read, the Plannotator version and `unscanned`, the ids kept for the next read). It only reads Plannotator's files. A run with no
 linked thread gets no write at all, so a thread linked later is read from the start.
 
 A card is matched to the open question of its first line first, else to the newest question of that line
@@ -80,7 +84,8 @@ lines consumed and exits 0; each record it wrote is whole. The lines of every pr
 root are read in one `seq` order, so the stop leaves no unread line below the cursor.
 
 `--data-dir` defaults to `PLANNOTATOR_DATA_DIR`, else `<home>/.plannotator`.
-Exit 0 done, 1 a format break, a malformed line, an unmatched answered card or a late answer that differs, 2 a wrong call: no run folder, or a `--data-dir` that does not exist.
+Exit 0 done, 1 a format break, a malformed line, an unmatched answered card, a late answer that differs or a
+record that the core refused, 2 a wrong call: no run folder, or a `--data-dir` that does not exist.
 No data folder by default (no `--data-dir`) is not a wrong call: with a linked thread the reader writes one
 `status` `off` with part `inbox` per run, prints `cursor <seq>` (the `seq` of `inbox-cursor.json`, or 0) and
 exits 0; with no linked thread it writes nothing.
@@ -305,8 +310,11 @@ def message_hand_over(record, ident):
 
 
 def kept_hand_overs(run, kept):
-    """The hand-overs of the message ids `kept` from the earlier read, from the newest line of each in the files
-    of the run folder's `inbox/`. A kept id with no line there, or a line with no text, is dropped."""
+    """The `(hand-overs, gone)` of the message ids `kept` from the earlier read: the hand-overs from the newest
+    line of each in the files of the run folder's `inbox/`, and `gone`, the kept ids with no line there. A line
+    with no text gives no hand-over. With nothing kept no file is read."""
+    if not kept:
+        return [], []
     newest = {}
     folder = os.path.join(run, "inbox")
     for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
@@ -325,12 +333,15 @@ def kept_hand_overs(run, kept):
                     and parsed["seq"] >= newest.get(parsed["id"], (-1, None))[0]:
                 newest[parsed["id"]] = (parsed["seq"], parsed["record"])
     found = []
+    gone = []
     for ident in kept:
-        if ident in newest:
-            item = message_hand_over(newest[ident][1], ident)
-            if item is not None:
-                found.append(item)
-    return found
+        if ident not in newest:
+            gone.append(ident)
+            continue
+        item = message_hand_over(newest[ident][1], ident)
+        if item is not None:
+            found.append(item)
+    return found, gone
 
 
 def write_atomic(path, text):
@@ -571,7 +582,15 @@ def read(args):
     # writes nothing twice. A scan starts only while the budget is not spent; the ids not handed over are kept.
     kept = previous.get("unscanned") if isinstance(previous.get("unscanned"), list) else []
     waiting = []
-    for item in kept_hand_overs(run, [ident for ident in kept if isinstance(ident, str)]) + handed:
+    kept_items, gone = kept_hand_overs(run, [ident for ident in kept if isinstance(ident, str)])
+    for ident in gone:
+        # A kept message whose line is gone from the run folder is a fault, once: its id leaves the kept list.
+        fault = context_core.append(
+            run, "status", {"state": "fault", "part": "inbox", "ref": ident,
+                            "why": "the line of kept message %s is gone from the run folder's inbox" % ident},
+            by="tool", source="inbox:%s" % ident)
+        written.append("%s status fault" % fault["id"])
+    for item in kept_items + handed:
         if item[0] not in (other[0] for other in waiting):
             waiting.append(item)
     unscanned = []
@@ -583,10 +602,11 @@ def read(args):
             [sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "context-artifacts.py"),
              "scan", "--run", run, "--source", source, "--author", author, "--no-stamp"],
             input=text, capture_output=True, text=True)
+        written.extend(line for line in done_scan.stdout.splitlines() if line)
         if done_scan.returncode == 0:
-            written.extend(line for line in done_scan.stdout.splitlines() if line)
             continue
-        # A failed scan is a fault, once for each message, and it does not fail the read.
+        # A failed scan is a fault, once for each message, and it does not fail the read; the record lines that it
+        # printed before it failed are printed beside the fault.
         key = dedupe_key("status", source, {"state": "fault"})
         if key not in done:
             done.add(key)
