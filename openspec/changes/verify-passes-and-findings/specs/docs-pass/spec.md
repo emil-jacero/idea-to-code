@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Verify finds a retired name and a link to a removed doc by machine
-On every pass, the record tool SHALL search each living doc for each name of the list Retired of the Docs section of the design, and for each link to a doc of the list Removed or to a doc that the diff deletes. Each hit SHALL be a finding that names the doc and the line. A living doc is a tracked text file of the repo, except the archive of changes, the ADR folder, the changelog, the change folder and a main spec that a delta of the change names.
+On every pass, the record tool SHALL search each living doc for each name of the list Retired of the Docs section of the design, and for each link to a doc of the list Removed or to a doc that the diff deletes. Each hit SHALL be a finding that names the doc and the line. A living doc is a tracked text file of the repo, except the archive of changes, the ADR folder, the changelog, the change folder, a main spec that a delta names, and a match of `repo.commands.test_files`.
 
 #### Scenario: A retired name in a living doc
 - **WHEN** the list Retired holds `Repo checks`, and `docs/reference/verify.md` still holds those words on line 53
@@ -22,6 +22,14 @@ On every pass, the record tool SHALL search each living doc for each name of the
 #### Scenario: A design with no Docs section
 - **WHEN** the docs checks by machine run on a change whose design holds no `## Docs` section
 - **THEN** they refuse with exit 2 and name the missing section
+
+#### Scenario: A retired name in a test file
+- **WHEN** `repo.commands.test_files` holds `maintainer/test_*.py`, and `maintainer/test_runner.py` names a retired name as the text of a test
+- **THEN** the docs checks by machine find nothing in that file, and still read every other living doc
+
+#### Scenario: A repo with no test-file patterns
+- **WHEN** `i2c.yaml` names no `repo.commands.test_files`
+- **THEN** the docs checks by machine skip no file as a test file
 
 #### Scenario: A file that is no text
 - **WHEN** a tracked file holds a NUL byte or does not read as UTF-8

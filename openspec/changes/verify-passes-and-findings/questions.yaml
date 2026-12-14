@@ -955,7 +955,7 @@ entries:
     phase: "idea"
     scope: "product"
     kind: "question"
-    status: "settled"
+    status: "replaced"
     opened_by: "q8"
     replaces: null
     asked: "2026-12-13T14:28:40Z"
@@ -2205,6 +2205,10 @@ entries:
     evidence: null
     leads_to: "none"
     doubt: null
+    kept:
+      - after: "q84"
+        why: "A text file is still a tracked file that reads as UTF-8 and holds no NUL byte; the test-file exception only leaves more files out."
+        at: "2026-12-14T10:53:20Z"
     observed: null
   - id: "q52"
     type: "decision"
@@ -2865,6 +2869,10 @@ entries:
     evidence: null
     leads_to: "none"
     doubt: null
+    kept:
+      - after: "q84"
+        why: "A main spec that a delta names is still skipped for the same reason; the test-file exception does not touch the specs."
+        at: "2026-12-14T10:53:21Z"
     observed: null
   - id: "q70"
     type: "decision"
@@ -3369,3 +3377,46 @@ entries:
       via: "inbox"
       message: "msg_01M9SSA5DSTAH2H66VPDCD88T7"
       key: "q-49f1741f"
+  - id: "q84"
+    type: "decision"
+    phase: "verify"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q8"
+    replaces: "q17"
+    asked: "2026-12-14T10:53:15Z"
+    question: "Which files count as living docs for the two docs checks by machine, now that two test files name a retired name on purpose?"
+    background: "The docs check by machine flags every line of a living file that names a retired name, and it counts test files as living files. A test of the retired-name detector plants the old name, and a test of the runner checks that it still refuses the old stage, so every change that retires a name and tests for it gets false findings."
+    options:
+      a: "Every tracked text file of the repo, except the records (the archive of changes, the ADR folder, the changelog, the change folder) and each file that matches repo.commands.test_files"
+      b: "Every tracked text file of the repo, except the records, test files included, and each false hit is answered once per change"
+    pros:
+      a: "A test that must name the retired word gives no false finding, and the test-file patterns already sit in i2c.yaml"
+      b: "No change to the rule"
+    cons:
+      a: "A retired name in the prose of a test file, such as a docstring, is no longer found"
+      b: "Every later change that retires a name and tests for it gets the same false findings"
+    recommended: "a"
+    reason: "A test of the detector must name the retired word, so skipping test files ends the false hit for good, and the test-file patterns already sit in i2c.yaml."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: null
+    predicted_outcome: null
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: A test of the detector must name the retired word, so skipping test files ends the false hit for good, and the test-file patterns already sit in i2c.yaml."
+      by: "owner"
+      rule: null
+      at: "2026-12-14T10:53:15Z"
+    thoughts: "The earlier answer rested on the records of the kit standing in known places. Pass 2 of verify found that maintainer/test_docs_checks.py and maintainer/test_runner.py name the retired stage on purpose, as fixture text of the detector and as the old stage that the runner refuses: 71 false hits."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null

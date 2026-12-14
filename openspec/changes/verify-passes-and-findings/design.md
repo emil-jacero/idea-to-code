@@ -93,7 +93,7 @@ Settled at Program design.
 - Command: `python3 <folder of the slice-build skill>/findings.py docs --change <name> --base <branch>`.
 - The retired names: each item of `### Retired` under `## Docs` of the design; an item that holds a code span gives the text of the span, and any other item gives its whole text. `none` gives nothing.
 - The removed docs: each item of `### Removed`, a path or a path with `#<heading>`, and each doc that the diff from the merge base deletes.
-- A living doc: a file that git tracks, that reads as UTF-8 and that holds no NUL byte, except the archive of changes (`openspec/changes/archive/`), the ADR folder (`repo.adr_folder`), `CHANGELOG.md`, the change folder, and each main spec `openspec/specs/<capability>/spec.md` that a delta of the change names.
+- A living doc: a file that git tracks, that reads as UTF-8 and that holds no NUL byte, except the archive of changes (`openspec/changes/archive/`), the ADR folder (`repo.adr_folder`), `CHANGELOG.md`, the change folder, each main spec `openspec/specs/<capability>/spec.md` that a delta of the change names, and each file that matches a pattern of `repo.commands.test_files`, by the glob rules of the test lock (`runner.py` `matches`); with no such key, no file is left out as a test file.
 - Output: one line per hit, `<path>:<line>: retired name <name>` or `<path>:<line>: link to removed <target>`; a link is an inline Markdown link whose target resolves, from its file, to a removed doc or section.
 - Exit codes: 0 with no hit, 1 with a hit, 2 a refusal: a change folder with no design or no `## Docs` section.
 - It hides: how it parses the Docs section and the links.

@@ -35,6 +35,7 @@ The contract (the writer of the rule follows it):
 - A test whose name starts with `test_guard_` holds before the change by design.
 """
 
+import os
 import re
 import shutil
 import subprocess
@@ -93,11 +94,23 @@ def place(rel, number=None):
 
 class KitCopyCase(unittest.TestCase):
     def copy_kit(self):
+        """A copy of the kit, while another process may write in it: a reader of verify runs its
+        record tool beside the test command. The temporary files of the kit's tools (`*.tmp`,
+        written beside a file and renamed onto it) stay out of the copy, and so does a file that
+        another process renames or deletes after copytree listed its folder."""
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         tree = Path(tmp.name) / "tree"
-        shutil.copytree(REPO_ROOT, tree, symlinks=True,
-                        ignore=shutil.ignore_patterns(".git", "__pycache__", ".i2c", "maintainer"))
+        try:
+            shutil.copytree(REPO_ROOT, tree, symlinks=True,
+                            ignore=shutil.ignore_patterns(".git", "__pycache__", ".i2c",
+                                                          "maintainer", "*.tmp"))
+        except shutil.Error as error:
+            # copytree copies every other file before it raises. An error on a source that is
+            # gone is a file that vanished during the copy; any other error still fails.
+            if any(not isinstance(item, tuple) or os.path.lexists(item[0])
+                   for item in error.args[0]):
+                raise
         return tree
 
     def plant(self, rel, line, before=None):

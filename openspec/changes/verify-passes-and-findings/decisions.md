@@ -60,6 +60,12 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 - **Now:** S7 deletes them, as it rewrites the verify skill, and S1 keeps its block and its tasks
 - **Decided by:** agent
 
+### Which files count as living docs for the two docs checks by machine, now that two test files name a retired name on purpose?
+
+- **Before:** Which files count as living docs for the two docs checks by machine?: Every tracked text file of the repo, except the records: the archive of changes, the ADR folder, the changelog and the change folder itself
+- **Now:** Every tracked text file of the repo, except the records (the archive of changes, the ADR folder, the changelog, the change folder) and each file that matches repo.commands.test_files
+- **Decided by:** owner
+
 ## Product design
 
 | Decision | Decided | By |
@@ -79,7 +85,6 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | Which leads of the change go into the debt log? | Every lead, when verify finds it; its entry closes when a fix lands or you drop it | owner |
 | Where does the debt log live? | It exists in the <home>/<project>/tech-debt.yaml | owner |
 | Does each finding record say why it is a finding? | Always: one sentence on how this place breaks what it cites | owner |
-| Which files count as living docs for the two docs checks by machine? | Every tracked text file of the repo, except the records: the archive of changes, the ADR folder, the changelog and the change folder itself | owner |
 | On which passes do the two lead tools run: coverage of changed lines and planted bugs? | Both once per change, on the first pass, over the whole diff | agent |
 | What does the decisions check hold the code to? | The owner's answers, and each choice of the agent that the code departs from with no entry in the ledger that replaces it | agent |
 | Does this change run the examples of the docs, where a repo names a command for it? | Yes, in this change: a mechanical check on every pass, where the repo names the command | agent |
@@ -91,6 +96,7 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | How does an existing repo get the three new commands? | Setup asks: one question for each of the three commands, with none as an answer, recommending a command the repo already shows; a migration from version 6 asks the same three | owner |
 | Does the retired-name check read a main spec that a delta of the change modifies? | No: such a spec is skipped, because the archive rewrites it from the delta | agent |
 | Does a lead in the report still hold the criterion open-finding of the result gate? | Yes, as today: the owner sees the leads of the change at the gate | agent |
+| Which files count as living docs for the two docs checks by machine, now that two test files name a retired name on purpose? | Every tracked text file of the repo, except the records (the archive of changes, the ADR folder, the changelog, the change folder) and each file that matches repo.commands.test_files | owner |
 
 ### How do the passes after the first one run?
 
@@ -287,19 +293,6 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 ---
 
-### Which files count as living docs for the two docs checks by machine?
-
-> Every tracked text file of the repo, except the records: the archive of changes, the ADR folder, the changelog and the change folder itself
-
-**Why:** recommendation: The check is there to find a name in a doc nobody touched; the records of this kit are in known places. My judgement, not researched.
-
-**Not chosen:**
-
-- Only the docs that the docs check reads today: each doc the diff touched, and each doc that names a changed thing: A retired name in a doc the diff did not touch is missed, which is what the check is for
-- No rule yet: the two checks wait for the docs change: Your decided checks wait a whole change
-
----
-
 ### On which passes do the two lead tools run: coverage of changed lines and planted bugs?
 
 > Both once per change, on the first pass, over the whole diff
@@ -418,6 +411,8 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 **Why:** The archive writes the delta into the spec, so a hit there is no stale text.
 
+**Kept:** A main spec that a delta names is still skipped for the same reason; the test-file exception does not touch the specs.
+
 **Not chosen:**
 
 - Yes: every main spec is a living doc: Each change that retires a name would fail its own verify until the archive, which runs only after verify passes
@@ -433,6 +428,18 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 **Not chosen:**
 
 - No: only an Owner finding holds it, because the debt log keeps each lead: It changes when the gate stops, which no answer of the owner asked for
+
+---
+
+### Which files count as living docs for the two docs checks by machine, now that two test files name a retired name on purpose?
+
+> Every tracked text file of the repo, except the records (the archive of changes, the ADR folder, the changelog, the change folder) and each file that matches repo.commands.test_files
+
+**Why:** recommendation: A test of the detector must name the retired word, so skipping test files ends the false hit for good, and the test-file patterns already sit in i2c.yaml.
+
+**Not chosen:**
+
+- Every tracked text file of the repo, except the records, test files included, and each false hit is answered once per change: Every later change that retires a name and tests for it gets the same false findings
 
 ---
 
@@ -719,6 +726,8 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 > A file that git tracks, that reads as UTF-8 and that holds no NUL byte
 
 **Why:** The content says whether a file is text; an extension list ages.
+
+**Kept:** A text file is still a tracked file that reads as UTF-8 and holds no NUL byte; the test-file exception only leaves more files out.
 
 **Not chosen:**
 

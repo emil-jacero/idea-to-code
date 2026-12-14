@@ -33,6 +33,10 @@ The record tool SHALL keep `findings.yaml` in the change folder. Each record SHA
 - **WHEN** a reader records a finding whose place names a file and no line
 - **THEN** the record tool refuses it, writes nothing and exits 2
 
+#### Scenario: A change name that is a path is refused
+- **WHEN** a command of the record tool gets a `--change` that is no plain name of a change: an empty value, `.`, `..`, a value with a path separator, or an absolute path
+- **THEN** the record tool refuses it with exit 2, and writes no file, also where the folder that the value names exists
+
 ### Requirement: Each pass is a record
 The record tool SHALL record each pass with its number, full or scoped, its first and last commit, its base and its time, and SHALL print that pass on one line.
 

@@ -39,8 +39,6 @@ The contract that these tests read beyond the interface sheet (the code writer f
 - The record tool writes in the repo only into the change folder (`findings.yaml`, and a lock of
   its own if it keeps one there), and no file of the debt log there.
 - The output of `add` holds each id as a word of its own: `F<n>`, then `D<n>` for a lead.
-- The text test reads a unit of the skill: a paragraph, a list item or a numbered step, with its
-  lines joined.
 
 The class AChangeNameThatIsAPath tests finding F7 of the first verify pass (CWE-22, path
 traversal): each command of the record tool that takes `--change` (`pass`, `add`, `done`, `set`,

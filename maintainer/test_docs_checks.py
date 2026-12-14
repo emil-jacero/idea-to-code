@@ -19,8 +19,10 @@ checks by machine:
   that the diff from the merge base deletes.
 - A living doc: a file that git tracks, that reads as UTF-8 and that holds no NUL byte, except the
   archive of changes (`openspec/changes/archive/`), the ADR folder (`repo.adr_folder`),
-  `CHANGELOG.md`, the change folder, and each main spec `openspec/specs/<capability>/spec.md` that
-  a delta of the change names.
+  `CHANGELOG.md`, the change folder, each main spec `openspec/specs/<capability>/spec.md` that
+  a delta of the change names, and each file that matches a pattern of `repo.commands.test_files`
+  (the delta spec, after findings F61 and F62 of verify pass 2). With no
+  `repo.commands.test_files`, no file is left out as a test file.
 - Output: one line per hit, `<path>:<line>: retired name <name>` or `<path>:<line>: link to
   removed <target>`; a link is an inline Markdown link whose target resolves, from its file, to a
   removed doc or section.
@@ -49,6 +51,12 @@ The contract that these tests read beyond the interface sheet (the code writer f
 - A refusal names the missing section with the word `Docs`, and a missing design with the word
   `design`.
 - A crash is a run whose stderr holds a Python traceback.
+- A pattern of `repo.commands.test_files` matches a path from the root of the repo as the test lock
+  and the tests commits match it (`matches` of `skills/slice-build/runner.py`; CHECKS.md, Test
+  lock at verify): a pattern with a slash matches the whole path from the root, a `*` stops at a
+  slash, `**/` stands for any folders or none, and a pattern with no slash matches the name of a
+  file in any folder. The `i2c.yaml` of DocsCase holds the one pattern `tests/test_*.py` of
+  RepoCase; a test of a test file writes its own patterns there.
 
 Each test names its scenario and the wrong behaviour that makes it fail, in a `Scenario:` and a
 `Fails when:` line.
@@ -88,6 +96,16 @@ Seam: The skill texts
 
 - Done when: the skill names `Reading checks`.
 """
+
+
+# The `repo.commands.test_files` of RepoCase's `i2c.yaml`, which a test of a test file replaces.
+REPO_TEST_FILES = '    test_files:\n      - "tests/test_*.py"\n'
+
+# `maintainer/test_runner.py` of the scenario A retired name in a test file: a test whose text
+# names the retired stage `Repo checks`, on line 6, as the old stage that the runner refuses.
+TEST_RUNNER = ("import unittest", "", "", "class TheOldStage(unittest.TestCase):",
+               "    def test_the_runner_refuses_the_old_stage(self):",
+               "        self.assertRefused(self.run_stage(\"Repo checks\"))")
 
 
 def listed(items):
@@ -481,6 +499,118 @@ class ADesignWithNoDocsSection(DocsCase):
         self.remove(DESIGN)
         self.commit("docs(openspec): drop the design")
         self.assertRefused(self.check_docs(), re.compile(r"design", re.I))
+
+
+class ATestFileCase(DocsCase):
+    """DocsCase whose test names the patterns of `repo.commands.test_files` itself."""
+
+    def name_test_files(self, *patterns):
+        """Write `i2c.yaml` with `repo.commands.test_files` holding `patterns`; with no pattern,
+        `i2c.yaml` names no `repo.commands.test_files`. The test commits it with its files."""
+        config = self.config()
+        self.assertIn(REPO_TEST_FILES, config)
+        listed_patterns = "".join("      - %s\n" % json.dumps(p) for p in patterns)
+        self.write("i2c.yaml", config.replace(
+            REPO_TEST_FILES, "    test_files:\n" + listed_patterns if patterns else ""))
+
+
+class ARetiredNameInATestFile(ATestFileCase):
+
+    def test_a_test_file_that_names_a_retired_name_gives_nothing_and_every_other_living_doc_is_read(self):
+        # Scenario: A retired name in a test file
+        # Fails when: `maintainer/test_runner.py`, which matches `maintainer/test_*.py` of `repo.commands.test_files`, gives a hit for the retired name in the text of its test, or the README or a file beside it that the pattern does not match (`maintainer/run_tests.py`, `maintainer/test_notes.md`) is left out with it
+        self.name_test_files("maintainer/test_*.py")
+        self.lines("maintainer/test_runner.py", *TEST_RUNNER)
+        self.lines("maintainer/run_tests.py", "# Runs each test module.",
+                   "# The Repo checks ran them once.")
+        self.lines("maintainer/test_notes.md", "# Notes on the tests", "",
+                   "The Repo checks had tests of their own.")
+        self.lines("README.md", "# Upload", "", "Verify starts with the Repo checks.")
+        self.commit("test: refuse the old stage")
+        self.assertHits(self.check_docs(),
+                        "README.md:3: retired name Repo checks",
+                        "maintainer/run_tests.py:2: retired name Repo checks",
+                        "maintainer/test_notes.md:3: retired name Repo checks")
+
+    def test_a_link_to_a_removed_doc_in_a_test_file_gives_nothing_and_the_same_link_beside_it_is_printed(self):
+        # Scenario: A retired name in a test file
+        # Fails when: a link to a doc that the diff deletes, in `maintainer/test_runner.py` that matches `maintainer/test_*.py`, is printed as a link to a removed doc, or the same link in the README or in `maintainer/run_tests.py`, which the pattern does not match, is not
+        self.name_test_files("maintainer/test_*.py")
+        self.remove("docs/old-guide.md")
+        self.lines("maintainer/test_runner.py", "import unittest", "", "",
+                   "class TheOldGuide(unittest.TestCase):",
+                   "    def test_a_link_to_the_old_guide_is_found(self):",
+                   "        self.assertFound(\"See [the old guide](../docs/old-guide.md).\")")
+        self.lines("maintainer/run_tests.py", "# Runs each test module.",
+                   "# See [the old guide](../docs/old-guide.md) for the steps.")
+        self.lines("README.md", "# Upload", "", "See [the old guide](docs/old-guide.md) for the steps.")
+        self.commit("docs: remove the old guide")
+        self.assertHits(self.check_docs(),
+                        "README.md:3: link to removed docs/old-guide.md",
+                        "maintainer/run_tests.py:2: link to removed docs/old-guide.md")
+
+    def test_a_file_that_matches_the_second_pattern_of_the_list_gives_nothing(self):
+        # Scenario: A retired name in a test file
+        # Fails when: only the first pattern of `repo.commands.test_files` is read, so `tests/test_upload.py`, which matches the second pattern `tests/test_*.py`, gives a hit, or a file of `tests/` that matches neither pattern is left out
+        self.name_test_files("maintainer/test_*.py", "tests/test_*.py")
+        self.lines("maintainer/test_runner.py", *TEST_RUNNER)
+        self.lines("tests/test_upload.py", "def upload_check():",
+                   "    assert stage() != \"Repo checks\"")
+        self.lines("tests/upload_steps.md", "# Steps", "", "The Repo checks ran the upload.")
+        self.commit("test: refuse the old stage")
+        self.assertHits(self.check_docs(), "tests/upload_steps.md:3: retired name Repo checks")
+
+    def test_a_pattern_with_no_slash_matches_the_name_of_a_file_in_any_folder(self):
+        # Scenario: A retired name in a test file
+        # Fails when: a pattern with no slash, `test_*.py`, is matched against the whole path from the root, so `maintainer/test_runner.py` or `skills/verify/test_stages.py` gives a hit, or `skills/verify/stages.py`, whose name the pattern does not match, is left out
+        self.name_test_files("test_*.py")
+        self.lines("maintainer/test_runner.py", *TEST_RUNNER)
+        self.lines("skills/verify/test_stages.py", "STAGES = [\"Intake\", \"Repo checks\"]")
+        self.lines("test_upload_root.py", "STAGES = [\"Intake\", \"Repo checks\"]")
+        self.lines("skills/verify/stages.py", "STAGES = [\"Intake\", \"Repo checks\"]")
+        self.commit("test: refuse the old stage")
+        self.assertHits(self.check_docs(), "skills/verify/stages.py:1: retired name Repo checks")
+
+    def test_a_pattern_with_a_slash_matches_the_whole_path_from_the_root(self):
+        # Scenario: A retired name in a test file
+        # Fails when: `maintainer/test_*.py` leaves out a file it does not match from the root of the repo: `maintainer/test_data/stages.py`, because a `*` matches across a slash, or `vendor/maintainer/test_runner.py`, because the pattern matches the end of a path; or `maintainer/test_runner.py`, which it matches, gives a hit
+        self.name_test_files("maintainer/test_*.py")
+        self.lines("maintainer/test_runner.py", *TEST_RUNNER)
+        self.lines("maintainer/test_data/stages.py", "STAGES = [\"Intake\", \"Repo checks\"]")
+        self.lines("vendor/maintainer/test_runner.py", *TEST_RUNNER)
+        self.commit("test: refuse the old stage")
+        self.assertHits(self.check_docs(),
+                        "maintainer/test_data/stages.py:1: retired name Repo checks",
+                        "vendor/maintainer/test_runner.py:6: retired name Repo checks")
+
+    def test_a_double_star_matches_any_folders_or_none(self):
+        # Scenario: A retired name in a test file
+        # Fails when: the `**/` of `examples/**/test_*.py` does not match two folders or no folder, so `examples/upload/unit/test_upload.py` or `examples/test_upload.py` gives a hit, or `examples/upload/stages.py`, whose name the pattern does not match, is left out
+        self.name_test_files("examples/**/test_*.py")
+        self.lines("examples/upload/unit/test_upload.py", "STAGES = [\"Intake\", \"Repo checks\"]")
+        self.lines("examples/test_upload.py", "STAGES = [\"Intake\", \"Repo checks\"]")
+        self.lines("examples/upload/stages.py", "STAGES = [\"Intake\", \"Repo checks\"]")
+        self.commit("test: refuse the old stage")
+        self.assertHits(self.check_docs(), "examples/upload/stages.py:1: retired name Repo checks")
+
+
+class ARepoWithNoTestFilePatterns(ATestFileCase):
+
+    def test_guard_with_no_test_file_patterns_a_test_file_is_a_living_doc(self):
+        # A guard of the scenario A repo with no test-file patterns: the docs checks skipped no
+        # file as a test file before the change, and with no patterns they still skip none.
+        # Scenario: A repo with no test-file patterns
+        # Fails when: with no `repo.commands.test_files` in `i2c.yaml`, the docs checks skip a file as a test file by a pattern of their own, of the language or of the test runner (such as `test_*.py` or a `tests/` folder), so the retired name in `maintainer/test_runner.py` or in `tests/test_upload.py` gives no hit
+        self.name_test_files()
+        self.lines("maintainer/test_runner.py", *TEST_RUNNER)
+        self.lines("tests/test_upload.py", "def upload_check():",
+                   "    assert stage() != \"Repo checks\"")
+        self.lines("README.md", "# Upload", "", "Verify starts with the Repo checks.")
+        self.commit("test: refuse the old stage")
+        self.assertHits(self.check_docs(),
+                        "maintainer/test_runner.py:6: retired name Repo checks",
+                        "tests/test_upload.py:2: retired name Repo checks",
+                        "README.md:3: retired name Repo checks")
 
 
 class AFileThatIsNoText(DocsCase):
