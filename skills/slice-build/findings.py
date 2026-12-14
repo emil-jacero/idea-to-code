@@ -48,8 +48,8 @@ each top-level spec that a delta of the change names and each file that matches 
 commit; a repo with no such key leaves no file out as a test file).
 
 The checks that `--check` takes are the twenty-one of CHECKS below. The last, `result_gate`, is the
-check of the owner: a change that the owner asks for at the result gate is one record of the kind
-`finding` on the last pass that cites the owner's comment, and counts like any finding.
+check of the owner. Which changes that the owner asks for at the result gate become such a record,
+and how the session writes it, are in The rounds of `skills/slice-build/FIX-ROUND.md`.
 
 The file is `openspec/changes/<name>/findings.yaml`. The tool runs inside the repo, from any folder
 of it. Each command refuses a `--change` that is no plain name of a change (an empty value, `.`,
