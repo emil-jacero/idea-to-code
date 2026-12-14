@@ -118,3 +118,43 @@ Docs commits: `50c65c4` docs(verify): describe the passes, readers and up to thr
 | Whole suite and docs | 128.8 |
 
 The seconds of S1 to S4 and of Set-up come from the suite before the merge of main, which ran its files one after another; from S5 the suite runs them in parallel. The three runs of Whole suite and docs are the run after S13, the run after the docs commit `50c65c4` (one failed file, under Failed checks) and the run after `b4cb026` (40 files passed). The text-only slices S7, S8, S9, S11, S12, S13 and S14 have no test list.
+
+## Fix round
+
+Round 1 of verify run 1, after pass 1 (full, `ebe6467..fda8cd1`, `Base: origin/main`): 45 findings, 13 leads.
+
+### Findings, routes and outcomes
+
+- Test first, fixed: F2 (the fixture `PHASES` of `maintainer/test_reference_docs.py` named the retired stages), F7 (CWE-22: `findings.py` took a `--change` that is a path), F31 (no test set `repo.verify.full_pass_at`; two guards).
+- Fix, fixed: F20 (a line of this report named a place with no commit), F23 (an unused `--root` option of `findings.py`), F29 and F34 (the docs reader's brief had no four lists of `## Docs`), F32 (the verdict missed "that is open").
+- Owner, then Fix, fixed: F3, F4, F5, F6. They named two tests of `maintainer/test_start_worker.py` that another change added on `origin/main` after this branch merged it: the mechanical sub-agent diffed against the tip of `origin/main`. The owner closed them and asked to fix the brief, which now gives the merge-base commit.
+- Owner, answered: F21 (a finding for each added test with no `Fails when:` line) and F22 (the test and check commands after the docs writer of a round). The owner kept both; the delta specs `test-rules` and `fix-rounds` now ask for them.
+- Past commit, answered: F18 (`a96cd25`, the merge commit keeps git's `# Conflicts:` lines) and F19 (`b002b59`, a title of 75 characters). The owner kept both.
+- Docs, fixed: F24, F25, F26, F27, F28, F30, F35 to F57: stale sentences in `skills/code-review/SKILL.md`, `skills/CREDITS.md`, `skills/setup/CONFIG.md`, `skills/slice-build/BRIEFS.md`, `skills/slice-build/FIX-ROUND.md`, `README.md`, `docs/reference/README.md`, `docs/reference/build.md`, `docs/reference/verify.md`, `workflow.html`, `profiles/TEMPLATE.md`, `examples/verify.md` and `openspec/verify.md` (with the hash line of `examples/verify.md` in the record of version 7). The findings of the checks `decisions` and `openspec` on stale sentences were routed to Docs with the `docs` findings at the same places.
+
+### Commits
+
+- `25f134d` test(verify): cover a change name that is a path and a repo's own count (`Tests-For: verify`), with the spec edits of the owner's answers and a line of `proposal.md`. Red check: the 8 tests of F7 failed on their assertions, 0 errors; the guards of F7's plain name and of F31 passed, each failing under its break.
+- `3bf40c2` fix(verify): refuse a change path and read the diff from the merge base. Test lock against `25f134d`: no difference. Whole suite: 40 files passed.
+- `63ad990` docs(verify): correct the stale text that verify pass 1 found. The test command and the check command ran after it.
+
+### Questions to the owner
+
+- Close F3 to F6 and fix the brief, or close them and change nothing: close them and fix the brief.
+- Keep `a96cd25` as it is, or stop: keep it.
+- Keep `b002b59` as it is, or stop: keep it.
+- Keep the check for an added test with no `Fails when:` line, or take it out: keep it.
+- Keep the test and check commands after the docs writer of a round, or take them out: keep them.
+
+### Leads
+
+F1 (D1), F8 (D2), F9 (D3), F10 (D4), F11 (D5), F12 (D6), F13 (D7), F14 (D8), F15 (D9), F16 (D10), F17 (D11), F33 (D12), F58 (D13): each stands in the debt log of the project, `<home>/.i2c/debt/<project>/debt.yaml`, as its record names.
+
+Project rules: i2c.yaml rules.release, AGENTS.md ## Text rules
+
+Check command: python3 -I -B maintainer/check_tree.py, passed at the fix commit and the docs commit (10 checks, 0 failed).
+
+### Answers
+
+- Answer: past | a96cd255a8f67827cfb22cf150ae4956f80d451d | keep | merge commit body keeps git's two Conflicts lines | 2026-12-14T09:42Z
+- Answer: past | b002b592a95fd11764addc2e3c17af047a19b149 | keep | tests commit title of 75 characters, over 72 | 2026-12-14T09:42Z

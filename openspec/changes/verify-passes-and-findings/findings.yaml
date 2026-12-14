@@ -1,0 +1,940 @@
+passes:
+- number: 1
+  kind: full
+  base: origin/main
+  rules: openspec/verify.md
+  from: ebe6467e659669a658b9fe8a6887c04cd3245d85
+  to: fda8cd171ea7ee9995e03e559b7b89ba262acaef
+  at: '2026-12-14T09:08:14Z'
+  ran:
+  - verify_rules
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  - smell
+  - code_review
+  - unasked
+  - openspec
+  - decisions
+  - docs
+  notes:
+  - 'openspec/verify.md holds no active rule and no active check; its user-story check
+    stands in comment marks, and run by hand it passes: each of the seven stories
+    of proposal.md has a requirement in the delta specs.'
+  - no OFFENCE, UNCOMMITTED or IGNORED RECORD lines
+  - other hits (test_docs_checks.py, test_runner.py) are deliberate old-name fixtures
+    of tests of the docs check and the stage refusal; not recorded
+  - 'Libraries: none; no dependency file changed'
+  - no past records in build-report.md
+  - 'Smell lists: Fowler second edition, test smells, CWE Top 25 of 2025; read findings.py,
+    debt.py, runner.py, check_config.py, migrate_config.py and the six new and five
+    changed test files'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - 'OpenSpec comparison: 28/28 tasks, 14 delta specs valid (openspec validate --strict),
+    every MODIFIED requirement found in its main spec; no CRITICAL issue, 4 WARNING
+    issues, 1 suggestion as a lead.'
+findings:
+- id: F1
+  pass: 1
+  check: verify_rules
+  kind: lead
+  cites: null
+  why: This repo writes user stories (openspec/config.yaml asks for them and each
+    proposal holds a User stories list, and docs/reference/idea.md says verify then
+    runs the user-story check), yet openspec/verify.md keeps that check inside comment
+    marks with the template's own setup notes still in place, so no verify run of
+    this repo runs it unless a reader does so by choice.
+  where: openspec/verify.md:9-11
+  introduced_by: 5601ea84d7bf47955e0f51a7f2b495e39716cb4c
+  type: docs
+  route: null
+  outcome: null
+  debt: D1
+- id: F2
+  pass: 1
+  check: retired_name
+  kind: finding
+  cites: 'design.md ## Docs, Retired: Repo checks'
+  why: The list PHASES still names the retired verify stages "Repo checks" and "Review"
+    in place of Mechanical checks and Reading checks.
+  where: maintainer/test_reference_docs.py:28
+  introduced_by: null
+  type: null
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F3
+  pass: 1
+  check: scenario_line
+  kind: finding
+  cites: 'Mechanical checks: scenario_line'
+  why: 'The added test test_space_in_name_is_refused has no Scenario: line before
+    its first statement (only the class docstring names it).'
+  where: maintainer/test_start_worker.py:231
+  introduced_by: null
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F4
+  pass: 1
+  check: scenario_line
+  kind: finding
+  cites: 'Mechanical checks: scenario_line'
+  why: 'The added test test_other_wrong_forms_are_refused has no Scenario: line before
+    its first statement (only the class docstring names it).'
+  where: maintainer/test_start_worker.py:237
+  introduced_by: null
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F5
+  pass: 1
+  check: fails_when_line
+  kind: finding
+  cites: 'Mechanical checks: fails_when_line'
+  why: 'The added test test_space_in_name_is_refused has no Fails when: line.'
+  where: maintainer/test_start_worker.py:231
+  introduced_by: null
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F6
+  pass: 1
+  check: fails_when_line
+  kind: finding
+  cites: 'Mechanical checks: fails_when_line'
+  why: 'The added test test_other_wrong_forms_are_refused has no Fails when: line.'
+  where: maintainer/test_start_worker.py:237
+  introduced_by: null
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F7
+  pass: 1
+  check: smell
+  kind: finding
+  cites: CWE-22
+  why: file_of joins --change into openspec/changes/<change> with no check, so a change
+    such as ../../x writes findings.yaml into any folder that exists, while runner.py
+    check_list_options refuses a change name that is a path.
+  where: skills/slice-build/findings.py:147-151
+  introduced_by: 10f9e3f
+  type: security
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F8
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code: Refusal, Failure, Parser, git, the whole write through
+    a temporary file and the flock context manager of findings.py copy debt.py:57-172
+    nearly line for line, so a fix to one lock or write misses the other.'
+  where: skills/slice-build/findings.py:85-204
+  introduced_by: 10f9e3f
+  type: code
+  route: null
+  outcome: null
+  debt: D2
+- id: F9
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Long Parameter List and Duplicated Code: debt.add_entry takes ten
+    positional arguments with args.why passed as both text and why, and add_record
+    and set_record (findings.py:328-334) repeat the same call and the same Refusal
+    and Failure translation.'
+  where: skills/slice-build/findings.py:287-293
+  introduced_by: bbebe78
+  type: code
+  route: null
+  outcome: null
+  debt: D3
+- id: F10
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Long Function: docs_checks builds the name and removed lists, the
+    skip rules and the delta specs, then runs two nested scans per line with fence
+    state and a dedupe by a linear search of the hits list, in one 55-line body.'
+  where: skills/slice-build/findings.py:521-576
+  introduced_by: '4020955'
+  type: code
+  route: null
+  outcome: null
+  debt: D4
+- id: F11
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code: StepToSeven is the sixth copy of the version-bump
+    class (StepToTwo to StepToSix), each differing only in its number, where one class
+    that takes the number would serve each step that changes no key.'
+  where: skills/setup/migrate_config.py:834-845
+  introduced_by: bd84da3
+  type: code
+  route: null
+  outcome: null
+  debt: D5
+- id: F12
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code: next_id parses each id with the same D(\d+) match
+    that entry_number already does, instead of calling it.'
+  where: skills/slice-build/debt.py:185-198
+  introduced_by: 10f9e3f
+  type: code
+  route: null
+  outcome: null
+  debt: D6
+- id: F13
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: at_once and assertAllDone of RecordCase copy
+    DebtCase.at_once and TwoWritesAtOnce.assertAllDone of test_debt_log.py:215-237
+    and 688-691, differing only in the script, and new_entries with its one-entry
+    setUp is copied three times (test_findings.py:397, test_finding_records.py:625,
+    test_finding_routes.py:195).'
+  where: maintainer/test_finding_records.py:229-256
+  introduced_by: ac9ba84
+  type: test
+  route: null
+  outcome: null
+  debt: D7
+- id: F14
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: TestTheStepToVersion7.assert_only_the_digit_of_the_version_differs
+    is the third copy of the helper at lines 1844 and 1958, differing only in the
+    old and new digit, so each version bump edits every copy.'
+  where: maintainer/test_migrate_config.py:2036-2054
+  introduced_by: 4b677cf
+  type: test
+  route: null
+  outcome: null
+  debt: D8
+- id: F15
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Shotgun Surgery: raising the version from 6 to 7 rewrote about 55
+    fixtures and some 30 literal version: 6 strings and test names in test_check_config.py
+    and test_migrate_config.py, because the tests write the current version as a literal
+    instead of from CURRENT_VERSION.'
+  where: maintainer/test_check_config.py:113
+  introduced_by: 4b677cf
+  type: test
+  route: null
+  outcome: null
+  debt: D9
+- id: F16
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Conditional Test Logic: the second-pass test picks its expected start
+    with start = self.merge_base if match.group(2) == "full" else self.tip, so it
+    passes whichever kind the tool prints and pins neither.'
+  where: maintainer/test_findings.py:258-260
+  introduced_by: b002b59
+  type: test
+  route: null
+  outcome: null
+  debt: D10
+- id: F17
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible General Fixture: RepoCase.setUp writes a failing test, a guide, openspec/verify.md,
+    a change folder and an i2c.yaml for every test of the debt tool, which reads none
+    of them, because the same fixture also serves the record tool tests of five other
+    files.'
+  where: maintainer/test_debt.py:122-137
+  introduced_by: b002b59
+  type: test
+  route: null
+  outcome: null
+  debt: D11
+- id: F18
+  pass: 1
+  check: code_review
+  kind: finding
+  cites: 'skills/commit/SKILL.md, Commit rules Body: (default: no body) and Attribution
+    and text bans (a message ends with its last line of real content, the attribution
+    line may follow it, and nothing is appended after that)'
+  why: 'Past commit a96cd25 ''chore(verify): merge main with the tracking item change''
+    carries git''s two ''# Conflicts:'' lines after its attribution line, a body where
+    the rules allow none and text appended after the last allowed line.'
+  where: openspec/changes/verify-passes-and-findings/build-report.md:11
+  introduced_by: a96cd255a8f67827cfb22cf150ae4956f80d451d
+  type: docs
+  route: past-commit
+  outcome: answered
+  debt: null
+- id: F19
+  pass: 1
+  check: code_review
+  kind: finding
+  cites: 'skills/commit/SKILL.md, Commit rules Subject: (default: keep the first line
+    under 72 characters)'
+  why: 'Past commit b002b59 ''test(verify): cover a pass record, a lead in the debt
+    log and verify stages'' has a 75-character title, over the limit of 72.'
+  where: openspec/changes/verify-passes-and-findings/build-report.md:7
+  introduced_by: b002b592a95fd11764addc2e3c17af047a19b149
+  type: docs
+  route: past-commit
+  outcome: answered
+  debt: null
+- id: F20
+  pass: 1
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md, Interfaces: a record that names a file and a line also
+    names the commit at which it was written'
+  why: The lead record in the build report names maintainer/test_build_stages.py 'about
+    line 57' and no commit at which that line was read, so the place drifts as the
+    file changes.
+  where: openspec/changes/verify-passes-and-findings/build-report.md:57
+  introduced_by: fda8cd171ea7ee9995e03e559b7b89ba262acaef
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F21
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'Searched verify-passes (The checks of each kind names only the Scenario:
+    and Fails when: lines as mechanical), the main test-rules requirement Verify finds
+    a test that names no scenario and two tests that catch the same thing, the interface
+    sheet of design.md, tasks 7.1 and 9.1 and the Done when of S7: none asks for a
+    finding on a missing Fails when line'
+  why: 'The mechanical brief makes each added test with no Fails when line a finding
+    of its own (restated in docs/reference/verify.md:128), a new verify behaviour:
+    before this change verify flagged only a missing Scenario line and two tests with
+    the same Fails when line, and nothing in the change asks for more.'
+  where: skills/slice-build/READERS.md:31
+  introduced_by: 0e5a991
+  type: null
+  route: owner
+  outcome: answered
+  debt: null
+- id: F22
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'Searched fix-rounds (A docs finding goes to a docs writer, with its scenarios
+    A stale sentence after a fix and A round with tests, code and docs findings),
+    the FIX-ROUND.md bullet of the interface sheet in design.md, task 13.1 and the
+    Done when of S13: they name the docs writer, its lists, and the order of writers
+    and commits, but no test or check run after it, no retry and no owner question'
+  why: After the docs writer of a fix round, the round runs the test command and the
+    check command, starts a fresh docs writer once more on a failure, and puts a failure
+    that stays to the owner with no round report before the answer, and nothing in
+    the change asks for any of it.
+  where: skills/slice-build/FIX-ROUND.md:27
+  introduced_by: c943af2
+  type: null
+  route: owner
+  outcome: answered
+  debt: null
+- id: F23
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'Searched the interface sheet of design.md (The verify record tool says run
+    inside the repo and names --root only for The debt tool), the finding-records
+    and docs-pass specs, and tasks 1.3, 3.2, 4.2 and 10.2: none asks for --root on
+    findings.py'
+  why: The record tool takes a global --root option that names another repo, which
+    no skill, test or caller uses and nothing in the change asks for.
+  where: skills/slice-build/findings.py:100
+  introduced_by: 10f9e3f
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F24
+  pass: 1
+  check: decisions
+  kind: finding
+  cites: 'Owner''s answer (Program design): ''Take them out: the template and this
+    repo''s rules file lose the two checks''; agent''s choice (Architecture design),
+    Where does the brief of the smell reader live?: ''verify starts each as its own
+    reader'''
+  why: The intro of the code-review skill (and its description) still says that the
+    repo's openspec/verify.md calls the review once in each verify run, while the
+    owner took the code review out of the rules file and verify now starts the standards
+    brief and the smell brief as readers of their own on every pass.
+  where: skills/code-review/SKILL.md:6
+  introduced_by: 410f33f
+  type: null
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F25
+  pass: 1
+  check: openspec
+  kind: finding
+  cites: 'smell-check spec, Requirement: The code review runs both briefs (In verify,
+    each brief SHALL run as a reader of its own); verify-passes spec, Requirement:
+    The session starts one sub-agent for the mechanical checks and one reader per
+    reading check (on every pass); setup-command spec, Requirement: The template of
+    the verify rules holds only the rules of a repo'
+  why: The intro (and the description on line 3) still says the code review runs once
+    in each verify run because openspec/verify.md calls it, while verify now starts
+    the standards brief and the smell brief as two readers on every pass and the template
+    and this repo's openspec/verify.md no longer hold a code-review check (CREDITS.md:75
+    repeats the same stale clause).
+  where: skills/code-review/SKILL.md:6
+  introduced_by: 190b865
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F26
+  pass: 1
+  check: decisions
+  kind: finding
+  cites: 'Owner''s answer (Program design): ''Take them out: the template and this
+    repo''s rules file lose the two checks''; agent''s choice (Architecture design),
+    Where does the brief of the smell reader live?: ''verify starts each as its own
+    reader'''
+  why: The code-review row, rewritten in the docs pass, still says the review runs
+    in one foreground sub-agent once in each verify run, called from the repo's openspec/verify.md,
+    while the owner took the code review out of the rules file and its two briefs
+    now run as two readers on every pass.
+  where: skills/CREDITS.md:75
+  introduced_by: 50c65c4
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F27
+  pass: 1
+  check: decisions
+  kind: finding
+  cites: 'Owner''s answer (Architecture design), Who starts the readers of verify?:
+    ''The session: it starts one sub-agent for the mechanical checks and one reader
+    per reading check, and joins their reports'''
+  why: The slice-build entry, edited by this change, still says that a session that
+    goes on by itself starts a fresh sub-agent for verify, while the owner decided
+    that the session starts one mechanical sub-agent and one reader per reading check.
+  where: skills/CREDITS.md:25
+  introduced_by: 0e5a991
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F28
+  pass: 1
+  check: decisions
+  kind: finding
+  cites: 'Owner''s answer (Architecture design), Who starts the readers of verify?:
+    ''The session: it starts one sub-agent for the mechanical checks and one reader
+    per reading check, and joins their reports'''
+  why: The README says that at run the session that built starts a fresh sub-agent
+    for verify, while the owner decided that the session starts one mechanical sub-agent
+    and one reader per reading check.
+  where: README.md:268
+  introduced_by: 0e5a991
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F29
+  pass: 1
+  check: openspec
+  kind: finding
+  cites: 'docs-pass spec, MODIFIED Requirement: Verify checks the docs (It SHALL work
+    from the four lists of the Docs section of the design); owner answer in decisions.md:
+    What tells the docs writer where the docs need work? The four lists'
+  why: The brief of the docs reader tells it to read the touched docs and search for
+    old names, but never gives it the four lists (New, Changed, Retired, Removed)
+    of the Docs section of design.md to work from, so the reader judges with no list,
+    which the owner chose against.
+  where: skills/slice-build/READERS.md:41
+  introduced_by: 0e5a991
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F30
+  pass: 1
+  check: decisions
+  kind: finding
+  cites: 'Owner''s answer (Program design), Which names do the four new keys of i2c.yaml
+    take?: ''repo.commands.coverage, repo.commands.planted_bugs, repo.commands.doc_examples
+    and repo.verify.full_pass_at''; skills/setup/CONFIG.md:3 ''This file lists every
+    key'''
+  why: The key reference of setup, which says it lists every key of i2c.yaml, still
+    gives the current version as 6 and has no row for any of the four keys that the
+    owner named, while the change raised CURRENT_VERSION to 7 and added the four keys
+    to the check script.
+  where: skills/setup/CONFIG.md:16
+  introduced_by: bd84da3
+  type: null
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F31
+  pass: 1
+  check: openspec
+  kind: finding
+  cites: 'verify-passes spec, Requirement: A later pass reads the whole diff only
+    after a full pass with many findings, Scenario: A repo that sets its own count;
+    task 3.2 (the count rule of pass with repo.verify.full_pass_at); seam map row
+    The verify record tool (catches the answer of the count rule)'
+  why: 'findings.py reads repo.verify.full_pass_at from i2c.yaml (full_pass_at, lines
+    207-218), but no test sets the key: every count-rule test of TheCountRule runs
+    with the default 3, so a repo''s own count of 1 that should make the next pass
+    full is unproven.'
+  where: maintainer/test_finding_records.py:788
+  introduced_by: c1f5fb3
+  type: test
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F32
+  pass: 1
+  check: openspec
+  kind: finding
+  cites: 'design.md Interface sheet, The skill texts: Verify has passed when the pass
+    holds no record of the kind finding that is open; fix-rounds spec, Requirement:
+    Verify runs up to three fix rounds by itself (verify SHALL NOT pass before the
+    answers) and Requirement: The owner''s answer after the third round starts the
+    next round (keep closes the finding with the outcome kept)'
+  why: The verdict passes verify only with no record of the kind finding in the report,
+    which drops the design's words 'that is open', so after the owner keeps every
+    open finding after the third round no text lets verify pass, and a kept mechanical
+    finding would be recorded again as a new finding on any next pass.
+  where: skills/verify/SKILL.md:74
+  introduced_by: 0e5a991
+  type: code
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F33
+  pass: 1
+  check: openspec
+  kind: lead
+  cites: null
+  why: A lead or an outside item that a later full pass finds again at the same place
+    with the same why is refused with exit 2 by the debt tool's duplicate check, so
+    findings.py add writes no record, the report of that pass cannot list it, and
+    READERS.md tells the reader nothing about that refusal; the record could name
+    the open entry instead.
+  where: skills/slice-build/findings.py:285-293
+  introduced_by: 10f9e3f
+  type: code
+  route: null
+  outcome: null
+  debt: D12
+- id: F34
+  pass: 1
+  check: decisions
+  kind: finding
+  cites: 'Requirement Verify checks the docs (delta docs-pass): ''It SHALL work from
+    the four lists of the Docs section of the design''; owner''s answer (Product design),
+    What tells the docs writer where the docs need work?: ''The four lists, and two
+    checks by machine at verify'''
+  why: The brief of the docs reader never names the four lists of the Docs section
+    of design.md, so the reader works from the whole diff alone, while the change's
+    requirement says the docs reader works from those lists, the lists that the owner
+    chose to tell where the docs need work.
+  where: skills/slice-build/READERS.md:41
+  introduced_by: 0e5a991
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F35
+  pass: 1
+  check: docs
+  kind: finding
+  cites: skills/setup/check_config.py now holds CURRENT_VERSION = 7, with the step
+    to version 7 in skills/setup/migrate_config.py and the section Version 7 in skills/setup/MIGRATE.md
+  why: The keys file of setup still says that the current version is 6, but the change
+    raised the config to version 7.
+  where: skills/setup/CONFIG.md:16
+  introduced_by: bd84da3
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F36
+  pass: 1
+  check: docs
+  kind: finding
+  cites: skills/setup/check_config.py adds the three commands to COMMANDS and repo.verify.full_pass_at
+    to the lines of --keys; examples/i2c.yaml and docs/reference/setup.md describe
+    the four keys
+  why: CONFIG.md says that it lists every key and that check_config.py --keys prints
+    the same keys, yet it holds no row for repo.commands.coverage, repo.commands.planted_bugs,
+    repo.commands.doc_examples or the block repo.verify with full_pass_at, which --keys
+    now prints, and skills/setup/SKILL.md line 13 and CONVERT.md line 3 send readers
+    to it as the list of every key.
+  where: skills/setup/CONFIG.md:3
+  introduced_by: bd84da3
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F37
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'docs/reference/setup.md lines 237-240 and the section Version 7 of skills/setup/MIGRATE.md:
+    each of the three commands is optional, and an absent key turns its step off'
+  why: The list of keys that are the switch of their part leaves out repo.commands.coverage,
+    repo.commands.planted_bugs and repo.commands.doc_examples, though an absent one
+    now turns its step off, and the repo.commands section on line 67 still says that
+    a skill asks the owner for a command that the file does not name, which verify
+    does not do for these three.
+  where: skills/setup/CONFIG.md:36
+  introduced_by: bd84da3
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F38
+  pass: 1
+  check: docs
+  kind: finding
+  cites: examples/verify.md and openspec/verify.md lost the check of the code review
+    (410f33f); skills/verify/SKILL.md, Reading checks, starts both readers on each
+    pass
+  why: The intro says that during verify the review runs once in each verify run and
+    that the repo's openspec/verify.md calls it, but verify now starts the code_review
+    and smell readers itself on every pass, and the verify rules template holds no
+    check of the code review.
+  where: skills/code-review/SKILL.md:6
+  introduced_by: 410f33f
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F39
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/verify/SKILL.md, Reading checks and Fix round: each pass starts the
+    code_review and smell readers, and a run holds up to three fix rounds, each followed
+    by a pass'
+  why: The description says to use the skill once in each verify run, but verify now
+    loads it and starts its two readers on every pass of a run.
+  where: skills/code-review/SKILL.md:3
+  introduced_by: 190b865
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F40
+  pass: 1
+  check: docs
+  kind: finding
+  cites: skills/code-review/SKILL.md, The two briefs and Run and report (190b865)
+  why: The code-review row still says one axis, one foreground sub-agent and a report
+    with one Standards section that goes back to verify, but the skill now runs two
+    briefs in two readers, reports outside verify under Standards and Smells, and
+    in verify reports nothing beyond findings.py report.
+  where: skills/CREDITS.md:75
+  introduced_by: 190b865
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F41
+  pass: 1
+  check: docs
+  kind: finding
+  cites: examples/verify.md and openspec/verify.md (410f33f); skills/verify/SKILL.md,
+    Reading checks
+  why: The same row says that the review runs once in each verify run, called from
+    the repo's openspec/verify.md where it has one and else from the verify command,
+    but the verify rules template no longer holds the code review and verify starts
+    its readers itself on every pass.
+  where: skills/CREDITS.md:75
+  introduced_by: 410f33f
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F42
+  pass: 1
+  check: docs
+  kind: finding
+  cites: skills/slice-build/SKILL.md, After the last slice, and skills/grilling/AUTONOMY.md,
+    Verify after a build (0e5a991)
+  why: The slice-build entry says that a session that goes on by itself starts a fresh
+    sub-agent for verify, but at run the session that built now starts the sub-agents
+    of the first pass, one mechanical sub-agent and one reader for each reading check.
+  where: skills/CREDITS.md:25
+  introduced_by: 0e5a991
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F43
+  pass: 1
+  check: docs
+  kind: finding
+  cites: skills/grilling/AUTONOMY.md, Verify after a build, and skills/verify/SKILL.md
+    line 31 (0e5a991)
+  why: The README says that at run the session that built starts a fresh sub-agent
+    for verify, but it now starts the sub-agents of the first pass itself, one mechanical
+    sub-agent and one reader for each reading check, as line 18 of the same file says.
+  where: README.md:268
+  introduced_by: 0e5a991
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F44
+  pass: 1
+  check: docs
+  kind: finding
+  cites: skills/verify/SKILL.md, Reading checks (0e5a991); docs/reference/verify.md
+    dropped the step that loaded code-review once and checked for unasked work by
+    hand in a repo with no rules file
+  why: The README says that verify checks by hand in a repo with no verify rules of
+    its own, but verify now runs the code review and the check for unasked work with
+    readers of their own on every pass, with or without openspec/verify.md, and the
+    path by hand is gone.
+  where: README.md:141
+  introduced_by: 0e5a991
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F45
+  pass: 1
+  check: docs
+  kind: finding
+  cites: the delta spec evidence-for-writers, The other sub-agents get no evidence,
+    and skills/verify/SKILL.md line 31 (0e5a991)
+  why: 'Build says that the verify sub-agent gets no brief that names an evidence
+    file, but verify no longer runs in one sub-agent: the rule now covers the mechanical
+    sub-agent and each reader of verify.'
+  where: docs/reference/build.md:233
+  introduced_by: 0e5a991
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F46
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/slice-build/FIX-ROUND.md step 7 (c943af2): commit build-report.md
+    and findings.yaml of the change folder, and nothing else'
+  why: Stage 5 says that the session commits the report of the round alone, but the
+    report commit of a round now carries build-report.md and findings.yaml, whose
+    routes and outcomes findings.py set wrote.
+  where: docs/reference/verify.md:237
+  introduced_by: 50c65c4
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F47
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/slice-build/FIX-ROUND.md step 7 (c943af2): commit build-report.md
+    and findings.yaml of the change folder, and nothing else'
+  why: Part 6 of The fix round says that the session commits build-report.md alone,
+    but the report commit now also carries findings.yaml.
+  where: docs/reference/verify.md:301
+  introduced_by: 50c65c4
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F48
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/slice-build/FIX-ROUND.md step 7 (c943af2): commit build-report.md
+    and findings.yaml of the change folder, and nothing else'
+  why: The walkthrough shows the report commit of the fix round as build-report.md
+    alone, but that commit now also carries findings.yaml.
+  where: workflow.html:347
+  introduced_by: c943af2
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F49
+  pass: 1
+  check: docs
+  kind: finding
+  cites: skills/verify/SKILL.md line 31 and skills/grilling/AUTONOMY.md, Verify after
+    a build (0e5a991)
+  why: 'The verify screen says that a fresh session runs every check, but the session
+    of verify now runs no check itself: a mechanical sub-agent and one reader for
+    each reading check run them, and at run the session is the one that built.'
+  where: workflow.html:332
+  introduced_by: 0e5a991
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F50
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/grilling/AUTONOMY.md, Verify after a build (0e5a991), and step 1
+    of Stage 1: Intake in docs/reference/verify.md'
+  why: The Intake frame says that verify comes out in a fresh session, but at run
+    the session that built runs verify and starts the sub-agents of the first pass,
+    as step 1 of the same stage says.
+  where: docs/reference/verify.md:80
+  introduced_by: 0e5a991
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F51
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/verify/SKILL.md line 31 and docs/reference/verify.md line 10 (0e5a991):
+    the session runs no check of verify itself'
+  why: The overview says that the session runs the checks, but in verify the session
+    now runs no check itself and its sub-agents run all of them.
+  where: docs/reference/README.md:130
+  introduced_by: 0e5a991
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F52
+  pass: 1
+  check: docs
+  kind: finding
+  cites: skills/slice-build/FIX-ROUND.md, step 7 and The rounds (c943af2), whose Done
+    when line now names the next pass in place of the second verify
+  why: The Owner route still says that the delta spec is written so that the second
+    verify finds the behaviour asked for, but a run now holds up to three rounds,
+    and the next pass reads it.
+  where: skills/slice-build/FIX-ROUND.md:17
+  introduced_by: c943af2
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F53
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/slice-build/FIX-ROUND.md step 3 (c943af2): the code writer changes
+    no doc, a stale sentence is for the docs writer; findings.py pass makes a later
+    pass scoped below repo.verify.full_pass_at findings'
+  why: The fix-round input of the code writer brief tells it to fix every place that
+    holds the same stale text and says that the next verify finds the other places,
+    but in a round the code writer now changes no doc, and a scoped next pass reads
+    only the new commits.
+  where: skills/slice-build/BRIEFS.md:77
+  introduced_by: c943af2
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F54
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/slice-build/FIX-ROUND.md step 6 (c943af2): the docs writer gets the
+    Docs writer brief with each Docs finding and the lists New, Changed, Retired and
+    Removed'
+  why: BRIEFS.md says that the fix round after verify sends two briefs, one per writer,
+    but a round now also starts a docs writer with the Docs writer brief, and that
+    brief holds no input line for the Docs findings and the four lists of the Docs
+    section that the round gives it.
+  where: skills/slice-build/BRIEFS.md:3
+  introduced_by: c943af2
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F55
+  pass: 1
+  check: docs
+  kind: finding
+  cites: docs/reference/verify.md, Stage 3 item 1, and docs/reference/setup.md line
+    231 (50c65c4)
+  why: 'The profile question on the written standards links The verify rules file,
+    but that section no longer defines the written standards: the change moved them
+    to the code review item of Stage 3: Reading checks, where docs/reference/setup.md
+    now links.'
+  where: profiles/TEMPLATE.md:208
+  introduced_by: 50c65c4
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F56
+  pass: 1
+  check: docs
+  kind: finding
+  cites: skills/slice-build/findings.py add (each kind but answered needs --where)
+    and Every brief of skills/slice-build/READERS.md
+  why: The section says that each record names its place as a file and a line, but
+    a record of the kind answered needs no place.
+  where: docs/reference/verify.md:58
+  introduced_by: 50c65c4
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F57
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/verify/SKILL.md, Reading checks, and line 5 of skills/slice-build/READERS.md
+    (0e5a991): the readers start side by side'
+  why: The template says that the verify command applies the file before OpenSpec's
+    comparison, but the verify_rules reader and the openspec reader now start side
+    by side in one message, and openspec/verify.md line 5 holds the same sentence.
+  where: examples/verify.md:5
+  introduced_by: 0e5a991
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F58
+  pass: 1
+  check: docs
+  kind: lead
+  cites: null
+  why: The layout of the home folder of the flow lists runs and research but not debt/<project>/,
+    which debt.py now writes beside them.
+  where: skills/grilling/RUN.md:64
+  introduced_by: 10f9e3f
+  type: docs
+  route: null
+  outcome: null
+  debt: D13
