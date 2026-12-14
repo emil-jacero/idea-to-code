@@ -8,7 +8,7 @@ A writer that edits a skill loads the `writing-for-agents` skill first.
 - [x] 1.2 Write `skills/slice-build/debt.py` with `add` and `path`, as its block of the interface sheet says; the tests of 1.1 on the debt log pass.
 - [x] 1.3 Write `skills/slice-build/findings.py` with `pass`, `add` and `report`, where `add` of a lead calls `debt.py add`; the tests of 1.1 on the records pass.
 - [x] 1.4 Add the six stages of verify to the stages that `runner.py --stage` takes; the test of A stage of verify passes.
-- [x] 1.5 In `skills/verify/SKILL.md`, start each pass with `findings.py pass`, record each finding of the test command with `findings.py add`, and show the report of `findings.py report`; a text test finds the three commands in the skill.
+- [x] 1.5 In `skills/verify/SKILL.md`, start each pass with `findings.py pass`, record each finding of the test command with `findings.py add`, and show the report of `findings.py report`; a text test found the three commands in the skill (it covered the scenarios A pass is recorded, A finding of the change and The report of a pass; task 7.3 deleted that test, on the owner's rule that no test reads the words of a skill).
 
 ## 2. The debt log in full
 
