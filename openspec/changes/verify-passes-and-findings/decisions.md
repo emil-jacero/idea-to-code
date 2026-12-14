@@ -639,6 +639,7 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | Which commands and states does debt.py offer? | add, list (by type or by change), close (as fixed or dropped, with one sentence why) and path; ids D1, D2 and on, never used twice in a project; states open, fixed and dropped | agent |
 | Which commands does findings.py offer? | pass (starts a pass and decides full or scoped by the count rule), add (one record; a lead or an item outside the change also gets a debt entry), done (marks a check as run, with an optional note), set (the route or the outcome of a record), report (the report of a pass in Markdown) and docs (the two docs checks by machine) | agent |
 | Main replaced the requirement Phase documents tell their stages with Each phase document holds its stages, which verify's reader checks: which requirement does the workflow-docs delta modify? | Each phase document holds its stages, with main's text and only the stages of verify renamed | agent |
+| The verify rules template still lists the code review and the check for unasked work, which verify now runs with readers of their own: do we take the two rules out of the template? | Take them out: the template and this repo's rules file lose the two checks, and the version 7 section of the migration guide tells the session to remove them from a repo's file where they stand as the template wrote them | owner |
 
 ### Where do the two new tools live?
 
@@ -844,6 +845,18 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 **Not chosen:**
 
 - Phase documents tell their stages, added again with its checks by check_tree.py: Two requirements would name the stages of verify.md, and the tree check no longer checks the words of a phase document
+
+---
+
+### The verify rules template still lists the code review and the check for unasked work, which verify now runs with readers of their own: do we take the two rules out of the template?
+
+> Take them out: the template and this repo's rules file lose the two checks, and the version 7 section of the migration guide tells the session to remove them from a repo's file where they stand as the template wrote them
+
+**Why:** recommendation: The template is the first thing a new repo reads about its verify rules, and two dead rules in it mislead; version 7 is being written in this change, so the step costs little now.
+
+**Not chosen:**
+
+- Keep them: the template stays as it is, and the reader of the rules file keeps skipping the two checks wherever a file names them: Each repo keeps two rules that never run through the file, and the plugin's own template disagrees with its verify skill
 
 ## Slices and tests
 

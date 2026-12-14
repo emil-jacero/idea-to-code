@@ -264,3 +264,11 @@ May affect: none
 Depends on: S7, S10
 Done when: The fix round runs up to three rounds with a docs writer, writes the route and the outcome of each record with `findings.py set`, and then asks the owner.
 Evidence: none
+
+### S14: The verify rules template holds only the rules of a repo
+Delivers: A fresh repo's verify rules; The verify rules of a migrated repo; A check that the repo changed
+Seam: The skill texts
+May affect: maintainer/test_setup_version.py
+Depends on: S12
+Done when: `examples/verify.md` and this repo's `openspec/verify.md` hold no check of the code review and no check for unasked work, the record of version 7 holds the new hash of `examples/verify.md`, and the section of version 7 of the migration guide tells the session to remove the two checks from a repo's `openspec/verify.md` where they stand as the template wrote them.
+Evidence: none

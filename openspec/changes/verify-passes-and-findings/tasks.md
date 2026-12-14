@@ -80,3 +80,10 @@ A writer that edits a skill loads the `writing-for-agents` skill first.
 A writer that edits a skill loads the `writing-for-agents` skill first.
 
 - [x] 13.1 Rewrite `skills/slice-build/FIX-ROUND.md` for up to three rounds, the route `docs` with a fresh docs writer, the order of writers and commits, the routes and outcomes in the records with `findings.py set`, and the questions after the third round; and the step of `skills/verify/SKILL.md` that starts the next pass.
+
+## 14. The verify rules template holds only the rules of a repo
+
+A writer that edits a skill loads the `writing-for-agents` skill first.
+
+- [ ] 14.1 Remove the check of the code review and the check for unasked work from `examples/verify.md` and from this repo's `openspec/verify.md`, number the checks that stay again, and write the new hash of `examples/verify.md` into `maintainer/fixtures/setup-version/7/hashes.txt`; `python3 maintainer/check_tree.py` exits 0, and `python3 maintainer/run_tests.py test_setup_version` passes.
+- [ ] 14.2 Add to the section `## Version 7` of `skills/setup/MIGRATE.md`, in its part on the other files, that the session removes the two checks from a repo's `openspec/verify.md` where each stands as the template of an earlier version wrote it, keeps each other line, and leaves a check that the repo changed; and add it to the part that says when the migration of version 7 is done.

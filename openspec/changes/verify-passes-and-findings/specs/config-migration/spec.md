@@ -15,6 +15,17 @@ Version 7 exists because the block `repo` gained four optional keys: `commands.c
 - **WHEN** the check script runs on a file of version 6 that holds each required key
 - **THEN** it exits 0 and prints one line that starts with `news:` and names `/idea-to-code:setup`
 
+### Requirement: The migration to version 7 takes two checks out of the verify rules
+In the migration to version 7, the session SHALL remove the check of the code review and the check for unasked work from a repo's `openspec/verify.md` where each stands as the template of an earlier version wrote it, and SHALL keep each other line of the file. A check that the repo changed SHALL stay, and verify's reader of the verify rules skips it.
+
+#### Scenario: The verify rules of a migrated repo
+- **WHEN** a repo of version 6 holds `openspec/verify.md` with the two checks as the template wrote them, and setup migrates it to version 7
+- **THEN** the file holds neither check, and each other line stays as it was
+
+#### Scenario: A check that the repo changed
+- **WHEN** the repo changed the text of the check of the code review in its `openspec/verify.md`
+- **THEN** the migration to version 7 leaves that check in the file
+
 ## MODIFIED Requirements
 
 ### Requirement: A migration program takes a config file to the current version

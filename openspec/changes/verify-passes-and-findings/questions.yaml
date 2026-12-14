@@ -3326,3 +3326,46 @@ entries:
     leads_to: "none"
     doubt: "Splitting the guide's section of version 7 between S5 and S12 may leave the section half written between the two slices."
     observed: null
+  - id: "q83"
+    type: "decision"
+    phase: "build"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q5"
+    replaces: null
+    asked: "2026-12-14T08:04:22Z"
+    question: "The verify rules template still lists the code review and the check for unasked work, which verify now runs with readers of their own: do we take the two rules out of the template?"
+    background: "Setup copies a template into each repo as its own verify rules file, and verify applies that file on every run. The template's first two checks are the code review and the check for unasked work. After this change, verify runs both on its own, each with a reader of its own, so the reader of the rules file skips them where the file names them. The plan did not say what happens to the template, and this repo's own rules file holds the same two checks."
+    options:
+      a: "Take them out: the template and this repo's rules file lose the two checks, and the version 7 section of the migration guide tells the session to remove them from a repo's file where they stand as the template wrote them"
+      b: "Keep them: the template stays as it is, and the reader of the rules file keeps skipping the two checks wherever a file names them"
+    pros:
+      a: "A new repo's rules file holds only rules that the file itself runs, so it no longer reads as if the code review depends on it"
+      b: "No file that setup writes changes, and no repo needs a step in its migration"
+    cons:
+      a: "A file that setup writes changes, so the version 7 record and its migration section grow, and slice S12 takes one more task"
+      b: "Each repo keeps two rules that never run through the file, and the plugin's own template disagrees with its verify skill"
+    recommended: "a"
+    reason: "The template is the first thing a new repo reads about its verify rules, and two dead rules in it mislead; version 7 is being written in this change, so the step costs little now."
+    stakes: "what every new repo's verify rules file says"
+    stopped: null
+    holds_up: "slice S12"
+    predicted_answer: "a"
+    predicted_outcome: "S12 also removes the two checks from examples/verify.md and openspec/verify.md, updates the hashes of record 7, and adds the step to the version 7 section"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The template is the first thing a new repo reads about its verify rules, and two dead rules in it mislead; version 7 is being written in this change, so the step costs little now."
+      by: "owner"
+      rule: null
+      at: "2026-12-14T08:51:06Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9SSA5DSTAH2H66VPDCD88T7"
+      key: "q-49f1741f"

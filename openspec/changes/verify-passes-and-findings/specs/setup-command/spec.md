@@ -20,6 +20,13 @@ In a fresh repo, setup SHALL ask three questions after its questions on the othe
 - **THEN** setup asks the three questions, one for each of the three commands, with none as an answer
 - **AND** it asks no question for `repo.verify.full_pass_at`
 
+### Requirement: The template of the verify rules holds only the rules of a repo
+The template of the verify rules, `examples/verify.md`, which setup copies to `openspec/verify.md`, SHALL hold no check that verify runs with a reader of its own: no check of the code review and no check for unasked work.
+
+#### Scenario: A fresh repo's verify rules
+- **WHEN** setup copies the verify rules into a repo
+- **THEN** `openspec/verify.md` holds no check of the code review and no check for unasked work, and keeps the other parts of the template
+
 ## MODIFIED Requirements
 
 ### Requirement: Setup writes the current version

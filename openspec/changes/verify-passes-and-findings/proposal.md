@@ -61,5 +61,6 @@ Out of scope:
 - Skills: `skills/verify/SKILL.md`, `skills/slice-build/FIX-ROUND.md`, the new `skills/slice-build/READERS.md`, `skills/code-review/SKILL.md`, `skills/owner-gate/SKILL.md`, `skills/grilling/MODELS.md`, `skills/setup/SKILL.md` and `skills/setup/MIGRATE.md`.
 - Tools: the new `skills/slice-build/findings.py` and `skills/slice-build/debt.py`; `skills/slice-build/runner.py`, `skills/setup/check_config.py` and `skills/setup/migrate_config.py`.
 - Docs: `docs/reference/verify.md`, `docs/reference/README.md`, `docs/reference/setup.md`, `workflow.html`, `GLOSSARY.md`, `diagrams/verify-stages.svg`, `diagrams/fix-round.svg`, `examples/i2c.yaml`, and the new `CODING_STANDARDS.md`.
+- Verify rules: the template `examples/verify.md` and this repo's `openspec/verify.md` lose the check of the code review and the check for unasked work, which verify runs with readers of its own.
 - A new folder outside every repo: `<home>/.i2c/debt/<project>/`.
 - No new library.
