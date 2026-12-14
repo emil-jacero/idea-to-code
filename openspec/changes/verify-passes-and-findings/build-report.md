@@ -269,6 +269,33 @@ Project rules: i2c.yaml rules.release, AGENTS.md ## Text rules
 
 Check command: python3 -I -B maintainer/check_tree.py, passed at the fix commit and the docs commit, and after the docs commit (10 checks, 0 failed).
 
+Round 6 of verify run 1, after pass 6 (full, `ebe6467..1f9dec7`, `Base: origin/main`): 2 findings, 8 leads, 2 items outside the change. Pass 6 followed a round after the third, so each of its findings went to the owner as one question; the owner answered both with Fix it, and those answers start this round, outside the count of three. With them the owner answered a third question on a wording gap that a reader noted without a record: the spec and the design said that `check_config.py --keys` lists the new keys as `not required`, while the tool prints `optional`.
+
+### Round 6: findings, routes and outcomes
+
+- Test first, fixed: F164 (a round that the owner's answer at the result gate starts worked on changes that had no record, so it had no record to write a route or an outcome into). The delta `fix-rounds` now says that such a change is a record of the kind `finding` of the last pass, with the check `result_gate`, that cites the owner's comment, with the scenario "A change that the owner asks for at the result gate". `findings.py` takes the check `result_gate`; the fix round writes the record before its routes, and the owner gate points there. The ledger holds the choice of the agent q90 with its doubt: such a record counts like any finding, in the count rule too.
+- Docs, fixed: F163 (the stop lists of Stage 5 in the reference doc of verify still named a bug left unfixed as a stop, though since round 5 the verdict does not wait for its answer). The bug is out of the two stop lists and stays in the list of questions to the owner. The docs writer also corrected the reference doc where the fix of F164 made it stale.
+- The wording gap, by the owner's answer: the delta `project-config` and the interface sheet of `design.md` now say `optional`. It held no record, so it has no route and no outcome.
+- The Delivers line of S10 in `design.md` names the new scenario, and the line of the checks of the interface sheet names `result_gate`.
+
+### Round 6: commits
+
+- `e5c073c` test(verify): cover a result-gate change as a finding record (`Tests-For: verify`), with the spec edits, the edits of `design.md` and the ledger entry q90. Red check: 12 tests red on their assertions, 0 errors; one guard passes.
+- `335899e` fix(verify): record a result-gate change with the check result_gate. Test lock against `e5c073c`: no difference. Whole suite: 40 files passed.
+- `5c7eb1e` docs(verify): correct the stale text that verify pass 6 found. The test command and the check command ran after it.
+
+### Round 6: questions to the owner
+
+- After pass 6, one question per open finding, Fix it or Keep it: Fix it for F163 and F164; and one question on the wording `optional` against `not required`: Fix it.
+
+### Round 6: leads
+
+F150 (D45), F151 (D46), F152 (D47), F153 (D48), F154 (D49), F165 (D51), F166 (D52), F167 (D53); outside the change F162 (D50) and F168 (D54): each stands in the debt log of the project, `<home>/.i2c/debt/<project>/debt.yaml`, as its record names.
+
+Project rules: i2c.yaml rules.release, AGENTS.md ## Text rules
+
+Check command: python3 -I -B maintainer/check_tree.py, passed at the fix commit and the docs commit, and after the docs commit (10 checks, 0 failed).
+
 ### Answers
 
 - Answer: past | a96cd255a8f67827cfb22cf150ae4956f80d451d | keep | merge commit body keeps git's two Conflicts lines | 2026-12-14T09:42Z
