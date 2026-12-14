@@ -1094,5 +1094,73 @@ class QuoteNotInStretchTest(NetCase):
         self.assertEqual(proposal["body"]["quote"], RESPACED_CHOICE_A)
 
 
+# "A choice with no quote" of the spec context-propose. The net's stub lists choice A, which no record holds, with
+# no `quote` key (net-no-quote.json), an empty quote (net-empty-quote.json) or a quote that is a number
+# (net-number-quote.json); net-no-and-empty-quote.json lists choice A with no quote and the sub-agent's choice with
+# an empty one, the two choices of the scenario in one reply. The texts of the stretch are read from the fixture
+# transcripts, each message of the session and of its sub-agent.
+
+NET_NO_QUOTE = os.path.join(FIXTURES, "propose", "net-no-quote.json")
+NET_EMPTY_QUOTE = os.path.join(FIXTURES, "propose", "net-empty-quote.json")
+NET_NUMBER_QUOTE = os.path.join(FIXTURES, "propose", "net-number-quote.json")
+NET_NO_AND_EMPTY_QUOTE = os.path.join(FIXTURES, "propose", "net-no-and-empty-quote.json")
+
+# The summaries of the fixtures above: choice A and the sub-agent's choice.
+SUMMARY_A = "The sightings are sorted by date, newest first"
+SUMMARY_SUBAGENT = "The new column of the tally is named seen_at"
+
+
+def transcript_texts():
+    """The text of each message of the fixture transcripts, the session's and its sub-agent's."""
+    texts = []
+    for name in ("session.jsonl", "subagent.jsonl"):
+        with open(os.path.join(NET_TRANSCRIPT, name), encoding="utf-8") as f:
+            for line in f:
+                if not line.strip():
+                    continue
+                content = json.loads(line)["message"]["content"]
+                if isinstance(content, str):
+                    texts.append(content)
+                else:
+                    texts.extend(part["text"] for part in content if part.get("type") == "text")
+    return texts
+
+
+class ChoiceWithNoQuoteTest(NetCase):
+    """Requirement "The net keeps a candidate whose quote it cannot find". Scenario "A choice with no quote": the
+    stub model lists a choice that no record holds with no quote, an empty quote or a quote that is not a
+    string."""
+
+    def assert_summary_quote(self, proposal, summary):
+        self.assertEqual(proposal["body"]["type"], "decision")
+        self.assertEqual(proposal["body"]["quote"], summary)
+        # "no text of the stretch": no message of the fixture transcripts stands in the quote.
+        for text in transcript_texts():
+            self.assertNotIn(text, proposal["body"]["quote"])
+
+    def test_a_choice_with_no_quote_key_is_written_with_its_summary_as_the_quote(self):
+        self.assert_summary_quote(self.one_net_proposal(NET_NO_QUOTE), SUMMARY_A)
+
+    def test_a_choice_with_an_empty_quote_is_written_with_its_summary_as_the_quote(self):
+        self.assert_summary_quote(self.one_net_proposal(NET_EMPTY_QUOTE), SUMMARY_A)
+
+    def test_a_choice_whose_quote_is_a_number_is_written_with_its_summary_as_the_quote(self):
+        # Requirement text: "one that is not a string".
+        self.assert_summary_quote(self.one_net_proposal(NET_NUMBER_QUOTE), SUMMARY_A)
+
+    def test_a_choice_with_no_quote_and_one_with_an_empty_quote_each_get_a_proposal_with_its_summary(self):
+        # The scenario as written: two choices in one reply, one proposal for each.
+        self.net_ok(NET_NO_AND_EMPTY_QUOTE)
+        proposals = sorted(self.of_type("proposal"), key=lambda r: r["body"]["summary"])
+        expected = sorted([SUMMARY_A, SUMMARY_SUBAGENT])
+        self.assertEqual([p["body"]["summary"] for p in proposals], expected)
+        for proposal, summary in zip(proposals, expected):
+            self.assert_summary_quote(proposal, summary)
+
+    def one_net_proposal(self, reply):
+        self.net_ok(reply)
+        return self.one_proposal()
+
+
 if __name__ == "__main__":
     unittest.main()

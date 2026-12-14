@@ -162,11 +162,15 @@ When the model command fails, or its reply is not the JSON that the prompt asks 
 - **THEN** one `proposal` of type `decision` by `model` is written, with the agent's words as the quote
 
 ### Requirement: The net keeps a candidate whose quote it cannot find
-When the quote that the model gives for a choice is not a piece of the stretch, `context-propose transcript` SHALL keep the candidate and SHALL write the model's words as its quote. Only the two drops of the requirement above SHALL drop a candidate.
+When the quote that the model gives for a choice is not a piece of the stretch, `context-propose transcript` SHALL keep the candidate and SHALL write the model's words as its quote. When the model gives no quote (none, an empty one, or one that is not a string), it SHALL keep the candidate and SHALL write the candidate's summary as its quote, never the stretch. Only the two drops of the requirement above SHALL drop a candidate.
 
 #### Scenario: A quote that is not in the stretch
 - **WHEN** the stub model lists a choice that no record holds, with a quote whose spacing differs from the transcript
 - **THEN** one `proposal` of type `decision` is written, with the model's words as the quote
+
+#### Scenario: A choice with no quote
+- **WHEN** the stub model lists a choice that no record holds, with no quote, and another with an empty quote
+- **THEN** one `proposal` of type `decision` is written for each, with its summary as the quote and no text of the stretch
 
 ### Requirement: The Inbox reader maps an answered batch card to a confirm
 `context-inbox read` SHALL match an answered card of a linked thread against the first line of the batch card of each proposal of the run, and SHALL write a `confirm` by `owner` that names the proposal, with the note as `why`. Keep as it is SHALL give `keep` true and `output` `none`; each keep that makes an output SHALL give `keep` true and that output; drop SHALL give `keep` false. A batch card SHALL count as matched, so it is never the fault of a card that matches nothing.
