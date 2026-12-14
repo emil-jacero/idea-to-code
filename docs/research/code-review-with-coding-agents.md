@@ -268,6 +268,8 @@ The strongest arguments against dropping diff review.
 5. **The result gate probably fires for noise, not risk.** A lead from the 12-smell baseline counts as an open finding. In the flow's own records, three of four result gates were reviewed, each for an open finding (a small sample). A clean build that touches authentication or a public contract gets no diff read unless the plan gate's contract criterion fired.
 6. **Other gaps.** The agent applies the plan gate to its own plan. The code review has no security axis. Gate records carry no commit identifier. Writers are not asked to name special cases, skipped tests or stubs, and Truthgate suggests models disclose these only when asked.
 
+Note of 2026-12-14: since the change `verify-passes-and-findings`, three claims of this section no longer hold, and the text above stands as it was written. The smell brief of the code review judges the change against the CWE Top 25 of 2025, and a weakness in the change is a finding of the type `security` that cites its CWE number, so the review has a security axis (item 6). The brief replaced the 12-smell baseline with Fowler's 24 smells, the test smells and that Top 25, and each lead also goes to the debt log (item 5). On the first pass, verify runs the planted-bug (mutation) command of the repo, `repo.commands.planted_bugs`, through the runner, and the lead reader judges each planted bug that no test noticed, so a mutation check does run, on the tests of a repo that names the command (item 2).
+
 ### 7.3 Candidate changes, ranked
 
 Cost: small is one skill or brief edit, medium is a new check with some tooling, large is a new subsystem or per-language work. Nothing here is decided. The best candidates are cheap and deterministic.

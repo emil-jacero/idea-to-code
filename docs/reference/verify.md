@@ -124,7 +124,9 @@ by type or by change, or with `--archive` the closed ones.
 6. It runs the docs checks by machine, `findings.py docs`: each line of a living doc that still names a retired
    name (the retired items of the `## Docs` section of the change's `design.md`) is a finding, and so is each link
    to a removed doc. The archive of changes, the ADR folder, the changelog and the change folder are records, and are
-   not read.
+   not read. A file that matches a pattern of `repo.commands.test_files` is a test file and is not read either; a repo
+   with no such key leaves out no file as a test file. When the tool exits 2 (a change folder with no `design.md` or no
+   `## Docs` section), neither check gives a finding, and the note of both checks quotes the refusal.
 7. In a repo with specs, each test that the diff adds with no `Scenario:` line, or with no `Fails when:` line, is a
    finding; two added tests with the same `Fails when:` line are one finding.
 8. Each library that the diff adds to a dependency file, or whose version it changes, must stand in the `Libraries`
@@ -209,8 +211,11 @@ adds, and skips a check that it names and that another reader runs.
    a section for each check that ran (a check with no finding says `No finding.`), `## Leads`, `## Outside the change`
    and `## Answered`, and the notes of the checks. The session shows it on every pass, also on a pass of the fix round,
    before starting a fix round or the result gate.
-2. If the report holds no finding: verify passes.
-3. If the report holds a finding: the fix round runs ([Stage 5: Fix round](#stage-5-fix-round)).
+2. If the pass holds no finding that is open (a record of the kind `finding` whose outcome is empty or `open`):
+   verify passes. A finding that the owner kept after the third round has the outcome `kept` and is no longer open.
+3. If the pass holds a finding that is open: the fix round runs ([Stage 5: Fix round](#stage-5-fix-round)), up to
+   three rounds. After the third round, a finding that is still open goes to the owner, and no fourth round starts
+   before the answers ([The rounds](#the-rounds)).
 
 > [!NOTE]
 > A lead that the report lists does not keep verify from passing. This is a default
@@ -295,7 +300,9 @@ The round runs its parts in order:
    gives, and commits the fix.
 5. For the Docs findings, one fresh docs writer, after the fix commit so that it reads the fixed code, corrects each
    Docs finding at every place of the diff that holds the same stale text. It gets the four lists of the `## Docs`
-   section of the change's `design.md`: New, Changed, Retired, Removed. The session commits the docs.
+   section of the change's `design.md`: New, Changed, Retired, Removed. The session commits the docs, then runs the
+   test command and the check command. When one fails, a fresh docs writer runs once more with the failure, and the
+   session makes the docs commit again.
 6. The session writes the outcome of each record (`fixed`, `answered` or `open`), appends the round's report
    (findings, commits, questions, leads, `Project rules:`, `Check command:`, and any `lock`/`past`/`base` answers) to
    `build-report.md`, commits it with `findings.yaml` and nothing else, and starts the next pass.

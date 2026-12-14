@@ -356,7 +356,7 @@ goes on. The default criteria (the repo guide may add more):
 | The result gate | verify needed a fix round; or the final report names a disputed test, a bug or a stop; or a lead or an Owner finding is still in the report; or the build or verify replaced a decision of Product design or Architecture design |
 
 The result gate reads `build-report.md` (and asks the owner if it is missing, unless another
-criterion already triggers the review), and surfaces every recorded test-lock or past-commit answer. With Plannotator on, the owner reviews each gate as a guided review
+criterion already triggers the review), and surfaces every recorded test-lock or past-commit answer. Its report to the owner also lists each replaced choice of Program design, with its old and its new decision, also when no criterion held. With Plannotator on, the owner reviews each gate as a guided review
 in the Inbox and the agent waits; with it off, the agent shows a summary with one question in the chat.
 
 > [!IMPORTANT]

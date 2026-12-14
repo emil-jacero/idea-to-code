@@ -40,7 +40,7 @@ Each command starts one step of the flow in the current repo.
 
 - `/idea-to-code:idea`: starts the Idea phase. It routes its input (an idea, a topic, a design question, a run or a change to refine), loads the repo's `openspec-explore` skill only for a design question, and runs its `openspec-propose` skill for the write stage. It loads `idea-to-code:grilling` for the grill, `idea-to-code:diagnosing-bugs` for a bug that needs a diagnosis loop, `idea-to-code:owner-gate` for the plan gate, `idea-to-code:slice-build` for the form of a slice only, and `idea-to-code:prototype` or `idea-to-code:research` for the evidence folder.
 - `/idea-to-code:build`: starts the build. It runs no generated skill. It loads `idea-to-code:slice-build`.
-- `/idea-to-code:verify`: starts verify. It runs the repo's `openspec-verify-change` skill. It loads `idea-to-code:code-review`, `idea-to-code:slice-build` for the test lock at verify and for the fix round, `idea-to-code:domain-modeling` for the review of each ADR that the diff adds or changes, and `idea-to-code:owner-gate` for the result gate.
+- `/idea-to-code:verify`: starts verify. It runs the repo's `openspec-verify-change` skill. It loads `idea-to-code:code-review`, `idea-to-code:slice-build` for the fix round only, `idea-to-code:domain-modeling` for the review of each ADR that the diff adds or changes, and `idea-to-code:owner-gate` for the result gate.
 
 The three commands were written for this flow. No upstream text is copied.
 
