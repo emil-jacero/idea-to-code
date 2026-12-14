@@ -7,11 +7,11 @@ Four parts are built here:
 - `context-capture`, the entry of the plugin hooks, with the events `prompt`, `propose`, `stop`, `compact` and `end`. The hook config of the plugin is `.claude-plugin/hooks.json`, named by the field `hooks` of `.claude-plugin/plugin.json`. The compaction hooks already in it stay.
 - `context-propose`, with `message` for one owner message and `transcript` for the stretch of a phase. It calls a model through the command in `CONTEXT_MODEL`. Without one, it is off, as in agy.
 - The type files of `proposal` and `confirm`, and `context-print batch`, the cards of the phase-end batch.
-- The config key `global.capture.proposals` in `skills/setup/check_config.py` and its docs.
+- The read of the config key `global.capture.proposals` by `context-propose` and `context-capture`. The check script, its docs and the example file take the key in change 6, with its config version.
 
 Until change 6 moves the skills, no run holds an `event` that names a session, so the hooks find no run and write nothing in real use. The tests make such a run on a scratch folder.
 
-The change adds only requirements to the capabilities of changes 1 to 3 (`context-print`) and to `project-config`. It creates `context-capture` and `context-propose`.
+The change adds only requirements to the capabilities of changes 1 to 3 (`context-print`). It creates `context-capture` and `context-propose`.
 
 ## Goals / Non-goals
 
@@ -26,7 +26,7 @@ Non-goals:
 
 - The search and the "may repeat" line of a card: change 5. A batch card of this change has no such line.
 - The outputs that a confirm names (`context-output`): change 5.
-- The config version for the key: change 6 gives it the next free number. The key is added with no new version, no step of `migrate_config.py`, no section of `MIGRATE.md` and no fixture under `maintainer/fixtures/setup-version/`.
+- The key in the check script, and its config version: change 6 adds `global.capture.proposals` to `skills/setup/check_config.py`, `skills/setup/CONFIG.md`, `examples/i2c.yaml` and `docs/reference/optional-parts.md`, with the next free version, a step of `migrate_config.py`, a section of `MIGRATE.md` and a record under `maintainer/fixtures/setup-version/`. The repo requires a new version with each key that the check script accepts (`maintainer/test_setup_version.py`), and the next free version is taken on main until the reconcile pass. Until change 6 a file that sets the key fails the check script; no skill sets it before then.
 - A hook for agy, and any change to `hooks/compaction.py`.
 - The quality of the model. The labelled set of the prototype is run by hand.
 
@@ -51,7 +51,6 @@ Settled at Architecture design.
 | The capture hooks | Each hook script fed the stdin JSON fixtures recorded in the hooks prototype, including message text with shell characters; plus one live headless trial at verify | What a hook writes, and that it never runs text | Changes of the harness that the fixtures do not hold, which the live trial shows | Claude Code, which calls the hook; a stub stands in for the hook input |
 | The proposer and the transcript net | Their command line with a stub model command named by the environment variable `CONTEXT_MODEL`; model quality is an evaluation on the labelled set of the prototype, run by hand, not a test | The flow: the proposed record, the owner quote kept, no double of an answered question | The quality of the model, which no test can lock | The model command (`claude -p`); a stub stands in |
 | The prints | Their command line on fixture logs, compared with expected files: here the phase-end batch cards; each print checked for no home path and no message text beyond the owner quotes it is meant to show | The content of a card and the privacy mark | Taste about layout | none |
-| The config key | The command line of `check_config.py` on fixture `i2c.yaml` files, as the config tests do today | An unknown value and the default | Nothing the key does | none |
 | The Inbox reader | Its command line against fixture copies of Plannotator's JSONL (field names only, made-up text), with a v2 line and a deleted thread; plus the real Inbox in a scratch data folder where Plannotator is installed | That an answered batch card becomes a `confirm` on its proposal | Releases of Plannotator newer than the fixtures | Plannotator's files, as fixture copies |
 
 ## Interface sheet
@@ -119,7 +118,7 @@ The command line of `context-inbox read` does not change. It now matches an answ
 
 - `i2c.yaml`: `global: capture: proposals: confirm | direct | off`; default `confirm`.
 - Read by `context-propose` and `context-capture`; the workspace file wins over the repo file.
-- `check_config.py` exits 1 for another value or another key under `global.capture`.
+- No check here: change 6 makes `check_config.py` accept the key and exit 1 for another value or another key under `global.capture`.
 
 ## Libraries
 
@@ -134,11 +133,9 @@ Settled at Slices and tests.
 ### New
 
 - The capture hooks, the proposer, the transcript net and the phase-end batch: what each does and when it runs, in `docs/reference/optional-parts.md`.
-- The key `global.capture.proposals` with its three values and its default: `skills/setup/CONFIG.md`.
 
 ### Changed
 
-- The key table of the `global` block lists the new key. Search the docs for `global.autonomy` and `global.compaction_hooks` to find each table: `skills/setup/CONFIG.md`, `examples/i2c.yaml`, `docs/reference/optional-parts.md`.
 - The hooks of the plugin are now more than the compaction hooks. Search the docs for `compaction_hooks` and `hooks.json`.
 - `skills/context/REFERENCE.md`, kind reference, reader the agent and the owner: add the part of this change, from the code, in the form of the parts of changes 1 to 3: the capture hooks and their events, `context-propose` (`message`, `transcript`), the type files of `proposal` and `confirm`, `context-print batch`, the new card match, the waiting proposals of the resume print, and the key `global.capture.proposals`; and move each of them out of its list "Not built yet".
 
@@ -161,11 +158,11 @@ Done when: a typed prompt fed to `context-capture propose` with a stub model com
 Evidence: ../context-core/evidence/05-proto-message-sorting/README.md settles that a small model sorts a message into candidate records with the owner's words; ../context-core/evidence/07-proto-hooks/README.md settles which hook events fire, that the async hook adds no wait and that the harness makes prompts of its own (outside tool)
 
 ### S2: The key sets what a proposal does
-Delivers: Each value passes; The key is absent; Another value; Another key under capture; Capture is no mapping; The key is in the list; The workspace file states the key; A file at the current version holds the key; Direct writes the record itself; Off writes nothing; The workspace file wins; Direct leaves an unsure candidate waiting; Propose does nothing when proposals are off
-Seam: The config key; The proposer and the transcript net; The capture hooks
-May affect: maintainer/test_check_config.py; maintainer/test_config_doc.py
+Delivers: Direct writes the record itself; Off writes nothing; The workspace file wins; Direct leaves an unsure candidate waiting; Propose does nothing when proposals are off
+Seam: The proposer and the transcript net; The capture hooks
+May affect: none
 Depends on: S1
-Done when: `check_config.py` accepts each of the three values and refuses any other, and `context-propose message` writes a proposal, a record by `model` or nothing as the key says.
+Done when: `context-propose message` writes a proposal, a record by `model` or nothing as the key says.
 Evidence: none
 
 ### S3: The proposer sorts, and stops cleanly

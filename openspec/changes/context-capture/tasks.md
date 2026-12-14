@@ -8,10 +8,8 @@
 
 ## 2. S2: The key sets what a proposal does
 
-- [ ] 2.1 Write the tests in `maintainer/test_check_config.py` and `maintainer/test_context_propose.py` and `maintainer/test_context_capture.py`. They cover the scenarios: Each value passes; The key is absent; Another value; Another key under capture; Capture is no mapping; The key is in the list; The workspace file states the key; A file at the current version holds the key; Direct writes the record itself; Off writes nothing; The workspace file wins; Direct leaves an unsure candidate waiting; Propose does nothing when proposals are off.
-- [ ] 2.2 Add `global.capture.proposals` to `skills/setup/check_config.py`: the block `capture`, its one key, the key list and the workspace line. Leave `CURRENT_VERSION` as it is.
-- [ ] 2.3 Name the key in `skills/setup/CONFIG.md` and `examples/i2c.yaml`, and in `docs/reference/optional-parts.md` where the workspace file wins.
-- [ ] 2.4 Make `context-propose` read the key from the checkout of the current folder and its workspace file (the workspace file first) and write the proposal, the record by `model` or nothing; in `direct` mode keep an `unsure` candidate as a waiting proposal; make `context-capture propose` skip the call when the key is `off`.
+- [ ] 2.1 Write the tests in `maintainer/test_context_propose.py` and `maintainer/test_context_capture.py`. They cover the scenarios: Direct writes the record itself; Off writes nothing; The workspace file wins; Direct leaves an unsure candidate waiting; Propose does nothing when proposals are off. The tests of the check script that the first tests commit of this slice added to `maintainer/test_check_config.py` go out in a correction tests commit: change 6 takes them, with the key in the check script.
+- [ ] 2.2 Make `context-propose` read the key from the checkout of the current folder and its workspace file (the workspace file first) and write the proposal, the record by `model` or nothing; in `direct` mode keep an `unsure` candidate as a waiting proposal; make `context-capture propose` skip the call when the key is `off`.
 
 ## 3. S3: The proposer sorts, and stops cleanly
 

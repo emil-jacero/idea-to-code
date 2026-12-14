@@ -3413,3 +3413,49 @@ entries:
       via: "chat"
       message: null
       key: null
+  - id: "q98"
+    type: "decision"
+    phase: "build"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q90"
+    replaces: null
+    asked: "2026-12-14T14:56:39Z"
+    question: "Where does the check script's acceptance of global.capture.proposals go, now that the repo's version test refuses a new key with no new config version?"
+    background: "S2 of context-capture added the key to check_config.py with no version raise, as the plan says (requirement 'The capture key raises no config version'). The repo's own requirement 'A change to what setup writes raises the version' fails three tests in maintainer/test_setup_version.py. On main the version is already 6, so this stack cannot take the next free number before the reconcile pass."
+    options:
+      a: "Move the check-script part to change 6: context-propose reads the key in change 4, but check_config.py, CONFIG.md, examples/i2c.yaml and the project-config spec take it in change 6 with the next free version"
+      b: "Raise the version now on this base (4), with a step, a guide section and a record, and renumber it at the reconcile pass"
+      c: "Rebase the stack on main now and raise to version 7 in change 4"
+    pros:
+      a: "no version collision; keeps the plan's intent that change 6 owns the version"
+      b: "the repo rule holds at every commit"
+      c: "the version is right at once"
+    cons:
+      a: "until change 6 a file that sets the key fails the check script; S2's committed check_config tests move out"
+      b: "version 4 is taken on main; renumbering a step, a guide section and a fixture at the rebase is error-prone"
+      c: "breaks the merge rule order and rebases three approved changes before the Ship release"
+    recommended: "a"
+    reason: "no skill calls the new commands before change 6, so the check script can learn the key there, with its version"
+    stakes: "the slice plan of change 4 and the config version of the stack"
+    stopped: "the build of change 4 stops at S2's code commit until the plan is fixed"
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "a refine moves task 2.2, 2.3 and the project-config spec to change 6; S2 resumes with context-propose's key read only"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: no skill calls the new commands before change 6, so the check script can learn the key there, with its version"
+      by: "owner"
+      rule: null
+      at: "2026-12-14T16:38:05Z"
+    thoughts: "The plan of change 4 put the key in the check script with no version, which the repo rule refuses; the version belongs with the check script, so both move to change 6 and change 4 keeps only the read of the key. The plan fix is one small plan commit with one Inbox approval."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null

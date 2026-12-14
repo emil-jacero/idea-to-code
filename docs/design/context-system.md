@@ -763,8 +763,10 @@ proposer says. The workspace file wins over the repo file, as for `global.autono
 refuses any other value and any other key under `global.capture`.
 
 The key needs a new config version: the next free one at the reconcile pass, 6 or later, because the
-workspace change takes version 4 and the Build change takes 5. Change 4 builds the key; the reconcile
-pass fixes its version number, with a step of `migrate_config.py`, a section of `MIGRATE.md` and a
+workspace change takes version 4 and the Build change takes 5. Change 4 makes the proposer and the
+hooks read the key; the reconcile pass adds it to `check_config.py`, its docs and `examples/i2c.yaml`
+with its version number, because the repo raises the version with each key the check script accepts,
+with a step of `migrate_config.py`, a section of `MIGRATE.md` and a
 record under `maintainer/fixtures/setup-version/`.
 
 The switch `global.plannotator` stays. The log does not depend on Plannotator: with the switch off,
@@ -1160,7 +1162,7 @@ It hides the map from the old entry forms to records.
 
 - `i2c.yaml`: `global: capture: proposals: confirm | direct | off`; default `confirm`.
 - Read by `context-propose` and `context-capture`; the workspace file wins over the repo file.
-- `check_config.py` exits 1 for another value or another key under `global.capture`.
+- `check_config.py` exits 1 for another value or another key under `global.capture` (from change 6, with the version).
 
 ## Flows
 
@@ -1272,9 +1274,9 @@ run moves into the folder of change 1, and the others name it.
 | 1. Core, record command and prints | The core library; the type files of `question`, `answer`, `decision`, `claim`, `want`, `like`, `correction`, `critical`, `event` and `status`; `context-record` (`add`, `answer`, `check`); `context-print` (`resume`, `decisions`, `cards`, `autonomy`) | Nothing new |
 | 2. Inbox reader, interactions and attachment artifacts | `context-inbox read`; the type files of `interaction` and `artifact`; the card match of questions, with late answers; attachments as artifacts; what the Inbox brought, in the resume print | 1 |
 | 3. Artifact extractor | `context-artifacts` (`scan`, `transcript`, `stamp`) for message bodies and transcripts; the reader hands each new message body to it | 1, 2 |
-| 4. Hooks, proposer, net, batch and the config key | `context-capture` and its hook config; `context-propose` (`message`, `transcript`); the type files of `proposal` and `confirm`; `context-print batch`; the card match of batch cards; the waiting proposals in the resume print; `global.capture.proposals` in `check_config.py` | 1, 2, 3 |
+| 4. Hooks, proposer, net, batch and the config key | `context-capture` and its hook config; `context-propose` (`message`, `transcript`); the type files of `proposal` and `confirm`; `context-print batch`; the card match of batch cards; the waiting proposals in the resume print; `global.capture.proposals` read by the proposer and the hooks | 1, 2, 3 |
 | 5. Leads, search and outputs | The type file of `lead`; `context-print leads`; `context-search`; `context-output` (`draft`, `issue`); the card match of lead cards; the open leads in the resume print; the search plugged into the net's lookup and the batch's "may repeat" line | 1 to 4 |
-| 6. The reconcile change | `context-convert`; every skill moved to the new commands; `hooks/compaction.py` and the chief of staff moved to the log; the features of the Build, Verify and Ship changes ported; the old ledger, its tests and its specs removed; the config version raised | 1 to 5, and the release of the Ship change |
+| 6. The reconcile change | `context-convert`; every skill moved to the new commands; `hooks/compaction.py` and the chief of staff moved to the log; the features of the Build, Verify and Ship changes ported; the old ledger, its tests and its specs removed; the key `global.capture.proposals` in `check_config.py` and the config version raised | 1 to 5, and the release of the Ship change |
 
 Each change brings the type files it is the first to write, so change 1 builds and tests ten types,
 not fifteen. All fifteen are in the first release.

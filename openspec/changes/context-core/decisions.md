@@ -440,6 +440,7 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | The config key for model proposals | global.capture.proposals with confirm (the default: proposed records wait for the phase-end batch), direct (they count at once, marked as by model) or off (no proposer); it needs the next free config version, 6 or later at the reconcile pass | agent |
 | Where the printed list of leads lives in the repo | docs/leads.md, printed by the tool from every run's log of the project: open leads first, each with its run, phase, file and status; the Verify end report lists the leads of its run for the owner to choose | agent |
 | The layout of the files | skills/context/ holds SKILL.md, the core package context_core/ (record form, types/, log, checks), and one command file per part: context-record, context-inbox, context-capture (the hook entry), context-propose, context-artifacts, context-search, context-print, context-output, context-convert; the hooks of the plugin call context-capture with the event name; tests under maintainer/ beside today's ledger tests | agent |
+| Where does the check script's acceptance of global.capture.proposals go, now that the repo's version test refuses a new key with no new config version? | Move the check-script part to change 6: context-propose reads the key in change 4, but check_config.py, CONFIG.md, examples/i2c.yaml and the project-config spec take it in change 6 with the next free version | owner |
 
 ### What is the system called in the plugin: the name of its skill and the prefix of its commands?
 
@@ -851,6 +852,19 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 > skills/context/ holds SKILL.md, the core package context_core/ (record form, types/, log, checks), and one command file per part: context-record, context-inbox, context-capture (the hook entry), context-propose, context-artifacts, context-search, context-print, context-output, context-convert; the hooks of the plugin call context-capture with the event name; tests under maintainer/ beside today's ledger tests
 
 **Why:** The owner named the system context, with commands context-record and so on; one folder keeps the core beside its commands, and the old skills/ledger/ stays untouched until change 6.
+
+---
+
+### Where does the check script's acceptance of global.capture.proposals go, now that the repo's version test refuses a new key with no new config version?
+
+> Move the check-script part to change 6: context-propose reads the key in change 4, but check_config.py, CONFIG.md, examples/i2c.yaml and the project-config spec take it in change 6 with the next free version
+
+**Why:** recommendation: no skill calls the new commands before change 6, so the check script can learn the key there, with its version
+
+**Not chosen:**
+
+- Raise the version now on this base (4), with a step, a guide section and a record, and renumber it at the reconcile pass: version 4 is taken on main; renumbering a step, a guide section and a fixture at the rebase is error-prone
+- Rebase the stack on main now and raise to version 7 in change 4: breaks the merge rule order and rebases three approved changes before the Ship release
 
 ## Slices and tests
 
