@@ -7,13 +7,27 @@ The hook's JSON comes on standard input. The run of the session is the run folde
 newest `event` names `session_id`. A hook never runs text of a message: the owner's text goes to the
 proposer on standard input only, in an argument list that code fixes, with no shell. The exit is 0.
 
-Built so far: `propose`, which gives the text of an owner prompt to `context-propose message` with the source
-`hook:propose/<session id>`, and does nothing when `global.capture.proposals` is `off`. The events `prompt`, `stop`, `compact` and `end` are registered and do nothing yet.
+The events:
+  prompt   runs `context-inbox read` and `context-artifacts scan --no-stamp` on the owner's text (on standard
+           input), runs no `gh`, and prints a `hookSpecificOutput` with one `additionalContext` line when it
+           recorded something, the reader stopped on a format break or the reader wrote a card fault.
+  propose  gives the owner's text to `context-propose message` with the source `hook:propose/<session id>`, then
+           runs `context-artifacts stamp`. An Inbox reply (a prompt that starts with `Plannotator Inbox:`) gives
+           the owner's words only, with the source `hook:propose/<message id>`. It does nothing when
+           `global.capture.proposals` is `off`. A failing proposer becomes one `status` fault, part `capture`.
+  stop     runs `context-inbox read` and `context-artifacts stamp`.
+  compact  runs `context-inbox read` and prints one line that names `context-print resume`.
+  end      runs `context-inbox read` only.
+A prompt that starts with `<task-notification>` is skipped by `prompt` and `propose`. Each event keeps a budget
+below its hook timeout (`prompt` 1 s, `stop` 8 s, `compact` 8 s, `end` 1.5 s), hands the rest of it to
+`context-inbox read --budget` and starts no call past it; a read cut short goes on at the next event.
 """
 import json
 import os
 import subprocess
+import re
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import context_core  # noqa: E402
@@ -21,6 +35,15 @@ import context_key  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HARNESS_PROMPT = "<task-notification>"
+WAKE_PREFIX = "Plannotator Inbox:"
+WAKE_ID = re.compile(r"\((msg_[A-Za-z0-9]+)\)\s*$")
+WAKE_THREAD = re.compile(r"^\[thread [^\]\n]*\]$")
+# The budget of each event in seconds, below its timeout in `.claude-plugin/hooks.json`.
+BUDGETS = {"prompt": 1.0, "stop": 8.0, "compact": 8.0, "end": 1.5}
+# What is kept back from the budget for the start of the reader and the end of a scan that has begun.
+RESERVE = 0.3
+# The time limit in seconds of the proposer call of the event `propose`, which runs a model command.
+PROPOSER_LIMIT = 120
 
 
 def _git(cwd, *args):
@@ -55,24 +78,162 @@ def run_of(cwd, session):
     return context_core.run_of_session(runs, session)
 
 
-def propose(data):
-    """Give the owner's prompt to the proposer."""
-    text = data.get("prompt")
+def session_run(data):
+    """(cwd, run folder) of the session of the hook's input; the run is None when no run names the session."""
+    given = data.get("cwd")
+    cwd = given if isinstance(given, str) and os.path.isdir(given) else os.getcwd()
     session = data.get("session_id")
-    if not isinstance(text, str) or not text.strip() or text.startswith(HARNESS_PROMPT):
+    if not isinstance(session, str):
+        return cwd, None
+    return cwd, run_of(cwd, session)
+
+
+def is_owner_prompt(data):
+    text = data.get("prompt")
+    return isinstance(text, str) and bool(text.strip()) and not text.startswith(HARNESS_PROMPT)
+
+
+class Budget:
+    """The time that an event may still spend: a call starts only while `left()` is above 0."""
+
+    def __init__(self, seconds):
+        self.end = time.monotonic() + seconds
+
+    def left(self):
+        return self.end - time.monotonic()
+
+
+def call(name, args, cwd, text=None, limit=None):
+    """Run one sibling command with a fixed argument list and no shell; the text goes on standard input."""
+    command = [sys.executable, os.path.join(HERE, name), *args]
+    return subprocess.run(command, input=text if text is not None else "", capture_output=True, text=True, cwd=cwd,
+                          timeout=limit)
+
+
+def read_inbox(run, cwd, budget):
+    """Run `context-inbox read` with the rest of the budget; the result, or None when the budget is spent."""
+    seconds = budget.left() - RESERVE
+    if seconds <= 0:
+        return None
+    return call("context-inbox.py", ["read", "--run", run, "--budget", "%.3f" % seconds], cwd)
+
+
+def stamp(run, cwd, budget):
+    if budget.left() > 0:
+        call("context-artifacts.py", ["stamp", "--run", run], cwd)
+
+
+def written_lines(done):
+    """The record lines that a command printed: `<id> <type> ...`; its `cursor` line is not one."""
+    if done is None:
+        return []
+    return [line.strip() for line in done.stdout.splitlines()
+            if line.strip() and not line.startswith("cursor ") and len(line.split()) >= 2]
+
+
+def one_line(text):
+    return " ".join(text.split())
+
+
+def prompt(data):
+    """Record what the owner did and said, and say so in one line of context."""
+    if not is_owner_prompt(data):
         return
-    cwd = data.get("cwd") if isinstance(data.get("cwd"), str) and os.path.isdir(data.get("cwd") or "") else os.getcwd()
-    if context_key.capture_proposals(cwd) == "off":
-        return
-    run = run_of(cwd, session)
+    cwd, run = session_run(data)
     if run is None:
         return
-    command = [sys.executable, os.path.join(HERE, "context-propose.py"), "message", "--run", run,
-               "--source", "hook:propose/%s" % session]
-    subprocess.run(command, input=text, capture_output=True, text=True, cwd=cwd, timeout=120)
+    budget = Budget(BUDGETS["prompt"])
+    reader = read_inbox(run, cwd, budget)
+    text = data["prompt"]
+    scanned = None
+    if not text.startswith(WAKE_PREFIX) and budget.left() > 0:
+        scanned = call("context-artifacts.py", ["scan", "--run", run, "--source", "hook:prompt/%s" % data["session_id"],
+                                                "--author", "owner", "--no-stamp"], cwd, text)
+    parts = []
+    lines = written_lines(reader) + written_lines(scanned)
+    if lines:
+        parts.append("recorded " + ", ".join("%s %s" % tuple(line.split()[:2]) for line in lines))
+    if reader is not None and reader.returncode == 1:
+        for found in reader.stderr.splitlines():
+            if found.strip():
+                parts.append(one_line(found))
+    if not parts:
+        return
+    line = "context-capture: " + "; ".join(parts)
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": line}}))
 
 
-EVENTS = {"propose": propose}
+def owner_words(text):
+    """(words, message id) of an Inbox reply: the lines between the first line and the thread line."""
+    first, _, rest = text.partition("\n")
+    found = WAKE_ID.search(first)
+    lines = rest.rstrip().split("\n")
+    if lines and WAKE_THREAD.match(lines[-1].strip()):
+        lines = lines[:-1]
+    return "\n".join(lines).strip(), found.group(1) if found else None
+
+
+def note_fault(run, why):
+    context_core.append(run, "status", {"state": "fault", "part": "capture", "why": one_line(why)[:500]},
+                        by="tool", source="tool:context-capture")
+
+
+def propose(data):
+    """Give the owner's prompt to the proposer."""
+    if not is_owner_prompt(data):
+        return
+    text = data["prompt"]
+    session = data["session_id"] if isinstance(data.get("session_id"), str) else None
+    cwd, run = session_run(data)
+    if run is None or context_key.capture_proposals(cwd) == "off":
+        return
+    ref = session
+    if text.startswith(WAKE_PREFIX):
+        text, reply = owner_words(text)
+        if not text:
+            return
+        ref = reply or session
+    try:
+        done = call("context-propose.py", ["message", "--run", run, "--source", "hook:propose/%s" % ref], cwd, text,
+                    limit=PROPOSER_LIMIT)
+        if done.returncode != 0:
+            note_fault(run, "the proposer exited %d: %s" % (done.returncode, done.stderr.strip()[:300]))
+    except subprocess.TimeoutExpired:
+        note_fault(run, "the proposer did not finish within %d s" % PROPOSER_LIMIT)
+    except Exception as error:  # noqa: BLE001
+        note_fault(run, "the proposer did not run: %s" % error)
+    stamp(run, cwd, Budget(BUDGETS["stop"]))
+
+
+def stop(data):
+    """Run the reader, then stamp the mentions that wait."""
+    cwd, run = session_run(data)
+    if run is None:
+        return
+    budget = Budget(BUDGETS["stop"])
+    read_inbox(run, cwd, budget)
+    stamp(run, cwd, budget)
+
+
+def compact(data):
+    """Run the reader and name the resume print for the session after the compaction."""
+    cwd, run = session_run(data)
+    if run is None:
+        return
+    read_inbox(run, cwd, Budget(BUDGETS["compact"]))
+    print("After the compaction, run `python3 %s resume --run %s` (context-print resume) to read the run again."
+          % (os.path.join(HERE, "context-print.py"), run))
+
+
+def end(data):
+    """Run the reader only: the cheapest read."""
+    cwd, run = session_run(data)
+    if run is None:
+        return
+    read_inbox(run, cwd, Budget(BUDGETS["end"]))
+
+
+EVENTS = {"prompt": prompt, "propose": propose, "stop": stop, "compact": compact, "end": end}
 
 
 def run_hook(argv):
