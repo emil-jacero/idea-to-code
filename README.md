@@ -240,11 +240,14 @@ A repo whose `.claude/settings.json` names the marketplace with no `ref` adds `"
 ## The plugin
 
 The plugin holds seventeen method skills, four step commands and the setup command. It has no
-agent and no MCP server. It has three hooks, which run in Claude Code only: one makes the summary
-of a compaction start with the state of the session, one tells the session after a compaction
-to read that state and the run files, and one saves each summary as a file in the run folder
-under your home folder, readable by you only. The switch `global.compaction_hooks` turns them
-off, in `i2c.yaml` of the repo or in the workspace file.
+agent and no MCP server. Its hooks run in Claude Code only. Three are the compaction hooks: one
+makes the summary of a compaction start with the state of the session, one tells the session after a
+compaction to read that state and the run files, and one saves each summary as a file in the run
+folder under your home folder, readable by you only. The switch `global.compaction_hooks` turns them
+off, in `i2c.yaml` of the repo or in the workspace file. The other hooks are the capture hooks of
+the context system: they copy the Inbox into the run's context log and propose records for what the
+owner said (see [Optional parts](docs/reference/optional-parts.md#context-capture)); that switch does
+not turn them off.
 For Claude Code, this repo is also the marketplace that lists the plugin under the same name. Both
 tools list each skill as `/idea-to-code:<skill>`. A skill holds the method and no rule of one
 project; it reads the choices of the project from `i2c.yaml` at the root of the repo, and the text
@@ -376,7 +379,7 @@ the flow from the first question to verify, end to end, on 2026-11-24. No real c
 | `docs/reference/` | The flow, in full, in eight documents: the overview (`README.md`), one document per phase and one per other topic. Every rule lives there. |
 | `workflow.html` | The page: a walkthrough of one change through the four phases, written by hand. |
 | `diagrams/` | The figures of the flow, one hand-written SVG file each. |
-| `skills/` | The skills, the four step commands and the setup command that run the flow, with their credits and licence. `skills/context/` holds the commands of the context system, which will replace the question ledger (its design is `docs/design/context-system.md`); no skill calls them yet. |
+| `skills/` | The skills, the four step commands and the setup command that run the flow, with their credits and licence. `skills/context/` holds the commands of the context system, which will replace the question ledger (its design is `docs/design/context-system.md`); no skill calls them yet, and the capture hooks of the plugin call them but find no run until the skills write the event that names a session. |
 | `examples/` | Example files for a new repo. `i2c.yaml` is a project config that shows every key with its default. `openspec-config.yaml` is an OpenSpec config with the flow's lines marked. `project-rules.md` is the template of the `## Text rules` section of a repo guide. `verify.md` is an example of a repo's verify rules file. `questions.yaml` is an example of a question ledger, the file that the agent writes in the Idea phase: a repo copies nothing from it. |
 | `profiles/TEMPLATE.md` | The questions that a project answers to adopt the flow. |
 | `.claude-plugin/` | The Claude Code plugin manifest and the marketplace file. |

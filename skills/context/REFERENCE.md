@@ -2,13 +2,13 @@
 
 The context system keeps the questions, answers, decisions, claims and artifacts of a run as one append-only log, `log.jsonl`, in the run folder. A record is one JSON object on one line. A record never changes: a later record that names it in `about` changes what it counts for.
 
-This file is the reference of what is built: the core library, the type files and four commands. Agents that write or read the log, and agents that add a type, read it. Why the system exists and how it is cut into changes: [the design](../../docs/design/context-system.md).
+This file is the reference of what is built: the core library, the type files, six commands (one of them the entry of the plugin hooks) and the config key that sets what a proposal does. Agents that write or read the log, and agents that add a type, read it. Why the system exists and how it is cut into changes: [the design](../../docs/design/context-system.md).
 
 How the parts fit:
 
 - The core library `skills/context/context_core/__init__.py` is the only code that writes `log.jsonl`. It checks each record, then appends it under a lock.
 - The type files in `skills/context/context_core/types/` say what a record of each type may hold. The core reads them at each call, so a new type is a new file.
-- The commands call the core. `context-record` writes records by hand and checks the log. `context-print` prints views of the log and writes none. `context-inbox` copies the Plannotator Inbox into the log. `context-artifacts` finds artifacts in text and transcripts.
+- The commands call the core. `context-record` writes records by hand and checks the log. `context-print` prints views of the log and writes none. `context-inbox` copies the Plannotator Inbox into the log. `context-artifacts` finds artifacts in text and transcripts. `context-propose` asks a model for the records that no one wrote and writes them as proposals. `context-capture` is the entry of the plugin hooks: it runs the others when an event of the session fires.
 - A command is run as `python3 skills/context/<command>.py <subcommand> ...`.
 
 Contents:
@@ -103,7 +103,7 @@ A field that a type file marks `names: about` is added to `about` by the core wh
 | Part of the state | Filled by |
 | --- | --- |
 | `states` | The newest state word each `status` (with no `part`) set on a record, when the named record's type lists it. |
-| `waiting` | Records whose type file has `waits_for` and that no record of that type names. No built type sets `waits_for`. |
+| `waiting` | Records whose type file has `waits_for` and that no record of that type names. Only `proposal` sets `waits_for` (it waits for a `confirm`). |
 | `named` | For each id, the records that name it, by type, in log order. |
 | `replaced_by` | For each id, the newest record of the same type whose `replace_field` names it. |
 | each `list` or `map` of a `replay` rule | The rule of its kind. See the type-file format. |
@@ -114,7 +114,7 @@ Reading the log (`read`, `scan`) skips each line that is not UTF-8 or not a JSON
 
 ## 2. Record types
 
-Twelve types are built, in name order. Field names are `snake_case` in the body and `--kebab-case` as options of `context-record add` (the `snake_case` form works there too). A field marked "list" takes its option once for each item. A boolean field is a flag with no value; it may also take a word `true` or `false` after it (`--keep true`). In the tables, "required" is the type file's `required` unless the meaning column says otherwise. An empty string, an empty list, a null and a missing key all count as absent.
+Fourteen types are built, in name order. Field names are `snake_case` in the body and `--kebab-case` as options of `context-record add` (the `snake_case` form works there too). A field marked "list" takes its option once for each item. A boolean field is a flag with no value; it may also take a word `true` or `false` after it (`--keep true`). In the tables, "required" is the type file's `required` unless the meaning column says otherwise. An empty string, an empty list, a null and a missing key all count as absent.
 
 Every type has `version: 1`.
 
@@ -181,6 +181,21 @@ About: a `claim` (the earlier claim it updates). States a status may set: none.
 `source` collides with the envelope option, so a claim is written with `--body-file`.
 
 Replay: `chain` rule, map `marks`, field `mark`.
+
+### confirm
+
+The owner's word on a proposal: keep it or drop it, and what it becomes. Written by `context-inbox` from the answer to a batch card, and by hand with `context-record add confirm --about <proposal id> ...`.
+
+About: a `proposal`, and at least one (the type file sets `about_required`). States a status may set: `drafted`; nothing in this version sets it.
+
+| Field | Type | Required | Allowed values | Meaning |
+| --- | --- | --- | --- | --- |
+| `keep` | boolean | yes | true or false | True: the proposal counts. False: the owner dropped it. |
+| `type` | string | no | `want`, `like`, `correction`, `decision`, `claim` | The type the owner gives, when it differs from the proposed type. |
+| `output` | string | no | `none`, `rule`, `check`, `decision-record`, `glossary-term` | What the kept proposal becomes. |
+| `why` | string | no | any | The owner's note or own words. |
+
+A proposal that a `confirm` names, whatever its `keep`, no longer waits and gets no batch card. A boolean field takes the word after its flag: `--keep false`.
 
 ### correction
 
@@ -277,6 +292,22 @@ About: no record. States a status may set: none.
 | `text` | string | yes | any | The taste. |
 | `quote` | string | no | any | The words as said. Required by `context-record` when `by` is `owner`. |
 | `applies_to` | list of strings | no | any | Paths, parts, roles or phases it reaches. |
+
+### proposal
+
+A record that no one wrote down and that someone may want kept, waiting for the owner. Written by `context-propose`, one for each candidate the model found; `context-record add proposal` writes one by hand.
+
+About: no record. A proposal waits (`waits_for: confirm`): it is in `State.waiting` until a `confirm` names it, and `context-record check --settled` reports it as `<id>: record waits for its answer record`. States a status may set: none.
+
+| Field | Type | Required | Allowed values | Meaning |
+| --- | --- | --- | --- | --- |
+| `type` | string | yes | `want`, `like`, `correction`, `decision`, `claim`, `unsure` | The type the model proposes; `unsure` when it cannot tell. The owner may change it in the confirm. |
+| `summary` | string | yes | any | One sentence. The first line of the batch card holds it. |
+| `quote` | string | yes | any | The owner's own words, or for a choice of the net the agent's words, copied from the text. The background of the batch card. |
+| `body` | string | no | any | For a `decision` of the net: the ask of the choice. |
+| `tags` | list of strings | no | any | A few nouns. |
+| `general` | boolean | no | true or false | The model's mark that the item reaches past the task it came from. |
+| `may_repeat` | boolean | no | true or false | Set by the search of change 5; nothing in this version writes it. |
 
 ### question
 
@@ -563,7 +594,7 @@ A record whose `type_v` is newer than its type file is no finding: the check rea
 
 Prints views of the log. Writes nothing to the log. Each print checks its standard output for a home path before it writes; a print that finds one writes nothing and exits 1 with `the print would hold a home path: nothing is written` on standard error.
 
-Arguments are fixed in order and count: `--run <folder>` comes first, then the optional flag. `cards` takes `--chat` anywhere.
+Arguments are fixed in order and count: `--run <folder>` comes first, then the optional flag. `cards` and `batch` take `--chat` anywhere.
 
 #### resume
 
@@ -581,6 +612,7 @@ Prints these lines, each only when it has content:
 | `Last event: <kind>[, step <step>][: <note>]` | The newest event whose kind is not `thread`, `autonomy` or `rename`. |
 | `Threads:` and `- <thread id> <name>` | Each `event` of kind `thread`. |
 | `Open questions:` and `- <first line of ask> (<ref>)` | Each open question. `<ref>` is the `ref` of the newest status `sent` on it (`sent` when it has no ref), else `not sent`. |
+| `Proposals that wait:` and `- <type>: <summary>` | Each proposal that no `confirm` names, of any phase, in log order. |
 | `Decisions:` and `- <first line of ask>: <pick>, because <reason>[ [second look]]` | Each decision that no later decision replaced. |
 | `The Inbox was not read.` | No `inbox-cursor.json` in the run folder. Otherwise: |
 | `Inbox brought:` and one line each | The records with source kind `inbox` that stand after the newest `event` in the log: `- answer to <first line of ask>: <given>` (`(unknown question)` when the log holds no record of the question it names; `<given>` is `choice`, else `other`, else `text`), or `- <type> <kind, else state, else type>[: <detail>]` (`<detail>` is `reaction`, else `text`, else `note`, else `why`); `- nothing after the last event` when there is none. |
@@ -640,6 +672,49 @@ Without `--chat`, prints one Inbox question block (`:::question` to `:::`, a bla
 
 Exit: 0 done; 1 the text holds a home path; 2 a wrong call or no run folder.
 
+#### batch
+
+```
+context-print batch --run <run folder> [--phase <phase>] [--chat]
+```
+
+| Flag | Default | Meaning |
+| --- | --- | --- |
+| `--run` | none, required | The run folder. Must exist (exit 2). It comes first. |
+| `--phase` | the step of the newest `started` event of the run, else `none` | The phase whose proposals are printed: a proposal counts when its envelope `phase` equals it. It follows `--run`. |
+| `--chat` | off | The chat form, for `global.plannotator` off. It may stand anywhere. |
+
+The print is the phase-end batch: one card for each proposal of the phase that no `confirm` names, in log order. Other arguments, or `--phase` and `--run` in another order, exit 2 with `batch needs --run <run folder> [--phase <phase>] [--chat]`. A card holds no record id.
+
+Inbox form (no `--chat`): one question block for each proposal, a blank line between two blocks:
+
+```
+:::question
+Keep this as a <type>: <summary>?
+
+<the quote of the proposal, spacing made single>
+
+- [ ] keep as it is
+- [ ] keep, and make it a rule
+- [ ] keep, and make it a check
+- [ ] keep, and make it a decision record
+- [ ] keep, and make it a glossary term
+- [ ] drop
+:::
+```
+
+Chat form: the same first line, the quote and the six choices lettered `a.` to `f.` in the order above, a blank line between two cards, no key.
+
+The first line is the key that `context-inbox read` matches an answered card by (see 5.3). The six choices give, in this order, a `confirm` with `keep` true and `output` `none`, `rule`, `check`, `decision-record`, `glossary-term`, and a `confirm` with `keep` false.
+
+Inbox form, standard error: one line `idempotency_key: <16 hex characters>`, the first 16 characters of the SHA-256 of the ids of the printed proposals, joined by newlines. Pass it to the send: the same waiting proposals give the same key and so one message; a new proposal, or a `confirm` that settles one, changes it. With no proposal waiting nothing is printed, no key either, and the exit is 0. With the key `direct` only a candidate of type `unsure` stays a proposal, so only those get a card.
+
+| Exit | Cause |
+| --- | --- |
+| 0 | Printed, or nothing waits. |
+| 1 | The text holds a home path (the quote may hold one): nothing is written. |
+| 2 | A wrong call, or no run folder. |
+
 ### 5.3 context-inbox
 
 ```
@@ -676,7 +751,7 @@ A read starts from the first line again when a file is smaller than at the last 
 | A card (question line) whose first line matches an open question, answered or not | `status` `sent` on the question, `ref` the card id `<message id>/<key>`; source `inbox:<message id>/<key>#<seq>` | `tool` |
 | That card, with its answer sent (`sent_reply_id` set, not skipped, a pick or own words given) | `answer`: `choice` (picks joined) or `other`, `why` and `quote` from the note (both left out with no note); source `inbox:<message id>/<key>#<seq>` | `owner` |
 | A card answered after its question was settled | `interaction` `late-answer`, `of` the card, `pick`, `text` the note; names the newest question of that first line. When its pick differs from the settled answer, or the question has no answer, also a `status` `fault` (part `inbox`, `card`, `why`) that names the question and the settled answer | `owner`, `tool` |
-| A card answered whose first line is the batch card of a proposal of the run (`Keep this as a <type>: <summary>?`) | `confirm` by `owner` on the proposal that still waits: a pick gives `keep` and `output` (`none`, `rule`, `check`, `decision-record`, `glossary-term`; drop gives `keep` false), the note as `why`; own words give `keep` true, the words as `why` and `type` when they name exactly one of the five types. Never a fault | `owner` |
+| A card answered whose first line is the batch card of a proposal of the run (`Keep this as a <type>: <summary>?`, as `context-print batch` prints it) | `confirm` by `owner`, `about` the newest proposal of that first line, only while it still waits (a later card of the same proposal in the same or a later read writes nothing). A pick gives `keep` true and `output`: `keep as it is` gives `none`, `keep, and make it a rule` `rule`, `... a check` `check`, `... a decision record` `decision-record`, `... a glossary term` `glossary-term`; `drop` gives `keep` false and no `output`. The note is the `why`. Own words (a card answered with words and no pick) give `keep` true, the words as `why`, and `type` when the words hold exactly one of the whole words `want`, `like`, `correction`, `decision`, `claim`, in any case. A card with no sent answer writes nothing and no `status` `sent`. A batch card is never a fault, and a card of an open question with the same first line is matched as that question | `owner` |
 | A card answered with no matching question, open or settled | `status` `fault`, part `inbox`, `card` | `tool` |
 | A sent, not removed annotation | `interaction` `comment` (on message text, `words` the selected words) or `annotation` (on a file of a guided review or of an attachment; `of` the file and lines or `<attachment id>:<path>`), `text` the note; source `inbox:<annotation id>#<seq>`. Not written when the newest line of the annotation in the read is removed | `owner` |
 | A reply of a person with a review or attachment verdict | `interaction` `verdict`, `of` the target, `verdict`; source `inbox:<message id>#<seq>` | `owner` |
@@ -687,7 +762,7 @@ A card is matched to the open question of its first line first (`first_line_key`
 
 A format break is a line whose `v` is not 1, whose `kind` is not the kind of its file, or that lacks a field the reader relies on (`id`, `record.thread_id` for a message or annotation; `id`, `record.message_id`, `record.key`, `record.prompt` for a question). A field the reader does not know is ignored.
 
-Output on standard output, one line each: `<id> <type> <kind or state>` (an `answer` has neither: `<id> answer`); from the extractor `<id> artifact <kind> <normalized>`; then `cursor <seq>`. On standard error: the text of each fault of the exit 1 row (a malformed line, an unmatched card, a late answer that differs or finds no answer), or the format break as `format break in <file>: seq <n>, kind <kind>, field <field>`. The fault of a failed scan and the fault of a kept message whose line is gone go to standard output only, as their record lines.
+Output on standard output, one line each: `<id> <type> <kind or state>` (an `answer` and a `confirm` have neither: `<id> answer`, `<id> confirm`); from the extractor `<id> artifact <kind> <normalized>`; then `cursor <seq>`. On standard error: the text of each fault of the exit 1 row (a malformed line, an unmatched card, a late answer that differs or finds no answer), or the format break as `format break in <file>: seq <n>, kind <kind>, field <field>`. The fault of a failed scan and the fault of a kept message whose line is gone go to standard output only, as their record lines.
 
 | Exit | Cause |
 | --- | --- |
@@ -775,19 +850,157 @@ The false-hit rules for `path`: a word with a placeholder sign (`<`, `>`, `*`, `
 
 State of a `pr_or_issue` with a repo: `gh pr view <N> --repo <owner/repo> --json state`, then `gh issue view` with the same arguments when that exits non-zero. The command is the one `CONTEXT_GH` names (default `gh`), split like a shell would split it and run with no shell, standard input closed, and a limit of 5 seconds per call. `open`, `closed` and `merged` are read from the answer in lower case; any other answer, a failure of both calls, a missing command, a `CONTEXT_GH` that does not split, or a timeout gives `unknown`. A call past the limit ends the asking: no `issue view` follows it. A `pr_or_issue` with no repo has no state.
 
+### 5.5 context-propose
+
+Asks a model for the records that no one wrote down, and writes each as a `proposal` that waits for the owner. The model sorts and does not decide: the owner's `confirm` decides what counts. The command is off in agy, where no hook and no model command run.
+
+```
+context-propose message --run <run folder> --source <kind>:<ref>
+context-propose transcript --run <run folder> [--session <id>] [--since <time>]
+                           [--passes <n>] [--rules <file>]
+```
+
+Both subcommands call the model command of `CONTEXT_MODEL` through `context_core.model` (section 4): the prompt and the text go on standard input, with no shell, so shell characters in a message reach the model as text. What a candidate becomes is set by the key `global.capture.proposals`, read from the current folder (5.7).
+
+#### message
+
+`--run` and `--source` are both required, in this order, and no other argument is allowed. The owner's text comes on standard input. `--source` is the source of each record written; a source that is not `<kind>:<ref>` is refused by the core, which ends the command with a Python traceback and exit 1.
+
+The steps:
+
+1. A missing run folder or a text with no characters but spaces exits 2.
+2. With the key `off`, it prints `off` and exits 0 with no model call and no write.
+3. It gives the model the prompt, which lists the open questions of the run (each ask, spacing made single; `(no open question)` when none), and the text.
+4. With no model command (`CONTEXT_MODEL` unset or empty and no `claude` on the PATH, or `CONTEXT_MODEL` of only spaces) it writes one `status` `off` with part `proposer` and source `tool:context-record` per run, never a second, prints `off` and exits 0.
+5. It reads the reply and writes one record for each candidate.
+
+The reply form is one JSON object; the command reads the text from the first `{` to the last `}`:
+
+```json
+{"candidates": [{"type": "want|like|correction|decision|claim|unsure", "summary": "one sentence",
+                 "quote": "the owner's own words", "tags": ["a few nouns"], "general": true,
+                 "answers_open_question": false}]}
+```
+
+| Candidate | What the command does |
+| --- | --- |
+| Not an object | Dropped. |
+| `answers_open_question` true | Dropped: the agent records the answer to an open question with its why. |
+| No `summary`, or only spaces | Dropped. |
+| `type` | Kept when it is one of the six; any other value becomes `unsure`. |
+| `summary` | Spacing made single. |
+| `quote` | Kept when it is a non-empty piece of the text, exactly; else the whole text, stripped. |
+| `tags` | Kept when a non-empty list of strings. |
+| `general` | Kept when a boolean. |
+
+Output, one line for each record written, on standard output:
+
+| Key | Record written | Line |
+| --- | --- | --- |
+| `confirm` (default) | `proposal` by `model`, `phase` the newest started step | `<id> proposal <type>` |
+| `direct`, a candidate of type `unsure` | `proposal`, as above | `<id> proposal unsure` |
+| `direct`, any other type | The record of that type by `model`: a `want`, `like` or `correction` with `text` the summary and `quote`; a `claim` with `claim` the summary, `mark` `open` and `source` the quote; a `decision` with `ask` and `pick` the summary, `choice` the summary as its one label, `reason` the quote. It counts at once | `<id> <type>` |
+| `off` | Nothing | `off` |
+
+| Exit | Cause |
+| --- | --- |
+| 0 | Done, also when the key is `off` or there is no model command, and when no candidate is kept. |
+| 1 | The model command failed (`the model command failed: <cause>` on standard error, the cause its standard error or its exit code), cannot run (`the model command cannot run: <cause>`), or its reply is not the JSON asked for (no `{`, a bad JSON object, or no list `candidates`; the cause on standard error). Nothing is written. A refused record or a bad `--source` is a traceback, also exit 1; the records before it stay. |
+| 2 | No run folder, no text on standard input, or an argument list that is not the one above. |
+
+#### transcript
+
+The net of the end of a phase: the model reads the stretch of the session and lists the choices that the agent made and that no record holds.
+
+| Flag | Default | Meaning |
+| --- | --- | --- |
+| `--run` | none, required | The run folder. |
+| `--session` | `CLAUDE_CODE_SESSION_ID` | The session whose transcript is read. |
+| `--since` | the time of the run's newest `started` event, else the whole file | Lines before it are skipped. The forms of `context-artifacts transcript --since`. |
+| `--passes` | 2 | How many times the model reads the stretch. At least 1. |
+| `--rules` | none | A file of the rules that dictate choices, one rule for each line (blank lines skipped). The model leaves out a choice that a rule dictates. |
+
+The transcript files are found as `context-artifacts transcript` finds them (section 5.4), the file of the session and the files of its sub-agents. The stretch is the text of the owner (`[owner]`), of the agent and of the agents it started (`[agent]`), in file order, from `--since`; a tool result is not in it.
+
+The steps:
+
+1. Exit 2 for no run folder, `--passes` below 1, a rules file that cannot be read, no transcript for the session (also no session named), or a `--since` that is no time.
+2. With the key `off`, print `off` and exit 0.
+3. For each pass, one model call; a pass is numbered in its prompt (`pass 1 of 2`). The reply form is `{"candidates": [{"ask", "summary", "quote", "tags"}]}`, with `ask` the question that the choice decided and `quote` the agent's own words, copied from the stretch. With no model command: as `message` (the `status` `off`, `off` printed, exit 0, nothing else written). A pass that fails or gives a reply that is not the JSON asked for exits 1 as `message` does, and nothing is written, also when an earlier pass gave candidates.
+4. The candidates of all passes are joined. A candidate is dropped when its `quote` is empty or is not a piece of the stretch, or it has no `summary`. Code drops the rest whose ask (the `ask`, else the summary) equals the ask of a `decision` or a `question` of the run, or of a candidate already kept in this call, with case, `*`, `_`, backticks and `~`, spacing and closing `. , ; : ! ?` set aside, as the question check of `context-record` does. So each choice is written once.
+5. Each other candidate is a `proposal` of type `decision` by `model`, with source `transcript:<session id>`, `summary`, `quote`, `tags` and `body` the ask. The output and the key are as for `message`: `<id> proposal decision`, or in `direct` mode a `decision` record whose `ask` is the `body`, `<id> decision`.
+
+The exits are those of `message`, with exit 2 for the causes in step 1.
+
+### 5.6 context-capture
+
+```
+context-capture prompt | propose | stop | compact | end
+```
+
+The entry of the plugin hooks, for Claude Code. The hook config calls it with the name of the event, and the hook's JSON comes on standard input. The script is `skills/context/context-capture.py`; the plugin config `.claude-plugin/plugin.json` names `.claude-plugin/hooks.json` in its field `hooks`.
+
+The input fields it reads: `session_id` (the session), `prompt` (a string, for `prompt` and `propose`) and `cwd` (the folder the harness runs in; the current folder when it is missing or no folder). Other fields are ignored.
+
+Always exit 0. A hook that exits 2 blocks the prompt, so every fault is swallowed: input that is no JSON object, a name that is no event, a missing field and an exception write and print nothing. A hook never runs the text of a message: the text goes to a subprocess on standard input, in an argument list that the code fixes, with no shell.
+
+The run of the session. The command finds the primary checkout of the repo that holds `cwd`, takes the run folders in `<home>/.i2c/runs/<the checkout path with each `/` written `-`>/`, and the run is the one whose newest `event` names `session_id` in its `session` field (`context_core.run_of_session`, section 4). With no run, no checkout or no `session_id`, every event writes and prints nothing. Until the skills write an `event` that names the session (change 6), no run holds one in real use, so the hooks find no run; the tests make one on a scratch folder.
+
+The events:
+
+| Event | Hook (`.claude-plugin/hooks.json`) | Mode | `timeout` | Budget | What it does |
+| --- | --- | --- | --- | --- | --- |
+| `prompt` | `UserPromptSubmit` | waits | 5 s | 1 s | Skips a prompt that is empty or starts with `<task-notification>`. Runs `context-inbox read --budget` with the budget left minus 0.3 s. Unless the prompt starts with `Plannotator Inbox:` (an Inbox reply, whose words the reader records), runs `context-artifacts scan --no-stamp` with source `hook:prompt/<session id>`, author `owner` and the prompt on standard input. Runs no `gh`. Prints the line below. |
+| `propose` | `UserPromptSubmit` | `async`: the session does not wait | the default | none; the proposer call may run 120 s | Skips the prompts that `prompt` skips, a session with no run, and the key `off`. Runs `context-propose message` with source `hook:propose/<ref>` and the text on standard input, then `context-artifacts stamp`. Prints nothing. |
+| `stop` | `Stop` | waits | 10 s | 8 s | Runs `context-inbox read`, so a reaction or a comment that started no turn is recorded at the end of the next turn, then `context-artifacts stamp`. Prints nothing. |
+| `compact` | `PreCompact` | waits | 10 s | 8 s | Runs `context-inbox read`, so nothing waits unread across a compaction, then prints one line on standard output that names `context-print resume --run <run folder>` with its path, for the session after the compaction. |
+| `end` | `SessionEnd` | waits | 2 s | 1.5 s | Runs only `context-inbox read`, the cheapest read. Prints nothing. |
+
+A budget is below its timeout. An event hands what is left of it to `context-inbox read --budget` and starts no call past it, so the harness never stops it in the middle of an append: a record is appended whole or not at all, and a read cut short goes on at the next event.
+
+The line of `prompt`: when the reader or the scan wrote a record, or the reader exited 1 (a format break, a card fault), it prints one JSON object on standard output, `{"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "context-capture: <parts>"}}`. The parts, joined by `; `: `recorded <id> <type>, ...` for the first two words of each record line the reader and the scan printed (the `cursor` line is not one), and each line the reader printed on standard error when it exited 1, spacing made single. With no part, it prints nothing.
+
+The `propose` hook and an Inbox reply. A prompt that starts with `Plannotator Inbox:` is a reply that the Plannotator plugin woke the session with. The hook gives the proposer the owner's words only: the lines after the first line, without a last line that is `[thread ...]`, stripped; with none, it does nothing. The `<ref>` of the source is the message id in `(msg_...)` at the end of the first line, else the session id. Any other prompt has the session id as `<ref>`.
+
+A proposer that fails is written as one `status` with `state` `fault`, `part` `capture`, by `tool`, source `tool:context-capture`, and a `why` that names its exit and the first 300 characters of its standard error, or the 120 s limit, or the error that stopped it to run.
+
+Not covered: a "Send now" reply that lands in a running turn and any reply in a `claude -p` run fire no prompt hook; the turn-end reader still records the answers, and the proposer misses the words. `hooks/compaction.py` stays a separate hook, registered beside these in the same file.
+
+`.claude-plugin/hooks.json` holds, besides the entries above, the compaction hooks of `hooks/compaction.py`: `PreCompact` (`pre`), `PostCompact` (`post`), and `SessionStart` with the matcher `compact` (`start`), each `timeout` 10. Each command is `python3 "${CLAUDE_PLUGIN_ROOT}/skills/context/context-capture.py" <event>` or `python3 "${CLAUDE_PLUGIN_ROOT}/hooks/compaction.py" <step>`. The switch `global.compaction_hooks` turns the compaction hooks off; it does not turn the capture hooks off.
+
+### 5.7 The config key `global.capture.proposals`
+
+```yaml
+global:
+  capture:
+    proposals: confirm   # confirm | direct | off
+```
+
+What a proposal does. The default is `confirm`.
+
+| Value | Effect |
+| --- | --- |
+| `confirm` | A proposal waits for the phase-end batch. |
+| `direct` | `context-propose` writes the record of the proposed type itself, by `model`: it counts at once. A candidate of type `unsure` stays a proposal and waits for the batch. |
+| `off` | `context-propose` writes nothing and prints `off`; `context-capture propose` does not call it. |
+
+How it is read. `context-propose` reads it from the current folder, and `context-capture propose` from the `cwd` of the hook input, with `capture_proposals(folder)` of `skills/context/context_key.py`. The workspace file comes first: the `i2c.yaml` in the folder above the primary checkout of the repo, counted only when it holds a `workspace` block. Then the `i2c.yaml` of the checkout that holds the folder. A file that does not hold the key, holds another value, or cannot be read passes to the next; the answer with none is `confirm`, also outside a git checkout. An unquoted `off` is read as `off`, though YAML makes it false. The key is read at each call, in the order in which `context-print autonomy` reads `global.autonomy`.
+
+The check script does not accept the key yet: `skills/setup/check_config.py` fails a file that sets `global.capture`. Change 6 adds the key to the check script, its config version, the migration and `skills/setup/CONFIG.md`, `examples/i2c.yaml` and the optional parts doc. Until then no skill sets it, and a test or a scratch file sets it by hand.
+
 ## 6. Environment variables
 
 | Name | Read by | Meaning |
 | --- | --- | --- |
 | `CONTEXT_NOW` | core (`append`) | A fixed time in clock form, used as `at` and for the id. A bad form raises `Refused`. Empty counts as unset. |
-| `CONTEXT_MODEL` | core (`model`) | The model command, split like a shell would, no shell run. Unset or empty: `DEFAULT_MODEL`, which needs `claude` on the PATH. A value of only spaces raises `ModelOff`. |
-| `CLAUDE_CODE_SESSION_ID` | `context-record` (default source `chat:<id>`), `context-artifacts transcript` (default `--session`) | The id of the current session. Empty counts as unset. |
+| `CONTEXT_MODEL` | core (`model`), so `context-propose` | The model command, split like a shell would, no shell run. `context-propose` calls it once for a message and once for each pass of the net; a test names a stub. Unset or empty: `DEFAULT_MODEL`, which needs `claude` on the PATH. A value of only spaces raises `ModelOff`, which `context-propose` answers with the `off` status and exit 0. `context-capture` passes its environment on to the proposer. |
+| `CLAUDE_CODE_SESSION_ID` | `context-record` (default source `chat:<id>`), `context-artifacts transcript` and `context-propose transcript` (default `--session`) | The id of the current session. Empty counts as unset. |
 | `PLANNOTATOR_DATA_DIR` | `context-inbox` | Default of `--data-dir`. Empty counts as unset. A folder that does not exist counts as no data folder (the `off` status), not as a wrong call. |
 | `CONTEXT_GH` | `context-artifacts` | The `gh` command for the state of a pull request or issue, split like a shell would. Default `gh`; empty counts as unset. |
 | `CLAUDE_CONFIG_DIR` | `context-artifacts transcript` | The Claude Code folder. Default (also when empty): the `.claude` folder of the home folder. |
 | `GIT_*` | not read | Every variable that starts with `GIT_` is removed from the environment of the git calls of `context-artifacts`. |
 
-The home folder is the one `os.path.expanduser` gives (from `HOME`). The core, the prints and the extractor use it for the home-path rewrite and for `<home>`.
+The home folder is the one `os.path.expanduser` gives (from `HOME`). The core, the prints and the extractor use it for the home-path rewrite and for `<home>`, and `context-capture` for the folder `<home>/.i2c/runs/`.
 
 ## 7. Files of the run folder
 
@@ -808,6 +1021,5 @@ A later change adds each part below, with its own section in this file.
 
 | Part | Change |
 | --- | --- |
-| `context-capture` and its hook config; `context-propose` (`message`, `transcript`); the types `proposal` and `confirm`; `context-print batch`; the card match of batch cards; waiting proposals in the resume print; the config key `global.capture.proposals` | Change 4 |
 | The type `lead`; `context-print leads`; `context-search`; `context-output` (`draft`, `issue`); the card match of lead cards; open leads in the resume print; the search in the net's lookup and the batch's "may repeat" line | Change 5 |
-| `context-convert`; every skill moved to the new commands; the compaction hook and the chief of staff moved to the log; the old ledger removed; the config version raised | Change 6 |
+| `context-convert`; every skill moved to the new commands; the compaction hook and the chief of staff moved to the log; the old ledger removed; the config version raised; the key `global.capture.proposals` accepted by the check script and named in its docs | Change 6 |
