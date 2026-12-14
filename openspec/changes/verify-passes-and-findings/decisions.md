@@ -58,12 +58,6 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 **Doubt:** A reader that leaves the two options out writes an entry with no thread, and nothing refuses it, because a run with Plannotator off has none.
 
-### How does the record tool take a change that the owner asks for at the result gate?
-
-> A record of the kind finding on the last pass, with the check result_gate, which cites the owner's comment, and counts like any finding
-
-**Doubt:** A result gate with three or more comments after a full last pass makes the next pass full, which reads the whole diff for a few changes.
-
 ## Changed in the build
 
 ### Where do the tests of the part The skill texts go?
@@ -89,6 +83,12 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 - **Before:** Fourteen slices, as built: S1 a pass records a failed test run, logged at a stage of verify, and a lead that lands in the debt log; S2 the debt log in full; S3 the finding records and the count rule; S4 the docs checks by machine; S5 the four keys and config version 7; S6 the runner runs the three commands with the base for two; S7 the stages, the mechanical sub-agent and the readers of verify; S8 the smell reader; S9 the lead tools and the examples of the docs; S10 the route and the outcome of a record; S11 the decisions reader and the criterion changed-decision; S12 setup's three questions, in text only; S13 up to three fix rounds with a docs writer, in text only; S14 the template of the verify rules holds only the rules of a repo, in text only
 - **Now:** Fourteen slices, as built: S1 a pass records a failed test run, logged at a stage of verify, and a lead that lands in the debt log; S2 the debt log in full; S3 the finding records and the count rule; S4 the docs checks by machine; S5 the four keys and config version 7; S6 the runner runs the three commands with the base for two; S7 the stages, the mechanical sub-agent and the readers of verify; S8 the smell reader; S9 the lead tools and the examples of the docs; S10 the route and the outcome of a record; S11 the decisions reader and the criterion changed-decision; S12 setup's three questions, in text only; S13 up to three fix rounds with a docs writer, in text only; S14 the template of the verify rules holds only the rules of a repo, in text only
 - **Decided by:** agent
+
+### How does the record tool take a change that the owner asks for at the result gate?
+
+- **Before:** A record of the kind finding on the last pass, with the check result_gate, which cites the owner's comment, and counts like any finding
+- **Now:** A record of the kind finding on the last pass, with the check result_gate, which cites the owner's comment, counted like any finding, for a change to code or tests only; a change to a doc is made at once with no record
+- **Decided by:** owner
 
 ## Product design
 
@@ -686,7 +686,7 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | The verify rules template still lists the code review and the check for unasked work, which verify now runs with readers of their own: do we take the two rules out of the template? | Take them out: the template and this repo's rules file lose the two checks, and the version 7 section of the migration guide tells the session to remove them from a repo's file where they stand as the template wrote them | owner |
 | Where does the project of a debt entry come from? | The debt tool takes the folder name of the main checkout, the word the Inbox uses for the project | agent |
 | How does the thread of the run reach a debt entry? | The session passes the thread id and the thread name to the record tool and the debt tool as two options; the record tool passes them on and writes them into no file of the repo | agent |
-| How does the record tool take a change that the owner asks for at the result gate? | A record of the kind finding on the last pass, with the check result_gate, which cites the owner's comment, and counts like any finding | agent |
+| How does the record tool take a change that the owner asks for at the result gate? | A record of the kind finding on the last pass, with the check result_gate, which cites the owner's comment, counted like any finding, for a change to code or tests only; a change to a doc is made at once with no record | owner |
 
 ### Where do the two new tools live?
 
@@ -936,14 +936,13 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 ### How does the record tool take a change that the owner asks for at the result gate?
 
-> A record of the kind finding on the last pass, with the check result_gate, which cites the owner's comment, and counts like any finding
+> A record of the kind finding on the last pass, with the check result_gate, which cites the owner's comment, counted like any finding, for a change to code or tests only; a change to a doc is made at once with no record
 
-**Why:** The owner answered that such a change gets a route and an outcome like any finding; one more check name does that with no new kind and no special case.
+**Why:** Fix it: only a change to code or tests becomes a record, as the owner gate says; the spec, the skill and the docs say the same, and the command drops the two thread options
 
 **Not chosen:**
 
-- The same record, left out of the count of the next pass: A special case in the count rule for a rare path
-- A record of a new kind, owner: The verdict and the report count only the kind finding, so each would have to learn a new kind
+- The same record for every change that the owner asks for, and the docs route takes the record of a doc change: A new case for the docs route, which today takes only the checks docs, retired_name and removed_link
 
 ## Slices and tests
 

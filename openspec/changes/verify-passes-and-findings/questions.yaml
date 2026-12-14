@@ -3618,7 +3618,7 @@ entries:
     phase: "verify"
     scope: "program-design"
     kind: "choice"
-    status: "settled"
+    status: "replaced"
     opened_by: "q25"
     replaces: null
     asked: "2026-12-14T17:31:35Z"
@@ -3646,3 +3646,46 @@ entries:
     leads_to: "none"
     doubt: "A result gate with three or more comments after a full last pass makes the next pass full, which reads the whole diff for a few changes."
     observed: null
+  - id: "q91"
+    type: "decision"
+    phase: "verify"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q25"
+    replaces: "q90"
+    asked: "2026-12-14T18:12:57Z"
+    question: "How does the record tool take a change that the owner asks for at the result gate?"
+    background: null
+    options:
+      a: "A record of the kind finding on the last pass, with the check result_gate, which cites the owner's comment, counted like any finding, for a change to code or tests only; a change to a doc is made at once with no record"
+      b: "The same record for every change that the owner asks for, and the docs route takes the record of a doc change"
+    pros:
+      a: "Each record has a route, and the result gate keeps its handling of a doc change from before the change"
+      b: "One rule for every change"
+    cons:
+      a: "A doc change at the result gate leaves no record"
+      b: "A new case for the docs route, which today takes only the checks docs, retired_name and removed_link"
+    recommended: "a"
+    reason: "The owner gate makes only a change to code or tests a finding, and a record of a doc change fits no route."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: null
+    predicted_outcome: null
+    answer:
+      choice: "a"
+      text: null
+      why: "Fix it: only a change to code or tests becomes a record, as the owner gate says; the spec, the skill and the docs say the same, and the command drops the two thread options"
+      by: "owner"
+      rule: null
+      at: "2026-12-14T18:12:57Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null

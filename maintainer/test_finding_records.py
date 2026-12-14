@@ -39,10 +39,10 @@ interface sheet of design.md, The verify record tool:
   `test_lock`, `doc_examples`, `retired_name`, `removed_link`, `scenario_line`,
   `fails_when_line`, `libraries` and `past_commits`; the reading `code_review`, `smell`,
   `unasked`, `docs`, `adr`, `decisions`, `verify_rules`, `openspec` and `leads`; and the check of
-  the owner, `result_gate`: a change that the owner asks for at the result gate, a record of the
-  kind `finding` of the last pass that cites the owner's comment. Such a record counts like any
-  finding, in the count rule too, with no new kind and no special case (decisions.md, the choice
-  on the result gate).
+  the owner, `result_gate`: a change to code or tests that the owner asks for at the result gate,
+  a record of the kind `finding` of the last pass that cites the owner's comment. Such a record
+  counts like any finding, in the count rule too, with no new kind and no special case
+  (decisions.md, the choice on the result gate).
 - `findings.yaml` holds `passes`, each with `number`, `kind`, `base`, `rules`, `from`, `to`, `at`,
   `ran` and `notes`, and `findings`, each with `id`, `pass`, `check`, `kind`, `cites`, `why`,
   `where`, `introduced_by`, `type`, `route`, `outcome` and `debt`. It holds no thread of the

@@ -26,12 +26,13 @@ from the interface sheet of design.md, The verify record tool and The debt tool:
 - Exit 2 is a refusal, with one line on stderr that starts with `findings:`, and nothing written:
   an unknown route, outcome or type, a missing type, an id that does not exist, a change folder
   that does not exist.
-- A change that the owner asks for at the result gate is a record of the kind `finding` of the
-  last pass, with the check of the owner `result_gate`, that cites the owner's comment (the
-  fix-rounds spec, requirement Each record of a round gets its route and its outcome, and the line
-  of the checks of the interface sheet). It gets its route and its outcome with `set` like any
-  finding. The checks that `--check` takes, the refusals of a change of the owner, its count and
-  its line in the report of the next pass are tested in maintainer/test_finding_records.py.
+- A change to code or tests that the owner asks for at the result gate is a record of the kind
+  `finding` of the last pass, with the check of the owner `result_gate`, that cites the owner's
+  comment (the fix-rounds spec, requirement Each record of a round gets its route and its outcome,
+  and the line of the checks of the interface sheet). It gets its route and its outcome with `set`
+  like any finding. The checks that `--check` takes, the refusals of a change of the owner, its
+  count and its line in the report of the next pass are tested in
+  maintainer/test_finding_records.py.
 
 The contract that these tests read beyond the interface sheet (the code writer follows it):
 
