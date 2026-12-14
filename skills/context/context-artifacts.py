@@ -2,11 +2,11 @@
 """context-artifacts: find the artifacts that a text names and write each one to the log of a run.
 
     context-artifacts scan --run <run folder> --source <kind>:<ref> --author owner|agent|tool
-                           [--repo <folder>]
+                           [--repo <folder>] [--no-stamp]
 
 `scan` reads the text on standard input and appends one `artifact` record through the core for each mention
 and source. A URL is masked before the path and hash matchers run, so a path or a hash inside a URL is not
-recorded twice. It finds four kinds:
+recorded twice. It finds six kinds:
 
 - `url`: an http or https link. `normalized` is the link with no trailing slash. A link with `localhost`,
   `127.0.0.1` or `example.` in it is kept and marked `maybe_example`.
@@ -18,7 +18,9 @@ recorded twice. It finds four kinds:
   `<home>/...` under the home folder, a `S<n>/` prefix removed), the `author`, and the stamps taken at the
   scan: `exists`, `is_dir` and `mtime` (no `mtime` for an absent path). A folder is recorded with `is_dir`
   true. No record for a word with a placeholder sign (`<`, `>`, `*`, `{`, `}`, `$`, `|`, `...`), a date or
-  fraction shape, a last stem that ends in `_` or `-`, or an absolute fragment such as `/foo/bar.md`.
+  fraction shape, a last stem that ends in `_` or `-`, or an absolute fragment such as `/foo/bar.md`. The JSON
+  escapes at the end of a word (one or more backslashes, each alone or before a letter, as in `plan.md\\n`) are
+  removed before these checks, and a path whose normal form is the root of the checkout (`.`) writes nothing.
 - `path`, bare name: a name with a known extension and no folder (`AGENTS.md`) counts only when `git ls-files`
   lists a file of that name. With one file, `normalized` is its path and the stamps are those of that file. With
   several, the record is marked `ambiguous`, `normalized` is the name, and `candidates` lists the paths. A name
@@ -26,7 +28,9 @@ recorded twice. It finds four kinds:
 - `pr_or_issue`: `owner/repo#N`, a GitHub pull request or issue link, or `#N` after the word `PR`,
   `pull request`, `pull` or `issue`. `normalized` is `owner/repo#N`. A `#N` after a word takes the repo of the
   `origin` remote and is marked `repo_assumed`; with no GitHub remote it is `#N` and `repo` is left out.
-  `owner/repo#123` is marked `maybe_example`. A bare `#N` writes nothing.
+  `owner/repo#123` is marked `maybe_example`. A bare `#N` writes nothing. An `owner/repo#N` whose owner part is a
+  top folder of the checkout (`docs/guide#2`) is a path with an anchor and no pull request or issue. With no
+  GitHub remote a `PR #N` is not marked `repo_assumed`, since no repo was assumed.
 - commit: a hex word of 7 to 40 characters that `git cat-file` finds as a commit of the checkout, or a
   GitHub commit link. `normalized` is `owner/repo@<full hash>`, the slug read from the `origin` remote; with
   no GitHub remote it is the full hash and `repo` is left out. A hex word that is no commit writes nothing.
@@ -57,18 +61,24 @@ A record holds no text of the message. It prints one line `<id> artifact <kind> 
 it writes; a text with no mention prints nothing.
 
 `--repo` is the checkout in which the paths are resolved; default the current folder's checkout.
-Exit 0 done, 2 a wrong call: no run folder, or no git checkout at `--repo`.
+`--source` is checked before the text is read.
+Exit 0 done, 2 a wrong call: no run folder, no git checkout at `--repo`, or a `--source` that is not
+`<kind>:<ref>` with a source kind of the core (no record is written, whatever the text).
 
     context-artifacts transcript --run <run folder> [--session <id>] [--since <time>] [--repo <folder>]
 
 `transcript` reads the transcript file of the session and those of its sub-agents, found by the session id in
 Claude Code's project folder (CLAUDE_CONFIG_DIR, else the `.claude` folder of the home folder). `--session`
 defaults to CLAUDE_CODE_SESSION_ID; `--since` to the time of the run's newest `started` event (no limit
-without one). Each line at or after `--since` is scanned with its author: `owner` for the text of a user line,
-`agent` for the text of an assistant line, `tool` for a tool result, of which only commits, pull requests,
-issues and claude.ai artifact links count. A `pr-link` line is one `pr_or_issue` record by `session`. The
+without one). Each line at or after `--since` is scanned with its author: `owner` for the text of a user line of
+the session's own file, `agent` for the text of an assistant line and of a user line of a sub-agent's file (the
+agent that started the sub-agent wrote it), `tool` for a tool result, of which only commits, pull requests,
+issues and claude.ai artifact links count. A harness line writes nothing: a user line marked `isMeta` or
+`isCompactSummary`, one whose `origin` has a `kind` other than `human`, and a user text that starts with
+`<task-notification>`. A `pr-link` line is one `pr_or_issue` record by `session`. The
 source is `transcript:<session id>#<line>`, or `transcript:<session id>/<sub-agent id>#<line>`. A pull request
-is stamped at once. Exit 2 also when the session has no transcript.
+is stamped at once. The log is read once for the run, not once for each line. Exit 2 also when the session has
+no transcript, and when `--since` is not a time.
 """
 import argparse
 import datetime
@@ -87,6 +97,7 @@ import context_core  # noqa: E402
 KNOWN_EXTENSIONS = ("md", "py", "yaml", "yml", "json", "jsonl", "txt", "sh", "toml", "html", "css", "js", "ts")
 _TRAILING = ".,;:!?"
 _SPLIT = re.compile(r"[\s\"'`()\[\],;=]+")
+_JSON_ESCAPES = re.compile(r"(?:\\[A-Za-z]?)+$")
 _LINE_SUFFIX = re.compile(r":\d+(?::\d+)?$")
 _SLICE_PREFIX = re.compile(r"^S\d+/")
 _PLACEHOLDER_SIGNS = ("<", ">", "*", "{", "}", "$", "|", "...")
@@ -137,8 +148,9 @@ def path_mentions(text, tops):
 
 
 def _clean_word(word):
-    """The word without markdown bold marks, a `:line` suffix and trailing sentence punctuation."""
-    word = word.rstrip(_TRAILING)
+    """The word without trailing JSON escapes, markdown bold marks, a `:line` suffix and trailing sentence
+    punctuation. A JSON escape is a backslash alone or before a letter (`plan.md\\` and `plan.md\\n`), repeated."""
+    word = _JSON_ESCAPES.sub("", word.rstrip(_TRAILING)).rstrip(_TRAILING)
     if len(word) > 4 and word.startswith("**") and word.endswith("**"):
         word = word[2:-2].rstrip(_TRAILING)
     word = _LINE_SUFFIX.sub("", word)
@@ -288,8 +300,14 @@ def commit_bodies(text, top):
     return bodies, urls, masked
 
 
-def pr_bodies(text, top):
-    """The pr_or_issue record bodies of `text` and the text with each mention masked; none repeats."""
+def pr_bodies(text, top, tops):
+    """The pr_or_issue record bodies of `text` and the text with each mention masked; none repeats.
+
+    An `owner/repo#N` is no pull request or issue when its repo part ends in a known extension or its owner part
+    is a top folder of the checkout (`tops`): it is a path with an anchor, and stays in the text."""
+    def is_path(repo):
+        return repo.rpartition(".")[2] in KNOWN_EXTENSIONS or repo.partition("/")[0] in tops
+
     bodies = []
     seen = set()
 
@@ -305,7 +323,7 @@ def pr_bodies(text, top):
     plain = _URL.sub(" ", text)
     for found in _REPO_REF.finditer(plain):
         repo, number = found.groups()
-        if repo.rpartition(".")[2] in KNOWN_EXTENSIONS:
+        if is_path(repo):
             continue
         body = {"repo": repo}
         if (repo, number) == ("owner/repo", "123"):
@@ -313,11 +331,11 @@ def pr_bodies(text, top):
         add(found.group(0), repo, number, body)
     slug = repo_slug(top)
     for found in _PR_WORD.finditer(plain):
-        body = {"repo_assumed": True}
+        body = {}
         if slug:
-            body["repo"] = slug
+            body.update({"repo": slug, "repo_assumed": True})
         add(" ".join(found.group(0).split()), slug, found.group(1), body)
-    masked = _REPO_REF.sub(lambda m: m.group(0) if m.group(1).rpartition(".")[2] in KNOWN_EXTENSIONS else " ", text)
+    masked = _REPO_REF.sub(lambda m: m.group(0) if is_path(m.group(1)) else " ", text)
     masked = _PR_WORD.sub(" ", masked)
     return bodies, masked
 
@@ -404,12 +422,14 @@ def mentions(text, top, tracked, tops):
     """Every record body of `text`, in order, each with its place as written and its normal form; no author,
     no state of a pull request. None repeats: a location is its normal form, so a path, the same path with a
     line number and its bare name are one."""
-    prs, masked = pr_bodies(text, top)
+    prs, masked = pr_bodies(text, top, tops)
     commits, urls, rest = commit_bodies(masked, top)
     ids, rest = id_bodies(rest)
     found = prs + commits + urls + ids
     for location in path_mentions(rest, tops):
         normalized, full = normalize_path(top, location)
+        if normalized == ".":
+            continue
         body = {"kind": "path", "location": location, "normalized": normalized}
         body.update(stamps(full))
         found.append(body)
@@ -432,54 +452,62 @@ def mentions(text, top, tracked, tops):
     return unique
 
 
-def record_text(run, top, tracked, tops, text, source, author, no_stamp, kinds=None):
+def record_text(run, top, tracked, tops, written, text, source, author, no_stamp, kinds=None):
     """Write the new mentions of `text` to the log of `run` with `source` and `author`; print one line each.
 
-    `kinds`, when given, keeps only the mentions of those kinds. A mention already in the log for the same
-    source is not written again."""
+    `written` is the set of `(source, kind, normalized)` that the log holds (`written_keys`); each record this
+    call writes is added to it. `kinds`, when given, keeps only the mentions of those kinds. A mention already
+    in the log for the same source is not written again."""
     everything = mentions(text, top, tracked, tops)
-    prose = mentions(prose_of(text), top, tracked, tops) if "```" in text or "~~~" in text else everything
+    prose_text = prose_of(text)
+    prose = mentions(prose_text, top, tracked, tops) if prose_text != text else everything
     outside = {(body["kind"], body["normalized"]) for body in prose}
-    written = written_keys(run, source)
     for body in everything:
         if kinds is not None and body["kind"] not in kinds:
             continue
         key = (body["kind"], body["normalized"])
-        if key in written:
+        if (source,) + key in written:
             continue
         if key not in outside:
             body["in_fence"] = True
-        write_body(run, body, source, author, no_stamp)
+        write_body(run, written, body, source, author, no_stamp)
 
 
-def written_keys(run, source):
-    """The (kind, normalized) pairs that the log of `run` already holds as artifact records of `source`."""
+def written_keys(run):
+    """The `(source, kind, normalized)` triples that the log of `run` holds as artifact records. A command reads
+    the log once for this and adds each record it writes."""
     found = set()
     for record in context_core.read(run)[0]:
         body = context_core.body_of(record)
-        if record.get("type") == "artifact" and record.get("source") == source:
-            found.add((body.get("kind"), body.get("normalized")))
+        if record.get("type") == "artifact":
+            found.add((record.get("source"), body.get("kind"), body.get("normalized")))
     return found
 
 
-def write_body(run, body, source, author, no_stamp):
-    """Stamp the state of a pull request or issue that has a repo, then append the record and print its line."""
+def write_body(run, written, body, source, author, no_stamp):
+    """Stamp the state of a pull request or issue that has a repo, then append the record, add its key to
+    `written` and print its line."""
     if body["kind"] == "pr_or_issue" and body.get("repo"):
         body["state"] = "pending" if no_stamp else gh_state(body["repo"], body["normalized"].rpartition("#")[2])
     body["author"] = author
     made = context_core.append(run, "artifact", body, by="tool", source=source)
+    written.add((source, body["kind"], body["normalized"]))
     print("%s artifact %s %s" % (made["id"], body["kind"], body["normalized"]))
 
 
 def scan(args):
     if not os.path.isdir(args.run):
         return context_core.wrong("no run folder: %s" % args.run)
+    problem = context_core.source_problem(args.source)
+    if problem:
+        return context_core.wrong(problem)
     top = checkout_of(args.repo or os.getcwd())
     if top is None:
         return context_core.wrong("no git checkout at %s" % (args.repo or os.getcwd()))
     tracked = git_lines(top, "ls-files") or []
     tops = {name.split("/")[0] for name in tracked if "/" in name}
-    record_text(args.run, top, tracked, tops, sys.stdin.read(), args.source, args.author, args.no_stamp)
+    record_text(args.run, top, tracked, tops, written_keys(args.run), sys.stdin.read(), args.source, args.author,
+                args.no_stamp)
     return 0
 
 
@@ -563,24 +591,37 @@ def _block_text(content):
     return ""
 
 
-def line_texts(entry):
-    """The `(author, text)` pairs of a transcript line: owner for the text of a user line, agent for the text of
-    an assistant line, tool for a tool result. Thinking and the input of a tool call are not read."""
+def is_harness_line(entry):
+    """Whether a user line is the harness's and no one's words: marked `isMeta` or `isCompactSummary`, or with an
+    `origin` whose `kind` is not `human`."""
+    if entry.get("isMeta") or entry.get("isCompactSummary"):
+        return True
+    origin = entry.get("origin")
+    return isinstance(origin, dict) and "kind" in origin and origin["kind"] != "human"
+
+
+def line_texts(entry, in_subagent=False):
+    """The `(author, text)` pairs of a transcript line: owner for the text of a user line of the session's own
+    file, agent for the text of an assistant line and of a user line of a sub-agent's file (the agent that started
+    it wrote it), tool for a tool result. A harness line (`is_harness_line`) and a user text that starts with
+    `<task-notification>` give no pair. Thinking and the input of a tool call are not read."""
     message = entry.get("message")
     content = message.get("content") if isinstance(message, dict) else None
     kind = entry.get("type")
     if kind == "assistant":
         return [("agent", _block_text(content))]
-    if kind != "user":
+    if kind != "user" or is_harness_line(entry):
         return []
+    writer = "agent" if in_subagent else "owner"
     if isinstance(content, str):
-        return [("owner", content)]
+        return [] if content.lstrip().startswith("<task-notification>") else [(writer, content)]
     found = []
     for block in content if isinstance(content, list) else []:
         if not isinstance(block, dict):
             continue
         if block.get("type") == "text" and isinstance(block.get("text"), str):
-            found.append(("owner", block["text"]))
+            if not block["text"].lstrip().startswith("<task-notification>"):
+                found.append((writer, block["text"]))
         elif block.get("type") == "tool_result":
             found.append(("tool", _block_text(block.get("content"))))
     return found
@@ -620,6 +661,7 @@ def transcript(args):
         since = started_time(args.run)
     tracked = git_lines(top, "ls-files") or []
     tops = {name.split("/")[0] for name in tracked if "/" in name}
+    written = written_keys(args.run)
     for path, agent in files:
         with open(path, encoding="utf-8", errors="replace") as handle:
             for number, raw in enumerate(handle, 1):
@@ -635,11 +677,11 @@ def transcript(args):
                 source = "transcript:%s%s#%d" % (session, "/" + agent if agent else "", number)
                 if entry.get("type") == "pr-link":
                     body = pr_link_body(entry)
-                    if body and ("pr_or_issue", body["normalized"]) not in written_keys(args.run, source):
-                        write_body(args.run, body, source, "session", False)
+                    if body and (source, "pr_or_issue", body["normalized"]) not in written:
+                        write_body(args.run, written, body, source, "session", False)
                     continue
-                for author, text in line_texts(entry):
-                    record_text(args.run, top, tracked, tops, text, source, author, False,
+                for author, text in line_texts(entry, agent is not None):
+                    record_text(args.run, top, tracked, tops, written, text, source, author, False,
                                 TOOL_KINDS if author == "tool" else None)
     return 0
 

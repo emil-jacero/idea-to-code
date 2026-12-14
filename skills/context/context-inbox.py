@@ -30,7 +30,14 @@ For each new message of a linked thread it also hands the subject and the body t
 `context-artifacts scan --no-stamp`, with the source `inbox:<message id>` and the author `owner` for a person
 and `agent` otherwise, so the artifacts that the message names reach the log once (the extractor keeps one
 record for each location and source, also over a later snapshot or a read from the start).
-It prints one line `<id> <type> <kind>` for each record it writes, then
+A scan that exits other than 0 writes one `status` `fault` with part `inbox`, the message id in `ref` and the
+exit in `why`, once for each message (source `inbox:<message id>`); it does not change the exit of the read.
+With `--budget` a scan starts only while the budget is not spent, and a scan that has started runs to its end.
+The ids of the messages not handed over are kept as `unscanned` in `inbox-cursor.json`; the next read hands them
+over first, from their newest line in the run folder's `inbox/<thread id>.jsonl` (an id with no line there is
+dropped), then the new messages of its own read.
+It prints one line for each record it writes, `<id> <type> <kind>` and, from the extractor,
+`<id> artifact <kind> <normalized>`, then
 `cursor <seq>`, and writes `inbox-cursor.json` (the last `seq`, the floor of `seq.json`, the size
 of each file read and the Plannotator version). It only reads Plannotator's files. A run with no
 linked thread gets no write at all, so a thread linked later is read from the start.
@@ -285,6 +292,47 @@ def verdict_bodies(record):
     return found
 
 
+def message_hand_over(record, ident):
+    """The `(source, author, text)` of a message record for the artifact extractor, or None when it has no text.
+
+    The text is the subject and the body; the author is `owner` for a message of a person and `agent` otherwise."""
+    text = "\n".join(part for part in (record.get("subject"), record.get("body"))
+                     if isinstance(part, str) and part)
+    if not text:
+        return None
+    kind = (record.get("author") or {}).get("kind") if isinstance(record.get("author"), dict) else None
+    return ("inbox:%s" % ident, "owner" if kind == "person" else "agent", text)
+
+
+def kept_hand_overs(run, kept):
+    """The hand-overs of the message ids `kept` from the earlier read, from the newest line of each in the files
+    of the run folder's `inbox/`. A kept id with no line there, or a line with no text, is dropped."""
+    newest = {}
+    folder = os.path.join(run, "inbox")
+    for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+        try:
+            with open(os.path.join(folder, name), "rb") as f:
+                data = f.read()
+        except OSError:
+            continue
+        for raw in data.split(b"\n"):
+            try:
+                parsed = json.loads(raw)
+            except ValueError:
+                continue
+            if isinstance(parsed, dict) and parsed.get("kind") == "message" and parsed.get("id") in kept \
+                    and isinstance(parsed.get("seq"), int) and isinstance(parsed.get("record"), dict) \
+                    and parsed["seq"] >= newest.get(parsed["id"], (-1, None))[0]:
+                newest[parsed["id"]] = (parsed["seq"], parsed["record"])
+    found = []
+    for ident in kept:
+        if ident in newest:
+            item = message_hand_over(newest[ident][1], ident)
+            if item is not None:
+                found.append(item)
+    return found
+
+
 def write_atomic(path, text):
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
@@ -453,12 +501,9 @@ def read(args):
             if writable and label is not None:
                 queue("interaction", source, {"kind": "reaction", "of": ident, "reaction": label})
             if parsed.get("kind") == "message" and writable:
-                text = "\n".join(part for part in (record.get("subject"), record.get("body"))
-                                 if isinstance(part, str) and part)
-                if text:
-                    author = (record.get("author") or {}).get("kind") if isinstance(record.get("author"), dict) \
-                        else None
-                    handed.append(("inbox:%s" % ident, "owner" if author == "person" else "agent", text))
+                item = message_hand_over(record, ident)
+                if item is not None:
+                    handed.append(item)
                 for attached, _, body in attachment_bodies(record):
                     queue("artifact", "inbox:%s/%s#%d" % (ident, attached, seq), body)
                 for body in verdict_bodies(record):
@@ -521,19 +566,41 @@ def read(args):
                 written.append("%s status fault" % fault["id"])
                 faulted.append(why)
 
-    # Each new message goes to the artifact extractor, which writes one record for each location and source,
-    # so a later snapshot of a message or a read from the start writes nothing twice.
-    for source, author, text in handed:
+    # The messages kept by an earlier read go to the artifact extractor first, then each new message. The extractor
+    # writes one record for each location and source, so a later snapshot of a message or a read from the start
+    # writes nothing twice. A scan starts only while the budget is not spent; the ids not handed over are kept.
+    kept = previous.get("unscanned") if isinstance(previous.get("unscanned"), list) else []
+    waiting = []
+    for item in kept_hand_overs(run, [ident for ident in kept if isinstance(ident, str)]) + handed:
+        if item[0] not in (other[0] for other in waiting):
+            waiting.append(item)
+    unscanned = []
+    for source, author, text in waiting:
+        if args.budget is not None and time.monotonic() - started >= args.budget:
+            unscanned.append(source[len("inbox:"):])
+            continue
         done_scan = subprocess.run(
             [sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "context-artifacts.py"),
              "scan", "--run", run, "--source", source, "--author", author, "--no-stamp"],
             input=text, capture_output=True, text=True)
         if done_scan.returncode == 0:
             written.extend(line for line in done_scan.stdout.splitlines() if line)
+            continue
+        # A failed scan is a fault, once for each message, and it does not fail the read.
+        key = dedupe_key("status", source, {"state": "fault"})
+        if key not in done:
+            done.add(key)
+            fault = context_core.append(
+                run, "status", {"state": "fault", "part": "inbox", "ref": source[len("inbox:"):],
+                                "why": "the artifact scan of message %s exited %d"
+                                % (source[len("inbox:"):], done_scan.returncode)},
+                by="tool", source=source)
+            written.append("%s status fault" % fault["id"])
 
     version = load_json(os.path.join(data, "inbox", "inbox.json"), {}).get("version")
     write_atomic(cursor_path, json.dumps(
-        {"seq": newest, "seq_floor": seq_file.get("seq"), "sizes": sizes, "version": version},
+        {"seq": newest, "seq_floor": seq_file.get("seq"), "sizes": sizes, "version": version,
+         "unscanned": unscanned},
         indent=2) + "\n")
     for line in written:
         print(line)
