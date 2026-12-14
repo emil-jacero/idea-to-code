@@ -299,7 +299,11 @@ Yes. A file of version 1 to 6 still works: it passes the check script, which pri
 
 ### What the session asks the owner in version 7
 
-No value for the program.
+No value for the program. The session asks the owner three questions, one for each of `repo.commands.coverage`, `repo.commands.planted_bugs` and `repo.commands.doc_examples`, in the form of the `idea-to-code:grilling` skill, after the migration and as step 5 of the setup skill says:
+
+- Each question offers none as an answer, and none writes no key.
+- Each recommends a command that the repo already shows in a task file, a make file or a package file, and with no such command recommends none.
+- The session installs no tool, and asks no question for `repo.verify.full_pass_at`: the owner adds that key when the default of 3 does not fit.
 
 ### What the session changes in the other files in version 7
 

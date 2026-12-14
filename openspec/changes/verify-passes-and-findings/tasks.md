@@ -73,7 +73,7 @@ A writer that edits a skill loads the `writing-for-agents` skill first.
 
 A writer that edits a skill loads the `writing-for-agents` skill first.
 
-- [ ] 12.1 Add the three questions on `repo.commands.coverage`, `repo.commands.planted_bugs` and `repo.commands.doc_examples` to `skills/setup/SKILL.md`, for a fresh repo and for a repo that it migrates from version 6, and the section of version 7 to the sections that a file reads in its migration; add the three questions to the section `## Version 7` of `skills/setup/MIGRATE.md`.
+- [x] 12.1 Add the three questions on `repo.commands.coverage`, `repo.commands.planted_bugs` and `repo.commands.doc_examples` to `skills/setup/SKILL.md`, for a fresh repo and for a repo that it migrates from version 6, and the section of version 7 to the sections that a file reads in its migration; add the three questions to the section `## Version 7` of `skills/setup/MIGRATE.md`.
 
 ## 13. Up to three fix rounds, with a docs writer
 
