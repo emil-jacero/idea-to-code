@@ -31,6 +31,12 @@ is not JSON (maintainer/fixtures/context/propose/not-json.txt); the stub model c
 maintainer/fixtures/context/propose/model-fail records its call like the stub `model`, prints a good reply and
 exits 3. With no model command, CONTEXT_MODEL is unset and PATH is one empty scratch folder, so no `claude` is on
 it. A status of the proposer is a `status` record whose body holds `part` `proposer` and `state` `off`.
+
+Slice S6 (The confirm and the whole batch): the type files of `proposal` and `confirm` through
+`context-record add` and `context-record check --settled`. A record that the scenarios name is added with
+`context-record add`. A confirm of a scenario that names no option form is written with `--body-file -` and the
+body {"keep": true}, so that its test holds whatever form a boolean option takes. The batch of a run in `direct`
+mode is printed with `context-print batch`, the print of the phase-end batch.
 """
 import json
 import os
@@ -46,6 +52,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONTEXT = os.path.join(ROOT, "skills", "context")
 PROPOSE = os.path.join(CONTEXT, "context-propose.py")
 RECORD = os.path.join(CONTEXT, "context-record.py")
+PRINT = os.path.join(CONTEXT, "context-print.py")
 FIXTURES = os.path.join(ROOT, "maintainer", "fixtures", "context")
 MODEL_STUB = os.path.join(FIXTURES, "propose", "model")
 ONE_LIKE = os.path.join(FIXTURES, "propose", "one-like.json")
@@ -788,6 +795,134 @@ class NetDoneWhenTest(NetCase):
         self.assertEqual({p["by"] for p in proposals}, {"model"})
         self.assertEqual(sorted(done.stdout.splitlines()),
                          sorted("%s proposal decision" % p["id"] for p in proposals))
+
+
+# Slice S6: The confirm and the whole batch.
+
+
+class RecordCase(KeyCase):
+    """`context-record` calls of slice S6 that may fail, and the bytes of the log around them."""
+
+    def record_call(self, *args, stdin=None):
+        return subprocess.run([sys.executable, RECORD, *args, "--run", self.run_dir], input=stdin,
+                              capture_output=True, text=True, env=self.env(), cwd=self.repo, timeout=60)
+
+    def add_proposal(self):
+        return self.record("add", "proposal", "--by", "model", "--type", "want",
+                           "--summary", "The tally keeps one line for each sighting",
+                           "--quote", "The tally must keep one line for each sighting.")
+
+    def add_confirm(self, about):
+        done = self.record_call("add", "confirm", "--about", about, "--body-file", "-", stdin='{"keep": true}')
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout.strip()
+
+    def assert_refused_unchanged(self, *args, stdin=None):
+        before = self.log_bytes()
+        done = self.record_call(*args, stdin=stdin)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+
+
+class ProposalTypeRefusedTest(RecordCase):
+    """Scenario "A proposal with another type is refused"."""
+
+    def test_a_proposal_of_type_story_exits_1_and_leaves_the_log_unchanged(self):
+        # Delivered early by S1 (the type file of `proposal`). Break check: `story` added to the `allowed` list
+        # of `type` in skills/context/context_core/types/proposal.yaml turns it red on the exit code (0 != 1).
+        self.assert_refused_unchanged("add", "proposal", "--type", "story", "--summary", "A story of the tally",
+                                      "--quote", "Tell the story of the tally.")
+
+
+class SettledCheckTest(RecordCase):
+    """Scenario "A waiting proposal fails the settled check"."""
+
+    def check(self):
+        return subprocess.run([sys.executable, RECORD, "check", "--run", self.run_dir, "--settled"],
+                              capture_output=True, text=True, env=self.env(), cwd=self.repo, timeout=60)
+
+    def test_a_proposal_that_no_confirm_names_fails_the_check_and_is_named(self):
+        # Delivered early by S1 (the type file of `proposal`). Break check: the line `waits_for: confirm` deleted
+        # from skills/context/context_core/types/proposal.yaml turns it red on the exit code (0 != 1).
+        proposal = self.add_proposal()
+        done = self.check()
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn(proposal, done.stdout)
+
+    def test_once_a_confirm_names_it_the_check_exits_0(self):
+        # Delivered early by S1 (the type file of `proposal`). Break check: `waits_for: confirm` made
+        # `waits_for: answer` in skills/context/context_core/types/proposal.yaml turns it red on the exit code (1 != 0).
+        proposal = self.add_proposal()
+        self.add_confirm(proposal)
+        done = self.check()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+
+class ConfirmAcceptedTest(RecordCase):
+    """Scenario "A confirm that keeps a proposal is accepted": `--keep true` and `--output rule`."""
+
+    def test_the_confirm_is_appended_with_keep_true_and_output_rule(self):
+        proposal = self.add_proposal()
+        done = self.record_call("add", "confirm", "--about", proposal, "--keep", "true", "--output", "rule")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertRegex(done.stdout.strip(), "^%s$" % ID)
+        confirms = self.of_type("confirm")
+        self.assertEqual(len(confirms), 1, self.records())
+        self.assertEqual(confirms[0]["id"], done.stdout.strip())
+        self.assertEqual(confirms[0]["about"], [proposal])
+        self.assertIs(confirms[0]["body"]["keep"], True)
+        self.assertEqual(confirms[0]["body"]["output"], "rule")
+
+
+class ConfirmRefusedTest(RecordCase):
+    """Requirement: The confirm type holds the owner's word on a proposal: a confirm names a proposal."""
+
+    def test_a_confirm_that_names_a_question_exits_1_and_leaves_the_log_unchanged(self):
+        # Delivered early by S1 (the type file of `confirm`). Break check: `about: [proposal]` made
+        # `about: [proposal, question]` in skills/context/context_core/types/confirm.yaml turns it red on the exit code (0 != 1).
+        # Scenario "A confirm of a record that is no proposal is refused".
+        question = self.record("add", "question", "--ask", "Which tally form do we keep?",
+                               "--background", "Two forms of the tally are in use.",
+                               "--choice", "one line per sighting", "--choice", "one line per night")
+        self.assert_refused_unchanged("add", "confirm", "--about", question, "--body-file", "-",
+                                      stdin='{"keep": true}')
+
+    def test_a_confirm_that_names_no_record_exits_1_and_leaves_the_log_unchanged(self):
+        # Requirement text: `context-record add confirm` refuses a confirm that names no record.
+        self.assert_refused_unchanged("add", "confirm", "--body-file", "-", stdin='{"keep": true}')
+
+
+class DraftedStatusTest(RecordCase):
+    """Scenario "A drafted status is allowed on a confirm"."""
+
+    def test_a_status_drafted_that_names_a_confirm_is_appended(self):
+        # Delivered early by S1 (the type file of `confirm`). Break check: `states: [drafted]` made `states: []`
+        # in skills/context/context_core/types/confirm.yaml turns it red on the exit code (1 != 0).
+        confirm = self.add_confirm(self.add_proposal())
+        done = self.record_call("add", "status", "--state", "drafted", "--about", confirm)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        statuses = self.of_type("status")
+        self.assertEqual(len(statuses), 1, self.records())
+        self.assertEqual(statuses[0]["about"], [confirm])
+        self.assertEqual(statuses[0]["body"]["state"], "drafted")
+
+
+class DirectNoBatchTest(KeyCase):
+    """Scenario "Direct mode leaves no batch": the key is `direct`, the proposer writes a `want` by `model`, and
+    the batch print of the phase prints nothing."""
+
+    def test_the_batch_print_is_empty_after_a_direct_proposal(self):
+        # Delivered early by S1 and S2 (the batch print and direct mode). Break check: the statement that picks
+        # `waiting` in batch() of skills/context/context-print.py made one line, `waiting = [r for r in records if
+        # r.get("phase") == phase]`, turns it red on the empty output.
+        self.set_key(repo="direct")
+        self.propose_ok(WANT_MESSAGE, ONE_WANT)
+        self.assertEqual(len(self.of_type("want")), 1, self.records())
+        done = subprocess.run([sys.executable, PRINT, "batch", "--run", self.run_dir], capture_output=True,
+                              text=True, env=self.env(), cwd=self.repo, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout, "")
+        self.assertNotIn("idempotency_key", done.stderr)
 
 
 if __name__ == "__main__":
