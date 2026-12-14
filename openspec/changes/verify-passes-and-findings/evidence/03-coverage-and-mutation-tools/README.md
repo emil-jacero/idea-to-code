@@ -67,7 +67,7 @@ Every claim cites a primary source. A claim with no source is marked `not settle
 
 Source files: `<home>/.i2c/research/idea-to-code/phases-review/evidence-2026-12-09/mutate.py`, `ledger.json`, `check_config.json`, `check_tree.json`.
 
-- The script read the lines that `git diff -U0 HEAD~1 HEAD` marked as added in one Python file.
+- The script read the lines that `git diff -U0 HEAD~1 HEAD` marked as added in one Python file, with `HEAD` at commit `456779d`.
 - It made one small change per mutant on those lines only: flip a comparison, swap `and` and `or`, flip `True` and `False`, drop a `not`, change a number, negate an `if` or `while` test, or replace a simple statement with `pass`.
 - It ran a fixed list of `unittest` modules per file. Exit non-zero counts as killed. Exit 0 counts as survived.
 - The unchanged file had to pass first.
@@ -80,7 +80,7 @@ Results:
 | `skills/setup/check_config.py` | 30 | 9 | 9 | 0 | about 2 min total |
 | `maintainer/check_tree.py` | 147 | 77 | 63 | 14 | about 50 min total (baseline 184 s) |
 
-Survivors show where tests are weak. Examples: an `or` to `and` change on a print line in `ledger.py` (line 920); a `0` to `1` change in a `run.fail` call in `check_tree.py` (line 1525); several `if` and `or` changes in the glossary check around lines 2226 to 2231.
+Survivors show where tests are weak. Examples: an `or` to `and` change on a print line in `ledger.py` (line 920 at commit `456779d`); a `0` to `1` change in a `run.fail` call in `check_tree.py` (line 1525 at commit `456779d`); several `if` and `or` changes in the glossary check around lines 2226 to 2231 of `check_tree.py` at commit `456779d`.
 
 Cost: the full run for one large file took about 50 minutes on the test suite as it stood. The mutation step is therefore slow. Any config key that runs it on every verify needs a way to limit it to changed lines and to run in parallel.
 

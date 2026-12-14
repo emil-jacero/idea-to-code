@@ -33,8 +33,10 @@ no file and takes no lock. It prints one line per hit, `<path>:<line>: retired n
 `<path>:<line>: link to removed <target>`, and exits 1 with a hit, 0 with none. The retired names
 and the removed docs come from the `## Docs` section of the design of the change and from the docs
 that the diff from the merge base deletes; the living docs are the tracked text files of the repo
-but the archive of changes, the ADR folder (`repo.adr_folder`), `CHANGELOG.md`, the change folder
-and each top-level spec that a delta of the change names.
+but the archive of changes, the ADR folder (`repo.adr_folder`), `CHANGELOG.md`, the change folder,
+each top-level spec that a delta of the change names and each file that matches a pattern of
+`repo.commands.test_files` in `i2c.yaml` (matched as `runner.py` matches the test files of a tests
+commit; a repo with no such key leaves no file out as a test file).
 
 The checks that `--check` takes are the twenty of CHECKS below.
 
@@ -62,6 +64,7 @@ from pathlib import Path
 import yaml
 
 import debt
+import runner
 
 try:
     import fcntl
@@ -479,6 +482,14 @@ def tracked(root):
     return split_paths(out.stdout)
 
 
+def test_file_patterns(root):
+    """The patterns of `repo.commands.test_files`; none when `i2c.yaml` names no such key."""
+    try:
+        return runner.test_file_patterns(root)
+    except runner.Refusal:
+        return []
+
+
 def deleted_docs(root, base):
     """The files that the diff from the merge base to HEAD deletes; a rename counts as a delete
     of the old path."""
@@ -547,10 +558,13 @@ def docs_checks(root, change, base):
     if deltas.is_dir():
         named = {"openspec/specs/%s/spec.md" % d.name for d in deltas.iterdir()
                  if (d / "spec.md").is_file()}
+    test_patterns = test_file_patterns(root)
     patterns = [re.compile(r"(?<![^\W_])%s(?![^\W_])" % re.escape(n)) for n in names]
     hits = []
     for rel in tracked(root):
         if rel == "CHANGELOG.md" or rel in named or any(rel.startswith(s) for s in skipped):
+            continue
+        if test_patterns and runner.matches(test_patterns, rel):
             continue
         lines = read_text_file(root / rel)
         if lines is None:
