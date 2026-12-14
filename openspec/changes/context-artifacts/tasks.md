@@ -61,4 +61,4 @@
 
 ## 13. The reference
 
-- [ ] 13.1 Write `skills/context/REFERENCE.md`: every record type and its fields, every command with its flags, output and exits, and the functions of the core library
+- [x] 13.1 Write `skills/context/REFERENCE.md`: every record type and its fields, every command with its flags, output and exits, and the functions of the core library
