@@ -154,6 +154,37 @@ Project rules: i2c.yaml rules.release, AGENTS.md ## Text rules
 
 Check command: python3 -I -B maintainer/check_tree.py, passed at the fix commit and the docs commit (10 checks, 0 failed).
 
+Round 2 of verify run 1, after pass 2 (full, `ebe6467..387a4f2`, `Base: origin/main`): 16 findings, 7 leads.
+
+### Round 2: findings, routes and outcomes
+
+- Test first, fixed: F68 (the test command failed in `test_no_old_key`, because its copy of the repo raced with a temporary file that a reader's record tool wrote; the copy helper now leaves out `*.tmp` and takes a file that vanishes during the copy), F70 (the docstring of `maintainer/test_findings.py` still named the deleted word tests of S1).
+- Owner, then Test first, fixed: F61 and F62. The docs checks by machine read two test files that name the retired stage on purpose, as fixture text of the detector and as the old stage that the runner refuses. The owner asked that the docs checks skip each file that matches `repo.commands.test_files`. The delta `docs-pass` and the interface sheet of `design.md` now say so, and the ledger entry `q84` replaces the earlier answer on which files count as living docs (`q51` and `q69` kept).
+- Fix, fixed: F73 (the evidence note on coverage and mutation tools named places with no commit; it now names `456779d`, the commit that its trial read), F74 (step 6 of `FIX-ROUND.md` ran the test and check commands before the docs commit), F75 (the result gate listed a replaced choice of Program design only when a criterion held), F85 (the mechanical brief had no rule for an exit 2 of `findings.py docs`).
+- Owner, answered: F69 (the refusal of a `--change` that is a path, added in round 1 for F7, was unasked work). The owner kept it; the delta `finding-records` now holds the scenario "A change name that is a path is refused".
+- Docs, fixed: F78, F79, F80, F81 (stale sentences in `docs/reference/verify.md`, `skills/CREDITS.md`, `skills/slice-build/SKILL.md` and `docs/reference/README.md`, and the same text in `skills/grilling/AUTONOMY.md`), and F82, F83, F84 (three claims of section 7.2 of `docs/research/code-review-with-coding-agents.md`; on the owner's answer, a dated note of 2026-12-14 at the end of the section, with the old text left as it stood).
+- Answered at the pass: F59, F60, F71, F72, the committed `past` records of `a96cd25` and `b002b59`.
+
+### Round 2: commits
+
+- `2195b55` test(verify): skip test files in the docs checks and copy the tree (`Tests-For: verify`), with the spec edits of the owner's answers, the line of the interface sheet, and the ledger with `decisions.md`. Red check: the 6 tests of `ARetiredNameInATestFile` failed on their assertions, 0 errors; the guard `ARepoWithNoTestFilePatterns` passed, and failed under its break. The copy helper of F68 was proven under a forced race: 21 of 21 tests errored before, 21 of 21 passed after.
+- `8c8c87b` fix(verify): skip test files in the docs checks and list changed picks. Test lock against `2195b55`: no difference. Whole suite: 40 files passed.
+- `2adda2f` docs(verify): correct the stale text that verify pass 2 found. The test command and the check command ran after it.
+
+### Round 2: questions to the owner
+
+- Make the docs checks skip test files, or keep them as they are: skip test files.
+- Keep the refusal of a change name that is a path and add its scenario, or take it out: keep it.
+- Add a dated note to section 7.2 of the research note, or keep the note frozen: add a dated note.
+
+### Round 2: leads
+
+F63 (D14), F64 (D15), F65 (D16), F66 (D17), F67 (D18), F76 (D19), F77 (D20): each stands in the debt log of the project, `<home>/.i2c/debt/<project>/debt.yaml`, as its record names.
+
+Project rules: i2c.yaml rules.release, AGENTS.md ## Text rules
+
+Check command: python3 -I -B maintainer/check_tree.py, passed at the fix commit and the docs commit, and after the docs commit (10 checks, 0 failed).
+
 ### Answers
 
 - Answer: past | a96cd255a8f67827cfb22cf150ae4956f80d451d | keep | merge commit body keeps git's two Conflicts lines | 2026-12-14T09:42Z
