@@ -106,6 +106,29 @@ of the six stages of verify (Intake, Mechanical checks, Reading checks, Report a
 round, Result gate and hand-off) and logs it on the line of the run, keeps the six stages of Build,
 and still refuses a stage of neither phase, such as the old `Repo checks`.
 
+The classes TheBaseReachesThePlantedBugCommand, ALeadToolWithNoBase and TheExamplesOfTheDocs are
+slice S6 of verify-passes-and-findings (command-runner, requirements The runner adds the base to
+the lead tools and The runner runs a command of the config file by its key): `run coverage --base
+<branch>` and `run planted_bugs --base <branch>` run the command through the shell, with each word
+after `--` and then the full hash of the commit where the working branch left the base added, each
+as one argument, the base last; with no `--base` each is refused; `run doc_examples` runs its
+command as it is written, with no base. The scratch `i2c.yaml` is at `version: 7`, which the config
+check takes with the three commands. The lead tools are stand-ins: `gremlins` and `diff-cover` are
+small scripts in a folder on the PATH that hand their words to the probe, so the command of the
+scenario, `gremlins unleash --diff`, stands in `i2c.yaml` as the spec writes it. The working branch
+`work` leaves `main` at a commit that the test keeps, then `main` gains a commit, so neither the
+tip of `main` nor HEAD is the merge base. The contract that these tests read:
+
+- The base that reaches the command is the full hash of the commit where `work` left `main`, as
+  the test kept it when the branch started, not a value that the test asks `git merge-base` for.
+- The refusal of a lead tool with no base is exit 125, one line on stderr that starts with
+  `runner:` and names `--base` (the line says why, as in the scenario A call that misses an
+  option), nothing on stdout, and no file written or changed under the temporary folder: no
+  record of a stand-in and no line of the log.
+- `run doc_examples` takes no `--base`: the interface sheet gives its form with none, and an
+  option of `run test_scope` on another key is refused, so `run doc_examples --base main` is
+  refused as `run check --base main` is.
+
 Each test names its scenario and the wrong behaviour that makes it fail, in a `Scenario:` and
 a `Fails when:` line.
 """
@@ -154,7 +177,7 @@ sys.exit(code)
 TEST_FILES = ("tests/test_*.py",)
 
 CONFIG = """\
-version: 5
+version: {version}
 
 global:
   plannotator: off
@@ -172,7 +195,9 @@ repo:
 
 class RunnerCase(unittest.TestCase):
     """A scratch git repo with `probe.py` and a README, a run folder, a record folder and a
-    home folder, all in one temporary folder."""
+    home folder, all in one temporary folder. `configure` writes `i2c.yaml` at VERSION."""
+
+    VERSION = 5
 
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="runner-test-"))
@@ -216,8 +241,8 @@ class RunnerCase(unittest.TestCase):
         lines = ["    %s: %s" % (key, json.dumps(command)) for key, command in commands.items()]
         if test_files is not None:
             lines.append("    test_files: %s" % json.dumps(list(test_files)))
-        (self.repo / "i2c.yaml").write_text(CONFIG.format(commands="\n".join(lines)),
-                                            encoding="utf-8")
+        (self.repo / "i2c.yaml").write_text(
+            CONFIG.format(version=self.VERSION, commands="\n".join(lines)), encoding="utf-8")
         self.git("add", "-A")
         self.git("commit", "-q", "-m", "scratch repo")
 
@@ -2435,6 +2460,232 @@ class AStageOfVerify(RunnerCase):
                 self.assertNotEqual(done.returncode, 0, self.where(done))
                 self.assertEqual(self.ran("test"), [], self.where(done))
                 self.assertEqual(self.log_lines(), [], self.where(done))
+
+
+# ---------------------------------------------------------------------------
+# The runner runs the three commands of verify, with the base for two (verify-passes-and-findings,
+# slice S6)
+# ---------------------------------------------------------------------------
+
+# The planted-bug command of the scenario, and a coverage command in the form of research note 03
+# of the change: diff-cover takes the base as the value of `--compare-branch`.
+PLANTED_BUGS = "gremlins unleash --diff"
+COVERAGE = "diff-cover coverage.xml --compare-branch"
+# The working branch of the lead tools, which leaves BASE.
+WORK = "work"
+
+# A stand-in tool on the PATH: it hands the words it gets to the probe of RunnerCase.
+STAND_IN = """\
+#!/bin/sh
+exec {python} {probe} {record} {code} 0 "$@"
+"""
+
+
+class LeadToolCase(RunnerCase):
+    """The scratch repo of RunnerCase at `version: 7`, with a folder of stand-in tools on the PATH.
+    `branch` commits the repo on `main`, starts the working branch `work` there and keeps that
+    commit, then gives `work` a commit and `main` a commit after the branch left it."""
+
+    VERSION = 7
+
+    def setUp(self):
+        super().setUp()
+        self.bin().mkdir()
+
+    def bin(self):
+        """The folder of the stand-in tools, first on the PATH."""
+        return self.tmp / "bin"
+
+    def env(self):
+        env = super().env()
+        env["PATH"] = str(self.bin()) + os.pathsep + env.get("PATH", os.defpath)
+        return env
+
+    def stand_in(self, tool, code=0):
+        """Write the tool `tool` on the PATH: the probe records the words that it gets under the
+        record `tool`, and it exits `code`."""
+        script = self.bin() / tool
+        script.write_text(STAND_IN.format(
+            python=shlex.quote(sys.executable), probe=shlex.quote(str(self.repo / "probe.py")),
+            record=shlex.quote(str(self.records / (tool + ".jsonl"))), code=code),
+            encoding="utf-8")
+        script.chmod(0o755)
+
+    def branch(self, **commands):
+        """Write `i2c.yaml` with these keys of `repo.commands`, commit the repo on `main`, start
+        `work` there, commit on `work` and then on `main`, and end on `work`. Return the full hash
+        of the commit where `work` left `main`."""
+        self.configure(**commands)
+        self.git("branch", "-M", BASE)
+        fork = self.git("rev-parse", "HEAD").strip()
+        self.git("checkout", "-q", "-b", WORK)
+        for branch, rel, title in ((WORK, "work.py", "feat: the work of the branch"),
+                                   (BASE, "NEWS.md", "docs: main moves on")):
+            self.git("checkout", "-q", branch)
+            (self.repo / rel).write_text("A line of %s.\n" % branch, encoding="utf-8")
+            self.git("add", "-A")
+            self.git("commit", "-q", "-m", title)
+        self.git("checkout", "-q", WORK)
+        self.assertNotIn(fork, (self.git("rev-parse", BASE).strip(),
+                                self.git("rev-parse", "HEAD").strip()),
+                         "the fixture: the merge base is neither the tip of main nor HEAD")
+        return fork
+
+    def words(self, name):
+        """The words of each run of the probe or the stand-in `name`."""
+        return [record["words"] for record in self.ran(name)]
+
+    def assertRefusedAndRanNothing(self, before, done, named):
+        """No file under the temporary folder was written or changed since `before`, a snapshot
+        of `files`: no record of a probe or a stand-in and no line of the log. Then exit 125, one
+        line on stderr that starts with `runner:` and names `named`, and nothing on stdout."""
+        after = self.files()
+        changed = sorted(path for path in set(before) | set(after)
+                         if before.get(path, b"<none>") != after.get(path, b"<none>"))
+        self.assertEqual(changed, [],
+                         "the refused call wrote or changed these files\n%s" % self.where(done))
+        self.assertEqual(done.returncode, REFUSAL, self.where(done))
+        lines = self.stderr_lines(done)
+        self.assertEqual(len(lines), 1, self.where(done))
+        self.assertTrue(lines[0].startswith("runner:"), self.where(done))
+        self.assertRegex(lines[0], token(named), self.where(done))
+        self.assertEqual(done.stdout, "", self.where(done))
+
+
+# ---------------------------------------------------------------------------
+# The runner adds the base to the lead tools
+# ---------------------------------------------------------------------------
+
+
+class TheBaseReachesThePlantedBugCommand(LeadToolCase):
+
+    def test_the_planted_bug_command_gets_the_full_hash_of_the_merge_base_as_its_last_argument(
+            self):
+        # Scenario: The base reaches the planted-bug command
+        # Fails when: `run planted_bugs --base main` runs `gremlins unleash --diff` with no hash, with a short hash, with the tip of `main` or the word `main`, or with the hash in another place than its last argument, in place of the full hash of the commit where the branch left `main`
+        self.stand_in("gremlins")
+        fork = self.branch(planted_bugs=PLANTED_BUGS)
+        done = self.runner("run", "planted_bugs", "--base", BASE)
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertEqual(self.words("gremlins"), [["unleash", "--diff", fork]], self.where(done))
+
+    def test_the_coverage_command_gets_the_merge_base_as_its_last_argument(self):
+        # Scenario: The base reaches the planted-bug command
+        # Fails when: `run coverage --base main` runs the coverage command with no hash, or with another commit than the one where the branch left `main`, or not as its last argument, as if only `planted_bugs` took the base
+        self.stand_in("diff-cover")
+        fork = self.branch(coverage=COVERAGE)
+        done = self.runner("run", "coverage", "--base", BASE)
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertEqual(self.words("diff-cover"), [["coverage.xml", "--compare-branch", fork]],
+                         self.where(done))
+
+    def test_the_words_after_the_double_dash_come_before_the_base(self):
+        # Scenario: The base reaches the planted-bug command
+        # Fails when: a word after `--` on a lead tool is dropped, split or run by the shell, or stands after the base, so that the base is not the last argument
+        words = ["--output=leads.json", "two words", "$(touch pwned)"]
+        fork = self.branch(planted_bugs=self.probe("planted"))
+        done = self.runner("run", "planted_bugs", "--base", BASE, "--", *words)
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertEqual(self.words("planted"), [words + [fork]], self.where(done))
+        self.assertEqual([str(path) for path in self.tmp.rglob("*pwned*")], [])
+
+    def test_a_lead_tool_runs_through_the_shell_with_the_base_after_its_last_part(self):
+        # Scenario: The base reaches the planted-bug command
+        # Fails when: the runner splits the command of a lead tool into words and runs it with no shell, so the second part of its `&&` does not run, or adds the base to the first part
+        fork = self.branch(coverage=self.probe("report") + " && " + self.probe("coverage"),
+                           planted_bugs=self.probe("build") + " && " + self.probe("planted"))
+        for key, first, last in (("coverage", "report", "coverage"),
+                                 ("planted_bugs", "build", "planted")):
+            with self.subTest(key=key):
+                done = self.runner("run", key, "--base", BASE)
+                self.assertEqual(done.returncode, 0, self.where(done))
+                self.assertEqual((self.words(first), self.words(last)), ([[]], [[fork]]),
+                                 self.where(done))
+
+    def test_the_runner_exits_with_the_code_of_the_planted_bug_command(self):
+        # Scenario: The base reaches the planted-bug command
+        # Fails when: the runner exits with another code than the 2 of a planted-bug command that exits 2, or runs that command more or less than once
+        self.stand_in("gremlins", code=2)
+        self.branch(planted_bugs=PLANTED_BUGS)
+        done = self.runner("run", "planted_bugs", "--base", BASE)
+        self.assertEqual(done.returncode, 2, self.where(done))
+        self.assertEqual(len(self.ran("gremlins")), 1, self.where(done))
+
+
+class ALeadToolWithNoBase(LeadToolCase):
+
+    def setUp(self):
+        super().setUp()
+        self.stand_in("diff-cover")
+        self.stand_in("gremlins")
+        self.branch(coverage=COVERAGE, planted_bugs=PLANTED_BUGS)
+
+    def test_coverage_with_no_base_exits_125_and_runs_nothing(self):
+        # Scenario: A lead tool with no base
+        # Fails when: `run coverage` with no `--base` runs the coverage command, with no base or with a base of its own choice, or logs a line, in place of exit 125 with one `runner:` line on stderr that names `--base`
+        before = self.files()
+        done = self.runner("run", "coverage", "--run", str(self.run_dir))
+        self.assertRefusedAndRanNothing(before, done, "--base")
+
+    def test_planted_bugs_with_no_base_exits_125_and_runs_nothing(self):
+        # Scenario: A lead tool with no base
+        # Fails when: `run planted_bugs` with no `--base` runs the planted-bug command or logs a line, as if only `coverage` needed the base, in place of exit 125 with one `runner:` line on stderr that names `--base`
+        before = self.files()
+        done = self.runner("run", "planted_bugs", "--run", str(self.run_dir))
+        self.assertRefusedAndRanNothing(before, done, "--base")
+
+
+# ---------------------------------------------------------------------------
+# The runner runs a command of the config file by its key: the examples of the docs
+# ---------------------------------------------------------------------------
+
+
+class TheExamplesOfTheDocs(LeadToolCase):
+    """The scratch repo has the branch `main` that `work` left, so a runner that adds a base of
+    its own choice to the examples shows it."""
+
+    def test_doc_examples_runs_its_command_once_with_no_word_added(self):
+        # Scenario: The examples of the docs
+        # Fails when: `run doc_examples` is refused, runs the command of the examples more or less than once, or adds a word to it, such as the hash of the base that the branch left
+        self.branch(doc_examples=self.probe("examples"))
+        done = self.runner("run", "doc_examples")
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertEqual(self.words("examples"), [[]], self.where(done))
+
+    def test_doc_examples_runs_through_the_shell_as_it_is_written(self):
+        # Scenario: The examples of the docs
+        # Fails when: the runner splits the command of the examples into words and runs it with no shell, so the second part of its `&&` does not run
+        self.branch(doc_examples=self.probe("first") + " && " + self.probe("second"))
+        done = self.runner("run", "doc_examples")
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertEqual((self.words("first"), self.words("second")), ([[]], [[]]),
+                         self.where(done))
+
+    def test_the_runner_exits_with_the_code_of_a_failing_example(self):
+        # Scenario: The examples of the docs
+        # Fails when: the runner exits with another code than the 1 of a command of the examples that fails, or runs that command more or less than once
+        self.branch(doc_examples=self.probe("examples", code=1))
+        done = self.runner("run", "doc_examples")
+        self.assertEqual(done.returncode, 1, self.where(done))
+        self.assertEqual(len(self.ran("examples")), 1, self.where(done))
+
+    def test_words_after_the_double_dash_reach_the_examples_as_one_argument_each(self):
+        # Scenario: The examples of the docs
+        # Fails when: a word after `--` on `run doc_examples` is dropped, split or run by the shell, or a base is added after it
+        words = ["docs/reference/setup.md", "two words", "$(touch pwned)"]
+        self.branch(doc_examples=self.probe("examples"))
+        done = self.runner("run", "doc_examples", "--", *words)
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertEqual(self.words("examples"), [words], self.where(done))
+        self.assertEqual([str(path) for path in self.tmp.rglob("*pwned*")], [])
+
+    def test_doc_examples_with_a_base_is_refused_and_runs_nothing(self):
+        # Scenario: The examples of the docs
+        # Fails when: `run doc_examples --base main` adds the hash of the base to the command of the examples, or runs it and drops the option, or logs a line, in place of exit 125 with one `runner:` line that names `--base`
+        self.branch(doc_examples=self.probe("examples"))
+        before = self.files()
+        done = self.runner("run", "doc_examples", "--base", BASE, "--run", str(self.run_dir))
+        self.assertRefusedAndRanNothing(before, done, "--base")
 
 
 if __name__ == "__main__":
