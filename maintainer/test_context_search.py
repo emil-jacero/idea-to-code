@@ -1,4 +1,4 @@
-"""Tests of the keyword search of the context system (change context-leads, slice S5), run as subprocesses.
+"""Tests of the keyword search (change context-leads, slice S5) and of its rerank (slice S6), run as subprocesses.
 
 Expected values come from the spec context-search of the change (openspec/changes/context-leads/specs/
 context-search/spec.md) and from the block "The search" of its interface sheet (## Interface sheet in
@@ -27,9 +27,23 @@ The fixtures are in maintainer/fixtures/context/search/, made-up text only:
   folder, so the run folders of the project are the folders next to the `--run` folder.
 - `<name>.jsonl`: one log each, copied as the log of the scratch run folder `my-run`, for one scenario.
 
+- `rerank.jsonl`: the log of the rerank tests: 20 proposals `r-6sq3k2awik<xx>` ("Trim the lantern wick of shed
+  <n>") that share both words of "lantern wick", two `r-6sq3k2aglas<x>` ("Trim the lantern glass of shed <n>") of the
+  same length that share only "lantern", so they rank 21st and 22nd, and the proposal on test names.
+- `rerank-two.json`, `rerank-seven.json`, `rerank-none.json`: the replies of the stub model for the rerank.
+
 A hit line is split on spaces; its first three words are the id, the run and the type, and its fourth is the
 score, a number.
+
+The rerank (slice S6) calls the model command of `CONTEXT_MODEL` through the model call of the core, which puts the
+prompt, a blank line and the text on standard input with no shell. The interface sheet hides the rerank prompt, so
+these tests fix the reply form that the prompt asks for (an assumption of slice S6, as the reply form of the
+proposer was one of slice S1 of context-capture): one JSON object `{"picks": [<id>, ...]}`, the ids of the hits
+that may say the same thing as the text, `{"picks": []}` when none does. The stub model is
+maintainer/fixtures/context/propose/model (or `model-fail`), which appends each call as one JSON line
+`{"argv": [...], "stdin": "..."}` to a calls file and prints its reply file.
 """
+import json
 import os
 import shlex
 import shutil
@@ -377,6 +391,224 @@ class DoneWhenTest(SearchCase):
         self.assertEqual(done.returncode, 2, done.stderr)
         self.assertEqual(done.stdout, "")
         self.assertIn("two", done.stderr)
+
+
+# The rerank (slice S6).
+WICK = ["r-6sq3k2awik" + c * 2 for c in "abcdefghijklmnopqrst"]   # the 20 top keyword hits of "lantern wick"
+GLASS = ["r-6sq3k2aglasa", "r-6sq3k2aglasb"]                      # the 21st and 22nd hits
+PICK_TWO = ["r-6sq3k2awikrr", "r-6sq3k2awiktt"]                   # the picks of rerank-two.json, 18th and 20th
+PICK_SEVEN = ["r-6sq3k2awik" + c * 2 for c in "acegikm"]          # the picks of rerank-seven.json
+MODEL_FAIL = os.path.join(FIXTURES, "propose", "model-fail")
+
+
+class RerankCase(SearchCase):
+    """The scratch case of the search, with the log `rerank.jsonl` and a stub model that answers a reply file."""
+
+    def setUp(self):
+        super().setUp()
+        self.calls_file = os.path.join(self.tmp, "rerank-calls.jsonl")
+        self.model_command = None      # None: CONTEXT_MODEL left unset
+        self.path = None               # None: PATH as the test process has it
+        self.run = self.log("rerank")
+
+    def answer(self, reply, stub=MODEL_STUB):
+        """Name the stub model `stub` by CONTEXT_MODEL, answering the reply file `reply` of the search fixtures."""
+        self.model_command = shlex.join([sys.executable, stub, self.calls_file,
+                                         os.path.join(SEARCH_FIXTURES, reply)])
+
+    def model_off(self):
+        """No CONTEXT_MODEL, and a PATH of one empty folder, so `claude` is not on it."""
+        self.model_command = None
+        empty = os.path.join(self.tmp, "empty-bin")
+        os.makedirs(empty, exist_ok=True)
+        self.path = empty
+
+    def env(self):
+        env = super().env()
+        env.pop("CONTEXT_MODEL", None)
+        if self.model_command is not None:
+            env["CONTEXT_MODEL"] = self.model_command
+        if self.path is not None:
+            env["PATH"] = self.path
+        return env
+
+    def calls(self):
+        if not os.path.exists(self.calls_file):
+            return []
+        with open(self.calls_file, encoding="utf-8") as f:
+            return [json.loads(line) for line in f if line.strip()]
+
+    def assert_may_repeat_lines(self, done):
+        """Every line of standard output is a hit line marked `may repeat`."""
+        self.assert_hit_lines(done)
+        for line in done.stdout.splitlines():
+            self.assertIn("may repeat", line, done.stdout)
+
+    def fallback_line(self, done, plain):
+        """The one line, on standard output or standard error, beside the keyword hits `plain` of the same search
+        without `--rerank`; fails unless standard output holds exactly those hits, in their order, and one line
+        more at most."""
+        plain_lines = plain.stdout.splitlines()
+        out = done.stdout.splitlines()
+        self.assertEqual([line for line in out if line in plain_lines], plain_lines,
+                         "the keyword hits are not printed as the search without --rerank prints them:\n%s"
+                         % done.stdout)
+        extra = [line for line in out if line not in plain_lines]
+        extra += [line for line in done.stderr.splitlines() if line.strip()]
+        self.assertEqual(len(extra), 1, "not one line beside the keyword hits:\n%s\n--\n%s"
+                         % (done.stdout, done.stderr))
+        return extra[0]
+
+
+class ModelPicksAmongTheHitsTest(RerankCase):
+    """Scenario: The model picks among the hits."""
+
+    def test_two_picks_of_20_hits_print_two_lines_marked_may_repeat(self):
+        """Fails when a search on "lantern wick" with `--rerank`, whose stub model picks the 18th and the 20th of
+        the 20 top hits, does not exit 0, does not call the model once, or does not print exactly two lines, the
+        two picks, each marked `may repeat`."""
+        self.answer("rerank-two.json")
+        done = self.find(self.run, "--rerank", "lantern wick")
+        self.assert_done(done)
+        self.assertEqual(len(self.calls()), 1, "the rerank is not one model call")
+        self.assertEqual(len(done.stdout.splitlines()), 2, done.stdout)
+        self.assert_may_repeat_lines(done)
+        self.assertEqual(sorted(words[0] for words in hits(done)), sorted(PICK_TWO), done.stdout)
+        for words in hits(done):
+            self.assertEqual(words[1:3], ["my-run", "proposal"], done.stdout)
+
+    def test_the_one_call_holds_the_top_20_hits_and_not_the_21st(self):
+        """Fails when the one model call of the rerank does not name each of the 20 top keyword hits of "lantern
+        wick" on its standard input, or names the 21st or the 22nd hit, which share only "lantern"."""
+        self.answer("rerank-two.json")
+        done = self.find(self.run, "--rerank", "lantern wick")
+        self.assert_done(done)
+        calls = self.calls()
+        self.assertEqual(len(calls), 1, "the rerank is not one model call")
+        sent = calls[0]["stdin"]
+        for rid in WICK:
+            self.assertIn(rid, sent, "a top 20 hit is not sent to the model")
+        for rid in GLASS:
+            self.assertNotIn(rid, sent, "a hit below the top 20 is sent to the model")
+
+    def test_seven_picks_print_at_most_five(self):
+        """Fails when a rerank whose stub model picks seven hits does not exit 0, or prints other than five lines,
+        each one of the seven picks and marked `may repeat`."""
+        self.answer("rerank-seven.json")
+        done = self.find(self.run, "--rerank", "lantern wick")
+        self.assert_done(done)
+        self.assertEqual(len(done.stdout.splitlines()), 5, done.stdout)
+        self.assert_may_repeat_lines(done)
+        self.assertTrue(set(words[0] for words in hits(done)) <= set(PICK_SEVEN), done.stdout)
+
+
+class ModelPicksNoneTest(RerankCase):
+    """Scenario: The model picks none."""
+
+    def test_a_reply_with_no_pick_prints_nothing_and_exits_0(self):
+        """Fails when a rerank whose stub model answers that no hit matches does not exit 0, does not call the
+        model once, or prints anything on standard output."""
+        self.answer("rerank-none.json")
+        done = self.find(self.run, "--rerank", "lantern wick")
+        self.assert_done(done)
+        self.assertEqual(len(self.calls()), 1, "the rerank is not one model call")
+        self.assertEqual(done.stdout, "")
+
+
+class ModelGetsTheTextOnStandardInputTest(RerankCase):
+    """Scenario: The model gets the text on standard input."""
+
+    def test_shell_characters_reach_the_model_unchanged_and_run_nothing(self):
+        """Fails when a rerank on a text with a quote, a dollar sign, a command substitution and a semicolon does
+        not exit 0, does not give the stub model that text unchanged on its standard input, gives the stub
+        arguments beyond the words of CONTEXT_MODEL, or runs a part of the text, which would make a marker
+        file."""
+        marker = os.path.join(self.tmp, "ran")
+        text = "lantern wick \"it's\" $HOME $(touch %s) `touch %s` ; touch %s" % (marker, marker, marker)
+        self.answer("rerank-two.json")
+        done = self.find(self.run, "--rerank", text)
+        self.assert_done(done)
+        calls = self.calls()
+        self.assertEqual(len(calls), 1, "the rerank is not one model call")
+        self.assertIn(text, calls[0]["stdin"])
+        self.assertEqual(calls[0]["argv"], [MODEL_STUB, self.calls_file,
+                                            os.path.join(SEARCH_FIXTURES, "rerank-two.json")])
+        self.assertFalse(os.path.exists(marker), "a part of the text ran as a command")
+
+
+class ModelOffTest(RerankCase):
+    """Scenario: The model is off."""
+
+    def test_no_model_prints_the_keyword_hits_and_one_line_that_the_rerank_is_off(self):
+        """Fails when a rerank with no CONTEXT_MODEL and no `claude` on the PATH does not exit 0, does not print
+        the keyword hits of the same search without `--rerank` (five of the 20 top hits, none marked `may
+        repeat`), or does not say in exactly one more line that the rerank is off."""
+        self.model_off()
+        plain = self.find(self.run, "lantern wick")
+        self.assert_done(plain)
+        self.assertEqual(len(plain.stdout.splitlines()), 5, plain.stdout)
+        self.assertTrue(set(words[0] for words in hits(plain)) <= set(WICK), plain.stdout)
+        done = self.find(self.run, "--rerank", "lantern wick")
+        self.assert_done(done)
+        line = self.fallback_line(done, plain)
+        self.assertIn("rerank", line.lower())
+        self.assertIn("off", line.lower())
+        self.assertNotIn("may repeat", done.stdout)
+
+
+class ModelCommandFailsTest(RerankCase):
+    """Scenario: The model command fails."""
+
+    def test_a_failed_model_prints_the_keyword_hits_with_the_same_line(self):
+        """Fails when a rerank whose model command exits 3 (with a good reply on its standard output) does not
+        exit 0, is not one model call, does not print the keyword hits of the same search without `--rerank`
+        and nothing marked `may repeat`, or does not print the same one line as a rerank with the model off."""
+        self.model_off()
+        off = self.find(self.run, "--rerank", "lantern wick")
+        self.path = None
+        self.answer("rerank-two.json", stub=MODEL_FAIL)
+        plain = self.find(self.run, "lantern wick")
+        self.assert_done(plain)
+        done = self.find(self.run, "--rerank", "lantern wick")
+        self.assert_done(done)
+        self.assertEqual(len(self.calls()), 1, "the rerank is not one model call")
+        self.assertNotIn("may repeat", done.stdout)
+        line = self.fallback_line(done, plain)
+        self.assert_done(off)
+        self.assertEqual(line, self.fallback_line(off, plain), "not the line of a rerank with the model off")
+
+
+def tree(folder):
+    """Each file under `folder`, by its path, with its bytes."""
+    found = {}
+    for top, _dirs, files in os.walk(folder):
+        for name in files:
+            path = os.path.join(top, name)
+            with open(path, "rb") as f:
+                found[os.path.relpath(path, folder)] = f.read()
+    return found
+
+
+class LogUnchangedTest(RerankCase):
+    """Scenario: The log is unchanged."""
+
+    def test_a_rerank_leaves_the_log_and_every_file_as_before(self):
+        """Fails when a rerank that picks two hits does not exit 0 with two lines marked `may repeat`, or the log
+        file is not byte for byte as before, or a file under the run folders, the scratch home, the Plannotator
+        data folder or the current folder is written, changed or removed."""
+        self.answer("rerank-two.json")
+        log_file = os.path.join(self.run, "log.jsonl")
+        with open(log_file, "rb") as f:
+            log_before = f.read()
+        folders = (self.runs, self.home, self.data, self.work)
+        before = [tree(folder) for folder in folders]
+        done = self.find(self.run, "--rerank", "lantern wick")
+        self.assert_done(done)
+        self.assertEqual(len(done.stdout.splitlines()), 2, done.stdout)
+        self.assert_may_repeat_lines(done)
+        with open(log_file, "rb") as f:
+            self.assertEqual(f.read(), log_before, "the log changed")
+        self.assertEqual([tree(folder) for folder in folders], before, "the search wrote a file")
 
 
 if __name__ == "__main__":
