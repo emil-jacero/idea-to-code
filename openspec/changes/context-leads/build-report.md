@@ -380,3 +380,48 @@ Leads of verify 2 that the owner did not choose:
 - Two open leads with the same text and file: the reader sends a card to the first open lead with that line, so a second answer on one card settles the other lead. Cards carry no id. A fix needs an id on each card.
 - The round's own leads of fix round 1 stand: the spec does not say what a second card with the same pick does, whether a card of a lead of another run counts, or the order of two records with the same time in two runs; a `May repeat` line can name a record that says the opposite.
 - Kept by the owner: lead cards of earlier runs, `context-output._newest_status`, and the traceback of `context-print decisions --out` to a folder.
+
+## Fix round
+
+Fix round 3, after the third verify pass. Base: context-capture (the branch is stacked on change 4).
+
+Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records (repo.rules.commit absent: defaults of `idea-to-code:commit`); AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, passed before the fix commit of the round
+
+The third verify pass was scoped by the owner to the commits of fix round 2 (`879e09f..HEAD`), with the repo checks run whole. It found the docs finding of verify 2 and the four leads the owner took in fixed, and no caller of a hand-written loader left. It gave 1 docs finding and 3 leads. The test command (2961 tests), the check command and the test lock passed; the OpenSpec comparison gave no critical issue and no warning, and 1 suggestion (the spec's Purpose), which is part of the finding.
+
+### Findings, routes and outcomes
+
+| Finding of verify | Route | Outcome |
+| --- | --- | --- |
+| 1. The docs defined a lead in two ways: the owner's first words (every finding that verify did not act on) in the spec's Purpose and two steps of the design doc, and a narrower one (a smell or a suggestion that cites no written rule) in `GLOSSARY.md`, `REFERENCE.md` and the design row of `lead` | Owner, then Fix | The narrower wording came from the session's own brief for the glossary entry in fix round 1, and the session offered it again in round 2 without saying that it narrowed the owner's definition. The owner settled it: a lead is anything a verify pass saw and did not act on: a smell, a suggestion, or a finding or bug that the owner chose to leave. The session wrote it into the spec's Purpose; fixed in `d262622` in `GLOSSARY.md` (its _Avoid_ line no longer names Finding), `REFERENCE.md` (the type `lead`, its `text` and `why_left`), and `docs/design/context-system.md` (the row of `lead` and the two Verify steps). `docs/reference/verify.md` says that a `lead` record holds each lead of the report and each finding or bug that the owner chose to leave, with a link to the glossary |
+| Lead. The `REFERENCE.md` row of `load_command` named two of its users | Fix | Fixed in `d262622`: it names `context-propose` loading `context-artifacts` and `context-record` loading `context-print` too |
+
+The class "Lead" of a verify report (a smell with no cited rule, in `docs/reference/verify.md` and `skills/verify/SKILL.md`) stays as it is: it is one of the kinds that a `lead` record holds.
+
+### Questions to the owner
+
+One, in one Inbox message, answered with the recommendation:
+
+- "What is a lead?" Answer: anything a verify pass saw and did not act on: a smell, a suggestion, or a finding or bug that the owner chose to leave.
+
+The answer confirms the owner's own words of the design and changes no entry of the ledger, so the round wrote no ledger entry.
+
+### Commits
+
+- `d262622` fix(context): define a lead as anything verify left. It carries the spec edit of the round (the Purpose of `specs/context-leads/spec.md`), adds section 14 of `tasks.md` and ticks it. The round has no tests commit: it changes no code.
+
+### Checks
+
+- Test lock against `f0f2281`, the newest tests commit: no test file or fixture differs, and none is untracked.
+- Full suite after the edit: 2961 tests OK, 8 skipped (exit 0).
+- Check command before the commit: 19 checks, 0 failed.
+
+### Leads
+
+Leads of verify 3:
+
+- `context-propose.artifacts()` and `context-record._print_module()` are now one-line wrappers of `context_core.load_command` (a possible Middle Man).
+- `context-record` now shares one cached `context-print` module in its process, where it loaded a fresh one per call; nothing reads the environment at module level, so a command run does not change.
+- The leads of the earlier fix rounds and of the build stand, the ones the owner kept included.
