@@ -41,9 +41,10 @@ form and no key.
 leads prints a Markdown table of the leads of the run with the columns Run, Phase, File, Status and Lead: the
 open leads first, then the others in the order of their records. A lead with no status is `open`.
 A run with no lead prints the header and the line `No lead is recorded.` With --all it lists the leads of
-every run folder of the project (the folders next to the --run folder that hold a log, the oldest run first), and
+every run folder of the project (the folders next to the --run folder, the record written first first), and
 a status of any run counts for a lead of another. With --out it writes the table to the file and prints nothing;
-it exits 2, writing nothing, when the folder of the file does not exist. With --cards it prints, in place of the
+it exits 2, writing nothing, when the folder of the file does not exist or the path cannot be written (a folder, say),
+with one line on standard error that names the path. With --cards it prints, in place of the
 table, one Inbox question block for each open lead (nothing when none is open): the first line holds the lead text and
 its file, there is no record id, and the four choices are `context_core.LEAD_CHOICES`. A lead whose text or file
 holds a home path makes the print exit 1, name that lead (its file and id) on standard error and write nothing.
@@ -57,7 +58,6 @@ Writes nothing to the log. Exit 0 done, 1 a refused print, 2 a wrong call or a m
 """
 import contextlib
 import hashlib
-import importlib.util
 import io
 import json
 import os
@@ -485,38 +485,27 @@ def _checked(command, *args):
     return code
 
 
-_search = []
 REPEAT_WORDS = 2
 STOP_WORDS = frozenset("the a an and or of to in on at for with by is are was be it its this that not no but as "
                        "from they them you your we our i".split())
 REPEAT_WIDTH = 100
 
 
-def search_module():
-    """The module of `context-search.py`, loaded once."""
-    if not _search:
-        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "context-search.py")
-        spec = importlib.util.spec_from_file_location("context_search", path)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        _search.append(module)
-    return _search[0]
-
-
 def may_repeat_line(proposal, project_records):
     """The `May repeat` line for a proposal, or None. The search runs over the records of the project that were
     written before the proposal, never a proposal (a suggestion that no one has kept); the best hit that shares at
-    least two words, a stop word aside, with the proposal is named by what it says and the run it was written in."""
-    search = search_module()
+    least two words with the proposal is named by what it says and the run it was written in. The stop words are
+    set aside before any word is stemmed, so `this` does not count as `thi`."""
+    search = context_core.load_command("search")
     b = body_of(proposal)
     query = " ".join(str(b.get(k)) for k in ("summary", "quote") if isinstance(b.get(k), str))
     before = [r for r in project_records
               if r.get("type") != "proposal" and str(r.get("at", "")) < str(proposal.get("at", ""))]
-    wanted = set(search.words(query)) - STOP_WORDS
+    wanted = set(search.words(query, STOP_WORDS))
     for _score, record, spec in search.rank(before, query, context_core.types()):
-        shared = wanted & set(search.words(" ".join(search._texts(record, spec))))
+        shared = wanted & set(search.words(" ".join(search.texts(record, spec)), STOP_WORDS))
         if len(shared) >= REPEAT_WORDS:
-            said = " ".join(search._first_words(record, spec).split())
+            said = " ".join(search.first_words(record, spec).split())
             if len(said) > REPEAT_WIDTH:
                 said = said[:REPEAT_WIDTH - 3].rstrip() + "..."
             return "May repeat: %s (run %s)" % (said, record.get("run", ""))
@@ -552,21 +541,6 @@ def render_batch_chat_card(proposal, project_records=()):
     return "\n".join(lines) + "\n"
 
 
-def _project_records_of(run, own):
-    """The records of every run folder of the project, the records of this run being `own`; a record with no
-    `run` field gets the name of its folder."""
-    project = os.path.dirname(os.path.abspath(run))
-    here = os.path.basename(os.path.abspath(run))
-    found = []
-    for name in sorted(os.listdir(project)):
-        folder = os.path.join(project, name)
-        if not os.path.isdir(folder):
-            continue
-        for record in (own if name == here else context_core.read(folder)[0]):
-            found.append(record if record.get("run") else dict(record, run=name))
-    return found
-
-
 def batch(run, phase, chat=False):
     records, _problems = context_core.read(run)
     state = context_core.replay(records)
@@ -576,7 +550,7 @@ def batch(run, phase, chat=False):
                if by_id[i].get("type") == "proposal" and by_id[i].get("phase") == phase]
     if not waiting:
         return 0
-    project = _project_records_of(run, records)
+    project = context_core.project_records(run)
     text = "\n".join((render_batch_chat_card if chat else render_batch_card)(p, project) for p in waiting)
     if refuse_home_path(text):
         return 1
@@ -603,26 +577,11 @@ def render_leads(records):
     return "\n".join(lines) + "\n"
 
 
-def _project_run_records(run):
-    """The records of every run folder of the project that holds this run, the run with the oldest record
-    first (of equal times, by folder name)."""
-    project = os.path.dirname(os.path.abspath(run))
-    found = []
-    for name in sorted(os.listdir(project)):
-        folder = os.path.join(project, name)
-        if os.path.isdir(folder) and os.path.exists(os.path.join(folder, context_core.LOG)):
-            records = context_core.read(folder)[0]
-            oldest = min((str(r.get("at", "")) for r in records), default="")
-            found.append((oldest, name, records))
-    found.sort(key=lambda item: item[:2])
-    return [r for _oldest, _name, records in found for r in records]
-
-
 def render_lead_card(lead):
     """One Inbox question block for an open lead: the first line holds the text and the file, then the four
     choices; the card holds no record id."""
     b = body_of(lead)
-    first = "%s (%s)" % (_one_line(b.get("text")), _one_line(b.get("file")))
+    first = context_core.lead_first_line(b.get("text"), b.get("file"))
     return "\n".join([":::question", first, ""] + ["- [ ] %s" % c for c in context_core.LEAD_CHOICES] + [":::"]) + "\n"
 
 
@@ -633,7 +592,7 @@ def _lead_with_home_path(leads):
 
 def leads(run, every=False, out=None, cards=False):
     if every:
-        records = _project_run_records(run)
+        records = context_core.project_records(run)
     else:
         records, _problems = context_core.read(run)
     state = context_core.replay(records)
@@ -652,8 +611,11 @@ def leads(run, every=False, out=None, cards=False):
     if out is None:
         sys.stdout.write(text)
         return 0
-    with open(out, "w", encoding="utf-8") as handle:
-        handle.write(text)
+    try:
+        with open(out, "w", encoding="utf-8") as handle:
+            handle.write(text)
+    except OSError as error:
+        return wrong("cannot write --out %s: %s" % (out, error.strerror or error))
     return 0
 
 

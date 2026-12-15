@@ -1,6 +1,7 @@
 """The core library of the context log: the record envelope, the type files, append and read."""
 import datetime
 import fcntl
+import importlib.util
 import json
 import os
 import re
@@ -162,17 +163,40 @@ def _rewrite_home(value, pattern):
     return value
 
 
-def _project_records(run):
-    """Every record of every run folder of the project that holds this run, by id."""
+def project_records(run):
+    """Every record of every run folder of the project that holds this run, the one reader of them all.
+
+    The records are ordered by when they were written: the time of each record, then the name of its run
+    folder, then its place in its log. A record with no `run` field gets the name of its folder."""
     project = os.path.dirname(os.path.abspath(run))
-    found = {}
+    found = []
     for name in sorted(os.listdir(project)):
         folder = os.path.join(project, name)
         if os.path.isdir(folder):
-            for record in read(folder)[0]:
-                if isinstance(record.get("id"), str):
-                    found[record["id"]] = record
-    return found
+            for number, record in enumerate(read(folder)[0]):
+                found.append((str(record.get("at", "")), name, number,
+                              record if record.get("run") else dict(record, run=name)))
+    found.sort(key=lambda item: item[:3])
+    return [record for _at, _name, _number, record in found]
+
+
+def _project_records(run):
+    """Every record of every run folder of the project that holds this run, by id."""
+    return {record["id"]: record for record in project_records(run) if isinstance(record.get("id"), str)}
+
+
+_COMMANDS = {}
+
+
+def load_command(name):
+    """The module of the command file `context-<name>.py` beside this package, loaded once."""
+    if name not in _COMMANDS:
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "context-%s.py" % name)
+        spec = importlib.util.spec_from_file_location("context_%s" % name, path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        _COMMANDS[name] = module
+    return _COMMANDS[name]
 
 
 def _newest_started_step(run):
@@ -470,6 +494,11 @@ BATCH_UNSURE_LINE = "The type is not set: your own words set the type, such as `
 def batch_first_line(kind, summary):
     """The first line of the batch card of a proposal of type `kind`, which the reader of the answer matches."""
     return "Keep this as a %s: %s?" % (kind, " ".join(str(summary or "").split()))
+
+
+def lead_first_line(text, file):
+    """The first line of the card of a lead, `<text> (<file>)`, which the reader of the answer matches."""
+    return "%s (%s)" % (" ".join(str(text or "").split()), " ".join(str(file or "").split()))
 
 
 class State:

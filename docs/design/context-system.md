@@ -673,7 +673,8 @@ written by the run that fixes the lead, naming it.
 
 Every print checks its output for a home path before it writes, as Privacy says.
 
-**Reads and writes.** The log of the run, or of every run of the project for `leads`; `i2c.yaml` files
+**Reads and writes.** The log of the run, or of every run of the project for `leads` and for the
+`May repeat` line of `batch`; `i2c.yaml` files
 for `autonomy`. Writes only to standard output, or to the file of `--out`.
 
 **When it runs.** `resume` at the start of each step; `cards` in each question round; `batch` at the

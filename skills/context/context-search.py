@@ -48,11 +48,12 @@ def stem(word):
     return word
 
 
-def words(text):
-    return [stem(w) for w in _WORD.findall(str(text).lower())]
+def words(text, skip=frozenset()):
+    """The stems of the words of a text, in order; a word of `skip` is set aside before it is stemmed."""
+    return [stem(w) for w in _WORD.findall(str(text).lower()) if w not in skip]
 
 
-def _texts(record, spec):
+def texts(record, spec):
     """The strings of a record that the search reads: quote, summary, tags and the marked fields."""
     body = body_of(record)
     names = ["quote", "summary", "tags"] + [n for n, f in spec.get("fields", {}).items() if f.get("search")]
@@ -66,7 +67,7 @@ def _texts(record, spec):
     return found
 
 
-def _first_words(record, spec):
+def first_words(record, spec):
     body = body_of(record)
     for name in ["summary", "text", "quote"] + [n for n, f in spec.get("fields", {}).items() if f.get("search")]:
         if isinstance(body.get(name), str) and body[name].strip():
@@ -82,7 +83,7 @@ def rank(records, query, known):
         spec = known.get(record.get("type"))
         if spec is None or not isinstance(record.get("id"), str):
             continue
-        tokens = words(" ".join(_texts(record, spec)))
+        tokens = words(" ".join(texts(record, spec)))
         if tokens:
             docs.append((record, spec, tokens))
     if not docs or not wanted:
@@ -104,21 +105,13 @@ def rank(records, query, known):
 
 
 def _records_of(run, every):
-    """The records of the run folder, or of every run folder next to it."""
-    if not every:
-        return context_core.read(run)[0]
-    project = os.path.dirname(os.path.abspath(run))
-    records = []
-    for name in sorted(os.listdir(project)):
-        folder = os.path.join(project, name)
-        if os.path.isdir(folder):
-            records.extend(context_core.read(folder)[0])
-    return records
+    """The records of the run folder, or of every run folder of the project, the record written first first."""
+    return context_core.project_records(run) if every else context_core.read(run)[0]
 
 
 def _print_hit(score, record, spec, mark=""):
     print("%s %s %s %.2f %s%s" % (record["id"], record.get("run", ""), record.get("type"), score,
-                                  _first_words(record, spec), mark))
+                                  first_words(record, spec), mark))
 
 
 def _picks(reply):
@@ -139,7 +132,7 @@ def _rerank(ranked, query, limit):
     top = ranked[:TOP]
     if not top:
         return []
-    listing = "\n".join("%s %s" % (r["id"], _first_words(r, spec)) for _s, r, spec in top)
+    listing = "\n".join("%s %s" % (r["id"], first_words(r, spec)) for _s, r, spec in top)
     try:
         reply = context_core.model(RERANK_PROMPT, "Text:\n%s\n\nRecords:\n%s" % (query, listing))
         picked = set(_picks(reply))

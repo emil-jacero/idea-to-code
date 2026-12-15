@@ -223,7 +223,6 @@ The stretch follows."""
 
 NO_RULES = "(no rule)"
 _artifacts = []
-_search = []
 
 
 def artifacts():
@@ -237,22 +236,11 @@ def artifacts():
     return _artifacts[0]
 
 
-def search_module():
-    """The module of `context-search.py`, loaded once."""
-    if not _search:
-        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "context-search.py")
-        spec = importlib.util.spec_from_file_location("context_search", path)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        _search.append(module)
-    return _search[0]
-
-
 def is_recorded(run, body):
     """True when the search, with the types `decision` and `question` of the run and the rerank, picks a record
     for the choice. The query is the ask, the summary and the quote. A model that is off or fails picks none."""
     query = " ".join(str(t) for t in (body.get("body"), body["summary"], body.get("quote")) if t)
-    return bool(search_module().picked(run, query, ("decision", "question")))
+    return bool(context_core.load_command("search").picked(run, query, ("decision", "question")))
 
 
 def stretch_text(run, files, since):

@@ -60,7 +60,7 @@
 
 ## 12. Fix round 1
 
-- [ ] 12.1 Add tests for the scenarios "A second card of the same lead", "One shared word is no repeat", "A common word is not counted" and "Another proposal is never named", and for `context-print leads --out` with a folder as its path
-- [ ] 12.2 Make `context-inbox read` match a card against every lead of the run and write a second pick as a newer status, with no fault; build the first line of a lead card in one place for the print and the reader; set the common words aside before the stem in the `May repeat` line
-- [ ] 12.3 Read the run folders of a project with one core function, use one loader and public helpers of the search module, make `leads --out` to a folder a wrong call, and write the `drafted` status with the source of `context-output`
-- [ ] 12.4 Correct `skills/context/REFERENCE.md`, `docs/reference/verify.md` and `docs/design/context-system.md` where verify 1 found them false, and add a `lead` entry to `GLOSSARY.md`
+- [x] 12.1 Add tests for the scenarios "A second card of the same lead", "One shared word is no repeat", "A common word is not counted" and "Another proposal is never named", and for `context-print leads --out` with a folder as its path
+- [x] 12.2 Make `context-inbox read` match a card against every lead of the run and write a second pick as a newer status, with no fault; build the first line of a lead card in one place for the print and the reader; set the common words aside before the stem in the `May repeat` line
+- [x] 12.3 Read the run folders of a project with one core function, use one loader and public helpers of the search module, make `leads --out` to a folder a wrong call, and write the `drafted` status with the source of `context-output`
+- [x] 12.4 Correct `skills/context/REFERENCE.md`, `docs/reference/verify.md` and `docs/design/context-system.md` where verify 1 found them false, and add a `lead` entry to `GLOSSARY.md`

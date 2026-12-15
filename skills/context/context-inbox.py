@@ -64,11 +64,12 @@ wrote from the Inbox is no late answer, also on a later line of that card.
 A card answered earlier in the same read settles its question for the later cards of that read, so a
 second card of the same first line is a late answer there too.
 
-A card whose first line is the card of an open lead of the run (`<text> (<file>)`, as `context-print leads --cards`
-prints it) is matched to that lead, never a fault: its sent pick writes one `status` by `owner` on the lead, with the
-state that the pick gives one to one (`fix it later` planned, `send as an issue` sent, `keep as it is` kept, `drop`
-dropped), the note as `why` and no `ref`, so `context-output issue` prints the issue of a sent lead. The owner's own
-words and a card not answered write none.
+A card whose first line is the card of a lead of the run, open or settled (`<text> (<file>)`, as
+`context-print leads --cards` prints it), is matched to that lead, never a fault: its sent pick writes one `status`
+by `owner` on the lead, with the state that the pick gives one to one (`fix it later` planned, `send as an issue`
+sent, `keep as it is` kept, `drop` dropped), the note as `why` and no `ref`, so `context-output issue` prints the
+issue of a sent lead. A second card of the same lead writes one more `status`, and the newest answer sets the state.
+The owner's own words and a card not answered write none.
 
 A card whose answer was sent and whose first line matches no question of the run, open or settled,
 is a fault: the reader writes a `status` `fault` with part `inbox` and the card's id `<message id>/<key>`
@@ -267,11 +268,6 @@ def sent_answer(record):
 
 # The state that each choice of a lead card gives, one to one (`context_core.LEAD_CHOICES`, in the order of the card).
 LEAD_STATES = dict(zip(context_core.LEAD_CHOICES, ("planned", "sent", "kept", "dropped")))
-
-
-def lead_first_line(lead):
-    """The first line of the card of a lead, as `context-print leads --cards` prints it: `<text> (<file>)`."""
-    return "%s (%s)" % (" ".join(str(lead.get("text", "")).split()), " ".join(str(lead.get("file", "")).split()))
 
 
 PROPOSAL_TYPES = ("want", "like", "correction", "decision", "claim")
@@ -503,11 +499,15 @@ def read(args):
         if r.get("type") == "proposal":
             proposal_lines[batch_first_line(r)] = r["id"]
     still_waiting = set(context_core.replay(records).waiting)
-    # The lead cards of the run: first line -> its open lead, as `context-print leads --cards` prints the card.
-    open_lead_lines = {}
-    for ident in context_core.replay(records).open_leads:
-        lead = (by_id.get(ident) or {}).get("body") or {}
-        open_lead_lines[context_core.first_line_key(lead_first_line(lead))] = ident
+    # The lead cards of the run: first line -> the leads of the run with it, in log order, open or settled, as
+    # `context-print leads --cards` prints the card; a card goes to an open lead with its line, else to the newest.
+    lead_lines = {}
+    for r in records:
+        if r.get("type") == "lead":
+            lead = r.get("body") or {}
+            line = context_core.first_line_key(context_core.lead_first_line(lead.get("text"), lead.get("file")))
+            lead_lines.setdefault(line, []).append(r["id"])
+    open_leads = set(context_core.replay(records).open_leads)
     chat_answers = {}  # question id -> its newest answer record, or the answer this read queued
     for r in records:
         if r.get("type") == "answer":
@@ -571,14 +571,15 @@ def read(args):
                 if body is not None and target in still_waiting:
                     still_waiting.discard(target)
                     queue("confirm", source, batch_confirm(body), about=[target])
-            elif line in open_lead_lines:
-                # A lead card is matched, never a fault: its answer is the owner's choice on a lead. A pick
-                # of the card gives the state one to one; the owner's own words give no state, so the lead
-                # stays open.
-                target = open_lead_lines[line]
+            elif line in lead_lines:
+                # A lead card is matched, never a fault, whether its lead is open or settled: its answer is
+                # the owner's choice on a lead, and the newest answer sets the state. A pick of the card gives
+                # the state one to one; the owner's own words give no state, so the lead stays as it is.
+                candidates = lead_lines[line]
+                target = next((i for i in candidates if i in open_leads), candidates[-1])
                 state = LEAD_STATES.get((body or {}).get("choice"))
                 if state is not None:
-                    del open_lead_lines[line]
+                    open_leads.discard(target)
                     status = {"state": state}
                     if body.get("why"):
                         status["why"] = body["why"]

@@ -275,8 +275,9 @@ exit code is in [`REFERENCE.md`](../../skills/context/REFERENCE.md).
 
 #### The file docs/leads.md
 
-Verify prints the leads of every run of the project into `docs/leads.md` and commits the file with its
-report:
+The leads of every run of the project can be printed into `docs/leads.md`. No skill runs the print yet: a
+person or an agent runs the command by hand, and commits the file, until a later release moves the Verify
+skill to it:
 
 ```bash
 python3 skills/context/context-print.py leads --run <run folder> --all --out docs/leads.md

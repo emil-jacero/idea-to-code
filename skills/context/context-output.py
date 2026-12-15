@@ -9,7 +9,7 @@ draft writes one file into `<run folder>/captures/` for each `confirm` with `kee
 (the repo guide `AGENTS.md`, else `CLAUDE.md`, for a rule or a check; the file of `repo.glossary`, else
 `GLOSSARY.md`, for a glossary term; `ADR folder` for a decision record), then holds the summary and the quote of
 the proposal the confirm names. It is named after the summary in kebab case, with a number added when that name
-exists. It then appends a `status` `drafted` by `tool` on the confirm, with the path in `ref`; a confirm that has
+exists. It then appends a `status` `drafted` by `tool`, with the source `tool:context-output`, on the confirm, with the path in `ref`; a confirm that has
 one, or names no output, gets no draft. A draft that would hold a home path exits 1 and writes nothing.
 
 issue prints a title line, a blank line and the body of a tracker issue for a lead, for `gh issue create`. It
@@ -181,7 +181,7 @@ def draft(run):
             except FileExistsError:
                 continue
         context_core.append(run, "status", {"state": "drafted", "ref": path}, by="tool",
-                            about=[confirm["id"]])
+                            source="tool:context-output", about=[confirm["id"]])
         print(path)
     return 0
 
