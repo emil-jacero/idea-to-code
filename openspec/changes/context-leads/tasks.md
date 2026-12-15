@@ -55,5 +55,5 @@
 
 ## 11. The owner's choice on a lead card becomes a status
 
-- [ ] 11.1 Add tests in `maintainer/test_context_inbox.py` with fixture copies of Plannotator's JSONL that hold answered lead cards (field names only, made-up text), for the scenarios "Each choice of a lead card gives its state", "A send card lets the issue be printed" and "A lead card is no fault"
-- [ ] 11.2 Make `skills/context/context-inbox.py` match an answered card against the lead cards of the leads of the run, and write a `status` by `owner` on the lead, one to one: `planned`, `sent`, `kept` or `dropped`, with the note as `why`
+- [x] 11.1 Add tests in `maintainer/test_context_inbox.py` with fixture copies of Plannotator's JSONL that hold answered lead cards (field names only, made-up text), for the scenarios "Each choice of a lead card gives its state", "A send card lets the issue be printed" and "A lead card is no fault"
+- [x] 11.2 Make `skills/context/context-inbox.py` match an answered card against the lead cards of the leads of the run, and write a `status` by `owner` on the lead, one to one: `planned`, `sent`, `kept` or `dropped`, with the note as `why`

@@ -64,6 +64,12 @@ wrote from the Inbox is no late answer, also on a later line of that card.
 A card answered earlier in the same read settles its question for the later cards of that read, so a
 second card of the same first line is a late answer there too.
 
+A card whose first line is the card of an open lead of the run (`<text> (<file>)`, as `context-print leads --cards`
+prints it) is matched to that lead, never a fault: its sent pick writes one `status` by `owner` on the lead, with the
+state that the pick gives one to one (`fix it later` planned, `send as an issue` sent, `keep as it is` kept, `drop`
+dropped), the note as `why` and no `ref`, so `context-output issue` prints the issue of a sent lead. The owner's own
+words and a card not answered write none.
+
 A card whose answer was sent and whose first line matches no question of the run, open or settled,
 is a fault: the reader writes a `status` `fault` with part `inbox` and the card's id `<message id>/<key>`
 in `card`, lists the card on standard error and exits 1. The records before it stay and the cursor
@@ -257,6 +263,15 @@ def sent_answer(record):
         body["why"] = note
         body["quote"] = note
     return body
+
+
+# The state that each choice of a lead card gives, one to one (`context_core.LEAD_CHOICES`, in the order of the card).
+LEAD_STATES = dict(zip(context_core.LEAD_CHOICES, ("planned", "sent", "kept", "dropped")))
+
+
+def lead_first_line(lead):
+    """The first line of the card of a lead, as `context-print leads --cards` prints it: `<text> (<file>)`."""
+    return "%s (%s)" % (" ".join(str(lead.get("text", "")).split()), " ".join(str(lead.get("file", "")).split()))
 
 
 PROPOSAL_TYPES = ("want", "like", "correction", "decision", "claim")
@@ -488,6 +503,11 @@ def read(args):
         if r.get("type") == "proposal":
             proposal_lines[batch_first_line(r)] = r["id"]
     still_waiting = set(context_core.replay(records).waiting)
+    # The lead cards of the run: first line -> its open lead, as `context-print leads --cards` prints the card.
+    open_lead_lines = {}
+    for ident in context_core.replay(records).open_leads:
+        lead = (by_id.get(ident) or {}).get("body") or {}
+        open_lead_lines[context_core.first_line_key(lead_first_line(lead))] = ident
     chat_answers = {}  # question id -> its newest answer record, or the answer this read queued
     for r in records:
         if r.get("type") == "answer":
@@ -499,12 +519,12 @@ def read(args):
             if isinstance(r.get("source"), str) and r["source"].startswith("inbox:")
             and isinstance(r.get("type"), str)}
 
-    def queue(type_, source, body, about=(), annotation=None, late=None, settles=None):
+    def queue(type_, source, body, about=(), annotation=None, late=None, settles=None, by=None):
         key = dedupe_key(type_, source, body)
         if key not in done:
             done.add(key)
             pending.append({"type": type_, "source": source, "body": body, "about": list(about),
-                            "annotation": annotation, "late": late, "settles": settles})
+                            "annotation": annotation, "late": late, "settles": settles, "by": by})
 
     removed = {}
     thread_of = {}
@@ -551,6 +571,18 @@ def read(args):
                 if body is not None and target in still_waiting:
                     still_waiting.discard(target)
                     queue("confirm", source, batch_confirm(body), about=[target])
+            elif line in open_lead_lines:
+                # A lead card is matched, never a fault: its answer is the owner's choice on a lead. A pick
+                # of the card gives the state one to one; the owner's own words give no state, so the lead
+                # stays open.
+                target = open_lead_lines[line]
+                state = LEAD_STATES.get((body or {}).get("choice"))
+                if state is not None:
+                    del open_lead_lines[line]
+                    status = {"state": state}
+                    if body.get("why"):
+                        status["why"] = body["why"]
+                    queue("status", source, status, about=[target], by="owner")
             elif body is not None and line not in known_lines:
                 queue("status", source, {"state": "fault", "part": "inbox", "card": ident})
             elif body is not None and ("answer", None, "inbox:" + ident, None) not in done:
@@ -606,7 +638,7 @@ def read(args):
     for item in pending:
         if item["annotation"] is not None and removed.get(item["annotation"]):
             continue
-        made = context_core.append(run, item["type"], item["body"], by=BY[item["type"]],
+        made = context_core.append(run, item["type"], item["body"], by=item["by"] or BY[item["type"]],
                                    source=item["source"], about=item["about"])
         written.append(" ".join(part for part in (made["id"], item["type"],
                                                   item["body"].get("kind") or item["body"].get("state")) if part))
