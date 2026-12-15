@@ -30,6 +30,12 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 - **Now:** Readers of the size large with the brief TIDY.md, each reading its open entries and their places on the fetched remote ref of the default branch: one reader up to 40 open entries, and past 40 more than one, each with whole file groups, their proposals merged into the one question of tidy
 - **Decided by:** agent
 
+### Where do the picked state and the issue link stand in an entry?
+
+- **Before:** pick sets state picked and adds picked with at and branch; release sets state open and removes picked; issue adds issue with the link; an entry without these keys has none, so old entries need no change
+- **Now:** pick sets state picked and adds picked with at, branch, thread_id and thread_name (the thread of the run that picks it, null when the call gives none); release sets state open and removes picked; issue adds issue with the link; an entry without these keys has none, so old entries need no change
+- **Decided by:** owner
+
 ## Product design
 
 | Decision | Decided | By |
@@ -372,7 +378,6 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | Decision | Decided | By |
 | --- | --- | --- |
 | Which commands does the debt tool gain, and what do they do? | pick <id>... --branch <name> (open to picked, all or none), release <id>... (picked to open), list --sorted (the open entries in the pick order), issue <id> (opens the issue and writes its link), picked (each picked entry with the state of its pull request and the proposal) | agent |
-| Where do the picked state and the issue link stand in an entry? | pick sets state picked and adds picked with at and branch; release sets state open and removes picked; issue adds issue with the link; an entry without these keys has none, so old entries need no change | agent |
 | Does the refusal of the same debt twice cover a picked entry? | Yes: add refuses the place and the text of an entry that is open or picked | agent |
 | What does the sorted list print? | The open entries in groups: security first, then one group per file, the file with the most entries first (ties: the oldest entry, then the path); a group line with its name and count, then one line per entry, oldest first, with id, type, place and the text cut at 100 characters; picked entries left out | agent |
 | What does an issue opened from an entry hold? | Title: the id and the text cut at 70 characters; body: the type, the place with the short found commit, the text, the why when it differs, the project and the change, pass and check that found it; never the thread | rule |
@@ -383,6 +388,7 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | Does the change add a library? | No: the debt tool uses Python, PyYAML and the version control tool as now, and gh, which the flow already calls | agent |
 | Which glossary entries go into the plan? | All three: the new entries Picked entry and Tidy, and the changed entry Debt log, each as written in the question | owner |
 | Who reads the entries at tidy? | Readers of the size large with the brief TIDY.md, each reading its open entries and their places on the fetched remote ref of the default branch: one reader up to 40 open entries, and past 40 more than one, each with whole file groups, their proposals merged into the one question of tidy | agent |
+| Where do the picked state and the issue link stand in an entry? | pick sets state picked and adds picked with at, branch, thread_id and thread_name (the thread of the run that picks it, null when the call gives none); release sets state open and removes picked; issue adds issue with the link; an entry without these keys has none, so old entries need no change | owner |
 
 ### Which commands does the debt tool gain, and what do they do?
 
@@ -393,18 +399,6 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 **Not chosen:**
 
 - One command, debt.py tidy, that does the lookups and prints every proposal: Mixes the reads of the host with the writes of the log in one command, and hides the pick and the release that the skill needs alone
-
----
-
-### Where do the picked state and the issue link stand in an entry?
-
-> pick sets state picked and adds picked with at and branch; release sets state open and removes picked; issue adds issue with the link; an entry without these keys has none, so old entries need no change
-
-**Why:** The raw form of the old entries stays as verify wrote it, and the reader of a key that is absent reads none.
-
-**Not chosen:**
-
-- Every entry gains the keys picked and issue, empty until set, and a migration fills the old entries: A rewrite of 56 old entries for keys that most of them never use
 
 ---
 
@@ -525,6 +519,19 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 - One reader of the size large for every open entry, however long the log: A log of a few hundred entries may not fit in the context of one reader
 - The session itself: A long log fills the session's context, and the session has the owner's talk to keep
+
+---
+
+### Where do the picked state and the issue link stand in an entry?
+
+> pick sets state picked and adds picked with at, branch, thread_id and thread_name (the thread of the run that picks it, null when the call gives none); release sets state open and removes picked; issue adds issue with the link; an entry without these keys has none, so old entries need no change
+
+**Why:** When state = picked. Should we make the agent write down what thread that is working on it? I think that it is. So one thread name and id for the registration of the debt then another for when it is picked up.
+
+**Not chosen:**
+
+- pick sets state picked and adds picked with at and branch; release sets state open and removes picked; issue adds issue with the link; an entry without these keys has none: The log names the branch of a pick but not the thread that works on it
+- Every entry gains the keys picked and issue, empty until set, and a migration fills the old entries: A rewrite of 56 old entries for keys that most of them never use
 
 ## Slices and tests
 

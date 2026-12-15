@@ -1092,7 +1092,7 @@ entries:
     phase: "idea"
     scope: "program-design"
     kind: "choice"
-    status: "settled"
+    status: "replaced"
     opened_by: "q2"
     replaces: null
     asked: "2026-12-15T08:52:54Z"
@@ -1596,6 +1596,49 @@ entries:
       rule: null
       at: "2026-12-15T12:06:54Z"
     thoughts: "The first choice rested on one reader holding the whole log. Its own doubt and the Risks line of the design said a long log needs more than one reader, and verify pass 1 found the skill text without that split; fix round 1 added it, and pass 2 found that no entry replaced the choice."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q41"
+    type: "decision"
+    phase: "verify"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q2"
+    replaces: "q26"
+    asked: "2026-12-15T12:16:26Z"
+    question: "Where do the picked state and the issue link stand in an entry?"
+    background: null
+    options:
+      a: "pick sets state picked and adds picked with at, branch, thread_id and thread_name (the thread of the run that picks it, null when the call gives none); release sets state open and removes picked; issue adds issue with the link; an entry without these keys has none, so old entries need no change"
+      b: "pick sets state picked and adds picked with at and branch; release sets state open and removes picked; issue adds issue with the link; an entry without these keys has none"
+      c: "Every entry gains the keys picked and issue, empty until set, and a migration fills the old entries"
+    pros: null
+    cons:
+      a: "Two more keys in each picked entry, null with Plannotator off"
+      b: "The log names the branch of a pick but not the thread that works on it"
+      c: "A rewrite of 56 old entries for keys that most of them never use"
+    recommended: "a"
+    reason: "The found of an entry names the thread that registered the debt; a picked entry then names the thread that works on it, in the same two keys."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: null
+    predicted_outcome: null
+    answer:
+      choice: "a"
+      text: null
+      why: "When state = picked. Should we make the agent write down what thread that is working on it? I think that it is. So one thread name and id for the registration of the debt then another for when it is picked up."
+      by: "owner"
+      rule: null
+      at: "2026-12-15T12:16:26Z"
+    thoughts: "The first choice kept the picked state to its branch and time, as the tool needs them for the lookup of the pull request; the owner asked in verify that a pick also names the thread of the run that works on it."
     evidence: null
     leads_to: "none"
     doubt: null

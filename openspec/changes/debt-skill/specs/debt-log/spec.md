@@ -105,6 +105,17 @@ The debt tool SHALL pick one or more open entries in one call, with the branch o
 - **WHEN** one reader picks an entry while another adds an entry
 - **THEN** the log holds the picked entry and the new entry, each whole
 
+### Requirement: A pick names the thread that works on it
+The pick of an entry SHALL hold the id and the name of the thread of the run that picks it, as the call gives them, beside the thread of its found, each empty when the call gives none.
+
+#### Scenario: A pick names the thread that works on it
+- **WHEN** an open entry, found in the thread `Verify change`, is picked with the branch `debt-findings-tidy`, the thread id `msg_02` and the thread name `Findings tidy`
+- **THEN** its pick holds the thread id `msg_02` and the thread name `Findings tidy`, and its found still holds the thread `Verify change`
+
+#### Scenario: A pick with no thread
+- **WHEN** an open entry is picked with a branch and no thread
+- **THEN** its pick holds an empty thread id and an empty thread name
+
 ### Requirement: Releasing an entry puts it back to open
 The debt tool SHALL release one or more picked entries in one call: each SHALL take the state `open` again and hold no branch. It SHALL refuse an id that is not a picked entry, write nothing and exit 2.
 
