@@ -193,7 +193,7 @@ command line.
 | `artifact` | One mention of an artifact, by its place | The artifact record whose state it stamps | **`kind`** (`attachment`, `url`, `path`, `commit`, `pr_or_issue`, `claude_artifact` or `other`), **`location`** (as written), **`normalized`**, `subkind`, `author` (`owner`, `agent`, `tool` or `session`), `in_fence`, `maybe_example`, `ambiguous`, `candidates`, `repo_assumed`, `exists`, `mtime`, `is_dir`, `repo` (`owner/repo`; left out for a `PR #N` or a hex word with no GitHub remote), `state` (of a pull request or issue: `pending`, `open`, `closed`, `merged` or `unknown`), `name`, `size`, `media_type`, `sha256` | none |
 | `interaction` | What the owner did in the Inbox besides an answer | The question, for a late answer | **`kind`** (`reaction`, `comment`, `annotation`, `verdict` or `late-answer`), **`of`** (the Plannotator message, attachment or file with lines it is on, or the card of a late answer), `text` (the owner's comment or note), `words` (the words it is anchored on), `reaction` (the emoji or label), `verdict` (`approved` or `changes_requested`), `pick` (the label or the owner's words of a late answer) | none |
 | `event` | A step of the run | none | **`kind`** (`started`, `ended`, `stopped`, `autonomy`, `rename` or `thread`), `step` (`idea`, `build`, `verify` or `ship`), `note` (required for `stopped`: what the run waits for), `session`, `value` (for `autonomy`: `step`, `run` or `chief`), `name` (for `rename` and `thread`), `thread` (the Plannotator thread id) | none |
-| `proposal` | A record that a model proposes | none | **`type`** (`want`, `like`, `correction`, `decision`, `claim` or `unsure`), **`summary`** (one sentence), **`quote`** (the owner's words; for a choice of the net, the model's words for the agent's choice, or the summary when it gives none), `body` (the proposed body), `tags` (key nouns: skill, tool and option names), `general` (true when it reaches past the task), `may_repeat` (ids of earlier records) | none |
+| `proposal` | A record that a model proposes | none | **`type`** (`want`, `like`, `correction`, `decision`, `claim` or `unsure`), **`summary`** (one sentence), **`quote`** (the owner's words; for a choice of the net, the model's words for the agent's choice, or the summary when it gives none), `body` (the proposed body), `tags` (key nouns: skill, tool and option names), `general` (true when it reaches past the task), `may_repeat` (a mark that nothing writes yet; the batch print runs the search itself) | none |
 | `confirm` | The owner's word on a proposal | The proposal | **`keep`** (true or false), `type` (the type it counts as, when the owner changed it), `output` (`none`, `rule`, `check`, `decision-record` or `glossary-term`), `why` | `drafted` |
 | `status` | The new state of a record, or a note on a part | The record; for a part note, the records the note concerns, if any | **`state`** (one of the states of the named record's type, or `off` or `fault` for a part), `why`, `ref` (an issue, a commit, a message or a path), `part` (for a note on a part: `inbox`, `proposer` or `capture`; its `about` sets no state) | none |
 | `critical` | A behaviour marked critical | none | **`behaviour`**, **`criterion`** (`money`, `lost-data`, `security` or `public-contract`, and after the reconcile pass the criteria of the project's test strategy), **`why`** | `dropped` |
@@ -387,7 +387,7 @@ The reader:
 | An answer sent on such a question (`sent_reply_id` set) | `answer`, by `owner`, with the note as `why` and `quote`; source `inbox` |
 | An answer sent on a card whose question the run settled already (in the chat, or by a drop or a replace) | `interaction` `late-answer` that names the question; and, when its pick differs from the answer that settled it, a `status` fault that names both |
 | An answer sent on a card of the phase-end batch | `confirm` on its proposal (change 4) |
-| An answer sent on a card of the leads list | `status` on its lead (change 5) |
+| An answer sent on a card of the leads list | `status` on its lead, by `owner`, one to one: `planned`, `sent`, `kept` or `dropped`; the owner's own words in place of a pick write none, and the lead stays open (change 5) |
 | A reaction settled and delivered (`ack.settled_seq` set, `not_sent` unset) | `interaction` `reaction`, with the message that holds it in `of` |
 | A comment on message text, sent and not removed | `interaction` `comment`, with the selected words in `words` |
 | A comment on a file of an attachment or a guided review, sent and not removed | `interaction` `annotation` |
@@ -521,9 +521,11 @@ including message text with shell characters; plus one live headless trial at ve
   phase's `started` event, with the transcripts of the session's sub-agents, and lists the choices
   that the agent made. It runs twice, and the union counts, because one pass missed up to two of five
   choices. It gets a list of the rules that dictate choices (model tiers, the commit flow), and drops
-  what they dictate. Code, not the model, decides whether a choice is recorded: a candidate that
-  matches a `decision` or a `question` of the run is dropped. Each other one becomes a `proposal` of
-  type `decision`, by `model`.
+  what they dictate. Code decides whether a choice is recorded, through the search: a candidate
+  whose ask equals that of a `decision` or a `question` of the run is dropped, and so is one that the
+  search, with the rerank, picks among the `decision` and `question` records of the run. The rerank
+  is the match, so it needs the model, and a model that is off leaves the candidate. Each other one
+  becomes a `proposal` of type `decision`, by `model`.
 
 What happens to a proposal depends on `global.capture.proposals`:
 
@@ -1094,8 +1096,9 @@ context-search find --run <run folder> [--all] [--type <type>]... [--limit <n>] 
 - `--rerank`: one model call picks the matches among the top 20 keyword hits.
 - Output: one line per hit, best first: `<id> <run> <type> <score> <summary or first words>`. With
   `--rerank`, only the model's picks, marked `may repeat`.
-- Exit 0: done, with or without hits; a rerank whose model is off falls back to keywords and says so
-  in one line. Exit 2: no run folder.
+- Exit 0: done, with or without hits; a rerank whose model is off, fails or answers in no form that is
+  asked for falls back to keywords and says so in one line on standard error. Exit 2: a wrong call:
+  no run folder, an unknown option, a `--limit` that is not a whole number of at least 1, or no text.
 
 It hides the index, the stemming, the ranking and the rerank prompt.
 
@@ -1120,8 +1123,8 @@ context-print autonomy  --run <run folder> [--repo <folder>]
   `default`. `--repo` names the repo folder; with none, it is the current folder. The workspace file
   is the `i2c.yaml` in the folder above the repo's primary checkout, and counts only when it holds the
   block `workspace`; the repo file counts whatever blocks it holds.
-- Exit 0: done; `cards` and `batch` print nothing when nothing waits. Exit 1: the print would hold a
-  home path; `decisions` with agent decisions and no doubt. Nothing is written. Exit 2: a wrong call;
+- Exit 0: done; `cards`, `batch` and `leads --cards` print nothing when nothing waits. Exit 1: the
+  print would hold a home path; `decisions` with agent decisions and no doubt. Nothing is written. Exit 2: a wrong call;
   no run folder; no folder of `--repo`; a folder of `--out` that does not exist.
 
 It hides the replay, the layout of each print and the first line of each card.
@@ -1133,12 +1136,17 @@ context-output draft --run <run folder>
 context-output issue --run <run folder> --lead <id>
 ```
 
-- `draft`: writes one file per confirm with an output and no draft, into `<run folder>/captures/`;
-  prints each path.
-- `issue`: prints a title line, a blank line and the body, for `gh issue create`.
+- `draft`: writes one file per confirm with `keep` true, an output and no draft yet, into
+  `<run folder>/captures/`, named after the summary in kebab case, with a number added when the name
+  exists. The first line is its `Target:` line, as the domain-modeling skill writes a capture: the repo
+  guide (`AGENTS.md`, else `CLAUDE.md`) for a rule or a check, the file of `repo.glossary` (else
+  `GLOSSARY.md`) for a glossary term, and `ADR folder` for a decision record. It appends a `status`
+  `drafted` on the confirm, with the path in `ref`, and prints each path.
+- `issue`: prints a title line, a blank line and the body, for `gh issue create`. It creates nothing.
 - Exit 0: done. It prints a lead that is open, `planned` or `kept`, and a `sent` lead whose status
   holds no issue in `ref` yet (the owner's pick, before the issue exists). Exit 1: the lead is
-  `fixed` or `dropped`, or `sent` with an issue in `ref`; the issue text would hold a home path. Exit 2: no run folder; no such id.
+  `fixed` or `dropped`, or `sent` with an issue in `ref`; a draft or the issue text would hold a home
+  path (nothing is written). Exit 2: a wrong call; no run folder; no such id.
 
 It hides the draft templates and the map from a confirm to an output.
 

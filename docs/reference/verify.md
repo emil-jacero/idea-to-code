@@ -243,25 +243,48 @@ adds, and skips a check that it names and that another reader runs.
 
 ### Leads in the context log
 
-A lead of the report is also a record of type `lead` in the run's context log. Four commands of
-`skills/context/` work on them; each field and exit code is in
-[`REFERENCE.md`](../../skills/context/REFERENCE.md).
+A lead of the report can also be a record of type `lead` in the run's context log. Three commands of
+`skills/context/` print and search the leads, and a fourth turns one into issue text; each option, field and
+exit code is in [`REFERENCE.md`](../../skills/context/REFERENCE.md).
+
+> [!NOTE]
+> No skill runs these commands yet. A later release moves the skills to them; until then a person or an
+> agent runs the commands by hand, and the report of this stage stays the list of leads.
 
 - **The leads print:** `context-print leads --run <run folder>` prints a Markdown table of the leads of
-  the run (Run, Phase, File, Status, Lead), the open ones first. A lead with no status is `open`. `--all`
-  lists the leads of every run of the project, and `--out <file>` writes the table to a file. A lead whose
-  text or file holds a home path makes the print exit 1.
+  the run (Run, Phase, File, Status, Lead), the open ones first. A lead with no status is `open`; a
+  status sets `planned`, `fixed`, `sent`, `kept` or `dropped`, and the newest one counts. `--all` lists
+  the leads of every run of the project, and `--out <file>` writes the table to a file. A lead whose
+  text or file holds a home path makes the print exit 1 and write nothing. The print is deterministic,
+  so a run with no new lead changes nothing.
 - **The lead cards:** `context-print leads --run <run folder> --cards` prints one Inbox question for each
-  open lead, with the four choices `fix it later`, `send as an issue`, `keep as it is` and `drop`. The
-  owner's answer becomes a `status` of the lead by the owner: `planned`, `sent`, `kept` or `dropped`.
-- **The search:** `context-search find --run <run folder> <text>` ranks the earlier records, leads
-  included, that may say the same thing as a text. A hit is a suggestion and enforces nothing.
-- **The outputs:** `context-output issue --run <run folder> --lead <id>` prints a title line, a blank line
-  and the body of a tracker issue for `gh issue create`: the lead text, its file, the check that found it
-  and why it was left. It prints a lead that is open, `planned` or `kept`, and a `sent` lead with no issue
-  in `ref`. It creates no issue and writes nothing. It exits 1 for a lead that is `fixed` or `dropped`,
-  for a `sent` lead with an issue in `ref`, and when the text would hold a home path. It exits 2 for a
-  missing run folder or an id that names no lead.
+  open lead, and nothing when none is open. The first line holds the lead text and its file, and the four
+  choices are `fix it later`, `send as an issue`, `keep as it is` and `drop`. When `context-inbox read`
+  reads the owner's pick, it writes a `status` of the lead by the owner: `planned`, `sent`, `kept` or
+  `dropped`, with the note as the reason. The owner's own words in place of a pick change nothing, and
+  the lead stays open.
+- **The search:** `context-search find --run <run folder> <text>` ranks the earlier records that may say
+  the same thing as a text, leads included, by keywords; `--all` reads every run of the project and
+  `--rerank` asks a model to pick among the top 20. A hit is a suggestion and enforces nothing.
+- **The issue text:** `context-output issue --run <run folder> --lead <id>` prints a title line, a blank
+  line and the body of a tracker issue for `gh issue create`: the lead text, its file, what found it and,
+  when it has one, why it was left. It prints a lead that is open, `planned` or `kept`, and a `sent`
+  lead with no issue in `ref`. It creates no issue and writes nothing. It exits 1 for a lead that is
+  `fixed` or `dropped`, for a `sent` lead with an issue in `ref`, and when the text would hold a home
+  path. It exits 2 for a wrong call, a missing run folder or an id that names no lead.
+
+#### The file docs/leads.md
+
+Verify prints the leads of every run of the project into `docs/leads.md` and commits the file with its
+report:
+
+```bash
+python3 skills/context/context-print.py leads --run <run folder> --all --out docs/leads.md
+```
+
+The file is the list the owner reads to see what is still open. The folder `docs/` must exist, or the
+print exits 2. A run with no new lead and no new status prints the same table, so the commit holds no
+change then.
 
 ## Stage 5: Fix round
 
