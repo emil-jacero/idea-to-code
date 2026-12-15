@@ -1,0 +1,20 @@
+name: lead
+version: 1
+about: []
+fields:
+  text:
+    type: string
+    required: true
+    search: true
+  file:
+    type: string
+    required: true
+  found_by:
+    type: string
+    required: true
+  why_left:
+    type: string
+    search: true
+states: [planned, fixed, sent, kept, dropped]
+replay:
+  - {rule: open, list: open_leads, until: [status], states: []}

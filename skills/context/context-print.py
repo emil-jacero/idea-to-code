@@ -6,6 +6,7 @@
     context-print decisions --run <run folder> [--out <file>]
     context-print cards --run <run folder> [--chat]
     context-print batch --run <run folder> [--phase <phase>] [--chat]
+    context-print leads --run <run folder>
 
 resume prints the idea, the autonomy as the autonomy print gives it (the repo is the current folder), the last event, the linked threads, the open questions with where each
 was sent, and the decisions with their why and a mark on each second look. It lists the proposals that wait (the type and the summary of each), and then what the
@@ -33,6 +34,9 @@ is `--phase`, by default the step of the newest `started` event). Its first line
 record id. It prints nothing when no proposal waits. In the Inbox form it writes `idempotency_key: <key>`
 on standard error (the same waiting proposals give the same key); with --chat it prints the lettered chat
 form and no key.
+
+leads prints a Markdown table of the leads of the run with the columns Run, Phase, File, Status and Lead: the
+open leads first, then the others in the order of their records. A lead with no status is `open`.
 
 Every print checks its output for a home path before it writes, and a print that finds one writes
 nothing and exits 1.
@@ -505,7 +509,33 @@ def batch(run, phase, chat=False):
     return 0
 
 
+def render_leads(records):
+    """The table of the leads: open leads first, then the others in the order of their records."""
+    state = context_core.replay(records)
+    leads = [r for r in records if r.get("type") == "lead"]
+    leads.sort(key=lambda r: r.get("id") not in state.open_leads)
+    lines = ["| Run | Phase | File | Status | Lead |", "| --- | --- | --- | --- | --- |"]
+    for r in leads:
+        b = body_of(r)
+        lines.append("| %s | %s | %s | %s | %s |" % (_cell(r.get("run")), _cell(r.get("phase")), _cell(b.get("file")),
+                                                    state.states.get(r.get("id"), "open"), _cell(b.get("text"))))
+    return "\n".join(lines) + "\n"
+
+
+def leads(run):
+    records, _problems = context_core.read(run)
+    sys.stdout.write(render_leads(records))
+    return 0
+
+
 def run_command(argv):
+    if argv and argv[0] == "leads":
+        rest = argv[1:]
+        if len(rest) != 2 or rest[0] != "--run":
+            return wrong("leads needs --run <run folder>")
+        if not os.path.isdir(rest[1]):
+            return wrong("no run folder: %s" % rest[1])
+        return _checked(leads, rest[1])
     if argv and argv[0] == "batch":
         rest = argv[1:]
         chat = "--chat" in rest

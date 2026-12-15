@@ -1,8 +1,8 @@
 ## 1. A lead from record to issue text
 
-- [ ] 1.1 Add tests in `maintainer/test_context_leads.py` at the command lines of `context-record`, `context-print`, `context-search` and `context-output`, on a scratch run folder, for the scenarios "A lead is added" and "A lead from record to issue text"
-- [ ] 1.2 Add the type file `lead` under `skills/context/context_core/types/`, with its required fields, its searchable fields and its states `planned`, `fixed`, `sent`, `kept` and `dropped`
-- [ ] 1.3 Add the minimal `leads` print to `context-print`, the minimal `find` to `context-search`, and the minimal `issue` to `context-output`
+- [x] 1.1 Add tests in `maintainer/test_context_leads.py` at the command lines of `context-record`, `context-print`, `context-search` and `context-output`, on a scratch run folder, for the scenarios "A lead is added" and "A lead from record to issue text"
+- [x] 1.2 Add the type file `lead` under `skills/context/context_core/types/`, with its required fields, its searchable fields and its states `planned`, `fixed`, `sent`, `kept` and `dropped`
+- [x] 1.3 Add the minimal `leads` print to `context-print`, the minimal `find` to `context-search`, and the minimal `issue` to `context-output`
 
 ## 2. The state of a lead and the order of the list
 
