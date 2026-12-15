@@ -333,3 +333,50 @@ Leads of verify that the owner did not choose, and new ones of the round:
 - New, from the code writer: `context-print decisions --out` to a folder ends in a traceback (built in change 1). The owner chose to keep it as a lead.
 - New, from the test writer: the spec does not say what a second card with the same pick as the first does, whether a card of a lead of another run counts, the whole list of common words, or the order of two records with the same time in two runs.
 - The leads of the build report stand.
+
+## Fix round
+
+Fix round 2, after the second verify pass. Base: context-capture (the branch is stacked on change 4).
+
+Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records (repo.rules.commit absent: defaults of `idea-to-code:commit`); AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, passed before the fix commit of the round
+
+The second verify pass was scoped by the owner to the commits of fix round 1 (`bb59798..HEAD`), with the repo checks run whole. It found every finding of verify 1 and every lead the owner took in fixed, and no caller of a name that the round removed. It gave 1 docs finding and 5 leads. The test command (2961 tests), the check command and the test lock passed; the OpenSpec comparison gave no critical issue and no warning.
+
+### Findings, routes and outcomes
+
+| Finding of verify | Route | Outcome |
+| --- | --- | --- |
+| 1. Three docs said that an answer in the owner's own words on a lead card leaves "the lead open"; since fix round 1 a card of a settled lead matches too, so the lead stays as it is | Fix | Fixed in `fdb6744`: the lead card row of `skills/context/REFERENCE.md` 5.3 says "a lead of the run"; `docs/reference/verify.md` and `docs/design/context-system.md` keep one short sentence and link to the rule in 5.3, so the wording has one home |
+| Lead. Two command loaders were still written by hand beside `context_core.load_command` | Owner, then Fix | Fixed in `fdb6744`: `context-propose.py` loads the artifact extractor and `context-record.py` loads the prints with `load_command` |
+| Lead. `REFERENCE.md` and the design doc called a lead "a finding", the word the new glossary entry rules out | Owner, then Fix | Fixed in `fdb6744`: the `lead` type, its `text` and `why_left` fields and the design row use the glossary's words: a smell or a suggestion that cites no written rule and that a verify pass did not act on |
+| Lead. The docstrings said "the record written first first" | Owner, then Fix | Fixed in `fdb6744`: "the record written earliest first", in `context-print.py` and `context-search.py` |
+| Lead. The `REFERENCE.md` row of `project_records` named three of its users | Owner, then Fix | Fixed in `fdb6744`: it also names the core's `about` check of `append` and `context-record check` |
+
+### Questions to the owner
+
+Two in one Inbox message, each answered with the recommendation:
+
+- "Which leads of verify 2 go into fix round 2?" Answer: the four marked ones (two loaders, the glossary wording, the docstring typo, the users of `project_records`). The question was sent three times before its Recommended line matched the choice labels; the owner answered the last one.
+- "How much does verify 3 read?" Answer: only the commits of fix round 2, with the repo checks run whole.
+
+No answer changed what an entry of the ledger settled, so the round wrote no ledger entry.
+
+### Commits
+
+- `fdb6744` fix(context): word lead cards and leads as the glossary does. It adds section 13 of `tasks.md` and ticks it. The round has no tests commit: no finding needed a test, and the existing tests guard each change.
+
+### Checks
+
+- Test lock against `f0f2281`, the newest tests commit: no test file or fixture differs, and none is untracked.
+- Full suite after the code: 2961 tests OK, 8 skipped (exit 0).
+- Check command before the commit: 19 checks, 0 failed.
+
+### Leads
+
+Leads of verify 2 that the owner did not choose:
+
+- Two open leads with the same text and file: the reader sends a card to the first open lead with that line, so a second answer on one card settles the other lead. Cards carry no id. A fix needs an id on each card.
+- The round's own leads of fix round 1 stand: the spec does not say what a second card with the same pick does, whether a card of a lead of another run counts, or the order of two records with the same time in two runs; a `May repeat` line can name a record that says the opposite.
+- Kept by the owner: lead cards of earlier runs, `context-output._newest_status`, and the traceback of `context-print decisions --out` to a folder.
