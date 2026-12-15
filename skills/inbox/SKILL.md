@@ -40,6 +40,7 @@ The one home of the rules on Plannotator. Every other skill points here where it
 - After the choices stand a `Recommended: <label>` line and a `Why:` line.
 - A `Stakes:` line follows, with one `Stopped:` line and one `Holds up:` line.
 - No label holds "(recommended)", and the recommended choice keeps its place in the natural order of the choices.
+- The tidy question of the `idea-to-code:debt` skill is the exception: one `:::question-multi` block with one box for each proposed close and several picks, as the `idea-to-code:grilling` skill names it, so it needs no `Pros:`, `Cons:` or `Recommended:` line.
 
 ## The thread
 

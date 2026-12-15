@@ -26,6 +26,25 @@ With Plannotator on, each run of the debt skill SHALL start with the name questi
 - **WHEN** the owner invokes the debt skill with Plannotator off
 - **THEN** the skill asks no name question, and puts its proposals to the owner in the chat
 
+#### Scenario: A name that an open thread holds
+- **WHEN** an earlier run of the debt skill that left no branch and no run folder still has an open thread named `Findings tidy`, and the owner invokes the skill with Plannotator on
+- **THEN** the name question offers no name that an open thread of the project holds, so the new run starts a thread of its own
+
+### Requirement: With Plannotator on, a run of the debt skill makes at most one pick-up
+With Plannotator on, one run of the debt skill SHALL make at most one pick-up, under the title of its thread, and a second pick-up SHALL be a new run of the skill. When the name check refuses that title, the skill SHALL pick nothing and SHALL end the run with every entry open. With Plannotator off, a refused title SHALL lead to a question for another title.
+
+#### Scenario: A second pick-up in one run
+- **WHEN** a run with Plannotator on has made a pick-up and the owner chooses more entries to pick up
+- **THEN** the skill picks nothing more in that run, and tells the owner that a second pick-up is a new run of the skill
+
+#### Scenario: A title that the name check refuses
+- **WHEN** with Plannotator on the name check refuses the title of the thread at the pick-up
+- **THEN** the skill picks nothing, tells the owner that the name is taken, and ends the run with every entry open
+
+#### Scenario: A refused title with Plannotator off
+- **WHEN** with Plannotator off the name check refuses the title of a pick-up
+- **THEN** the skill asks the owner for another title and checks it, and the run may make another pick-up after this one, each with a title of its own
+
 ### Requirement: Tidy closes only the entries that the owner confirms
 Tidy SHALL propose each close with its reason, in one question with one box per close, and SHALL close only the entries whose box the owner ticked, each with the debt tool. For a picked entry it SHALL take the proposal of the debt tool: `fixed` closes the entry as `fixed`, and `release` puts it back to open.
 

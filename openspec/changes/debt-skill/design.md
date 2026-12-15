@@ -121,7 +121,7 @@ none
 ## Slices
 
 ### S1: Pick and release, with the skill folder
-Delivers: Two entries are picked; An entry that is picked already; An id that is not in the log; A pick with no branch; A pick and an add at the same time; A picked entry is released; An open entry is released; The same debt as a picked entry; A picked entry is fixed; A picked entry is not listed; A session starts; The owner invokes the skill
+Delivers: Two entries are picked; An entry that is picked already; An id that is not in the log; A pick with no branch; A pick and an add at the same time; A picked entry is released; An open entry is released; The same debt as a picked entry; A picked entry is fixed; A picked entry is not listed; A pick names the thread that works on it; A pick with no thread; A session starts; The owner invokes the skill
 Seam: The debt tool; The new skill folder; The skill text
 May affect: maintainer/test_debt_log.py, maintainer/test_tree_check_files.py, maintainer/test_tree_check_rules.py
 Depends on: none
@@ -129,7 +129,7 @@ Done when: In a temporary repo with a temporary home, `debt.py pick D1 D2 --bran
 Evidence: evidence/01-debt-log-survey/survey.md (the entries of the live log, and the refusal of the same debt that covers only an open entry today)
 
 ### S2: The sorted list
-Delivers: Security comes first; The file with the most entries comes first; The oldest entry comes first in its group; A picked entry is not sorted; A long text is cut
+Delivers: Security comes first; The file with the most entries comes first; The oldest entry comes first in its group; A sorted list of one type; A sorted list of one change; A sorted list of the archive; A picked entry is not sorted; A long text is cut
 Seam: The debt tool
 May affect: maintainer/test_debt_log.py
 Depends on: S1
@@ -153,7 +153,7 @@ Done when: With a stand-in `gh` first on the path, `debt.py picked` prints for e
 Evidence: evidence/01-debt-log-survey/survey.md (the host finds the pull request of a squash-merged branch by its name)
 
 ### S5: Tidy, sort, pick up and issue in the skill
-Delivers: A run with Plannotator on; A run with Plannotator off; Two entries name one problem; A file moved into the archive of a change; A problem that a later change fixed; A picked entry whose work merged; A picked entry whose work stopped; The owner leaves a box empty; The owner asks what to work on; A pick in one file; A pick that changes a spec; The owner declines the road; A small fix is done; A pick becomes a run; The owner asks for an issue; No issue without an ask
+Delivers: A run with Plannotator on; A run with Plannotator off; A name that an open thread holds; Two entries name one problem; A file moved into the archive of a change; A problem that a later change fixed; A picked entry whose work merged; A picked entry whose work stopped; The owner leaves a box empty; The owner asks what to work on; A pick in one file; A pick that changes a spec; The owner declines the road; A small fix is done; A pick becomes a run; The owner asks for an issue; No issue without an ask; A pick names the thread that works on it; A second pick-up in one run; A title that the name check refuses; A refused title with Plannotator off
 Seam: The skill text
 May affect: none
 Depends on: S1, S2, S3, S4

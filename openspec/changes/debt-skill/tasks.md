@@ -36,6 +36,7 @@ A writer that edits a skill loads the `writing-for-agents` skill first.
 - [x] 5.5 Write the pick-up: the rule of size, the road proposed and the owner's yes, the name check, `debt.py pick`, the fix outside a change with the tdd, commit and pr skills, and a new run started with the picked entries and the name of the thread (scenarios A pick in one file, A pick that changes a spec, The owner declines the road, A small fix is done and A pick becomes a run).
 - [x] 5.6 Write the issue on the owner's word with `debt.py issue` (scenarios The owner asks for an issue and No issue without an ask); the check command passes.
 - [x] 5.7 In the pick-up, pass the thread of the run to `debt.py pick` with `--thread-id` and `--thread-name`, and no thread with Plannotator off (scenario A pick names the thread that works on it).
+- [x] 5.8 In the thread of each run, count a name that an open thread of the project holds as taken (scenario A name that an open thread holds), and keep one pick-up per run with Plannotator on and another title with it off (scenarios A second pick-up in one run, A title that the name check refuses and A refused title with Plannotator off).
 
 ## 6. The thread of the debt skill in the inbox skill
 
