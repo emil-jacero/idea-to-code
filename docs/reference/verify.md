@@ -73,10 +73,10 @@ every worktree of the repo, and it writes no file inside the repo. It holds open
 entry to `debt.archive.yaml` beside it, as `fixed` or `dropped`, with a reason. `debt.py list` prints the open entries,
 by type or by change, or with `--archive` the closed ones; `debt.py list --sorted` prints the open entries in the pick
 order, in groups (security first, then one group per file, the file with the most entries first); it takes `--type` and `--change` and refuses `--archive`. `debt.py pick` marks
-open entries as `picked`, with the branch of the work, and `debt.py release` puts picked entries back to `open`; a picked
+open entries as `picked`, with the branch of the work and, with `--thread-id` and `--thread-name`, the thread of the run that picks them (`picked: { at, branch, thread_id, thread_name }`, each `null` with no thread), and `debt.py release` puts picked entries back to `open`; a picked
 entry stays in the log and `list` leaves it out. `debt.py issue` opens the GitHub issue of one entry and writes its link
 into the entry, and `debt.py picked` prints each picked entry with the state of its branch and a proposal (`fixed`,
-`release` or `keep`; a branch on a remote-tracking ref of any remote counts as held). The debt skill ([The debt log](other-roads.md#the-debt-log)) runs these commands for the owner.
+`release` or `keep`; a pull request closed unmerged gets `release` with no look at the refs, and a branch with no pull request is held when a local branch or a remote-tracking branch of any remote, a remote whose name holds a `/` included, stands). The debt skill ([The debt log](other-roads.md#the-debt-log)) runs these commands for the owner.
 
 ## Stage 1: Intake
 

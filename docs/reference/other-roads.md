@@ -75,15 +75,14 @@ skill asks in the chat.
 
 - **Tidy:** tidy fetches every remote, and one reader sub-agent (more than one with a long log, each with whole files) reads every open entry and its place on the fetched remote ref of the default branch, and proposes to close an
   entry that repeats an older one (as `dropped`), an entry whose file is gone (as `dropped`) and an entry whose problem
-  no longer stands (as `fixed`). The skill adds the picked entries whose branch merged (`fixed`) or stopped
-  (`release`; a branch that any remote still holds is kept). The owner confirms the closes in one answer with one box per close, and an unticked box changes nothing.
+  no longer stands (as `fixed`; the reader quotes each value from an entry in single quotes, and the close names the commit of the default ref that it read). The skill adds the picked entries whose branch merged (`fixed`) or whose pull request was closed unmerged (`release`, whatever refs the repo still holds). A picked branch with no pull request is kept while a local branch or a remote-tracking branch of any remote stands, a remote whose name holds a `/` included, and gets `release` when none does. The owner confirms the closes in one answer with one box per close, and an unticked box changes nothing.
 - **Sort:** the skill prints the open entries in groups, security first and then one group per file, and writes
   nothing to the log.
 - **Pick up:** the owner chooses entries from the sorted list. The skill proposes one road by the size of the work, and
-  shows the whole text of each chosen entry first and picks nothing before the owner's yes. One run of the skill makes at most one pick-up, under the name of its thread; a title that the name check refuses ends the run with every entry open. The pick is small when its entries stand in at most two files and its fix
+  shows the whole text of each chosen entry first and picks nothing before the owner's yes. With Plannotator on, one run of the skill makes at most one pick-up, under the name of its thread, and a title that the name check refuses ends the run with every entry open; with Plannotator off, a refused title asks the owner for another, and a run may make more than one pick-up. With Plannotator on, the pick-up passes the thread of its run (`--thread-id` and `--thread-name`), and the picked entry names it. The pick is small when its entries stand in at most two files and its fix
   changes no spec, no command or file format and no reference doc. A small pick is a fix outside a change: a new branch
   from the fresh default branch, the test first for code, a commit, a push and a draft pull request, with no verify and
   no merge. Any other pick is the idea of a new run, which starts the Idea phase with the picked entries as the idea. The
-  entries stay `picked`, with the branch, until a ticked proposal of tidy closes them or puts them back to open.
+  entries stay `picked`, with the branch and the thread of the run (`picked: { at, branch, thread_id, thread_name }`, each of the two `null` with no thread), until a ticked proposal of tidy closes them or puts them back to open.
 - **Issue:** on the owner's word for one entry, the skill opens a GitHub issue from it and writes the link into the
   entry, which stays in the log.
