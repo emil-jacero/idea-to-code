@@ -4,9 +4,11 @@ about: [any]
 fields:
   ask:
     type: string
+    search: true
     required: true
   background:
     type: string
+    search: true
     required: true
   choice:
     type: group

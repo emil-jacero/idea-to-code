@@ -4,6 +4,7 @@ about: [any]
 fields:
   ask:
     type: string
+    search: true
     required: true
   choice:
     type: group
@@ -20,6 +21,7 @@ fields:
     label_of: choice
   reason:
     type: string
+    search: true
     required: true
   doubt:
     type: string

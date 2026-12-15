@@ -22,9 +22,9 @@
 
 ## 5. Keyword search
 
-- [ ] 5.1 Add tests in `maintainer/test_context_search.py` at the command line of `context-search`, on a fixture corpus in `maintainer/fixtures/context/search/` with known repeat groups, for the scenarios "A repeat in other words is found", "Words with a shared stem match", "The best hit is first", "The text comes from standard input", "No hit", "A word of the quote that the summary dropped", "A field that the type file marks", "A field that the type file does not mark", "This run only", "Every run", "The default limit", "A given limit", "A type filter", "Search with no run folder" and "An unknown option"
-- [ ] 5.2 Write the keyword index and ranking of `context-search find`, with light stemming over the quote, the summary, the tags and the fields that a type file marks
-- [ ] 5.3 Add `--all`, `--type`, `--limit` and the text from standard input
+- [x] 5.1 Add tests in `maintainer/test_context_search.py` at the command line of `context-search`, on a fixture corpus in `maintainer/fixtures/context/search/` with known repeat groups, for the scenarios "A repeat in other words is found", "Words with a shared stem match", "The best hit is first", "The text comes from standard input", "No hit", "A word of the quote that the summary dropped", "A field that the type file marks", "A field that the type file does not mark", "This run only", "Every run", "The default limit", "A given limit", "A type filter", "Search with no run folder" and "An unknown option"
+- [x] 5.2 Write the keyword index and ranking of `context-search find`, with light stemming over the quote, the summary, the tags and the fields that a type file marks
+- [x] 5.3 Add `--all`, `--type`, `--limit` and the text from standard input
 
 ## 6. The rerank
 

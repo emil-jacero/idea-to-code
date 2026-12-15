@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
 """context-search: find the earlier records that may say the same thing as a text.
 
-    context-search find --run <run folder> <text>
+    context-search find --run <run folder> [--all] [--type <type>]... [--limit <n>] [<text>]
 
 Each hit is one line, best first: `<id> <run> <type> <score> <summary or first words>`. The records are ranked
 by keywords (BM25, with light stemming) over their quote, summary and tags, and the fields that the type file of
 the record marks with `search: true`. A hit is a suggestion and enforces nothing. It writes nothing.
 
-Exit 0 done, with or without hits. Exit 2 a wrong call: an unknown option, no text, or no run folder.
+`--all` searches every run folder of the project (the folders next to the run folder) in place of the one run.
+`--type` keeps the records of the type named and may be repeated. `--limit` is the most hits, five when it is
+left out. The text is read from standard input when the call gives none.
+
+Exit 0 done, with or without hits. Exit 2 a wrong call: an unknown option, a bad `--limit`, no text, or no run
+folder.
 """
 import math
 import os
@@ -88,9 +93,24 @@ def rank(records, query, known):
     return [(-s, r, spec) for s, _n, r, spec in scored]
 
 
-def find(run, query):
-    records, _problems = context_core.read(run)
-    for score, record, spec in rank(records, query, context_core.types())[:LIMIT]:
+def _records_of(run, every):
+    """The records of the run folder, or of every run folder next to it."""
+    if not every:
+        return context_core.read(run)[0]
+    project = os.path.dirname(os.path.abspath(run))
+    records = []
+    for name in sorted(os.listdir(project)):
+        folder = os.path.join(project, name)
+        if os.path.isdir(folder):
+            records.extend(context_core.read(folder)[0])
+    return records
+
+
+def find(run, query, every=False, kinds=(), limit=LIMIT):
+    records = _records_of(run, every)
+    if kinds:
+        records = [r for r in records if r.get("type") in kinds]
+    for score, record, spec in rank(records, query, context_core.types())[:limit]:
         print("%s %s %s %.2f %s" % (record["id"], record.get("run", ""), record.get("type"), score,
                                     _first_words(record, spec)))
     return 0
@@ -100,26 +120,39 @@ def run_command(argv):
     if not argv or argv[0] != "find":
         return wrong("unknown subcommand: %s" % (argv[0] if argv else ""))
     rest = argv[1:]
-    run, text = None, []
+    run, text, every, kinds, limit = None, [], False, [], LIMIT
     i = 0
     while i < len(rest):
-        if rest[i] == "--run":
+        arg = rest[i]
+        if arg == "--all":
+            every = True
+            i += 1
+        elif arg in ("--run", "--type", "--limit"):
             if i + 1 >= len(rest):
-                return wrong("--run needs a value")
-            run = rest[i + 1]
+                return wrong("%s needs a value" % arg)
+            value = rest[i + 1]
+            if arg == "--run":
+                run = value
+            elif arg == "--type":
+                kinds.append(value)
+            else:
+                if not value.isdigit() or int(value) < 1:
+                    return wrong("--limit needs a whole number of at least 1, not: %s" % value)
+                limit = int(value)
             i += 2
-        elif rest[i].startswith("--"):
-            return wrong("unknown option: %s" % rest[i])
+        elif arg.startswith("--"):
+            return wrong("unknown option: %s" % arg)
         else:
-            text.append(rest[i])
+            text.append(arg)
             i += 1
     if run is None:
         return wrong("find needs --run <run folder>")
     if not os.path.isdir(run):
         return wrong("no run folder: %s" % run)
-    if not text:
+    query = " ".join(text) if text else sys.stdin.read()
+    if not query.strip():
         return wrong("find needs the text to match")
-    return find(run, " ".join(text))
+    return find(run, query, every, kinds, limit)
 
 
 if __name__ == "__main__":
