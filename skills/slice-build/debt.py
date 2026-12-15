@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The debt tool of the Idea to Code flow: one log of open debt entries for each project, and an
-archive of the closed ones.
+"""The debt tool of the Idea to Code flow: one log of the open and picked debt entries for each
+project, and an archive of the closed ones.
 
 `debt.py [--root <folder>] path` prints the path of the log of the project.
 
@@ -15,12 +15,13 @@ of the main checkout of the repo, and the thread of the run in the Inbox, as the
 entry, `<id>  <type>  <where>  <text>`, sorted by id; with `--archive` the closed entries, each
 line `<id>  <type>  <where>  <state>  <text>`.
 
-`debt.py [--root <folder>] list --sorted` prints the open entries in the pick order, in groups. The
+`debt.py [--root <folder>] list --sorted [--type <type>] [--change <name>]` prints the open entries in the pick order, in groups. The
 security entries come first, as the group `security`; then one group per file, the file with the
 most entries first, a tie going to the file with the oldest entry, then to the path. A group starts
 with the line `<group>  <count>`, and each entry follows on a line `  <id>  <type>  <where>
 <text>` (two spaces between the cells), oldest first by the time of its found, with the text cut at
-100 characters. A picked entry is left out. It writes nothing, and it refuses `--archive`.
+100 characters. A picked entry is left out, and `--type` and `--change` filter as they do for
+`list`. It writes nothing, and it refuses `--archive`.
 
 `debt.py [--root <folder>] pick <id> [<id> ...] --branch <name>` sets each named open entry to the
 state `picked` with `picked: { at, branch }`, all or none, and prints `<id> picked <branch>` per
@@ -47,7 +48,8 @@ the debt folder is held from the check of the entry to the write of the link.
 shell, from the root of the repo. The state is `merged` when a pull request of the branch merged,
 else `open` when one is open, else `closed` when one is closed, else `none`. The proposal is `fixed`
 for `merged`, `keep` for `open`, `release` for `closed`, and for `none` it is `release` when the repo
-holds neither `refs/heads/<branch>` nor `refs/remotes/origin/<branch>`, else `keep`. The link is the
+holds neither `refs/heads/<branch>` nor a `refs/remotes/<remote>/<branch>` of any remote, else
+`keep`. The link is the
 url of the newest pull request of that state, and `-` with the state `none`.
 
 The log is `<home>/.i2c/debt/<project>/debt.yaml`, where `<project>` is the path of the primary
@@ -119,7 +121,7 @@ def build_parser():
     lst.add_argument("--change", help="only the entries found by this change")
     lst.add_argument("--archive", action="store_true", help="the closed entries")
     lst.add_argument("--sorted", action="store_true",
-                     help="the open entries in groups, security first, then by file, oldest first")
+                     help="the open entries in groups, security first, then by file, oldest first; takes --type and --change, not --archive")
     close = sub.add_parser("close", help="move an open or a picked entry to the archive")
     close.add_argument("id")
     close.add_argument("--as", dest="state", required=True, help="|".join(STATES))
@@ -431,6 +433,22 @@ def has_ref(top, ref):
     return done.returncode == 0
 
 
+def on_a_remote(top, branch):
+    """Whether a remote-tracking branch of exactly this name stands on any remote: a ref
+    `refs/remotes/<remote>/<branch>`, with one path part for the remote, whether or not a remote of
+    that name is configured. A longer name (`<branch>-old`) does not count."""
+    done = subprocess.run(["git", "for-each-ref", "--format=%(refname)", "refs/remotes/"],
+                          cwd=top, capture_output=True, text=True)
+    if done.returncode != 0:
+        raise Failure("git for-each-ref failed: %s" % done.stderr.strip())
+    for ref in done.stdout.splitlines():
+        rest = ref[len("refs/remotes/"):]
+        remote, _, name = rest.partition("/")
+        if remote and name == branch:
+            return True
+    return False
+
+
 def branch_pulls(top, branch):
     """The pull requests of a branch, as `gh pr list` gives them."""
     try:
@@ -473,7 +491,7 @@ def picked_lines(root):
                     break
             if state == "none":
                 held = has_ref(top, "refs/heads/" + branch) \
-                    or has_ref(top, "refs/remotes/origin/" + branch)
+                    or on_a_remote(top, branch)
                 proposal = "keep" if held else "release"
             else:
                 proposal = PROPOSALS[state]
