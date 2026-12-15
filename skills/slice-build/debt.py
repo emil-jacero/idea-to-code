@@ -23,9 +23,11 @@ with the line `<group>  <count>`, and each entry follows on a line `  <id>  <typ
 100 characters. A picked entry is left out, and `--type` and `--change` filter as they do for
 `list`. It writes nothing, and it refuses `--archive`.
 
-`debt.py [--root <folder>] pick <id> [<id> ...] --branch <name>` sets each named open entry to the
-state `picked` with `picked: { at, branch }`, all or none, and prints `<id> picked <branch>` per
-entry. `debt.py [--root <folder>] release <id> [<id> ...]` sets each named picked entry to `open`
+`debt.py [--root <folder>] pick <id> [<id> ...] --branch <name> [--thread-id <id>]
+[--thread-name <name>]` sets each named open entry to the state `picked` with
+`picked: { at, branch, thread_id, thread_name }`, the thread of the run that picks it, as the call
+gives it and each empty when the call gives none, the same thread for each entry, all or none,
+and prints `<id> picked <branch>` per entry. `debt.py [--root <folder>] release <id> [<id> ...]` sets each named picked entry to `open`
 again, removes its `picked`, all or none, and prints `<id> open` per entry. `list` leaves a picked
 entry out, and `add` refuses the place and the text of an open or a picked entry.
 
@@ -129,6 +131,9 @@ def build_parser():
     pick = sub.add_parser("pick", help="set open entries to picked, with the branch of the work")
     pick.add_argument("ids", nargs="+", metavar="id")
     pick.add_argument("--branch", required=True, help="the branch of the work")
+    pick.add_argument("--thread-id", dest="thread_id", help="the id of the thread of the run that picks")
+    pick.add_argument("--thread-name", dest="thread_name",
+                      help="the name of the thread of the run that picks")
     issue = sub.add_parser("issue", help="open the GitHub issue of an entry and write its link")
     issue.add_argument("id")
     release = sub.add_parser("release", help="set picked entries back to open")
@@ -317,8 +322,9 @@ def distinct(ids):
     return list(dict.fromkeys(ids))
 
 
-def pick_entries(root, ids, branch):
-    """Set each named open entry to `picked` with its time and branch: all or none."""
+def pick_entries(root, ids, branch, thread_id=None, thread_name=None):
+    """Set each named open entry to `picked` with its time, its branch and the thread of the run
+    that picks it: all or none. The found of an entry stays as it was."""
     if not branch.strip() or branch.startswith("-"):
         raise Refusal("a branch needs a name that does not start with a dash, not %r" % branch)
     ids = distinct(ids)
@@ -336,7 +342,8 @@ def pick_entries(root, ids, branch):
         at = now()
         for entry_id in ids:
             by_id[entry_id]["state"] = "picked"
-            by_id[entry_id]["picked"] = {"at": at, "branch": branch}
+            by_id[entry_id]["picked"] = {"at": at, "branch": branch, "thread_id": thread_id,
+                                         "thread_name": thread_name}
         write_whole(folder / LOG_NAME, entries)
     return ["%s picked %s" % (entry_id, branch) for entry_id in ids]
 
@@ -590,7 +597,7 @@ def run(argv):
             print(line)
         return 0
     if args.command == "pick":
-        for line in pick_entries(root, args.ids, args.branch):
+        for line in pick_entries(root, args.ids, args.branch, args.thread_id, args.thread_name):
             print(line)
         return 0
     if args.command == "picked":

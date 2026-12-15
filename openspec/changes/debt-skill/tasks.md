@@ -8,7 +8,7 @@ A writer that edits a skill loads the `writing-for-agents` skill first.
 - [x] 1.2 Add `pick` and `release` to `skills/slice-build/debt.py`, the state `picked` with `picked: { at, branch }`, the refusal of the same debt as a picked entry, the close of a picked entry and the list that leaves a picked entry out, as the block The debt tool of the interface sheet says; the tests of 1.1 pass.
 - [x] 1.3 Write `skills/debt/SKILL.md` with its front matter (`name: debt` and a description that says the owner invokes it), the rule that it runs only when the owner invokes it, the log that it works on, and the pick step with `debt.py pick` (scenarios A session starts and The owner invokes the skill).
 - [x] 1.4 Add `debt` to the list of skill folders of `maintainer/check_tree.py` and raise the count of its folders in its docstring and its message; the check command passes.
-- [ ] 1.5 Add tests for the scenarios A pick names the thread that works on it and A pick with no thread, and give `pick` the options `--thread-id` and `--thread-name`, which it writes to `picked: { at, branch, thread_id, thread_name }`, each `null` when the call gives none.
+- [x] 1.5 Add tests for the scenarios A pick names the thread that works on it and A pick with no thread, and give `pick` the options `--thread-id` and `--thread-name`, which it writes to `picked: { at, branch, thread_id, thread_name }`, each `null` when the call gives none.
 
 ## 2. The sorted list
 
@@ -35,7 +35,7 @@ A writer that edits a skill loads the `writing-for-agents` skill first.
 - [x] 5.4 Write the sort with `debt.py list --sorted` (scenario The owner asks what to work on).
 - [x] 5.5 Write the pick-up: the rule of size, the road proposed and the owner's yes, the name check, `debt.py pick`, the fix outside a change with the tdd, commit and pr skills, and a new run started with the picked entries and the name of the thread (scenarios A pick in one file, A pick that changes a spec, The owner declines the road, A small fix is done and A pick becomes a run).
 - [x] 5.6 Write the issue on the owner's word with `debt.py issue` (scenarios The owner asks for an issue and No issue without an ask); the check command passes.
-- [ ] 5.7 In the pick-up, pass the thread of the run to `debt.py pick` with `--thread-id` and `--thread-name`, and no thread with Plannotator off (scenario A pick names the thread that works on it).
+- [x] 5.7 In the pick-up, pass the thread of the run to `debt.py pick` with `--thread-id` and `--thread-name`, and no thread with Plannotator off (scenario A pick names the thread that works on it).
 
 ## 6. The thread of the debt skill in the inbox skill
 
