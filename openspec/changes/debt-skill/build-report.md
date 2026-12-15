@@ -79,7 +79,7 @@ Each assumption with the question it answered.
   - What form does one box per close take? A `:::question-multi` block with Plannotator on, and lettered closes in the chat with it off.
   - Where do the proposals of `debt.py picked` go? Into the same one question as the reader's closes. The why of a `fixed` is the link of the pull request.
   - How is the reader started? The session fills the output of `debt.py list` and the default branch into its brief, and the reader runs no write command.
-  - When does tidy run? When the owner asks for it, or for a clean log before a sort or a pick-up.
+  - When does tidy run? When the owner asks for it, or for the log to be tidied before a sort or a pick-up.
 - **S6 writer.**
   - How does the inbox skill name the skill? As `idea-to-code:debt`.
   - Does the inbox skill repeat the steps? No: it states the rule and points to the debt skill.
@@ -130,7 +130,7 @@ None. The set-up runs passed: the whole suite, 40 of 40, and the check command, 
 ## Failed checks
 
 - None: no red check, test lock, test command or check command failed.
-- **A changed form of a command.** With no `repo.commands.test_scope`, `runner.py run test_scope --tests <paths>` drops `--tests` and runs the whole suite (`skills/slice-build/runner.py` lines 436 to 437). So the red check of each slice ran its new file alone with the repo's test command, `python3 maintainer/run_tests.py <module>`. Those runs did not go through the runner.
+- **A changed form of a command.** With no `repo.commands.test_scope`, `runner.py run test_scope --tests <paths>` drops `--tests` and runs the whole suite (`skills/slice-build/runner.py` lines 436 to 437, at `3e83f74`). So the red check of each slice ran its new file alone with the repo's test command, `python3 maintainer/run_tests.py <module>`. Those runs did not go through the runner.
 
 ## Stops
 
@@ -171,3 +171,55 @@ The whole suite passed before the docs pass (44 of 44) and after the docs commit
 | Set-up | 170.8 |
 | Whole suite and docs | 160.2 |
 | Whole suite and docs | 144.8 |
+
+## Fix round
+
+Base: origin/main. The local `main` of this machine belongs to another checkout and stood one commit behind (`013faa9`), so verify compared against `origin/main` at `3e83f74`, the merge base of the branch.
+
+### Round 1, after pass 1
+
+Pass 1, full, `3e83f74..393e7c3`: 21 findings of the change, 14 leads (debt entries D64 to D80, with the items outside the change), 2 items outside the change.
+
+| Finding | Route | Outcome | Where it is done |
+| --- | --- | --- | --- |
+| F1, CWE-78: the why of tidy went to a shell in double quotes | fix | fixed | `6aa1769`: every command of `skills/debt/SKILL.md` that passes a text of the log, a reader or the owner puts it in single quotes, `'\''` for an inner quote |
+| F5: `list --sorted` takes `--type` and `--change` | owner, then test first | answered | The owner kept the filters; the delta spec gained the requirement The sorted list takes the filters of the list (`fa2e849`), whose guard tests pin it |
+| F9: `list --sorted --archive` is refused | owner, then test first | answered | As F5: the same requirement asks for the refusal |
+| F10: a release outside tidy | fix | fixed | `6aa1769` removed the step; `3621208` corrected `docs/reference/other-roads.md` |
+| F11, F17, F24: a refused name gave the run its own thread | fix | fixed | `6aa1769`: one run of the skill makes at most one pick-up, under the name of its thread; a refused title picks nothing and ends the run |
+| F13: two tree-check tests that the plan chose against | test first | fixed | `fa2e849` deleted them |
+| F16, F18: `picked` counted only `origin` | test first | fixed | `fa2e849` (a red test of a branch on `upstream`, a guard of a longer name), `6aa1769` (every remote, by the exact branch name) |
+| F19: the duplicate rule took pairs only | fix | fixed | `6aa1769`: the oldest entry of a group stays, each newer one is proposed as `dropped` and names it |
+| F21: tidy fetched only the default branch | fix | fixed | `6aa1769`: `git fetch --all --prune`, and the reader reads the fetched remote ref of the default branch (the leads F20 and F27 at the same place) |
+| F22: no whole text before the yes of a pick-up | fix | fixed | `6aa1769` |
+| F23: one reader for any size of the log | fix | fixed | `6aa1769`: more than 40 open entries go to more than one reader, whole file groups each |
+| F29: the sorted line names no commit | owner | kept | Debt entry D81, beside D44 |
+| F30: the build report cited `runner.py` lines with no commit | fix | fixed | This report commit (`at 3e83f74`) |
+| F31: a ledger reason cites a test line with no commit | owner | kept | Debt entry D82 |
+| F32: "cleaned", a word the glossary avoids | fix | fixed | `6aa1769`; this report commit for its own sentence |
+| F33: the reading map left out the debt log | docs | fixed | `3621208` (`docs/reference/README.md`, `workflow.html`) |
+| F34: the tidy question is a third exception to the question form | docs | fixed | `6aa1769` (`skills/grilling/SKILL.md`), `3621208` (`docs/reference/README.md`) |
+| F35: the docstring said "open debt entries" | fix | fixed | `6aa1769` |
+
+**Questions to the owner**, answered in the thread of the run:
+- What `list --sorted` does with the other options of `list`: "Keep the filters and the refusal, written into the spec".
+- Whether each line of the sorted list names the commit of its place: "Keep it as debt, beside D44".
+- How a reason in the ledger that names a test line with no commit is handled: "Keep it as debt".
+
+No past commit and no test-lock finding came up, so no record line goes under Answers.
+
+**Commits of the round:**
+- `fa2e849` test(debt): cover the sorted filters and branches of any remote, with the trailer `Tests-For: verify`. It also carries the spec edit and the design edits that the owner's answer and the any-remote rule needed. The red check: the test of a branch on another remote was red, and nine guards passed, each failing under its break.
+- `6aa1769` fix(debt): quote texts, keep one thread and count every remote. The test lock held against `fa2e849`, and the whole suite passed, 46 of 46.
+- `3621208` docs(debt): bring the debt log docs in line with the fixed skill. The test command and the check command passed after it.
+
+**Assumptions of the writers:**
+- Test writer: the tests of F16 and F18 take the scenario No pull request and no branch. "Any remote" counts every ref `refs/remotes/<remote>/<branch>`, whether or not a remote of that name is set up. Two docstrings of test files were corrected beside the deletion.
+- Code writer: past 40 open entries tidy starts more than one reader, each with whole file groups. The duplicate rule then reads only within one reader's entries. A remote name with a `/` is not supported: the first path part of the ref is the remote.
+- Docs writer: the walkthrough is `workflow.html` at the root of the repo.
+
+**Leads:** the 14 of pass 1, each a debt entry (D64 to D80). They start no fix.
+
+Project rules: i2c.yaml rules.commit, rules.release, AGENTS.md ## Text rules
+
+Check command: python3 -I -B maintainer/check_tree.py, passed at `6aa1769` and `3621208` (10 checks, 0 failed)
