@@ -233,7 +233,7 @@ def locked(folder):
 
 
 def read_both(folder):
-    """The open entries and the archive; an id in both files counts as closed."""
+    """The entries of the log, open and picked, and the archive; an id in both files counts as closed."""
     entries = read_entries(folder / LOG_NAME)
     archive = read_entries(folder / ARCHIVE_NAME)
     closed = {entry.get("id") for entry in archive if isinstance(entry, dict)}
