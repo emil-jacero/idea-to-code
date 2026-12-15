@@ -16,9 +16,9 @@
 
 ## 4. Lead cards and the home path check
 
-- [ ] 4.1 Add tests in `maintainer/test_context_leads.py` for the scenarios "One card per open lead", "A card names the lead and its file", "No open lead", "A home path in a lead" and "The resume print lists the open leads"
-- [ ] 4.2 Add `--cards` to the `leads` print, in the card form of the `idea-to-code:inbox` skill, and the home path check on its output
-- [ ] 4.3 Add the open leads of the run, with their files, to `context-print resume`
+- [x] 4.1 Add tests in `maintainer/test_context_leads.py` for the scenarios "One card per open lead", "A card names the lead and its file", "No open lead", "A home path in a lead" and "The resume print lists the open leads"
+- [x] 4.2 Add `--cards` to the `leads` print, in the card form of the `idea-to-code:inbox` skill, and the home path check on its output
+- [x] 4.3 Add the open leads of the run, with their files, to `context-print resume`
 
 ## 5. Keyword search
 

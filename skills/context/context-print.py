@@ -6,7 +6,7 @@
     context-print decisions --run <run folder> [--out <file>]
     context-print cards --run <run folder> [--chat]
     context-print batch --run <run folder> [--phase <phase>] [--chat]
-    context-print leads --run <run folder> [--all] [--out <file>]
+    context-print leads --run <run folder> [--all] [--cards] [--out <file>]
 
 resume prints the idea, the autonomy as the autonomy print gives it (the repo is the current folder), the last event, the linked threads, the open questions with where each
 was sent, and the decisions with their why and a mark on each second look. It lists the proposals that wait (the type and the summary of each), and then what the
@@ -40,7 +40,12 @@ open leads first, then the others in the order of their records. A lead with no 
 A run with no lead prints the header and the line `No lead is recorded.` With --all it lists the leads of
 every run folder of the project (the folders next to the --run folder that hold a log, the oldest run first), and
 a status of any run counts for a lead of another. With --out it writes the table to the file and prints nothing;
-it exits 2, writing nothing, when the folder of the file does not exist.
+it exits 2, writing nothing, when the folder of the file does not exist. With --cards it prints, in place of the
+table, one Inbox question block for each open lead (nothing when none is open): the first line holds the lead text and
+its file, there is no record id, and the four choices are `context_core.LEAD_CHOICES`. A lead whose text or file
+holds a home path makes the print exit 1, name that lead (its file and id) on standard error and write nothing.
+
+resume also lists the open leads of the run, one line each with the text and the file.
 
 Every print checks its output for a home path before it writes, and a print that finds one writes
 nothing and exits 1.
@@ -124,6 +129,13 @@ def resume(run):
         for r in waiting:
             b = body_of(r)
             print("- %s: %s" % (b.get("type", ""), _one_line(b.get("summary"))))
+
+    open_leads = [by_id[i] for i in state.open_leads if i in by_id]
+    if open_leads:
+        print("Open leads:")
+        for r in open_leads:
+            b = body_of(r)
+            print("- %s (%s)" % (_one_line(b.get("text")), _one_line(b.get("file"))))
 
     decisions = [r for r in records if r.get("type") == "decision" and r.get("id") not in state.replaced_by]
     if decisions:
@@ -544,12 +556,35 @@ def _project_run_records(run):
     return [r for _oldest, _name, records in found for r in records]
 
 
-def leads(run, every=False, out=None):
+def render_lead_card(lead):
+    """One Inbox question block for an open lead: the first line holds the text and the file, then the four
+    choices; the card holds no record id."""
+    b = body_of(lead)
+    first = "%s (%s)" % (_one_line(b.get("text")), _one_line(b.get("file")))
+    return "\n".join([":::question", first, ""] + ["- [ ] %s" % c for c in context_core.LEAD_CHOICES] + [":::"]) + "\n"
+
+
+def _lead_with_home_path(leads):
+    """The first lead whose record holds a home path, or None."""
+    return next((r for r in leads if context_core.holds_home_path(body_of(r))), None)
+
+
+def leads(run, every=False, out=None, cards=False):
     if every:
         records = _project_run_records(run)
     else:
         records, _problems = context_core.read(run)
-    text = render_leads(records)
+    state = context_core.replay(records)
+    shown = [r for r in records if r.get("type") == "lead" and (not cards or r.get("id") in state.open_leads)]
+    bad = _lead_with_home_path(shown)
+    if bad is not None:
+        print("the lead %s (%s) holds a home path: nothing is written"
+              % (bad.get("id"), _one_line(body_of(bad).get("file"))), file=sys.stderr)
+        return 1
+    if cards:
+        text = "\n".join(render_lead_card(r) for r in shown)
+    else:
+        text = render_leads(records)
     if refuse_home_path(text):
         return 1
     if out is None:
@@ -561,9 +596,10 @@ def leads(run, every=False, out=None):
 
 
 def _leads_command(rest):
-    usage = "leads needs --run <run folder> [--all] [--out <file>]"
+    usage = "leads needs --run <run folder> [--all] [--cards] [--out <file>]"
     every = "--all" in rest
-    rest = [a for a in rest if a != "--all"]
+    cards = "--cards" in rest
+    rest = [a for a in rest if a not in ("--all", "--cards")]
     out = None
     if len(rest) == 4 and rest[2] == "--out":
         out = rest[3]
@@ -575,7 +611,7 @@ def _leads_command(rest):
         return wrong("no run folder: %s" % rest[1])
     if out is not None and not os.path.isdir(os.path.dirname(os.path.abspath(out))):
         return wrong("no folder for --out: %s" % out)
-    return leads(rest[1], every, out)
+    return leads(rest[1], every, out, cards)
 
 
 def run_command(argv):
