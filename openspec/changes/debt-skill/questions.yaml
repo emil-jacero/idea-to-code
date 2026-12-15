@@ -1309,7 +1309,7 @@ entries:
     phase: "idea"
     scope: "program-design"
     kind: "choice"
-    status: "settled"
+    status: "replaced"
     opened_by: "q5"
     replaces: null
     asked: "2026-12-15T08:52:56Z"
@@ -1553,6 +1553,49 @@ entries:
       rule: null
       at: "2026-12-15T09:06:17Z"
     thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q40"
+    type: "decision"
+    phase: "verify"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q5"
+    replaces: "q33"
+    asked: "2026-12-15T12:06:54Z"
+    question: "Who reads the entries at tidy?"
+    background: null
+    options:
+      a: "Readers of the size large with the brief TIDY.md, each reading its open entries and their places on the fetched remote ref of the default branch: one reader up to 40 open entries, and past 40 more than one, each with whole file groups, their proposals merged into the one question of tidy"
+      b: "One reader of the size large for every open entry, however long the log"
+      c: "The session itself"
+    pros: null
+    cons:
+      a: "Two entries of one problem in different files that the split gives to two readers are not compared as duplicates"
+      b: "A log of a few hundred entries may not fit in the context of one reader"
+      c: "A long log fills the session's context, and the session has the owner's talk to keep"
+    recommended: "a"
+    reason: "The Risks section of the design asks that a log too long for one reader is read in groups by more than one, and whole file groups keep the duplicates of one file with one reader."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: null
+    predicted_outcome: null
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-15T12:06:54Z"
+    thoughts: "The first choice rested on one reader holding the whole log. Its own doubt and the Risks line of the design said a long log needs more than one reader, and verify pass 1 found the skill text without that split; fix round 1 added it, and pass 2 found that no entry replaced the choice."
     evidence: null
     leads_to: "none"
     doubt: null

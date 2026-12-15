@@ -16,17 +16,19 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 **Doubt:** A branch that lives only on the remote and was not fetched reads as gone, so tidy could propose to release an entry whose work goes on.
 
-### Who reads the entries at tidy?
-
-> One reader sub-agent of the size large, with the brief TIDY.md: it reads every open entry and its place on main, and returns the proposals of duplicates and of gone or fixed problems, with a reason each
-
-**Doubt:** One reader over every entry may not hold a log of a few hundred entries in its context.
-
 ### What does the road of a fix outside a change hold?
 
 > The owner's yes to the road also covers a push and a draft pull request; the session names the branch with the name check, picks the entries with it, makes the fix from the fresh default branch (test first for code, as the tdd skill says; a plain edit for a doc), commits with the commit skill, and opens the draft with the pr skill
 
 **Doubt:** The owner may want to see the diff of a small fix before it is pushed, which this yes skips.
+
+## Changed in the build
+
+### Who reads the entries at tidy?
+
+- **Before:** One reader sub-agent of the size large, with the brief TIDY.md: it reads every open entry and its place on main, and returns the proposals of duplicates and of gone or fixed problems, with a reason each
+- **Now:** Readers of the size large with the brief TIDY.md, each reading its open entries and their places on the fetched remote ref of the default branch: one reader up to 40 open entries, and past 40 more than one, each with whole file groups, their proposals merged into the one question of tidy
+- **Decided by:** agent
 
 ## Product design
 
@@ -377,10 +379,10 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | How do the two host commands call gh? | As a list of arguments with no shell, from the repo root: issue writes the body to a temporary file outside the repo and passes --body-file, and reads the link from the last line of the output; picked runs gh pr list --head <branch> --state all --json number,state,url; gh missing or failing exits 1 and writes nothing | agent |
 | How does picked map the state of a branch to a proposal? | Any merged pull request of the branch: fixed; else an open one: keep; else a closed one: release; else, with no local branch and no remote-tracking branch of that name: release; else keep | agent |
 | Where do the files of the change stand? | The skill in skills/debt/ with SKILL.md and TIDY.md, the brief of the tidy reader; debt.py stays in skills/slice-build/, where verify's record tool imports it | agent |
-| Who reads the entries at tidy? | One reader sub-agent of the size large, with the brief TIDY.md: it reads every open entry and its place on main, and returns the proposals of duplicates and of gone or fixed problems, with a reason each | agent |
 | What does the road of a fix outside a change hold? | The owner's yes to the road also covers a push and a draft pull request; the session names the branch with the name check, picks the entries with it, makes the fix from the fresh default branch (test first for code, as the tdd skill says; a plain edit for a doc), commits with the commit skill, and opens the draft with the pr skill | agent |
 | Does the change add a library? | No: the debt tool uses Python, PyYAML and the version control tool as now, and gh, which the flow already calls | agent |
 | Which glossary entries go into the plan? | All three: the new entries Picked entry and Tidy, and the changed entry Debt log, each as written in the question | owner |
+| Who reads the entries at tidy? | Readers of the size large with the brief TIDY.md, each reading its open entries and their places on the fetched remote ref of the default branch: one reader up to 40 open entries, and past 40 more than one, each with whole file groups, their proposals merged into the one question of tidy | agent |
 
 ### Which commands does the debt tool gain, and what do they do?
 
@@ -478,18 +480,6 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 ---
 
-### Who reads the entries at tidy?
-
-> One reader sub-agent of the size large, with the brief TIDY.md: it reads every open entry and its place on main, and returns the proposals of duplicates and of gone or fixed problems, with a reason each
-
-**Why:** MODELS.md gives a reader of verify the size large, and a fresh reader keeps the session free.
-
-**Not chosen:**
-
-- The session itself: A long log fills the session's context, and the session has the owner's talk to keep
-
----
-
 ### What does the road of a fix outside a change hold?
 
 > The owner's yes to the road also covers a push and a draft pull request; the session names the branch with the name check, picks the entries with it, makes the fix from the fresh default branch (test first for code, as the tdd skill says; a plain edit for a doc), commits with the commit skill, and opens the draft with the pr skill
@@ -522,6 +512,19 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 - New: Tidy: One more entry
 - Changed: Debt log, which now holds open and picked entries and names the debt skill: None
 - None of them: The glossary says the log holds open entries only, which the change makes false
+
+---
+
+### Who reads the entries at tidy?
+
+> Readers of the size large with the brief TIDY.md, each reading its open entries and their places on the fetched remote ref of the default branch: one reader up to 40 open entries, and past 40 more than one, each with whole file groups, their proposals merged into the one question of tidy
+
+**Why:** The Risks section of the design asks that a log too long for one reader is read in groups by more than one, and whole file groups keep the duplicates of one file with one reader.
+
+**Not chosen:**
+
+- One reader of the size large for every open entry, however long the log: A log of a few hundred entries may not fit in the context of one reader
+- The session itself: A long log fills the session's context, and the session has the owner's talk to keep
 
 ## Slices and tests
 
