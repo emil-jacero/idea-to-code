@@ -18,7 +18,9 @@ design.md, The host calls of the debt tool:
   else `closed` when one is closed, else `none`.
 - The proposal is `fixed` for `merged`, `keep` for `open`, `release` for `closed`, and for `none`
   it is `release` when the repo holds neither `refs/heads/<branch>` nor
-  `refs/remotes/origin/<branch>`, else `keep`.
+  `refs/remotes/<remote>/<branch>` of any remote, else `keep`. These tests make the
+  remote-tracking branches of `origin`; maintainer/test_debt_picked_remotes.py tests another
+  remote.
 - Exit codes: 0 done; 1 `gh` is missing or exits other than 0, with one line on stderr that starts
   with `debt:`, and nothing written.
 

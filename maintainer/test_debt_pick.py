@@ -1,16 +1,13 @@
-"""Tests of the debt tool and the tree check, slice S1 of debt-skill: pick and release, with the
-skill folder.
+"""Tests of the debt tool, slice S1 of debt-skill: pick and release, with the skill folder.
 
-Seams (design.md, seam map):
+Seam (design.md, seam map, row The debt tool): the command line of `skills/slice-build/debt.py`,
+run as a command inside a temporary git repo, with the home folder (the environment variable
+`HOME`) set to a temporary folder, as maintainer/test_debt_log.py runs it. Git and the file system
+are real. The temporary repo is RepoCase of maintainer/test_debt.py, with the helpers of DebtCase
+of maintainer/test_debt_log.py.
 
-- The debt tool: the command line of `skills/slice-build/debt.py`, run as a command inside a
-  temporary git repo, with the home folder (the environment variable `HOME`) set to a temporary
-  folder, as maintainer/test_debt_log.py runs it. Git and the file system are real. The temporary
-  repo is RepoCase of maintainer/test_debt.py, with the helpers of DebtCase of
-  maintainer/test_debt_log.py.
-- The new skill folder: `maintainer/check_tree.py --tree`, run as a command on a copy of the repo
-  tree (TreeCopy of maintainer/test_reference_docs.py), as maintainer/test_tree_check_rules.py
-  runs it.
+The new skill folder of S1 has no test here: its seam is the tree check that the check command
+runs before every commit (decisions.md, Test seam of the new skill folder).
 
 Expected values come from the debt-log spec of the change and from the interface sheet of
 design.md, The debt tool:
@@ -45,28 +42,15 @@ Each test names its scenario and the wrong behaviour that makes it fail, in a `S
 `Fails when:` line.
 """
 
-import shutil
 import unittest
 from datetime import datetime, timezone
 
 from maintainer.test_debt import entries_in
 from maintainer.test_debt_log import (A, B, C, D, FIXED_WHY, ROUNDS, DebtCase, fields, row)
-from maintainer.test_reference_docs import TreeCopy, fail_lines, run_check_tree
 
 # The branch of the scenario Two entries are picked, and a second branch of another piece of work.
 BRANCH = "debt-findings-tidy"
 OTHER_BRANCH = "debt-upload-names"
-
-# A stand-in of the skill file, planted in a copy of the tree only while the repo has none, so the
-# copy holds the folder `skills/debt/` that the tree check must take.
-SKILL_STAND_IN = """\
----
-name: debt
-description: Tidy, sort and pick up the debt log of the project. The owner invokes it.
----
-
-# Debt
-"""
 
 
 def pick_of(entry):
@@ -540,39 +524,6 @@ class APickedEntryIsNotListed(PickCase):
         # Scenario: A picked entry is not listed
         # Fails when: `list --archive` prints the picked entry `D3`, as if a pick closed it
         self.assertEqual(self.listed("--archive"), [])
-
-
-# ---------------------------------------------------------------------------
-# Done when of S1: the tree check passes with `skills/debt/` in its list
-# ---------------------------------------------------------------------------
-
-
-class TheSkillFolderOfTheDebtSkill(unittest.TestCase):
-    """The tree check over a copy of the repo tree: `skills/` holds exactly the folders of its
-    list."""
-
-    def test_a_tree_without_skills_debt_fails_the_tree_check(self):
-        # Scenario: Done when of S1
-        # Fails when: the list of skill folders of the tree check does not name `debt`, so a copy of the tree without `skills/debt/` exits 0 or gives no FAIL line that names `debt`
-        copy = TreeCopy(self)
-        shutil.rmtree(copy.path("skills/debt"), ignore_errors=True)
-        res = run_check_tree(copy.root)
-        named = [line for line in fail_lines(res.stdout) if "debt" in line]
-        self.assertNotEqual(res.returncode, 0, msg=res.stdout + res.stderr)
-        self.assertTrue(named, "no FAIL line names debt; FAIL lines:\n%s"
-                        % "\n".join(fail_lines(res.stdout)))
-
-    def test_a_tree_with_skills_debt_passes_the_tree_check(self):
-        # Scenario: Done when of S1
-        # Fails when: the tree check gives a FAIL line or exits non-zero on a copy of the tree that holds `skills/debt/`, as when its list of skill folders does not name `debt`
-        copy = TreeCopy(self)
-        skill = copy.path("skills/debt/SKILL.md")
-        if not skill.is_file():
-            skill.parent.mkdir(parents=True, exist_ok=True)
-            skill.write_text(SKILL_STAND_IN, encoding="utf-8")
-        res = run_check_tree(copy.root)
-        self.assertEqual(fail_lines(res.stdout), [], msg=res.stdout + res.stderr)
-        self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
 
 
 if __name__ == "__main__":

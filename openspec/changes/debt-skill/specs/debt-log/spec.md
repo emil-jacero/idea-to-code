@@ -131,6 +131,21 @@ The debt tool SHALL print the open entries in the pick order. The security entri
 - **WHEN** a file holds two entries, the newer of which has the lower line
 - **THEN** the sorted list prints the older entry first in the group of that file
 
+### Requirement: The sorted list takes the filters of the list
+The sorted list SHALL take the filters `--type` and `--change` of the list, and SHALL sort only the open entries that they keep, in the groups and the order above. The sorted list SHALL refuse `--archive`: it writes nothing and exits 2.
+
+#### Scenario: A sorted list of one type
+- **WHEN** the log holds a `code` entry and a `test` entry in `a.py`, and a `code` entry in `b.py`, and the sorted list runs with `--type code`
+- **THEN** it prints the group of `a.py` with the count 1 and the group of `b.py` with the count 1, and no line for the `test` entry
+
+#### Scenario: A sorted list of one change
+- **WHEN** the change `alpha` found two entries and the change `beta` one, and the sorted list runs with `--change alpha`
+- **THEN** it prints the two entries of `alpha` in the pick order, and no line for the entry of `beta`
+
+#### Scenario: A sorted list of the archive
+- **WHEN** the sorted list runs with `--archive`
+- **THEN** the debt tool refuses the call with one line on stderr that starts with `debt:`, writes nothing and exits 2
+
 ### Requirement: The sorted list shows one short line per entry
 Each group of the sorted list SHALL start with a line that names it and gives its count. Each entry SHALL take one line with its id, its type, its place and its text cut at 100 characters. A picked entry SHALL be left out.
 
