@@ -73,17 +73,17 @@ The debt log holds the debt that the flow found and did not fix
 for a thread name first, as the Idea phase does, and sends every proposal and report to that thread; with it off, the
 skill asks in the chat.
 
-- **Tidy:** one reader sub-agent reads every open entry and its place on the default branch, and proposes to close an
+- **Tidy:** tidy fetches every remote, and one reader sub-agent (more than one with a long log, each with whole files) reads every open entry and its place on the fetched remote ref of the default branch, and proposes to close an
   entry that repeats an older one (as `dropped`), an entry whose file is gone (as `dropped`) and an entry whose problem
   no longer stands (as `fixed`). The skill adds the picked entries whose branch merged (`fixed`) or stopped
-  (`release`). The owner confirms the closes in one answer with one box per close, and an unticked box changes nothing.
+  (`release`; a branch that any remote still holds is kept). The owner confirms the closes in one answer with one box per close, and an unticked box changes nothing.
 - **Sort:** the skill prints the open entries in groups, security first and then one group per file, and writes
   nothing to the log.
 - **Pick up:** the owner chooses entries from the sorted list. The skill proposes one road by the size of the work, and
-  picks nothing before the owner's yes. The pick is small when its entries stand in at most two files and its fix
+  shows the whole text of each chosen entry first and picks nothing before the owner's yes. One run of the skill makes at most one pick-up, under the name of its thread; a title that the name check refuses ends the run with every entry open. The pick is small when its entries stand in at most two files and its fix
   changes no spec, no command or file format and no reference doc. A small pick is a fix outside a change: a new branch
   from the fresh default branch, the test first for code, a commit, a push and a draft pull request, with no verify and
   no merge. Any other pick is the idea of a new run, which starts the Idea phase with the picked entries as the idea. The
-  entries stay `picked`, with the branch, until tidy proposes their close or the owner releases them.
+  entries stay `picked`, with the branch, until a ticked proposal of tidy closes them or puts them back to open.
 - **Issue:** on the owner's word for one entry, the skill opens a GitHub issue from it and writes the link into the
   entry, which stays in the log.
