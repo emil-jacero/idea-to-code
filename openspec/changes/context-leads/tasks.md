@@ -39,8 +39,8 @@
 
 ## 8. Drafts of confirmed outputs
 
-- [ ] 8.1 Add tests in `maintainer/test_context_output.py` at the command line of `context-output`, on a scratch run folder with confirms and proposals, for the scenarios "A rule draft", "A check draft", "A decision record draft", "A glossary term draft", "The first line", "The file name" and "The name exists"
-- [ ] 8.2 Write `context-output draft`: the map from a confirm to an output, the draft templates, the `Target:` line (the repo guide for a rule or a check, the glossary file for a term, `ADR folder` for a decision record) and the file name
+- [x] 8.1 Add tests in `maintainer/test_context_output.py` at the command line of `context-output`, on a scratch run folder with confirms and proposals, for the scenarios "A rule draft", "A check draft", "A decision record draft", "A glossary term draft", "The first line", "The file name" and "The name exists"
+- [x] 8.2 Write `context-output draft`: the map from a confirm to an output, the draft templates, the `Target:` line (the repo guide for a rule or a check, the glossary file for a term, `ADR folder` for a decision record) and the file name
 
 ## 9. A draft once, and no draft for the rest
 

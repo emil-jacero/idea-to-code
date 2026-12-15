@@ -1,7 +1,15 @@
 #!/usr/bin/env python3
 """context-output: turn the owner's answers into drafts, and a lead into the text of an issue.
 
+    context-output draft --run <run folder>
     context-output issue --run <run folder> --lead <id>
+
+draft writes one file into `<run folder>/captures/` for each `confirm` with `keep` true that names an output of
+`rule`, `check`, `decision-record` or `glossary-term`, and prints its path. The file starts with its `Target:` line
+(the repo guide `AGENTS.md`, else `CLAUDE.md`, for a rule or a check; the file of `repo.glossary`, else
+`GLOSSARY.md`, for a glossary term; `ADR folder` for a decision record), then holds the summary and the quote of
+the proposal the confirm names. It is named after the summary in kebab case, with a number added when that name
+exists.
 
 issue prints a title line, a blank line and the body of a tracker issue for a lead, for `gh issue create`. It
 prints a lead that is open, `planned` or `kept`, and a `sent` lead whose status holds no issue in `ref` yet. It
@@ -11,7 +19,10 @@ Exit 0 done. Exit 1: the lead is `fixed` or `dropped`, or `sent` with an issue i
 path. Exit 2: a wrong call, no run folder, or no such id.
 """
 import os
+import re
 import sys
+
+import yaml
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import context_core  # noqa: E402
@@ -66,7 +77,103 @@ def issue(run, ident):
     return 0
 
 
+DRAFT_OUTPUTS = ("rule", "check", "decision-record", "glossary-term")
+GUIDES = ("AGENTS.md", "CLAUDE.md")
+DEFAULT_GLOSSARY = "GLOSSARY.md"
+
+
+def _repo_root():
+    """The folder above the current one that holds `.git`, else the current folder."""
+    here = os.getcwd()
+    folder = here
+    while True:
+        if os.path.exists(os.path.join(folder, ".git")):
+            return folder
+        parent = os.path.dirname(folder)
+        if parent == folder:
+            return here
+        folder = parent
+
+
+def _repo_glossary(root):
+    """`repo.glossary` of the i2c.yaml of the repo, or the default glossary file."""
+    try:
+        with open(os.path.join(root, "i2c.yaml"), encoding="utf-8") as f:
+            found = ((yaml.safe_load(f) or {}).get("repo") or {}).get("glossary")
+    except (OSError, ValueError, AttributeError, yaml.YAMLError):
+        found = None
+    return found.strip() if isinstance(found, str) and found.strip() else DEFAULT_GLOSSARY
+
+
+def target_of(output, root):
+    """The text after `Target: ` for an output."""
+    if output == "decision-record":
+        return "ADR folder"
+    if output == "glossary-term":
+        return _repo_glossary(root)
+    for guide in GUIDES:
+        if os.path.isfile(os.path.join(root, guide)):
+            return guide
+    return GUIDES[0]
+
+
+def kebab(summary):
+    return re.sub(r"[^a-z0-9]+", "-", str(summary).lower()).strip("-") or "draft"
+
+
+def draft_text(output, target, proposal):
+    body = body_of(proposal)
+    quote = str(body.get("quote", "")).strip()
+    quoted = "\n".join("> " + line if line else ">" for line in quote.splitlines())
+    return "Target: %s\n\n# %s\n\nOutput: %s\n\n%s\n" % (target, str(body.get("summary", "")).strip(),
+                                                          output, quoted)
+
+
+def _free_name(folder, stem):
+    """The first `<stem>.md`, `<stem>-2.md`, ... that does not exist in the folder."""
+    name, number = stem + ".md", 1
+    while os.path.exists(os.path.join(folder, name)):
+        number += 1
+        name = "%s-%d.md" % (stem, number)
+    return name
+
+
+def draft(run):
+    records, _problems = context_core.read(run)
+    proposals = {r.get("id"): r for r in records if r.get("type") == "proposal"}
+    root = _repo_root()
+    folder = os.path.join(os.path.abspath(run), "captures")
+    for confirm in records:
+        body = body_of(confirm)
+        if confirm.get("type") != "confirm" or body.get("keep") is not True \
+                or body.get("output") not in DRAFT_OUTPUTS:
+            continue
+        proposal = next((proposals[i] for i in confirm.get("about") or [] if i in proposals), None)
+        if proposal is None:
+            continue
+        text = draft_text(body["output"], target_of(body["output"], root), proposal)
+        os.makedirs(folder, exist_ok=True)
+        stem = kebab(body_of(proposal).get("summary", ""))
+        while True:
+            path = os.path.join(folder, _free_name(folder, stem))
+            try:
+                with open(path, "x", encoding="utf-8") as f:
+                    f.write(text)
+                break
+            except FileExistsError:
+                continue
+        print(path)
+    return 0
+
+
 def run_command(argv):
+    if argv and argv[0] == "draft":
+        rest = argv[1:]
+        if len(rest) != 2 or rest[0] != "--run":
+            return wrong("draft needs --run <run folder>")
+        if not os.path.isdir(rest[1]):
+            return wrong("no run folder: %s" % rest[1])
+        return draft(rest[1])
     if not argv or argv[0] != "issue":
         return wrong("unknown subcommand: %s" % (argv[0] if argv else ""))
     rest = argv[1:]
