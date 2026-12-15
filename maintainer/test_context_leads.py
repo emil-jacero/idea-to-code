@@ -17,6 +17,13 @@ with `context-print leads`, found with `context-search find` on a word of its te
 of the interface sheet. The tests of one command each read the log maintainer/fixtures/context/leads/one-open-lead.jsonl,
 which holds the same lead, so that each is red or green for its own command; the test of the whole scenario adds
 the lead with the record command and runs the four commands in turn.
+
+Slice S2 (The state of a lead and the order of the list): the record command refuses a lead with no file and a
+status with a state that the lead type does not list, with exit 1 and the log unchanged (compared byte for byte).
+The leads print is run on fixture logs of maintainer/fixtures/context/leads/ (`<name>.jsonl`), and its table is
+compared with `<name>.expected.md` beside it: the header row Run, Phase, File, Status and Lead, then one row per
+lead. Rows are compared cell by cell, each cell with its spaces stripped, so the padding of a cell is free and the
+separator row is any row of dashes. A lead with no status shows the status `open`.
 """
 import json
 import os
@@ -187,6 +194,159 @@ class LeadFromRecordToIssueTextTest(LeadCase):
         self.assertIn(TEXT, listed.stdout)
         self.assert_search_shows(self.search(), lead)
         self.assert_issue_text(self.issue(lead))
+
+
+# Slice S2: the fixture logs and their expected tables.
+LEADS = os.path.join(FIXTURES, "leads")
+COLUMNS = ["Run", "Phase", "File", "Status", "Lead"]
+LEAD_STATES = ("planned", "fixed", "sent", "kept", "dropped")
+
+
+def table_rows(text):
+    """The rows of the Markdown table in a text, each a list of its cells with spaces stripped; the separator
+    row (cells of dashes, with or without colons) is left out."""
+    rows = []
+    for line in text.splitlines():
+        line = line.strip()
+        if not line.startswith("|"):
+            continue
+        cells = [cell.strip() for cell in line.strip("|").split("|")]
+        if all(cell and set(cell) <= set("-:") for cell in cells):
+            continue
+        rows.append(cells)
+    return rows
+
+
+class LeadPrintCase(LeadCase):
+    """A run whose log is a fixture of maintainer/fixtures/context/leads/, printed with `context-print leads`."""
+
+    def print_fixture(self, name):
+        shutil.copy(os.path.join(LEADS, name + ".jsonl"), self.log)
+        done = self.command(PRINT, "leads", "--run", self.run_dir)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout
+
+    def expected_rows(self, name):
+        with open(os.path.join(LEADS, name + ".expected.md"), encoding="utf-8") as f:
+            return table_rows(f.read())
+
+    def assert_table_as_expected(self, name):
+        printed = table_rows(self.print_fixture(name))
+        self.assertTrue(printed, "the print holds no table")
+        self.assertEqual(printed[0], COLUMNS, "the header row is not Run, Phase, File, Status, Lead")
+        self.assertEqual(printed, self.expected_rows(name))
+        return printed[1:]
+
+
+class LeadWithNoFileIsRefusedTest(LeadCase):
+    """Scenario: A lead with no file is refused."""
+
+    def test_a_lead_with_no_file_exits_1_says_file_is_required_and_leaves_the_log(self):
+        """Fails when `context-record add lead` with a text and a found_by but no --file does not exit 1, does
+        not say on standard error that `file` is required, or changes a byte of the log."""
+        self.fixture_lead()
+        with open(self.log, "rb") as f:
+            before = f.read()
+        done = self.command(RECORD, "add", "lead", "--run", self.run_dir, "--text", TEXT, "--found-by", FOUND_BY)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("file", done.stderr)
+        self.assertIn("required", done.stderr)
+        with open(self.log, "rb") as f:
+            self.assertEqual(f.read(), before, "the log changed")
+
+
+class StatusWithAStateALeadDoesNotHaveTest(LeadCase):
+    """Scenario: A status with a state a lead does not have."""
+
+    def test_the_state_drafted_on_a_lead_exits_1_names_the_states_and_leaves_the_log(self):
+        """Fails when `context-record add status` on a lead with the state `drafted` does not exit 1, does not
+        name each of the states planned, fixed, sent, kept and dropped on standard error, or changes the log."""
+        lead = self.fixture_lead()
+        with open(self.log, "rb") as f:
+            before = f.read()
+        done = self.command(RECORD, "add", "status", "--run", self.run_dir, "--about", lead, "--state", "drafted")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        for state in LEAD_STATES:
+            self.assertIn(state, done.stderr, "the error does not name the state %s" % state)
+        with open(self.log, "rb") as f:
+            self.assertEqual(f.read(), before, "the log changed")
+
+
+class LeadWithNoStatusTest(LeadPrintCase):
+    """Scenario: A lead with no status."""
+
+    def test_a_lead_with_no_status_is_shown_open(self):
+        """Fails when the leads print of a log with one lead and no status does not show `open` in the Status
+        column of its row."""
+        rows = self.assert_table_as_expected("one-open-lead")
+        self.assertEqual([row[3] for row in rows], ["open"])
+
+
+class StatusSetsTheStateTest(LeadPrintCase):
+    """Scenario: A status sets the state."""
+
+    def test_a_status_fixed_with_a_commit_shows_fixed_and_the_lead_is_no_longer_open(self):
+        """Fails when a lead named by a status `fixed` with a commit in `ref` is not shown as `fixed`, or is
+        still listed with the open leads, before the newer lead that no status names."""
+        rows = self.assert_table_as_expected("status-fixed")
+        self.assertEqual([(row[3], row[4]) for row in rows],
+                         [("open", "The night log keeps a stale count"),
+                          ("fixed", "The burrow map skips the eastern tunnels")])
+
+
+class NewestStatusWinsTest(LeadPrintCase):
+    """Scenario: The newest status wins."""
+
+    def test_a_status_planned_then_fixed_shows_fixed(self):
+        """Fails when a lead with a status `planned` and a later status `fixed` is not shown as `fixed`."""
+        rows = self.assert_table_as_expected("newest-status")
+        self.assertEqual([row[3] for row in rows], ["fixed"])
+
+
+class OpenLeadsComeFirstTest(LeadPrintCase):
+    """Scenario: Open leads come first; with the rule of the requirement that the others keep the order of their
+    records."""
+
+    def test_a_newer_open_lead_is_listed_before_an_older_dropped_lead(self):
+        """Fails when the table of an older lead with the status `dropped` and a newer lead with no status does
+        not list the newer, open lead first."""
+        rows = self.assert_table_as_expected("open-first")
+        self.assertEqual([(row[3], row[4]) for row in rows],
+                         [("open", "The sighting form drops the moon phase"),
+                          ("dropped", "The old tally sheet has no date column")])
+
+    def test_the_leads_that_are_not_open_follow_in_the_order_of_their_lead_records(self):
+        """Fails when the open lead is not first, or the two settled leads are not listed in the order of their
+        lead records (kept, then sent) but in another order, such as that of their statuses (sent, then kept)."""
+        rows = self.assert_table_as_expected("settled-order")
+        self.assertEqual([row[3] for row in rows], ["open", "kept", "sent"])
+
+
+class EachRowShowsItsRunPhaseFileAndStatusTest(LeadPrintCase):
+    """Scenario: Each row shows its run, phase, file and status."""
+
+    def test_the_row_holds_the_run_the_phase_the_file_with_its_line_open_and_the_text(self):
+        """Fails when the row of a lead found in the phase `verify` with the file `skills/build/SKILL.md:40` does
+        not hold, column by column, the run name, `verify`, that file with its line, `open` and the lead text."""
+        rows = self.assert_table_as_expected("one-open-lead")
+        self.assertEqual(rows, [["my-run", "verify", FILE, "open", TEXT]])
+
+
+class RunWithNoLeadTest(LeadPrintCase):
+    """Scenario: A run with no lead."""
+
+    def test_a_log_with_no_lead_prints_the_header_and_a_line_that_no_lead_is_recorded(self):
+        """Fails when the leads print of a log that holds a record but no lead does not exit 0, does not hold the
+        header row Run, Phase, File, Status and Lead, or holds no line after the header that says no lead is
+        recorded."""
+        printed = self.print_fixture("no-lead")
+        rows = table_rows(printed)
+        self.assertTrue(rows, "the print holds no table header:\n%s" % printed)
+        self.assertEqual(rows[0], COLUMNS)
+        lines = printed.splitlines()
+        header = next(n for n, line in enumerate(lines) if line.strip().startswith("|"))
+        after = [line for line in lines[header + 1:] if "no lead" in line.lower()]
+        self.assertTrue(after, "no line after the header says that no lead is recorded:\n%s" % printed)
 
 
 if __name__ == "__main__":
