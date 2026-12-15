@@ -1,6 +1,6 @@
 ## Purpose
 
-A lead is a finding that a phase did not act on. This capability keeps each lead in the project log, with its state, and prints the list of leads and the cards that the owner answers.
+A lead is anything a verify pass saw and did not act on: a smell, a suggestion, or a finding or bug that the owner chose to leave. This capability keeps each lead in the project log, with its state, and prints the list of leads and the cards that the owner answers.
 
 ## ADDED Requirements
 

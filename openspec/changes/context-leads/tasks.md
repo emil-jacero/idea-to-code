@@ -69,3 +69,7 @@
 
 - [x] 13.1 Say in `skills/context/REFERENCE.md`, `docs/reference/verify.md` and `docs/design/context-system.md` that own words on a lead card leave the lead as it is, the two summaries linked to section 5.3 of the reference
 - [x] 13.2 Load the artifact extractor and the prints with `context_core.load_command`, word a lead as the glossary does, correct the docstring typo, and name every user of `project_records`
+
+## 14. Fix round 3
+
+- [x] 14.1 Define a lead in one way across `GLOSSARY.md`, `skills/context/REFERENCE.md`, `docs/design/context-system.md` and the spec's Purpose: anything a verify pass saw and did not act on, a smell, a suggestion, or a finding or bug that the owner chose to leave; and name every user of `load_command`

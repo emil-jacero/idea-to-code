@@ -189,7 +189,7 @@ command line.
 | `want` | What a change must do | The earlier want it rewords | **`text`**, `quote`, `idea` (true for the idea of the run) | none |
 | `like` | Taste about how the work is done | none | **`text`**, `quote`, `applies_to` (paths, parts, roles or phases) | none |
 | `correction` | The owner or a reviewer rejects what an agent made | The record it rejects, when it is one | **`text`**, `quote`, `of` (a path, a commit or a review), `applies_to` | none |
-| `lead` | A smell or a suggestion that cites no written rule and that a verify pass did not act on | none | **`text`**, **`file`** (a repo path, with `:line` when known), **`found_by`** (the check, the review or the pass), `why_left` (why it was not acted on) | `planned`, `fixed`, `sent`, `kept`, `dropped` |
+| `lead` | Anything a verify pass saw and did not act on: a smell, a suggestion, or a finding or bug that the owner chose to leave | none | **`text`**, **`file`** (a repo path, with `:line` when known), **`found_by`** (the check, the review or the pass), `why_left` (why it was not acted on) | `planned`, `fixed`, `sent`, `kept`, `dropped` |
 | `artifact` | One mention of an artifact, by its place | The artifact record whose state it stamps | **`kind`** (`attachment`, `url`, `path`, `commit`, `pr_or_issue`, `claude_artifact` or `other`), **`location`** (as written), **`normalized`**, `subkind`, `author` (`owner`, `agent`, `tool` or `session`), `in_fence`, `maybe_example`, `ambiguous`, `candidates`, `repo_assumed`, `exists`, `mtime`, `is_dir`, `repo` (`owner/repo`; left out for a `PR #N` or a hex word with no GitHub remote), `state` (of a pull request or issue: `pending`, `open`, `closed`, `merged` or `unknown`), `name`, `size`, `media_type`, `sha256` | none |
 | `interaction` | What the owner did in the Inbox besides an answer | The question, for a late answer | **`kind`** (`reaction`, `comment`, `annotation`, `verdict` or `late-answer`), **`of`** (the Plannotator message, attachment or file with lines it is on, or the card of a late answer), `text` (the owner's comment or note), `words` (the words it is anchored on), `reaction` (the emoji or label), `verdict` (`approved` or `changes_requested`), `pick` (the label or the owner's words of a late answer) | none |
 | `event` | A step of the run | none | **`kind`** (`started`, `ended`, `stopped`, `autonomy`, `rename` or `thread`), `step` (`idea`, `build`, `verify` or `ship`), `note` (required for `stopped`: what the run waits for), `session`, `value` (for `autonomy`: `step`, `run` or `chief`), `name` (for `rename` and `thread`), `thread` (the Plannotator thread id) | none |
@@ -791,7 +791,7 @@ It says:
   and the quote in the owner's words.
 - Record a want, a like or a correction that the owner says plainly, by `owner`, with the quote. The
   proposer is the net for what the agent misses, not the first way.
-- In Verify, write a `lead` for every finding that the run does not act on.
+- In Verify, write a `lead` for everything that verify saw and did not act on: a smell, a suggestion, or a finding or bug that the owner chose to leave.
 - Start a step with `context-print resume` and an `event` `started`; end it with the net, the batch
   and an `event` `ended`; stop with an `event` `stopped` and its note.
 - Link the run's thread with an `event` of kind `thread` on the first Inbox send of a run.
@@ -1245,7 +1245,7 @@ with `context-record add confirm`.
 
 ### Verify records leads and lists them
 
-1. During verify, each finding that the run does not act on becomes a lead: `context-record add lead
+1. During verify, everything that verify saw and did not act on becomes a lead (a smell, a suggestion, or a finding or bug that the owner chose to leave): `context-record add lead
    --text "..." --file skills/build/SKILL.md:40 --found-by "code review" --why-left "Outside the
    scope of this change."`.
 2. At the end of verify, the agent runs `context-print leads --run <run folder> --cards`, and puts the

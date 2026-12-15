@@ -243,7 +243,7 @@ adds, and skips a check that it names and that another reader runs.
 
 ### Leads in the context log
 
-A lead of the report can also be a record of type `lead` in the run's context log. Three commands of
+A `lead` record in the run's context log holds each lead of the report and each finding or bug that the owner chose to leave (see [Lead](../../GLOSSARY.md)). Three commands of
 `skills/context/` print and search the leads, and a fourth turns one into issue text; each option, field and
 exit code is in [`REFERENCE.md`](../../skills/context/REFERENCE.md).
 

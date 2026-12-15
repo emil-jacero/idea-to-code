@@ -283,7 +283,7 @@ About: a `question` (for a late answer). States a status may set: none.
 
 ### lead
 
-A smell or a suggestion that cites no written rule and that a verify pass did not act on. Written by `context-record add lead`.
+Anything a verify pass saw and did not act on: a smell, a suggestion, or a finding or bug that the owner chose to leave. Written by `context-record add lead`.
 
 About: no record (`about: []`). States a status may set: `planned`, `fixed`, `sent`, `kept`, `dropped`.
 - `open` rule, list `open_leads`, `until: [status]`, `states: []`: a lead is open until a `status` names it, whatever its state. A lead with no status counts as `open` in the leads print; `open` is no state that a status may set.
@@ -291,10 +291,10 @@ About: no record (`about: []`). States a status may set: `planned`, `fixed`, `se
 
 | Field | Type | Required | Allowed values | Meaning |
 | --- | --- | --- | --- | --- |
-| `text` | string | yes | any | The smell or the suggestion. Searched. The first line of its card, and the title of its issue. |
+| `text` | string | yes | any | What the pass saw and did not act on: the smell, the suggestion, or the finding or bug that the owner chose to leave. Searched. The first line of its card, and the title of its issue. |
 | `file` | string | yes | any | A repo path, with `:line` when known. Named in its card. |
 | `found_by` | string | yes | any | The check, the review or the pass that found it. |
-| `why_left` | string | no | any | Why the verify pass did not act on it. Searched. |
+| `why_left` | string | no | any | Why the verify pass did not act on it, or why the owner chose to leave it. Searched. |
 
 The states of a status on a lead:
 
@@ -503,7 +503,7 @@ Each rule has a `rule` kind and the name of the list (`list`) or map (`map`) of 
 | `scan(run)` | `(lines, ends_in_newline)` | none | The non-blank lines of the log as `(number, record, why)`; `record` is `None` and `why` says why when the line is not UTF-8 or not a JSON object. `([], True)` when no log exists. |
 | `read(run)` | `(records, problems)` | none | Every whole record, and `(number, cause)` for each skipped line and each line with a newer `type_v`. A newer line is still in `records`. |
 | `project_records(run)` | list of records | none | Every record of every run folder next to the run folder (the project), the one reader of them all: the records are ordered by when they were written (the `at` of each record, then the name of its run folder, then its place in its log). A record with no `run` field gets the name of its folder. A folder with no log adds none. `context-search find --all`, `context-print batch` (its `May repeat` line), `context-print leads --all`, and the core's `about` check (`append` and `context-record check`, through `_project_records`) read the project through it. |
-| `load_command(name)` | module | an error of the file when it fails to load | The module of the command file `context-<name>.py` beside the package, loaded once (`context-print` and `context-propose` load `context-search` through it). |
+| `load_command(name)` | module | an error of the file when it fails to load | The module of the command file `context-<name>.py` beside the package, loaded once (`context-print` and `context-propose` load `context-search`, `context-propose` also loads `context-artifacts`, and `context-record` loads `context-print`, through it). |
 | `first_line_key(ask)` | string | none | The first line of a question, lower case, without `*`, `_` and backticks, spacing normalized, closing `? ! . : ; ,` removed. |
 | `replay(records)` | `State` | `KeyError` if a loaded rule lacks a key | The state of a run from its records. |
 | `run_of_session(project_runs, session)` | run folder or `None` | none | Among the run folders, the one whose newest record of a type with a `run` key names the session in its `session` field. The newest `at` wins; of equal times, the first given. |
