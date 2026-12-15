@@ -23,5 +23,17 @@
       }
     ],
     "datetime": "2026-12-12T12:03:50Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "fix-round",
+      "report",
+      "open-finding"
+    ],
+    "reason": "Verify needed two fix rounds, the build report names a stop on a flaw of the plan at S2, a false stop, a repeat code round, a failed red check, bugs fixed and guard and early tests, and the last verify report still lists leads. The owner approved the guided review of the branch.",
+    "result": "approve",
+    "datetime": "2026-12-15T07:55:15Z"
   }
 }
