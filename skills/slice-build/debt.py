@@ -32,6 +32,15 @@ entry out, and `add` refuses the place and the text of an open or a picked entry
 picked entry from the log to `debt.archive.yaml` beside it, a picked entry with its `picked`, and
 prints its id and state.
 
+`debt.py [--root <folder>] issue <id>` opens the GitHub issue of an open or a picked entry, writes
+`issue: <link>` into the entry, and prints the link. It runs `gh issue create --title <title>
+--body-file <file>` with a list of arguments and no shell, from the root of the repo, with the body
+in a temporary file outside the repo that it removes after the call. The title is `<id>: ` and the
+text cut at 70 characters. The body holds the type, the place with the short found commit, the
+text, the why when it differs from the text, the project, and the change, pass and check of the
+found, and no thread id and no thread name. The link is the last line that `gh` prints. The lock of
+the debt folder is held from the check of the entry to the write of the link.
+
 The log is `<home>/.i2c/debt/<project>/debt.yaml`, where `<project>` is the path of the primary
 checkout of the repo with each `/` turned into `-`, so every worktree of a repo writes one log.
 The tool writes nothing inside the repo, and the thread of an entry stands only in the log.
@@ -42,8 +51,10 @@ both files counts as closed, `list` leaves it out, and the next write removes it
 
 Exit codes: 0 done; 1 a write that failed, with one line on stderr that starts with `debt:`, each
 file whole (a failed write of the archive leaves both files as they were; a failed write of the log
-after the archive leaves an id in both files, which counts as closed); 2 a refusal, with one line
-on stderr that starts with `debt:` and nothing written (a `pick` of an id that is not in the log, of
+after the archive leaves an id in both files, which counts as closed; an `issue` where `gh` is
+missing or exits other than 0, with nothing written); 2 a refusal, with one line on stderr that
+starts with `debt:` and nothing written (an `issue` of an id that is not in the log or of an entry
+that holds an issue already, with no call to `gh`; a `pick` of an id that is not in the log, of
 a picked entry, or with a branch that is empty or starts with `-`; a `release` of an id that is not
 a picked entry; a `list` with both `--sorted` and `--archive`).
 """
@@ -104,6 +115,8 @@ def build_parser():
     pick = sub.add_parser("pick", help="set open entries to picked, with the branch of the work")
     pick.add_argument("ids", nargs="+", metavar="id")
     pick.add_argument("--branch", required=True, help="the branch of the work")
+    issue = sub.add_parser("issue", help="open the GitHub issue of an entry and write its link")
+    issue.add_argument("id")
     release = sub.add_parser("release", help="set picked entries back to open")
     release.add_argument("ids", nargs="+", metavar="id")
     add = sub.add_parser("add", help="write one open entry and print its id")
@@ -333,6 +346,68 @@ def release_entries(root, ids):
     return ["%s open" % entry_id for entry_id in ids]
 
 
+TITLE_TEXT = 70
+SHORT_COMMIT = 7
+
+
+def issue_body(entry):
+    """The body of the issue of an entry: its fields, and no thread."""
+    found = entry.get("found") or {}
+    text, why = str(entry.get("text")), str(entry.get("why") or "")
+    place = str(entry.get("where"))
+    if found.get("commit"):
+        place += " (at commit %s)" % str(found["commit"])[:SHORT_COMMIT]
+    lines = ["Type: %s" % entry.get("type"), "Place: %s" % place, "", text, ""]
+    if why.strip() and why != text:
+        lines += ["Why: %s" % why, ""]
+    lines.append("Project: %s" % found.get("project"))
+    for label, key in (("Change", "change"), ("Pass", "pass"), ("Check", "check")):
+        if found.get(key):
+            lines.append("%s: %s" % (label, found[key]))
+    return "\n".join(lines) + "\n"
+
+
+def issue_entry(root, entry_id):
+    """Open the GitHub issue of an open or a picked entry, write its link, and return the link."""
+    folder = log_folder(root)
+    if not folder.is_dir():
+        raise Refusal("%s is not in the log" % entry_id)
+    with locked(folder):
+        entries, _ = read_both(folder)
+        found = [entry for entry in entries
+                 if isinstance(entry, dict) and entry.get("id") == entry_id]
+        if not found:
+            raise Refusal("%s is not in the log" % entry_id)
+        entry = found[0]
+        if entry.get("issue"):
+            raise Refusal("%s holds the issue %s already" % (entry_id, entry["issue"]))
+        title = "%s: %s" % (entry_id, str(entry.get("text"))[:TITLE_TEXT])
+        top = git(root, "rev-parse", "--show-toplevel")
+        handle, body_file = tempfile.mkstemp(prefix="debt-issue.", suffix=".md")
+        try:
+            with os.fdopen(handle, "w", encoding="utf-8") as out:
+                out.write(issue_body(entry))
+            try:
+                done = subprocess.run(["gh", "issue", "create", "--title", title,
+                                       "--body-file", body_file], cwd=top,
+                                      capture_output=True, text=True)
+            except OSError as err:
+                raise Failure("cannot run gh: %s" % err)
+        finally:
+            try:
+                os.unlink(body_file)
+            except OSError:
+                pass
+        if done.returncode != 0:
+            raise Failure("gh issue create exited %d" % done.returncode)
+        lines = [line.strip() for line in done.stdout.splitlines() if line.strip()]
+        if not lines:
+            raise Failure("gh issue create printed no link")
+        entry["issue"] = lines[-1]
+        write_whole(folder / LOG_NAME, entries)
+    return lines[-1]
+
+
 def list_entries(root, kind=None, change=None, archive=False):
     """The lines of `list`, sorted by id."""
     if kind is not None and kind not in TYPES:
@@ -400,7 +475,7 @@ def sorted_entries(root, kind=None, change=None):
 def run(argv):
     args = build_parser().parse_args(argv)
     if not args.command:
-        raise Refusal("no command: path, add, list, pick, release or close")
+        raise Refusal("no command: path, add, list, pick, release, issue or close")
     root = args.root or os.getcwd()
     if args.command == "path":
         print(log_folder(root) / LOG_NAME)
@@ -418,6 +493,9 @@ def run(argv):
     if args.command == "pick":
         for line in pick_entries(root, args.ids, args.branch):
             print(line)
+        return 0
+    if args.command == "issue":
+        print(issue_entry(root, args.id))
         return 0
     if args.command == "release":
         for line in release_entries(root, args.ids):

@@ -16,8 +16,8 @@ A writer that edits a skill loads the `writing-for-agents` skill first.
 
 ## 3. An issue from an entry
 
-- [ ] 3.1 Add tests at the command line of `debt.py`, with a stand-in `gh` first on the path that records its arguments and the body file and prints a set link, for the scenarios An issue from an entry, The issue holds no thread, An entry with an issue, An issue for an id that is not in the log and The host fails.
-- [ ] 3.2 Add `issue` to `debt.py`: `gh issue create` with a list of arguments and no shell, the body in a temporary file outside the repo, the title and the body that the block The host calls of the debt tool gives, the link written into the entry under the lock; the tests of 3.1 pass.
+- [x] 3.1 Add tests at the command line of `debt.py`, with a stand-in `gh` first on the path that records its arguments and the body file and prints a set link, for the scenarios An issue from an entry, The issue holds no thread, An entry with an issue, An issue for an id that is not in the log and The host fails.
+- [x] 3.2 Add `issue` to `debt.py`: `gh issue create` with a list of arguments and no shell, the body in a temporary file outside the repo, the title and the body that the block The host calls of the debt tool gives, the link written into the entry under the lock; the tests of 3.1 pass.
 
 ## 4. The proposals of the picked entries
 
