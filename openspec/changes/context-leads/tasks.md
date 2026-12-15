@@ -64,3 +64,8 @@
 - [x] 12.2 Make `context-inbox read` match a card against every lead of the run and write a second pick as a newer status, with no fault; build the first line of a lead card in one place for the print and the reader; set the common words aside before the stem in the `May repeat` line
 - [x] 12.3 Read the run folders of a project with one core function, use one loader and public helpers of the search module, make `leads --out` to a folder a wrong call, and write the `drafted` status with the source of `context-output`
 - [x] 12.4 Correct `skills/context/REFERENCE.md`, `docs/reference/verify.md` and `docs/design/context-system.md` where verify 1 found them false, and add a `lead` entry to `GLOSSARY.md`
+
+## 13. Fix round 2
+
+- [x] 13.1 Say in `skills/context/REFERENCE.md`, `docs/reference/verify.md` and `docs/design/context-system.md` that own words on a lead card leave the lead as it is, the two summaries linked to section 5.3 of the reference
+- [x] 13.2 Load the artifact extractor and the prints with `context_core.load_command`, word a lead as the glossary does, correct the docstring typo, and name every user of `project_records`

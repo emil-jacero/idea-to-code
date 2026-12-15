@@ -261,8 +261,8 @@ exit code is in [`REFERENCE.md`](../../skills/context/REFERENCE.md).
   open lead, and nothing when none is open. The first line holds the lead text and its file, and the four
   choices are `fix it later`, `send as an issue`, `keep as it is` and `drop`. When `context-inbox read`
   reads the owner's pick, it writes a `status` of the lead by the owner: `planned`, `sent`, `kept` or
-  `dropped`, with the note as the reason. The owner's own words in place of a pick change nothing, and
-  the lead stays open.
+  `dropped`, with the note as the reason. What a card sets, and what the owner's own
+  words change, is the rule in the lead cards of `skills/context/REFERENCE.md` 5.3.
 - **The search:** `context-search find --run <run folder> <text>` ranks the earlier records that may say
   the same thing as a text, leads included, by keywords; `--all` reads every run of the project and
   `--rerank` asks a model to pick among the top 20. A hit is a suggestion and enforces nothing.

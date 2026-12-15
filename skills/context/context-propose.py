@@ -40,7 +40,6 @@ line `<id> proposal decision` printed for each. A session with no transcript, a 
 folder that does not exist exits 2; the exits of the model are as for `message`.
 """
 import argparse
-import importlib.util
 import json
 import os
 import re
@@ -222,18 +221,11 @@ The rules that dictate choices:
 The stretch follows."""
 
 NO_RULES = "(no rule)"
-_artifacts = []
 
 
 def artifacts():
     """The module of `context-artifacts.py`, which reads the transcript files, loaded once."""
-    if not _artifacts:
-        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "context-artifacts.py")
-        spec = importlib.util.spec_from_file_location("context_artifacts", path)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        _artifacts.append(module)
-    return _artifacts[0]
+    return context_core.load_command("artifacts")
 
 
 def is_recorded(run, body):

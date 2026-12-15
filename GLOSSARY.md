@@ -132,5 +132,5 @@ _Avoid_: ADR offer
 The multi-choice question at the end of a design level that brought a new term. It lists each new term with its definition, and each ticked box goes into the glossary.
 _Avoid_: Term offer
 **Lead**:
-A record type of the context log that keeps a smell or a suggestion that a verify pass did not act on. It has the states open, planned, fixed, sent, kept and dropped: a lead with no status is open.
+A record type of the context log that keeps a smell or a suggestion that cites no written rule and that a verify pass did not act on. It has the states open, planned, fixed, sent, kept and dropped: a lead with no status is open.
 _Avoid_: Finding, to-do

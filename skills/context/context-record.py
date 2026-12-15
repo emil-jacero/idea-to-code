@@ -38,7 +38,6 @@ that names it, nothing written.
 A question whose normalized first line equals that of an open question of the run is refused.
 Prints the new id. Exit 0 done, 1 refused, 2 a wrong call or a missing folder.
 """
-import importlib.util
 import json
 import os
 import re
@@ -497,11 +496,7 @@ def _seam_findings(text):
 
 
 def _print_module():
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "context-print.py")
-    spec = importlib.util.spec_from_file_location("context_print", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return context_core.load_command("print")
 
 
 def _decisions_findings(run, change):

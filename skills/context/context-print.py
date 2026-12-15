@@ -41,7 +41,7 @@ form and no key.
 leads prints a Markdown table of the leads of the run with the columns Run, Phase, File, Status and Lead: the
 open leads first, then the others in the order of their records. A lead with no status is `open`.
 A run with no lead prints the header and the line `No lead is recorded.` With --all it lists the leads of
-every run folder of the project (the folders next to the --run folder, the record written first first), and
+every run folder of the project (the folders next to the --run folder, the record written earliest first), and
 a status of any run counts for a lead of another. With --out it writes the table to the file and prints nothing;
 it exits 2, writing nothing, when the folder of the file does not exist or the path cannot be written (a folder, say),
 with one line on standard error that names the path. With --cards it prints, in place of the

@@ -105,7 +105,7 @@ def rank(records, query, known):
 
 
 def _records_of(run, every):
-    """The records of the run folder, or of every run folder of the project, the record written first first."""
+    """The records of the run folder, or of every run folder of the project, the record written earliest first."""
     return context_core.project_records(run) if every else context_core.read(run)[0]
 
 
