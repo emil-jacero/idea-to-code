@@ -49,7 +49,7 @@ shell, from the root of the repo. The state is `merged` when a pull request of t
 else `open` when one is open, else `closed` when one is closed, else `none`. The proposal is `fixed`
 for `merged`, `keep` for `open`, `release` for `closed`, and for `none` it is `release` when the repo
 holds neither `refs/heads/<branch>` nor a `refs/remotes/<remote>/<branch>` of any remote, else
-`keep`. The link is the
+`keep`; a remote is one of the repo's remotes (its name may hold `/`) or a single path part. The link is the
 url of the newest pull request of that state, and `-` with the state `none`.
 
 The log is `<home>/.i2c/debt/<project>/debt.yaml`, where `<project>` is the path of the primary
@@ -435,17 +435,23 @@ def has_ref(top, ref):
 
 def on_a_remote(top, branch):
     """Whether a remote-tracking branch of exactly this name stands on any remote: a ref
-    `refs/remotes/<remote>/<branch>`, with one path part for the remote, whether or not a remote of
-    that name is configured. A longer name (`<branch>-old`) does not count."""
+    `refs/remotes/<remote>/<branch>` where the part after the remote equals the branch exactly and
+    the remote is a remote of the repo (`git remote`; its name may hold `/`) or a single path part
+    with no `/`, set up or not. When more than one reading of a ref fits, one match counts. A ref
+    `refs/remotes/origin/old/<branch>` with no remote `origin/old` is the branch `old/<branch>` of
+    `origin`, not this one. A longer name (`<branch>-old`) does not count."""
+    configured = set(git(top, "remote").splitlines())
     done = subprocess.run(["git", "for-each-ref", "--format=%(refname)", "refs/remotes/"],
                           cwd=top, capture_output=True, text=True)
     if done.returncode != 0:
         raise Failure("git for-each-ref failed: %s" % done.stderr.strip())
     for ref in done.stdout.splitlines():
         rest = ref[len("refs/remotes/"):]
-        remote, _, name = rest.partition("/")
-        if remote and name == branch:
-            return True
+        parts = rest.split("/")
+        for cut in range(1, len(parts)):
+            remote, name = "/".join(parts[:cut]), "/".join(parts[cut:])
+            if name == branch and (cut == 1 or remote in configured):
+                return True
     return False
 
 
