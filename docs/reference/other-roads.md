@@ -63,3 +63,27 @@ owner's ask ([Stage 2: Pull request](ship.md#stage-2-pull-request)).
 > [!IMPORTANT]
 > **Owner:** The agent proposes the seams and asks one question per seam, stating what each option
 > catches and misses.
+
+## The debt log
+
+The debt log holds the debt that the flow found and did not fix
+([Passes, finding records and the debt log](verify.md#passes-finding-records-and-the-debt-log)). The debt skill, `idea-to-code:debt`
+([`skills/debt/SKILL.md`](../../skills/debt/SKILL.md)), works on it, and only when the owner invokes it, with
+`/idea-to-code:debt` or in words. No session starts it and no hook runs it. With Plannotator on, each run of the skill asks
+for a thread name first, as the Idea phase does, and sends every proposal and report to that thread; with it off, the
+skill asks in the chat.
+
+- **Tidy:** one reader sub-agent reads every open entry and its place on the default branch, and proposes to close an
+  entry that repeats an older one (as `dropped`), an entry whose file is gone (as `dropped`) and an entry whose problem
+  no longer stands (as `fixed`). The skill adds the picked entries whose branch merged (`fixed`) or stopped
+  (`release`). The owner confirms the closes in one answer with one box per close, and an unticked box changes nothing.
+- **Sort:** the skill prints the open entries in groups, security first and then one group per file, and writes
+  nothing to the log.
+- **Pick up:** the owner chooses entries from the sorted list. The skill proposes one road by the size of the work, and
+  picks nothing before the owner's yes. The pick is small when its entries stand in at most two files and its fix
+  changes no spec, no command or file format and no reference doc. A small pick is a fix outside a change: a new branch
+  from the fresh default branch, the test first for code, a commit, a push and a draft pull request, with no verify and
+  no merge. Any other pick is the idea of a new run, which starts the Idea phase with the picked entries as the idea. The
+  entries stay `picked`, with the branch, until tidy proposes their close or the owner releases them.
+- **Issue:** on the owner's word for one entry, the skill opens a GitHub issue from it and writes the link into the
+  entry, which stays in the log.

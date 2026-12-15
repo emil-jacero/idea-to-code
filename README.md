@@ -1,7 +1,7 @@
 # Idea to Code
 
 Idea to Code takes an idea to merged code with a coding agent in four phases. The flow, its
-sixteen method skills, three step commands and the setup command ship as one plugin,
+seventeen method skills, three step commands and the setup command ship as one plugin,
 `idea-to-code`, for Claude Code and for the Google Antigravity CLI (`agy`).
 
 ![The four-phase path from an idea to main](diagrams/the-path-overview.svg)
@@ -239,7 +239,7 @@ A repo whose `.claude/settings.json` names the marketplace with no `ref` adds `"
 
 ## The plugin
 
-The plugin holds sixteen method skills, three step commands and the setup command. It has no
+The plugin holds seventeen method skills, three step commands and the setup command. It has no
 agent and no MCP server. It has three hooks, which run in Claude Code only: one makes the summary
 of a compaction start with the state of the session, one tells the session after a compaction
 to read that state and the run files, and one saves each summary as a file in the run folder
@@ -283,7 +283,7 @@ mkdir -p "$HOME/.i2c/runs/<project>/<name>" && mv openspec/explore/<name>/questi
 The next step command then writes `run.yaml`.
 
 <details>
-<summary>The sixteen method skills</summary>
+<summary>The seventeen method skills</summary>
 
 Every skill of the plugin has the plugin name as a prefix: `idea-to-code:<skill>`. A person types
 `/idea-to-code:grilling`. With the plugin, a short skill name in prose means the plugin's skill.
@@ -310,6 +310,7 @@ on Claude Code 2.1.331), so those short names load Claude Code's skill in the sa
 | `idea-to-code:inbox` | Holds every rule of Plannotator: the thread, the question block, the cards and the messages of a run. |
 | `idea-to-code:library-check` | Fetches the public facts of a library and writes its library sheet. |
 | `idea-to-code:tracking` | Finds the open tracking items and picks the next step of one; holds the form of an item. |
+| `idea-to-code:debt` | Tidies, sorts, picks up and issues the entries of the debt log, when the owner invokes it. |
 
 The skill `idea-to-code:worker` holds the rules of a worker session that the chief of staff started. It is a role skill, not a method skill, so it has no row and no place in the count.
 
