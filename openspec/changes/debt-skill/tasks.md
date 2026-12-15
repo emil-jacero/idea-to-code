@@ -4,10 +4,10 @@
 
 A writer that edits a skill loads the `writing-for-agents` skill first.
 
-- [ ] 1.1 Add tests at the command line of `debt.py`, in a temporary repo with a temporary home, for the scenarios Two entries are picked, An entry that is picked already, An id that is not in the log, A pick with no branch, A pick and an add at the same time, A picked entry is released, An open entry is released, The same debt as a picked entry, A picked entry is fixed and A picked entry is not listed.
-- [ ] 1.2 Add `pick` and `release` to `skills/slice-build/debt.py`, the state `picked` with `picked: { at, branch }`, the refusal of the same debt as a picked entry, the close of a picked entry and the list that leaves a picked entry out, as the block The debt tool of the interface sheet says; the tests of 1.1 pass.
-- [ ] 1.3 Write `skills/debt/SKILL.md` with its front matter (`name: debt` and a description that says the owner invokes it), the rule that it runs only when the owner invokes it, the log that it works on, and the pick step with `debt.py pick` (scenarios A session starts and The owner invokes the skill).
-- [ ] 1.4 Add `debt` to the list of skill folders of `maintainer/check_tree.py` and raise the count of its folders in its docstring and its message; the check command passes.
+- [x] 1.1 Add tests at the command line of `debt.py`, in a temporary repo with a temporary home, for the scenarios Two entries are picked, An entry that is picked already, An id that is not in the log, A pick with no branch, A pick and an add at the same time, A picked entry is released, An open entry is released, The same debt as a picked entry, A picked entry is fixed and A picked entry is not listed.
+- [x] 1.2 Add `pick` and `release` to `skills/slice-build/debt.py`, the state `picked` with `picked: { at, branch }`, the refusal of the same debt as a picked entry, the close of a picked entry and the list that leaves a picked entry out, as the block The debt tool of the interface sheet says; the tests of 1.1 pass.
+- [x] 1.3 Write `skills/debt/SKILL.md` with its front matter (`name: debt` and a description that says the owner invokes it), the rule that it runs only when the owner invokes it, the log that it works on, and the pick step with `debt.py pick` (scenarios A session starts and The owner invokes the skill).
+- [x] 1.4 Add `debt` to the list of skill folders of `maintainer/check_tree.py` and raise the count of its folders in its docstring and its message; the check command passes.
 
 ## 2. The sorted list
 

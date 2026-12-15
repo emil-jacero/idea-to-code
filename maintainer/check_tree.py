@@ -14,7 +14,7 @@ list, so the list below skips some:
      three files that the reference documents link to (LINK_TARGETS); each of the three is
      linked from at least one document of docs/reference/
   9  the layout and the leak grep: no `PLUGIN.md`, no `commands/` folder, `profiles/` holds
-     only `TEMPLATE.md`, `skills/` holds exactly the twenty-two skill folders; the generic
+     only `TEMPLATE.md`, `skills/` holds exactly the twenty-three skill folders; the generic
      leak patterns (a local path, an email address) and the private words, with an allow
      list of hits that were read (the address of the attribution line,
      `noreply@anthropic.com`, is no leak)
@@ -93,7 +93,7 @@ ROOT = HERE.parent
 PRIVATE = HERE / "private-words.txt"
 
 SKILLS = [
-    "chief-of-staff", "code-review", "codebase-design", "commit", "diagnosing-bugs", "domain-modeling",
+    "chief-of-staff", "code-review", "codebase-design", "commit", "debt", "diagnosing-bugs", "domain-modeling",
     "grilling", "inbox", "ledger", "library-check", "owner-gate", "pr", "prototype", "research", "slice-build", "tdd", "tracking", "worker",
 ]
 
@@ -533,7 +533,7 @@ def check_9(run):
     if found != wanted:
         extra = sorted(set(found) - set(wanted))
         missing = sorted(set(wanted) - set(found))
-        run.fail("skills/", 0, "`skills/` does not hold exactly the twenty-two folders (extra: %s; "
+        run.fail("skills/", 0, "`skills/` does not hold exactly the twenty-three folders (extra: %s; "
                  "missing: %s)" % (", ".join(extra) or "none", ", ".join(missing) or "none"))
     for problem in run.problems:
         run.fail(None, 0, problem)
