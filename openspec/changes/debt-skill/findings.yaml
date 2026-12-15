@@ -295,6 +295,65 @@ passes:
     and a live list; one docstring that the change made false (F102); the state-cell
     lead of tidy step 4 is not recorded again (F90, F91, F95, F99); the leads F36,
     F37 and F58 still stand; the main spec debt-log is left to the archive sync.'
+- number: 6
+  kind: scoped
+  base: origin/main
+  rules: openspec/verify.md
+  from: 113f18cf8752cfde2d10d4bd4259106ad378267f
+  to: 966b53ba95e9f2f77c9a7ac4190ff40db453c159
+  at: '2026-12-15T17:52:48Z'
+  ran:
+  - verify_rules
+  - unasked
+  - decisions
+  - code_review
+  - docs
+  - smell
+  - openspec
+  - test
+  - check
+  - test_lock
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - openspec/verify.md holds no active rule and no active check (unchanged since 3e83f74,
+    outside the diff); its user-story check stays in comment marks, the open debt
+    entry D1; the scoped diff 113f18c..966b53b leaves proposal.md and the delta specs
+    untouched, so the hand run of pass 5 still holds.
+  - 'Scoped to 113f18c..966b53b: the narrowed form check is owner-answered (F103);
+    the read_both docstring adds no behaviour and the build report adds none.'
+  - Read decisions.md (Changed in the build replaces Who reads the entries at tidy?
+    and Where do the picked state and the issue link stand?), the scoped diff 113f18c..966b53b,
+    debt.py, SKILL.md and TIDY.md in full; 8cd2ab4 checks a reader line on id and
+    fixed|dropped and a picked line on id and its proposal cell fixed|release, so
+    merged and closed picks reach the one question with one box per close as the owner
+    answers on tidy and on who closes a picked entry ask, keep and no close get no
+    box, step 5 runs only ticked boxes, and the read_both docstring now matches the
+    picked state; no decision is broken, and the answered items of pass 5 lie outside
+    this diff and are not recorded again.
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - 'Scoped 113f18c..966b53b: SKILL.md The thread and Tidy step 4, the read_both docstring
+    and the round-5 section of build-report.md hold true against TIDY.md, debt.py,
+    findings.yaml and the debt archive; no other doc names the old form-check wording.'
+  - Scoped diff 113f18c..966b53b read, with debt.py, skills/debt SKILL.md and TIDY.md,
+    build-report.md and findings.yaml in full; no tests touched; no CWE (step 2 ids
+    and proposals checked by form, the unchecked link goes in single quotes as every
+    free text); two leads on the tidy check text (F104, F105), one item outside on
+    read_both (F106); the smell leads of passes 1 to 5 stand as debt and are not recorded
+    again.
+  - 'Scoped to 113f18c..966b53b, read with the proposal, the three delta specs, design.md,
+    tasks.md, SKILL.md and TIDY.md in full: 20/20 tasks, no planning artifact changed
+    in scope, openspec validate --strict passes; 8cd2ab4 lets the merged and stopped
+    picks of Tidy step 2 reach a box (scenarios A picked entry whose work merged and
+    A picked entry whose work stopped) and no longer checks the thread id of A pick
+    names the thread that works on it; the read_both docstring matches the requirement
+    that the log holds only open and picked entries; the build report matches findings.yaml
+    pass 5 and the archive (D109, D110, D111, D113 fixed, D112 open); no CRITICAL,
+    no WARNING, no suggestion recorded (the ids of pick and issue left the form check,
+    but they are the tool''s own D<n> ids or the owner''s word)'
 findings:
 - id: F1
   pass: 1
@@ -1995,3 +2054,77 @@ findings:
   route: fix
   outcome: fixed
   debt: null
+- id: F103
+  pass: 6
+  check: unasked
+  kind: answered
+  cites: 'Searched the debt-skill requirements Tidy closes only the entries that the
+    owner confirms and The tidy reader proposes the closes of the open entries with
+    their scenarios, tasks 5.2 and 5.3, the Done when of S5 and the skill-text block
+    of the interface sheet (design.md:85): none names a form check; answered by the
+    owner in build-report.md, The round after pass 4 (F77, Fix it) and The round after
+    pass 5 (Fix it in the same round)'
+  why: 'The narrowed form check of 8cd2ab4 (only a line that proposes a close or a
+    release is checked, a reader line on fixed or dropped, a picked line on its proposal
+    cell fixed or release, and a keep line or a no close reply gets no check and no
+    box) is asked by no requirement, scenario, task or Done when, which name no form
+    check, but the owner asked for it: Fix it for F77 in the round after pass 4, and
+    Fix it in the same round for D109, D110, D111 and D113 in the round after pass
+    5.'
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F104
+  pass: 6
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code: Tidy step 4 now restates the value sets of the check
+    that The thread holds at line 27 ("on a reader''s line the id and the state (`fixed`
+    or `dropped`), on a line of step 2 the id and the `<proposal>` cell (`fixed` or
+    `release`)" and "a `keep` line and a `no close` reply get no check"), so the rule
+    has two homes and each change to it edits both lines, as e995513 and 8cd2ab4 each
+    did, where step 4 could keep only its pointer "as The thread says".'
+  where: skills/debt/SKILL.md:37
+  introduced_by: 8cd2ab4
+  type: docs
+  route: null
+  outcome: null
+  debt: D114
+- id: F105
+  pass: 6
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Mysterious Name: after 8cd2ab4 names the `<proposal>` cell as the
+    checked value of a step 2 line, the same step still has each box name "the state
+    (`fixed`, `dropped` or `release`)" and step 5 runs each box "whose id and state
+    passed the check of step 4", so the word state names the entry state, the `<state>`
+    cell of `picked` (`merged`, `open`, `closed`, `none`) that line 27 says is not
+    checked, and the box value, and a word-for-word step 5 finds the state of a step
+    2 box unchecked, the gap that D109 named for step 4.'
+  where: skills/debt/SKILL.md:37-38
+  introduced_by: 8cd2ab4
+  type: docs
+  route: null
+  outcome: null
+  debt: D115
+- id: F106
+  pass: 6
+  check: smell
+  kind: outside
+  cites: null
+  why: 'Possible Mysterious Name and Comments: the name read_both says neither which
+    two files it reads nor that it drops each log entry whose id stands in the archive,
+    so its docstring carries both and went stale once (F102, fixed in 8cd2ab4), where
+    a name such as read_log_and_archive would say what the docstring must now keep
+    true.'
+  where: skills/slice-build/debt.py:235-236
+  introduced_by: null
+  type: code
+  route: null
+  outcome: null
+  debt: D116
