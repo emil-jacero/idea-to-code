@@ -41,6 +41,15 @@ text, the why when it differs from the text, the project, and the change, pass a
 found, and no thread id and no thread name. The link is the last line that `gh` prints. The lock of
 the debt folder is held from the check of the entry to the write of the link.
 
+`debt.py [--root <folder>] picked` prints one line per picked entry, `<id>  <branch>  <state>
+<proposal>  <link or ->` (two spaces between the cells), and writes nothing. For each branch it runs
+`gh pr list --head <branch> --state all --json number,state,url` with a list of arguments and no
+shell, from the root of the repo. The state is `merged` when a pull request of the branch merged,
+else `open` when one is open, else `closed` when one is closed, else `none`. The proposal is `fixed`
+for `merged`, `keep` for `open`, `release` for `closed`, and for `none` it is `release` when the repo
+holds neither `refs/heads/<branch>` nor `refs/remotes/origin/<branch>`, else `keep`. The link is the
+url of the newest pull request of that state, and `-` with the state `none`.
+
 The log is `<home>/.i2c/debt/<project>/debt.yaml`, where `<project>` is the path of the primary
 checkout of the repo with each `/` turned into `-`, so every worktree of a repo writes one log.
 The tool writes nothing inside the repo, and the thread of an entry stands only in the log.
@@ -52,7 +61,8 @@ both files counts as closed, `list` leaves it out, and the next write removes it
 Exit codes: 0 done; 1 a write that failed, with one line on stderr that starts with `debt:`, each
 file whole (a failed write of the archive leaves both files as they were; a failed write of the log
 after the archive leaves an id in both files, which counts as closed; an `issue` where `gh` is
-missing or exits other than 0, with nothing written); 2 a refusal, with one line on stderr that
+missing or exits other than 0, with nothing written; a `picked` where `gh` is missing or exits
+other than 0); 2 a refusal, with one line on stderr that
 starts with `debt:` and nothing written (an `issue` of an id that is not in the log or of an entry
 that holds an issue already, with no call to `gh`; a `pick` of an id that is not in the log, of
 a picked entry, or with a branch that is empty or starts with `-`; a `release` of an id that is not
@@ -61,6 +71,7 @@ a picked entry; a `list` with both `--sorted` and `--archive`).
 
 import argparse
 import contextlib
+import json
 import os
 import re
 import subprocess
@@ -102,6 +113,7 @@ def build_parser():
     parser.add_argument("--root", help="the repo, when not the repo of the current folder")
     sub = parser.add_subparsers(dest="command", parser_class=Parser)
     sub.add_parser("path", help="print the path of the log")
+    sub.add_parser("picked", help="print the branch, state and proposal of each picked entry")
     lst = sub.add_parser("list", help="print the open entries, one per line; a picked entry is left out")
     lst.add_argument("--type", dest="kind", help="only this type")
     lst.add_argument("--change", help="only the entries found by this change")
@@ -408,6 +420,69 @@ def issue_entry(root, entry_id):
     return lines[-1]
 
 
+PROPOSALS = {"merged": "fixed", "open": "keep", "closed": "release"}
+PULL_STATES = (("MERGED", "merged"), ("OPEN", "open"), ("CLOSED", "closed"))
+
+
+def has_ref(top, ref):
+    """Whether the repo holds the full ref, in its loose or its packed refs."""
+    done = subprocess.run(["git", "show-ref", "--verify", "--quiet", ref], cwd=top,
+                          capture_output=True, text=True)
+    return done.returncode == 0
+
+
+def branch_pulls(top, branch):
+    """The pull requests of a branch, as `gh pr list` gives them."""
+    try:
+        done = subprocess.run(["gh", "pr", "list", "--head", branch, "--state", "all",
+                               "--json", "number,state,url"], cwd=top,
+                              capture_output=True, text=True)
+    except OSError as err:
+        raise Failure("cannot run gh: %s" % err)
+    if done.returncode != 0:
+        raise Failure("gh pr list exited %d for the branch %s" % (done.returncode, branch))
+    try:
+        pulls = json.loads(done.stdout)
+    except ValueError:
+        pulls = None
+    if not isinstance(pulls, list):
+        raise Failure("gh pr list printed no list for the branch %s" % branch)
+    return [item for item in pulls if isinstance(item, dict)]
+
+
+def picked_lines(root):
+    """The lines of `picked`: for each picked entry, its branch, the state of the branch on the
+    host, the proposal and the link. It writes nothing."""
+    entries, _ = read_both(log_folder(root))
+    picked = sorted((entry for entry in entries
+                     if isinstance(entry, dict) and entry.get("state") == "picked"),
+                    key=entry_number)
+    if not picked:
+        return []
+    top = git(root, "rev-parse", "--show-toplevel")
+    seen, lines = {}, []
+    for entry in picked:
+        branch = str((entry.get("picked") or {}).get("branch"))
+        if branch not in seen:
+            pulls = branch_pulls(top, branch)
+            state, link = "none", "-"
+            for host_state, name in PULL_STATES:
+                match = [item for item in pulls if item.get("state") == host_state]
+                if match:
+                    state, link = name, str(match[0].get("url") or "-")
+                    break
+            if state == "none":
+                held = has_ref(top, "refs/heads/" + branch) \
+                    or has_ref(top, "refs/remotes/origin/" + branch)
+                proposal = "keep" if held else "release"
+            else:
+                proposal = PROPOSALS[state]
+            seen[branch] = (state, proposal, link)
+        state, proposal, link = seen[branch]
+        lines.append("  ".join((str(entry.get("id")), branch, state, proposal, link)))
+    return lines
+
+
 def list_entries(root, kind=None, change=None, archive=False):
     """The lines of `list`, sorted by id."""
     if kind is not None and kind not in TYPES:
@@ -475,7 +550,7 @@ def sorted_entries(root, kind=None, change=None):
 def run(argv):
     args = build_parser().parse_args(argv)
     if not args.command:
-        raise Refusal("no command: path, add, list, pick, release, issue or close")
+        raise Refusal("no command: path, add, list, pick, release, issue, picked or close")
     root = args.root or os.getcwd()
     if args.command == "path":
         print(log_folder(root) / LOG_NAME)
@@ -492,6 +567,10 @@ def run(argv):
         return 0
     if args.command == "pick":
         for line in pick_entries(root, args.ids, args.branch):
+            print(line)
+        return 0
+    if args.command == "picked":
+        for line in picked_lines(root):
             print(line)
         return 0
     if args.command == "issue":

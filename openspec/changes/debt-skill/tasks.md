@@ -21,8 +21,8 @@ A writer that edits a skill loads the `writing-for-agents` skill first.
 
 ## 4. The proposals of the picked entries
 
-- [ ] 4.1 Add tests at the command line of `debt.py`, with a stand-in `gh` first on the path that prints a set list of pull requests per branch, for the scenarios A merged pull request, An open pull request, A pull request closed unmerged, No pull request and no branch, No pull request and a local branch and The host fails on a lookup.
-- [ ] 4.2 Add `picked` to `debt.py`: `gh pr list --head <branch> --state all --json number,state,url` with a list of arguments and no shell, the state and the proposal that the interface sheet maps, and the lookup of the local and the remote-tracking branch; the tests of 4.1 pass.
+- [x] 4.1 Add tests at the command line of `debt.py`, with a stand-in `gh` first on the path that prints a set list of pull requests per branch, for the scenarios A merged pull request, An open pull request, A pull request closed unmerged, No pull request and no branch, No pull request and a local branch and The host fails on a lookup.
+- [x] 4.2 Add `picked` to `debt.py`: `gh pr list --head <branch> --state all --json number,state,url` with a list of arguments and no shell, the state and the proposal that the interface sheet maps, and the lookup of the local and the remote-tracking branch; the tests of 4.1 pass.
 
 ## 5. Tidy, sort, pick up and issue in the skill
 
