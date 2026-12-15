@@ -39,4 +39,4 @@ A writer that edits a skill loads the `writing-for-agents` skill first.
 
 A writer that edits a skill loads the `writing-for-agents` skill first.
 
-- [ ] 6.1 In `skills/inbox/SKILL.md`, beside the rule that setup, which is no run, asks in the chat, write that the debt skill talks in a thread of its own, started after the name question in the chat, and that a run that its pick-up starts joins that thread (scenarios The debt skill starts a thread, A pick-up joins the thread and Setup still asks in the chat); the check command passes.
+- [x] 6.1 In `skills/inbox/SKILL.md`, beside the rule that setup, which is no run, asks in the chat, write that the debt skill talks in a thread of its own, started after the name question in the chat, and that a run that its pick-up starts joins that thread (scenarios The debt skill starts a thread, A pick-up joins the thread and Setup still asks in the chat); the check command passes.
