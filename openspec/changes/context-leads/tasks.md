@@ -49,9 +49,9 @@
 
 ## 10. The issue text and its refusals
 
-- [ ] 10.1 Add tests in `maintainer/test_context_output.py`, with a stub `gh` command named by `CONTEXT_GH`, for the scenarios "The issue text", "A planned or kept lead is printed", "A lead the owner chose to send is printed", "Nothing is created", "A lead that was fixed", "A home path in the lead", "No such id" and "Issue with no run folder"
-- [ ] 10.2 Write the refusals and the full text of `context-output issue`: title, blank line and body from a lead that is open, `planned` or `kept`, or `sent` with no issue in `ref`; a `fixed` or `dropped` lead, and a `sent` lead with an issue, is refused
-- [ ] 10.3 Describe the leads print, the search, the outputs and the choice on each lead card in `docs/reference/verify.md`
+- [x] 10.1 Add tests in `maintainer/test_context_output.py`, with a stub `gh` command named by `CONTEXT_GH`, for the scenarios "The issue text", "A planned or kept lead is printed", "A lead the owner chose to send is printed", "Nothing is created", "A lead that was fixed", "A home path in the lead", "No such id" and "Issue with no run folder"
+- [x] 10.2 Write the refusals and the full text of `context-output issue`: title, blank line and body from a lead that is open, `planned` or `kept`, or `sent` with no issue in `ref`; a `fixed` or `dropped` lead, and a `sent` lead with an issue, is refused
+- [x] 10.3 Describe the leads print, the search, the outputs and the choice on each lead card in `docs/reference/verify.md`
 
 ## 11. The owner's choice on a lead card becomes a status
 

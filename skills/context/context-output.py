@@ -65,10 +65,10 @@ def issue(run, ident):
     status = _newest_status(records, lead) or {}
     state = status.get("state")
     if state in ("fixed", "dropped"):
-        print("the lead is %s: no issue is printed" % state, file=sys.stderr)
+        print("the lead is not open, it is %s: no issue is printed" % state, file=sys.stderr)
         return 1
     if state == "sent" and status.get("ref"):
-        print("the lead was sent already: %s" % status["ref"], file=sys.stderr)
+        print("the lead is not open, it was sent already: %s" % status["ref"], file=sys.stderr)
         return 1
     text = issue_text(lead)
     if context_core.holds_home_path(text):
