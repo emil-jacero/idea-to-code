@@ -34,6 +34,15 @@ way of slice S2. The project `two-runs` holds one open lead in each run; the pro
 lead in the later run and, in the later run too, a status `sent` that names the lead of the earlier run by its bare
 id. A call that exits 2 for a missing folder names the missing path on standard error, as the decisions print does
 for `--out` and every print does for `--run`.
+
+Slice S4 (Lead cards and the home path check): `context-print leads --cards` prints, in place of the table, one Inbox
+question block (`:::question` to `:::`) per open lead, the form of the `idea-to-code:inbox` skill that the batch print
+also prints. The first line of a card is its first line with text after `:::question`, as for a batch card, and it
+holds the lead text and its file; the four choices are the `- [ ] <label>` lines of the block, in the order of the
+interface sheet: fix it later, send as an issue, keep as it is, drop. A card holds no record id. The home path check
+runs on a log whose lead text holds a path under the scratch home (HOME of the call), written into the log line by
+the test, since the record command would rewrite it; the error names the lead by its id or its file. The resume print
+lists each open lead on one line that holds its text and its file.
 """
 import json
 import os
@@ -526,6 +535,199 @@ class LeadsPrintWithNoRunFolderTest(LeadProjectCase):
         runs = self.project("two-runs")
         done = self.leads_print(os.path.join(runs[EARLIER], "log.jsonl"))
         self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+
+
+# Slice S4: the lead cards, the home path check and the open leads of the resume print.
+LEAD_CHOICES = ["fix it later", "send as an issue", "keep as it is", "drop"]
+CARDS_TWO_OPEN = "cards-two-open"
+OPEN_ONE = ("The nest box list counts empty boxes twice", "skills/verify/SKILL.md:18")
+OPEN_TWO = ("The trail camera log has no time zone", "skills/build/SKILL.md:73")
+FIXED = ("The feeding chart skips the dry season", "docs/feeding.md:9")
+
+
+def question_blocks(text):
+    """The Inbox question blocks of a text, each the list of its lines between `:::question` and `:::`."""
+    blocks, block = [], None
+    for line in text.splitlines():
+        if line.strip() == ":::question":
+            block = []
+        elif line.strip() == ":::" and block is not None:
+            blocks.append(block)
+            block = None
+        elif block is not None:
+            block.append(line)
+    return blocks
+
+
+def card_first_line(block):
+    return next((line for line in block if line.strip()), "")
+
+
+def card_choices(block):
+    return [line.strip()[len("- [ ]"):].strip() for line in block if line.strip().startswith("- [ ]")]
+
+
+class LeadCardsCase(LeadCase):
+    """A run whose log is a fixture of maintainer/fixtures/context/leads/, printed with `--cards`."""
+
+    def cards(self, name):
+        shutil.copy(os.path.join(LEADS, name + ".jsonl"), self.log)
+        return self.command(PRINT, "leads", "--run", self.run_dir, "--cards")
+
+
+class OneCardPerOpenLeadTest(LeadCardsCase):
+    """Scenario: One card per open lead; with the scenario A card names the lead and its file, it is the first half
+    of the Done when line of slice S4 (one card per open lead)."""
+
+    def test_two_open_leads_and_one_fixed_lead_give_two_cards(self):
+        """Fails when `--cards` on a run with two open leads and one lead with the status `fixed` does not exit 0,
+        or does not print exactly two question blocks."""
+        done = self.cards(CARDS_TWO_OPEN)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(len(question_blocks(done.stdout)), 2, done.stdout)
+
+    def test_the_two_cards_are_those_of_the_open_leads_and_not_of_the_fixed_lead(self):
+        """Fails when the first lines of the two cards do not hold the texts of the two open leads, or the print
+        holds the text of the fixed lead."""
+        done = self.cards(CARDS_TWO_OPEN)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        firsts = [card_first_line(block) for block in question_blocks(done.stdout)]
+        self.assertEqual(len(firsts), 2, done.stdout)
+        for text, _file in (OPEN_ONE, OPEN_TWO):
+            self.assertTrue(any(text in first for first in firsts), "no card names the open lead %r:\n%s"
+                            % (text, done.stdout))
+        self.assertNotIn(FIXED[0], done.stdout)
+        self.assertNotIn(FIXED[1], done.stdout)
+
+    def test_the_cards_print_holds_no_table(self):
+        """Fails when `--cards` does not exit 0, or prints the table header Run, Phase, File, Status and Lead
+        besides the cards, where the cards stand in place of the table."""
+        done = self.cards(CARDS_TWO_OPEN)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertTrue(question_blocks(done.stdout), "the print holds no card:\n%s" % done.stdout)
+        self.assertNotIn(COLUMNS, table_rows(done.stdout), done.stdout)
+
+
+class CardNamesTheLeadAndItsFileTest(LeadCardsCase):
+    """Scenario: A card names the lead and its file."""
+
+    def one_card(self):
+        done = self.cards("one-open-lead")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        blocks = question_blocks(done.stdout)
+        self.assertEqual(len(blocks), 1, done.stdout)
+        return done.stdout, blocks[0]
+
+    def test_the_first_line_of_the_card_holds_the_lead_text_and_its_file(self):
+        """Fails when the first line of the one card (the first line with text after `:::question`) does not hold
+        both the lead text and its file with its line."""
+        _text, block = self.one_card()
+        first = card_first_line(block)
+        self.assertIn(TEXT, first)
+        self.assertIn(FILE, first)
+
+    def test_the_card_lists_the_four_choices_in_order(self):
+        """Fails when the `- [ ]` choice lines of the card are not, in this order, fix it later, send as an issue,
+        keep as it is and drop."""
+        _text, block = self.one_card()
+        self.assertEqual(card_choices(block), LEAD_CHOICES)
+
+    def test_the_card_shows_no_record_id(self):
+        """Fails when the card print holds a record id, such as the id of the lead, where its words name it."""
+        text, _block = self.one_card()
+        self.assertNotRegex(text, ID)
+
+
+class NoOpenLeadTest(LeadCardsCase):
+    """Scenario: No open lead."""
+
+    def test_a_run_whose_only_lead_is_fixed_prints_nothing_and_exits_0(self):
+        """Fails when `--cards` on a run whose one lead has the status `fixed` does not exit 0, or prints anything
+        on standard output."""
+        done = self.cards("newest-status")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout, "")
+
+    def test_a_run_with_no_lead_prints_nothing_and_exits_0(self):
+        """Fails when `--cards` on a run that holds no lead does not exit 0, or prints anything on standard output,
+        such as the line of the table that says no lead is recorded."""
+        done = self.cards("no-lead")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout, "")
+
+
+# A lead of the home path scenario: its text holds a path under the scratch home, so the log line is written by
+# the test, not by the record command (which rewrites a home path) and not as a fixture (which holds no home path).
+HOME_LEAD_ID = "r-6sq3khomeld1"
+HOME_LEAD_FILE = "skills/verify/SKILL.md:55"
+
+
+class HomePathInALeadTest(LeadCase):
+    """Scenario: A home path in a lead; it is the second half of the Done when line of slice S4 (a print that would
+    hold a home path exits 1 and writes nothing)."""
+
+    def write_log(self):
+        """A log of a clean open lead, then an open lead whose text holds a path under the scratch home."""
+        shutil.copy(ONE_OPEN_LEAD, self.log)
+        home_lead = {"v": 1, "id": HOME_LEAD_ID, "at": "2026-12-01T11:00:00Z", "run": "my-run", "phase": "verify",
+                     "type": "lead", "type_v": 1, "by": "agent", "source": "tool:context-record", "about": [],
+                     "body": {"text": "The tally script reads %s/notes/tally.txt" % self.home,
+                              "file": HOME_LEAD_FILE, "found_by": "code review"}}
+        with open(self.log, "a", encoding="utf-8") as f:
+            f.write(json.dumps(home_lead) + "\n")
+
+    def assert_refused_naming_the_lead(self, done):
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(done.stdout, "", "standard output is not empty")
+        self.assertTrue(HOME_LEAD_ID in done.stderr or HOME_LEAD_FILE in done.stderr,
+                        "the error does not say which lead holds the home path:\n%s" % done.stderr)
+
+    def test_with_out_it_exits_1_names_the_lead_and_creates_no_file(self):
+        """Fails when the leads print with `--out` of a log whose lead text holds a home path does not exit 1,
+        prints anything on standard output, does not name that lead (its id or its file) on standard error, or
+        creates the file of `--out`."""
+        self.write_log()
+        out = os.path.join(self.tmp, "leads.md")
+        done = self.command(PRINT, "leads", "--run", self.run_dir, "--out", out)
+        self.assert_refused_naming_the_lead(done)
+        self.assertFalse(os.path.exists(out), "the file of --out was created")
+
+    def test_with_out_on_a_file_that_exists_it_exits_1_names_the_lead_and_leaves_the_file(self):
+        """Fails when the leads print with `--out` on a file that exists, of a log whose lead text holds a home
+        path, does not exit 1, does not name that lead on standard error, or changes a byte of the file."""
+        self.write_log()
+        out = os.path.join(self.tmp, "leads.md")
+        with open(out, "wb") as f:
+            f.write(b"# The leads list of an earlier print\n")
+        done = self.command(PRINT, "leads", "--run", self.run_dir, "--out", out)
+        self.assert_refused_naming_the_lead(done)
+        with open(out, "rb") as f:
+            self.assertEqual(f.read(), b"# The leads list of an earlier print\n", "the file of --out changed")
+
+    def test_with_cards_it_exits_1_names_the_lead_and_prints_nothing(self):
+        """Fails when `--cards` on a log whose open lead text holds a home path does not exit 1, prints a card on
+        standard output, or does not name that lead on standard error."""
+        self.write_log()
+        done = self.command(PRINT, "leads", "--run", self.run_dir, "--cards")
+        self.assert_refused_naming_the_lead(done)
+
+
+class ResumeListsTheOpenLeadsTest(LeadCase):
+    """Scenario: The resume print lists the open leads."""
+
+    def test_resume_lists_the_open_lead_with_its_file_and_not_the_fixed_lead(self):
+        """Fails when `context-print resume` on a run with one open lead and one lead with the status `fixed` does
+        not exit 0, holds no line with both the text and the file of the open lead, or names the text or the file
+        of the fixed lead."""
+        shutil.copy(os.path.join(LEADS, "status-fixed.jsonl"), self.log)
+        done = self.command(PRINT, "resume", "--run", self.run_dir)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        lines = done.stdout.splitlines()
+        self.assertTrue([line for line in lines
+                         if "The night log keeps a stale count" in line and "skills/idea/SKILL.md:7" in line],
+                        "no line holds the open lead with its file:\n%s" % done.stdout)
+        self.assertNotIn("The burrow map skips the eastern tunnels", done.stdout)
+        self.assertNotIn("skills/verify/SKILL.md:12", done.stdout)
 
 
 if __name__ == "__main__":
