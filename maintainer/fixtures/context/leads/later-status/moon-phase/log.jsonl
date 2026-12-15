@@ -1,0 +1,2 @@
+{"v": 1, "id": "r-6sq5m4atblld", "at": "2026-12-08T09:00:00Z", "run": "moon-phase", "phase": "verify", "type": "lead", "type_v": 1, "by": "agent", "source": "tool:context-record", "about": [], "body": {"text": "The trap log keeps no time zone", "file": "skills/idea/SKILL.md:9", "found_by": "code review"}}
+{"v": 1, "id": "r-6sq5m4asentx", "at": "2026-12-08T11:00:00Z", "run": "moon-phase", "phase": "verify", "type": "status", "type_v": 1, "by": "agent", "source": "tool:context-record", "about": ["r-6sq3k2adenld"], "body": {"state": "sent", "ref": "acme/tools#7"}}

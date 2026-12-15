@@ -24,6 +24,16 @@ The leads print is run on fixture logs of maintainer/fixtures/context/leads/ (`<
 compared with `<name>.expected.md` beside it: the header row Run, Phase, File, Status and Lead, then one row per
 lead. Rows are compared cell by cell, each cell with its spaces stripped, so the padding of a cell is free and the
 separator row is any row of dashes. A lead with no status shows the status `open`.
+
+Slice S3 (The list over every run, and in a file): the leads print runs on a fixture project, a folder of
+maintainer/fixtures/context/leads/ that holds two run folders, `burrow-count` (the earlier run, its records dated
+2026-12-01) and `moon-phase` (the later run, dated 2026-12-08), each with its `log.jsonl`. The project is copied to
+a scratch project folder, so the run folders of the project are the folders next to the `--run` folder. Its table
+is compared with `<project>.expected.md` (with `--all`) or `<project>-<run>.expected.md` (one run) beside it, in the
+way of slice S2. The project `two-runs` holds one open lead in each run; the project `later-status` holds an open
+lead in the later run and, in the later run too, a status `sent` that names the lead of the earlier run by its bare
+id. A call that exits 2 for a missing folder names the missing path on standard error, as the decisions print does
+for `--out` and every print does for `--run`.
 """
 import json
 import os
@@ -347,6 +357,175 @@ class RunWithNoLeadTest(LeadPrintCase):
         header = next(n for n, line in enumerate(lines) if line.strip().startswith("|"))
         after = [line for line in lines[header + 1:] if "no lead" in line.lower()]
         self.assertTrue(after, "no line after the header says that no lead is recorded:\n%s" % printed)
+
+
+# Slice S3: the fixture projects of two run folders, and their expected tables.
+EARLIER, LATER = "burrow-count", "moon-phase"
+
+
+class LeadProjectCase(LeadCase):
+    """A fixture project of maintainer/fixtures/context/leads/ copied to a scratch project folder."""
+
+    def project(self, name):
+        """Copy the fixture project and give the path of each of its run folders, by run name."""
+        folder = os.path.join(self.tmp, "projects", name)
+        shutil.copytree(os.path.join(LEADS, name), folder)
+        return {run: os.path.join(folder, run) for run in (EARLIER, LATER)}
+
+    def leads_print(self, run, *args):
+        return self.command(PRINT, "leads", "--run", run, *args)
+
+    def expected_rows(self, name):
+        with open(os.path.join(LEADS, name + ".expected.md"), encoding="utf-8") as f:
+            return table_rows(f.read())
+
+    def assert_table(self, text, name):
+        rows = table_rows(text)
+        self.assertTrue(rows, "the print holds no table:\n%s" % text)
+        self.assertEqual(rows[0], COLUMNS, "the header row is not Run, Phase, File, Status, Lead")
+        self.assertEqual(rows, self.expected_rows(name))
+        return rows[1:]
+
+    def assert_no_file(self, path):
+        self.assertFalse(os.path.exists(path), "a file was written at %s" % path)
+
+
+class OneRunByDefaultTest(LeadProjectCase):
+    """Scenario: One run by default. Guard: the leads print of S1 and S2 reads the log of the `--run` folder
+    alone, and this scenario says that stays the default when `--all` is not given."""
+
+    def test_without_all_the_table_lists_only_the_lead_of_the_first_run(self):
+        """Fails when the leads print of the first of two runs with one lead each, run without `--all`, does not
+        exit 0, or its table holds a row other than the one lead of the first run, such as the lead of the
+        other run."""
+        runs = self.project("two-runs")
+        done = self.leads_print(runs[EARLIER])
+        self.assertEqual(done.returncode, 0, done.stderr)
+        rows = self.assert_table(done.stdout, "two-runs-" + EARLIER)
+        self.assertEqual([row[0] for row in rows], [EARLIER])
+
+
+class EveryRunOfTheProjectTest(LeadProjectCase):
+    """Scenario: Every run of the project."""
+
+    def test_with_all_the_table_lists_the_lead_of_each_run_with_its_run_name(self):
+        """Fails when the leads print of the first run with `--all` does not exit 0, or its table does not hold
+        the lead of each of the two runs, each row with the name of its own run in the Run column."""
+        runs = self.project("two-runs")
+        done = self.leads_print(runs[EARLIER], "--all")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        rows = self.assert_table(done.stdout, "two-runs")
+        self.assertEqual([(row[0], row[4]) for row in rows],
+                         [(EARLIER, "The wombat tally drops the last sighting of each night"),
+                          (LATER, "The moon table rounds the phase to whole days")])
+
+    def test_with_all_from_the_later_run_the_lead_of_the_earlier_run_is_listed_too(self):
+        """Fails when `--all` from the later run reads only the runs before it or only its own log, so that the
+        lead of the earlier run is missing from the table."""
+        runs = self.project("two-runs")
+        done = self.leads_print(runs[LATER], "--all")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assert_table(done.stdout, "two-runs")
+
+
+class StatusFromALaterRunTest(LeadProjectCase):
+    """Scenario: A status from a later run."""
+
+    def test_with_all_a_lead_of_an_earlier_run_named_by_a_later_status_sent_shows_sent(self):
+        """Fails when the print with `--all`, run in the later run as Verify runs it, does not show the lead of
+        the earlier run as `sent`, the state of the status of the later run that names its bare id, or does not
+        list the open lead of the later run before it."""
+        runs = self.project("later-status")
+        done = self.leads_print(runs[LATER], "--all")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        rows = self.assert_table(done.stdout, "later-status")
+        self.assertEqual([(row[0], row[3]) for row in rows], [(LATER, "open"), (EARLIER, "sent")])
+
+    def test_with_all_from_the_earlier_run_the_later_status_counts_too(self):
+        """Fails when the print with `--all`, run in the earlier run, leaves out the status of the later run, so
+        that the lead of the earlier run shows `open` in place of `sent`."""
+        runs = self.project("later-status")
+        done = self.leads_print(runs[EARLIER], "--all")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assert_table(done.stdout, "later-status")
+
+
+class ListGoesToAFileTest(LeadProjectCase):
+    """Scenario: The list goes to a file; it is also the first half of the Done when line of slice S3 (the list
+    of every run of the project written to a file)."""
+
+    def test_all_out_docs_leads_md_writes_the_table_to_the_file_and_nothing_to_standard_output(self):
+        """Fails when `--all --out docs/leads.md` (a path relative to the current folder, whose folder `docs`
+        exists) does not exit 0, prints anything on standard output, or leaves `docs/leads.md` without the table
+        of the leads of every run of the project."""
+        runs = self.project("two-runs")
+        os.makedirs(os.path.join(self.work, "docs"))
+        done = self.leads_print(runs[EARLIER], "--all", "--out", os.path.join("docs", "leads.md"))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout, "", "standard output is not empty")
+        written = os.path.join(self.work, "docs", "leads.md")
+        self.assertTrue(os.path.isfile(written), "no file docs/leads.md was written")
+        with open(written, encoding="utf-8") as f:
+            self.assert_table(f.read(), "two-runs")
+
+    def test_out_with_one_run_writes_the_table_of_that_run(self):
+        """Fails when `--out` without `--all` does not exit 0 with nothing on standard output, or the file does not
+        hold the table of the one run."""
+        runs = self.project("two-runs")
+        out = os.path.join(self.tmp, "leads.md")
+        done = self.leads_print(runs[EARLIER], "--out", out)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout, "", "standard output is not empty")
+        self.assertTrue(os.path.isfile(out), "no file was written at --out")
+        with open(out, encoding="utf-8") as f:
+            self.assert_table(f.read(), "two-runs-" + EARLIER)
+
+
+class FolderThatDoesNotExistTest(LeadProjectCase):
+    """Scenario: A folder that does not exist; with the scenario Leads print with no run folder, it is the
+    second half of the Done when line of slice S3 (the exit codes 2 for a missing folder)."""
+
+    def assert_refused(self, *args):
+        runs = self.project("two-runs")
+        missing = os.path.join(self.tmp, "no-such-folder")
+        out = os.path.join(missing, "leads.md")
+        done = self.leads_print(runs[EARLIER], *args, "--out", out)
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertIn(missing, done.stderr, "the error does not name the missing folder of --out")
+        self.assertEqual(done.stdout, "", "standard output is not empty")
+        self.assert_no_file(missing)
+
+    def test_out_in_a_folder_that_does_not_exist_exits_2_and_writes_no_file(self):
+        """Fails when `--out` with a file in a folder that does not exist does not exit 2, does not name that
+        folder on standard error, prints the table, or creates the folder or the file."""
+        self.assert_refused()
+
+    def test_all_out_in_a_folder_that_does_not_exist_exits_2_and_writes_no_file(self):
+        """Fails when `--all --out` with a file in a folder that does not exist does not exit 2, does not name
+        that folder on standard error, prints the table, or creates the folder or the file."""
+        self.assert_refused("--all")
+
+
+class LeadsPrintWithNoRunFolderTest(LeadProjectCase):
+    """Scenario: Leads print with no run folder."""
+
+    def test_all_out_with_a_run_that_is_no_folder_exits_2_and_writes_no_file(self):
+        """Fails when `--all --out <file>` with a `--run` path that does not exist does not exit 2, does not name
+        that path on standard error, or writes the file of `--out`."""
+        self.project("two-runs")
+        run = os.path.join(self.tmp, "projects", "two-runs", "no-such-run")
+        out = os.path.join(self.tmp, "leads.md")
+        done = self.leads_print(run, "--all", "--out", out)
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertIn(run, done.stderr, "the error does not name the --run path")
+        self.assert_no_file(out)
+
+    def test_a_run_that_is_a_file_exits_2(self):
+        """Guard: the check of the run folder of S1 stays. Fails when a `--run` that names a file, not a folder,
+        does not exit 2."""
+        runs = self.project("two-runs")
+        done = self.leads_print(os.path.join(runs[EARLIER], "log.jsonl"))
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
 
 
 if __name__ == "__main__":

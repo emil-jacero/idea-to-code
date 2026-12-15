@@ -1,0 +1,1 @@
+{"v": 1, "id": "r-6sq5m4amoonl", "at": "2026-12-08T10:00:00Z", "run": "moon-phase", "phase": "build", "type": "lead", "type_v": 1, "by": "agent", "source": "tool:context-record", "about": [], "body": {"text": "The moon table rounds the phase to whole days", "file": "skills/verify/SKILL.md:22", "found_by": "slice review"}}
