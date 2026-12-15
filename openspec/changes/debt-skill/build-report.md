@@ -223,3 +223,39 @@ No past commit and no test-lock finding came up, so no record line goes under An
 Project rules: i2c.yaml rules.commit, rules.release, AGENTS.md ## Text rules
 
 Check command: python3 -I -B maintainer/check_tree.py, passed at `6aa1769` and `3621208` (10 checks, 0 failed)
+
+### Round 2, after pass 2
+
+Pass 2, full, `3e83f74..788cb43`: 9 findings of the change, 9 leads (debt entries D83 to D91), 2 items answered by the debt that the owner kept in round 1 (F48 by D81, F49 by D82).
+
+| Finding | Route | Outcome | Where it is done |
+| --- | --- | --- | --- |
+| F39, CWE-78: the tidy reader built `git show` from a log place with no quoting | fix | fixed | `3bc17bb`: `skills/debt/TIDY.md` gives the reader the single-quote rule, and its command is `git show '<default commit>:<path>'` |
+| F43: tidy splits a long log over more readers, which no entry of the ledger records | fix | fixed | `b22c40f`: the ledger replaced the choice Who reads the entries at tidy? in the verify phase, by agent |
+| F44: `picked` misread a remote whose name holds a `/` | test first | fixed | `b22c40f` (a red test of the remote `team/fork`, a guard of `origin/old/<branch>`), `3bc17bb` (a ref counts under a remote that `git remote` lists or under a single path part) |
+| F45: one pick-up per run also with Plannotator off | fix | fixed | `3bc17bb`: the limit holds with Plannotator on only; with it off a refused title asks the owner for another |
+| F47: a `fixed` close at tidy named no commit of the ref it read | fix | fixed | `3bc17bb`: the session takes the short commit of the default ref, the reader reads at it, and the why of a `fixed` close names it |
+| F51: the interface sheet still said one reader and a fetch of the default branch | fix | fixed | `b22c40f`: `design.md` and task 5.2 |
+| F54: the tidy bullet of `other-roads.md` misstated the proposals of `picked` | docs | fixed | `ba8b439` |
+| F55: the grilling row of `skills/CREDITS.md` left out the third exception | docs | fixed | `ba8b439` |
+| F56: `skills/CREDITS.md` said no skill writes issues | docs | fixed | `ba8b439` |
+
+Two of the findings came from the briefs of round 1. The code brief scoped the quoting rule of F1 to `skills/debt/SKILL.md`, so `TIDY.md` kept its unquoted command (F39). The fix of F11, F17 and F24 set one pick-up per run without a case for Plannotator off (F45).
+
+**The owner's request in the round.** The owner asked in the thread that a picked entry name the thread of the run that works on it: "So one thread name and id for the registration of the debt then another for when it is picked up." The ledger replaced the choice Where do the picked state and the issue link stand in an entry? with that answer, by the owner, in the verify phase. The delta spec gained the requirement A pick names the thread that works on it, the design gained the keys `picked: { at, branch, thread_id, thread_name }`, and `tasks.md` gained the tasks 1.5 and 5.7.
+
+**Commits of the round:**
+- `b22c40f` test(debt): cover a remote whose name holds a slash, with the trailer `Tests-For: verify`. It also carries the ledger entry of F43 and the design and task edits of F51.
+- `3bc17bb` fix(debt): quote reader paths, name the read commit, match any remote. The test lock held against `b22c40f`, and the whole suite passed, 46 of 46.
+- `f95192f` test(debt): cover the thread that a pick names, with the trailer `Tests-For: verify`. It also carries the ledger entry, the spec, the design and the tasks of the owner's request. 12 of its 13 tests were red; the one guard failed under its break.
+- `e7f74af` feat(debt): record the thread of the run that picks an entry. The test lock held against `f95192f`, and the whole suite passed, 47 of 47. It ticks the tasks 1.5 and 5.7.
+- `ba8b439` docs(debt): match the tidy, pick and issue notes to the skill. The test command and the check command passed after it.
+
+**Assumptions of the writers:**
+- Test writers: a remote that no named remote starts is read with its first path part as the remote. The found of the scenario of a pick holds the thread id `msg_01`. An empty thread of a pick is the YAML value `null`, as in the found.
+- Code writers: a ref counts when any reading of it gives the branch (`keep` is the safe side). An empty `--thread-id` or `--thread-name` of `pick` passes through as `add` passes it.
+- Docs writer: the note on issues in `skills/CREDITS.md` names the two skills that write issues, `idea-to-code:tracking` and `idea-to-code:debt`; the grilling row gains the third exception in place of a new row.
+
+**Leads:** the 9 of pass 2, each a debt entry (D83 to D91). They start no fix. One of them is worth the owner's eye: the tidy reader reads each place on the default branch, so an entry that verify found on a branch not yet merged reads as a gone file (D89).
+
+Check command: python3 -I -B maintainer/check_tree.py, passed at `3bc17bb`, `e7f74af` and `ba8b439` (10 checks, 0 failed)
