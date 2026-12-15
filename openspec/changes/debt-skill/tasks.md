@@ -11,8 +11,8 @@ A writer that edits a skill loads the `writing-for-agents` skill first.
 
 ## 2. The sorted list
 
-- [ ] 2.1 Add tests at the command line of `debt.py` for the scenarios Security comes first, The file with the most entries comes first, The oldest entry comes first in its group, A picked entry is not sorted and A long text is cut.
-- [ ] 2.2 Add `list --sorted` to `debt.py`, with the groups, the order and the cut at 100 characters that the interface sheet gives; the tests of 2.1 pass.
+- [x] 2.1 Add tests at the command line of `debt.py` for the scenarios Security comes first, The file with the most entries comes first, The oldest entry comes first in its group, A picked entry is not sorted and A long text is cut.
+- [x] 2.2 Add `list --sorted` to `debt.py`, with the groups, the order and the cut at 100 characters that the interface sheet gives; the tests of 2.1 pass.
 
 ## 3. An issue from an entry
 

@@ -15,6 +15,13 @@ of the main checkout of the repo, and the thread of the run in the Inbox, as the
 entry, `<id>  <type>  <where>  <text>`, sorted by id; with `--archive` the closed entries, each
 line `<id>  <type>  <where>  <state>  <text>`.
 
+`debt.py [--root <folder>] list --sorted` prints the open entries in the pick order, in groups. The
+security entries come first, as the group `security`; then one group per file, the file with the
+most entries first, a tie going to the file with the oldest entry, then to the path. A group starts
+with the line `<group>  <count>`, and each entry follows on a line `  <id>  <type>  <where>
+<text>` (two spaces between the cells), oldest first by the time of its found, with the text cut at
+100 characters. A picked entry is left out. It writes nothing, and it refuses `--archive`.
+
 `debt.py [--root <folder>] pick <id> [<id> ...] --branch <name>` sets each named open entry to the
 state `picked` with `picked: { at, branch }`, all or none, and prints `<id> picked <branch>` per
 entry. `debt.py [--root <folder>] release <id> [<id> ...]` sets each named picked entry to `open`
@@ -38,7 +45,7 @@ file whole (a failed write of the archive leaves both files as they were; a fail
 after the archive leaves an id in both files, which counts as closed); 2 a refusal, with one line
 on stderr that starts with `debt:` and nothing written (a `pick` of an id that is not in the log, of
 a picked entry, or with a branch that is empty or starts with `-`; a `release` of an id that is not
-a picked entry).
+a picked entry; a `list` with both `--sorted` and `--archive`).
 """
 
 import argparse
@@ -88,6 +95,8 @@ def build_parser():
     lst.add_argument("--type", dest="kind", help="only this type")
     lst.add_argument("--change", help="only the entries found by this change")
     lst.add_argument("--archive", action="store_true", help="the closed entries")
+    lst.add_argument("--sorted", action="store_true",
+                     help="the open entries in groups, security first, then by file, oldest first")
     close = sub.add_parser("close", help="move an open or a picked entry to the archive")
     close.add_argument("id")
     close.add_argument("--as", dest="state", required=True, help="|".join(STATES))
@@ -348,6 +357,46 @@ def list_entries(root, kind=None, change=None, archive=False):
     return lines
 
 
+SORTED_TEXT = 100
+
+
+def sorted_entries(root, kind=None, change=None):
+    """The lines of `list --sorted`: the group `security`, then the files by count, oldest first."""
+    if kind is not None and kind not in TYPES:
+        raise Refusal("an unknown type %r, one of %s" % (kind, ", ".join(TYPES)))
+    folder = log_folder(root)
+    entries, _ = read_both(folder)
+    groups = {}
+    for entry in entries:
+        if not isinstance(entry, dict) or entry.get("state") == "picked":
+            continue
+        found = entry.get("found") or {}
+        if kind is not None and entry.get("type") != kind:
+            continue
+        if change is not None and found.get("change") != change:
+            continue
+        name = "security" if entry.get("type") == "security" \
+            else str(entry.get("where")).split(":")[0]
+        groups.setdefault(name, []).append(entry)
+
+    def age(entry):
+        return (str((entry.get("found") or {}).get("at") or ""), entry_number(entry))
+
+    for rows in groups.values():
+        rows.sort(key=age)
+    files = sorted((name for name in groups if name != "security"),
+                   key=lambda name: (-len(groups[name]), age(groups[name][0])[0], name))
+    lines = []
+    for name in (["security"] if "security" in groups else []) + files:
+        lines.append("%s  %d" % (name, len(groups[name])))
+        for entry in groups[name]:
+            text = " ".join(str(entry.get("text")).split())[:SORTED_TEXT]
+            lines.append("  " + "  ".join(
+                str(cell) for cell in (entry.get("id"), entry.get("type"), entry.get("where"),
+                                       text)))
+    return lines
+
+
 def run(argv):
     args = build_parser().parse_args(argv)
     if not args.command:
@@ -357,6 +406,12 @@ def run(argv):
         print(log_folder(root) / LOG_NAME)
         return 0
     if args.command == "list":
+        if args.sorted:
+            if args.archive:
+                raise Refusal("--sorted lists the open entries, not the archive")
+            for line in sorted_entries(root, args.kind, args.change):
+                print(line)
+            return 0
         for line in list_entries(root, args.kind, args.change, args.archive):
             print(line)
         return 0
