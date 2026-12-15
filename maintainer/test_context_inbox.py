@@ -19,6 +19,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -2634,6 +2635,188 @@ class BatchCardConfirmTest(FixRoundBase):
         self.assertEqual(self.faults(), [])
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertEqual(self.waiting(), [])
+
+
+PRINT = os.path.join(ROOT, "skills", "context", "context-print.py")
+OUTPUT = os.path.join(ROOT, "skills", "context", "context-output.py")
+GH_STUB = os.path.join(ROOT, "maintainer", "fixtures", "context", "artifacts", "gh")
+MODEL_STUB = os.path.join(ROOT, "maintainer", "fixtures", "context", "propose", "model")
+NO_CANDIDATES = os.path.join(ROOT, "maintainer", "fixtures", "context", "propose", "no-candidates.json")
+LEAD_CARDS = os.path.join(FIXTURES, "lead")
+LEAD_MESSAGE = "msg_01HXTESTLEADCARD000000000"
+LEAD_SEND_MESSAGE = "msg_01HXTESTLEADSEND000000000"
+# The leads that the lead cards of the fixtures ask about: name -> (text, file, card key, pick, note).
+# The first line of each card is the one `context-print leads --cards` gives: `<text> (<file>)`.
+LEADS = {
+    "plan": ("The tally skips a night with no sighting", "skills/wombat/tally.py:12", "the-tally-skips-a-night",
+             "fix it later", "Fix it with the night split."),
+    "send": ("The burrow map has no legend", "docs/burrow.md:3", "the-burrow-map-has-no-legend",
+             "send as an issue", "Track it with the map faults."),
+    "keep": ("The count rounds down at the half", "skills/wombat/count.py:30", "the-count-rounds-down",
+             "keep as it is", "Rounding down is fine here."),
+    "drop": ("The report names the wrong herd", "docs/report.md:8", "the-report-names-the-wrong-herd",
+             "drop", "That herd is gone now."),
+    "wait": ("The log line of a sighting has no time", "skills/wombat/log.py:5", "the-log-line-has-no-time",
+             None, None),
+}
+# The state that each choice of a lead card gives, one to one, from the requirement "The Inbox reader maps an
+# answered lead card to a status" of the spec context-leads.
+LEAD_STATES = {"plan": "planned", "send": "sent", "keep": "kept", "drop": "dropped"}
+
+
+class LeadCardStatusTest(FixRoundBase):
+    """Slice S11 of context-leads: the owner's choice on a lead card becomes a status.
+
+    Expected values come from the spec context-leads of the change context-leads (Requirement "The Inbox reader
+    maps an answered lead card to a status") and the block ### The Inbox reader of its interface sheet. Each
+    folder under maintainer/fixtures/context/inbox/lead is whole by itself and adds, in thread LINKED, an agent
+    message (seq 15) whose body is the lead cards as `context-print leads --cards` prints them, the unanswered
+    snapshot of each card, the owner's reply, and the sent snapshot of each answered card (Plannotator 0.29.29
+    field names only, made-up text). The card of a lead has the key of LEADS, the first line `<text> (<file>)`
+    and the four choices of a lead card, in order.
+    `all`: LEAD_MESSAGE with the cards of `plan`, `send`, `keep` and `drop`, each sent with its pick and note.
+    `send`: LEAD_SEND_MESSAGE with the cards of `send` and `wait`; only `send` is sent, with "send as an issue"
+    and its note; `wait` is not answered.
+    The run's leads are written with `context-record add lead`, as a verify run writes them. Whether a lead is
+    open, and its state, is read through `context-print leads`, the public print of the leads.
+    """
+
+    def env(self):
+        env = super().env()
+        env["CONTEXT_GH"] = shlex.join([sys.executable, GH_STUB, os.path.join(self.home, "gh-calls.jsonl"),
+                                        "fail", "acme/tools#42"])
+        env["CONTEXT_MODEL"] = shlex.join([sys.executable, MODEL_STUB, os.path.join(self.home, "model-calls.jsonl"),
+                                           NO_CANDIDATES])
+        return env
+
+    def add_lead(self, name):
+        text, file_, _key, _pick, _note = LEADS[name]
+        done = subprocess.run([sys.executable, RECORD, "add", "lead", "--run", self.run_dir, "--text", text,
+                               "--file", file_, "--found-by", "code review", "--phase", "verify"],
+                              capture_output=True, text=True, env=self.env(), cwd=self.repo)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout.strip()
+
+    def setup_case(self, case, names):
+        """Links LINKED, writes the leads of `names`, appends the fixture folder; returns name -> lead id."""
+        self.link(LINKED)
+        ids = {name: self.add_lead(name) for name in names}
+        self.append_folder(os.path.join(LEAD_CARDS, case))
+        return ids
+
+    def statuses_of(self, lead):
+        return [r for r in self.records() if r["type"] == "status" and lead in (r.get("about") or [])]
+
+    def leads_print(self, *flags):
+        done = subprocess.run([sys.executable, PRINT, "leads", "--run", self.run_dir, *flags],
+                              capture_output=True, text=True, env=self.env(), cwd=self.repo)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        return done.stdout
+
+    def printed_status(self, name):
+        """The Status cell of the row of the lead `name` in the table of `context-print leads`."""
+        text = LEADS[name][0]
+        rows = [[c.strip() for c in line.strip().strip("|").split("|")]
+                for line in self.leads_print().splitlines() if text in line]
+        self.assertEqual(len(rows), 1, rows)
+        return rows[0][3]
+
+    def test_each_choice_of_a_lead_card_gives_its_state_by_the_owner_with_the_note_as_why(self):
+        """Fails when a pick of a lead card writes no status on its lead, a status not by the owner, a state other than the one the pick gives (fix it later planned, send as an issue sent, keep as it is kept, drop dropped), or a why other than the note."""
+        # Scenario "Each choice of a lead card gives its state".
+        ids = self.setup_case("all", ["plan", "send", "keep", "drop"])
+        self.read()
+        for name, state in LEAD_STATES.items():
+            with self.subTest(card=name):
+                mine = self.statuses_of(ids[name])
+                self.assertEqual(len(mine), 1, self.records())
+                self.assertEqual(mine[0]["by"], "owner")
+                self.assertEqual(mine[0]["about"], [ids[name]])
+                self.assertEqual(mine[0]["body"].get("state"), state, mine[0]["body"])
+                self.assertEqual(mine[0]["body"].get("why"), LEADS[name][4], mine[0]["body"])
+
+    def test_no_lead_is_open_after_the_four_cards_are_answered(self):
+        """Fails when a lead whose card the owner answered is still open: the lead cards print still holds a card."""
+        # Scenario "Each choice of a lead card gives its state": "and none is open". With no open lead,
+        # `context-print leads --cards` prints nothing (spec context-leads, Scenario "No open lead").
+        self.setup_case("all", ["plan", "send", "keep", "drop"])
+        self.assertNotEqual(self.leads_print("--cards"), "")
+        self.read()
+        self.assertEqual(self.leads_print("--cards"), "")
+
+    def test_a_send_card_gives_one_sent_status_with_no_issue_in_ref_and_leaves_the_unanswered_lead_open(self):
+        """Fails when "send as an issue" writes no status sent on the lead, more than one, one that holds a ref (which `context-output issue` reads as an issue already made), or when the card that was shown and not answered writes a status on its lead."""
+        # Scenario "A send card lets the issue be printed": one `status` `sent` with no issue in `ref` names the
+        # lead. The requirement maps an answered card: the card of `wait` is not answered, so its lead stays open.
+        ids = self.setup_case("send", ["send", "wait"])
+        self.read()
+        mine = self.statuses_of(ids["send"])
+        self.assertEqual(len(mine), 1, self.records())
+        self.assertEqual(mine[0]["by"], "owner")
+        self.assertEqual(mine[0]["body"].get("state"), "sent")
+        self.assertFalse(mine[0]["body"].get("ref"), mine[0]["body"])
+        self.assertEqual(self.statuses_of(ids["wait"]), [])
+        self.assertEqual(self.printed_status("wait"), "open")
+
+    def test_the_issue_of_a_lead_the_owner_sent_is_printed(self):
+        """Fails when the lead the owner sent is not shown as sent by the leads print, or `context-output issue` on it does not exit 0 with a title line, a blank line and a body that holds the lead text and its file, or calls gh."""
+        # Scenario "A send card lets the issue be printed": "and `context-output issue` prints the lead". The issue
+        # print gives a title line, a blank line and a body that holds the lead text and its file (Requirement
+        # "A lead can be followed through every command"); it creates nothing, so the stub gh is not called.
+        ids = self.setup_case("send", ["send", "wait"])
+        self.read()
+        self.assertEqual(self.printed_status("send"), "sent")
+        done = subprocess.run([sys.executable, OUTPUT, "issue", "--run", self.run_dir, "--lead", ids["send"]],
+                              capture_output=True, text=True, env=self.env(), cwd=self.repo, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        lines = done.stdout.splitlines()
+        self.assertGreaterEqual(len(lines), 3, done.stdout)
+        self.assertTrue(lines[0].strip(), done.stdout)
+        self.assertEqual(lines[1], "", done.stdout)
+        body = "\n".join(lines[2:])
+        self.assertIn(LEADS["send"][0], body)
+        self.assertIn(LEADS["send"][1], body)
+        self.assertFalse(os.path.exists(os.path.join(self.home, "gh-calls.jsonl")), "the stub gh was called")
+
+    def test_a_lead_card_writes_no_fault_and_exits_0(self):
+        """Fails when an answered lead card is taken for a card that matches no question: a fault and exit 1."""
+        # Scenario "A lead card is no fault": the run holds no question and no proposal, so the card can match
+        # only a lead.
+        self.setup_case("send", ["send", "wait"])
+        done = self.read()
+        self.assertEqual(self.faults(), [])
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertNotIn("matches no question", done.stderr)
+
+    def test_the_status_of_a_lead_card_comes_from_the_card_and_is_printed(self):
+        """Fails when the status of a lead card carries no Inbox source that names the card, or the read prints no line for it."""
+        # Scenario "A send card lets the issue be printed", with the forms of the reader (skills/context/REFERENCE.md,
+        # 5.3), which the interface sheet keeps ("The command line of context-inbox read does not change"): a record
+        # of a card has the source `inbox:<message id>/<key>#<seq>`, and the output holds `<id> status <state>`.
+        ids = self.setup_case("send", ["send", "wait"])
+        done = self.read()
+        mine = self.statuses_of(ids["send"])
+        self.assertEqual(len(mine), 1, self.records())
+        card = "%s/%s" % (LEAD_SEND_MESSAGE, LEADS["send"][2])
+        self.assertTrue(mine[0]["source"].startswith("inbox:%s#" % card), mine[0]["source"])
+        self.assertIn("%s status sent" % mine[0]["id"], done.stdout.splitlines())
+
+    def test_done_when_answered_lead_cards_give_one_status_each_with_the_state_of_the_pick_and_no_fault(self):
+        """Fails when a lead card gives no status or two (in one read or over two), a pick maps to another state than the one the requirement gives, or a lead card writes a fault or exits other than 0."""
+        # Done when: `context-inbox read` on a fixture thread with answered lead cards writes one `status` per card
+        # on its lead, with the state that the pick gives one to one, and no fault.
+        ids = self.setup_case("all", ["plan", "send", "keep", "drop"])
+        done = self.read()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.faults(), [])
+        for name, state in LEAD_STATES.items():
+            with self.subTest(card=name):
+                self.assertEqual([s["body"].get("state") for s in self.statuses_of(ids[name])], [state])
+                self.assertEqual(self.printed_status(name), state)
+        before = self.log_bytes()
+        again = self.read()
+        self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
+        self.assertEqual(self.log_bytes(), before)
 
 
 if __name__ == "__main__":
