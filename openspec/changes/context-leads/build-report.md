@@ -268,3 +268,68 @@ No test lock failed, and no check command failed before a commit. No full suite 
 ## Stops
 
 The build had no stop: no design flaw, no hand-back and no owner question.
+
+## Fix round
+
+The round after the first verify pass. Base: context-capture (the branch is stacked on change 4).
+
+Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records (repo.rules.commit absent: defaults of `idea-to-code:commit`); AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, passed before the tests commit and the fix commit of the round
+
+The first verify pass read the whole change and gave 7 findings and 9 leads. The test command (2950 tests), the check command and the test lock passed. The OpenSpec comparison gave 2 warnings, which are findings 1 and 2, and no critical issue.
+
+### Findings, routes and outcomes
+
+| Finding of verify | Route | Outcome |
+| --- | --- | --- |
+| 1. A second answered card of a lead wrote a `status` fault, and the read exited 1, though the spec says a lead card is never a fault | Owner, then Test first | The owner chose: the newest answer wins, with no fault. New requirement "A second card of a lead sets its state" with the scenario "A second card of the same lead". Fixed in `26472b3`: a card matches every lead of the run, open or settled (an open lead with that first line first, else the newest), and each pick writes one more `status` by `owner` |
+| 2. The `May repeat` line of a batch card needed two shared words, set common words aside and never named a proposal, and no requirement asked for it | Owner, then Fix | The owner chose to write the rules into the spec. New requirement "An earlier record counts when it shares two words" (in `context-search`), with the scenarios "One shared word is no repeat" and "Another proposal is never named" (two guard tests) and "A common word is not counted" (finding 3). In `f0f2281` |
+| 3. The common words were set aside after the stem, so `this` (stem `thi`) still counted | Test first | Fixed in `26472b3`: `words` of the search takes the words to skip and sets them aside before the stem; the batch passes its list |
+| 4. `REFERENCE.md` 5.3 said a later card of the same lead writes nothing | Fix | Corrected in `26472b3`, with finding 1 |
+| 5. `REFERENCE.md` 5.8 said that of equal scores the record written first comes first; with `--all` they came by run folder name | Test first | New test of the order of equal scores across runs. Fixed in `26472b3`, with the lead of the four walkers: the core reads every run of a project in one place, in the order the records were written |
+| 6. `docs/reference/verify.md` said Verify prints and commits `docs/leads.md`; no skill does yet | Fix | Corrected in `26472b3`: a person or an agent runs the command by hand until a later release moves the Verify skill to it |
+| 7. `docs/design/context-system.md` said only `leads` reads every run; `batch` does too | Fix | Corrected in `26472b3` |
+| Lead. Four functions read the run folders of a project, each with its own rules and order | Owner, then Test first | Fixed in `26472b3`: `context_core.project_records` orders by the time of each record, then the run folder, then the place in its log; the batch, the leads print, the search and the core use it |
+| Lead. The first line of a lead card was built in both `context-print.py` and `context-inbox.py` | Owner, then Fix | Fixed in `26472b3`: `context_core.lead_first_line`, beside `batch_first_line` |
+| Lead. The search module was loaded by two copies of one loader, and the batch called private helpers of the search | Owner, then Fix | Fixed in `26472b3`: one loader, `context_core.load_command`, and the public helpers `texts` and `first_words` |
+| Lead. `leads --out` to a folder ended in a traceback | Owner, then Test first | Fixed in `26472b3`: exit 2, one line that names the path, nothing written |
+| Lead. The `drafted` status carried the source `tool:context-record` | Owner, then Test first | Fixed in `26472b3`: `tool:context-output` |
+| Lead. `GLOSSARY.md` had no entry for `lead` | Owner, then Fix | Added in `26472b3` |
+
+### Questions to the owner
+
+Four in one Inbox message, and one more after the code, each answered with the recommendation:
+
+- "When you answer a second card of a lead, what should the reader write?" Answer: the new pick as a newer status; the newest answer wins, no fault.
+- "The May repeat line rules: what do I do?" Answer: write them into the spec as a requirement, in the fix round's tests commit.
+- "Which leads of the verify review go into the fix round?" Answer: the six marked ones (one reader of a project's runs, the first line of a lead card in one place, one loader and public helpers of the search, `leads --out` to a folder, the source of `drafted`, a `lead` entry in the glossary). This question went first as a single choice by mistake; the owner skipped it and answered it again as a multi-select.
+- "How much does verify 2 read?" Answer: only the commits of the fix round, with the repo checks run whole.
+- "The code writer found one bug outside change 5: `context-print decisions --out` to a folder ends in a traceback. What do I do with it?" Answer: keep it as a lead in the report.
+
+No answer changed what an entry of the ledger settled, so the round wrote no ledger entry.
+
+### Commits
+
+- `f0f2281` test(context): cover a second lead card, the two-word rule and more. It carries the spec edits of the round: the two new requirements in `specs/context-leads/spec.md` and `specs/context-search/spec.md`, and section 12 of `tasks.md`.
+- `26472b3` fix(context): settle a second lead card and set common words aside. It also corrects `skills/context/REFERENCE.md`, `docs/reference/verify.md` and `docs/design/context-system.md`, adds the `lead` entry of `GLOSSARY.md` (task 12.4), and ticks section 12 of `tasks.md`.
+
+The session made one edit of its own in `26472b3`: `REFERENCE.md` still said that nothing in this version sets the status `drafted` on a `confirm`; it now says that `context-output draft` writes it. The code writer had named the line and left it, since its brief did not list it.
+
+### Checks
+
+- Red check by hand: the five context modules ran 267 tests with 10 failures, each on an assertion and none on an error, all new. The 2 guard tests passed, each with a break check (`REPEAT_WORDS` set to 1; the filter of `proposal` records taken out).
+- Test lock against `f0f2281`: no test file or fixture differs, and none is untracked.
+- Full suite after the code: 2961 tests OK, 8 skipped (exit 0).
+- Check command before each commit: 19 checks, 0 failed.
+
+### Leads
+
+Leads of verify that the owner did not choose, and new ones of the round:
+
+- Lead cards of earlier runs: `leads --cards --all` prints cards of every run's open leads, while the reader matches only the leads of its own run. Which run settles a lead carried over from an earlier run is a question for the reconcile change.
+- `context-output._newest_status` works out the state of a lead beside the core's replay.
+- A `May repeat` line can name a record that says the opposite ("keep this table" for "remove this table"), since the match is by keywords.
+- New, from the code writer: `context-print decisions --out` to a folder ends in a traceback (built in change 1). The owner chose to keep it as a lead.
+- New, from the test writer: the spec does not say what a second card with the same pick as the first does, whether a card of a lead of another run counts, the whole list of common words, or the order of two records with the same time in two runs.
+- The leads of the build report stand.
