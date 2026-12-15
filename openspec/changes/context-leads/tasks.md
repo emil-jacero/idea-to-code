@@ -28,8 +28,8 @@
 
 ## 6. The rerank
 
-- [ ] 6.1 Add tests in `maintainer/test_context_search.py` with a stub model command named by `CONTEXT_MODEL`, for the scenarios "The model picks among the hits", "The model picks none", "The model gets the text on standard input", "The model is off", "The model command fails" and "The log is unchanged"
-- [ ] 6.2 Add `--rerank`: one model call over the top 20 hits through the model call of the core, the picks marked `may repeat`, and the fall back with one line
+- [x] 6.1 Add tests in `maintainer/test_context_search.py` with a stub model command named by `CONTEXT_MODEL`, for the scenarios "The model picks among the hits", "The model picks none", "The model gets the text on standard input", "The model is off", "The model command fails" and "The log is unchanged"
+- [x] 6.2 Add `--rerank`: one model call over the top 20 hits through the model call of the core, the picks marked `may repeat`, and the fall back with one line
 
 ## 7. The search in the batch card and the net
 
