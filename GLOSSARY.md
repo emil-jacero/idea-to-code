@@ -65,8 +65,16 @@ A record of a smell or a suggestion that cites no written rule. The report lists
 _Avoid_: Warning, nit
 
 **Debt log**:
-The file `debt.yaml` under `<home>/.i2c/debt/<project>/`, outside every repo, with the open entries of debt that no change has fixed, and `debt.archive.yaml` beside it for the closed ones. The debt tool `debt.py` writes both.
+The file `debt.yaml` under `<home>/.i2c/debt/<project>/`, outside every repo, with the open and picked entries of debt that no change has fixed, and `debt.archive.yaml` beside it for the closed ones. The debt tool `debt.py` writes both, and the debt skill tidies, sorts and picks up the entries.
 _Avoid_: Backlog, tech-debt list
+
+**Picked entry**:
+An entry of the debt log that a piece of work has taken. It holds the state `picked`, the branch of the work and the thread of the run that picked it, and stays in `debt.yaml` until a ticked proposal of tidy closes it or puts it back to open.
+_Avoid_: Claimed entry, entry in progress
+
+**Tidy**:
+The step of the debt skill that proposes closes for the owner's yes: an entry that repeats an older one, an entry whose place is gone or whose problem no longer stands, and a picked entry whose work merged or stopped.
+_Avoid_: Cleanup, prune
 
 **Full pass**:
 A pass of verify whose readers read the whole diff of the change from the merge base. The first pass is full, and a later pass is full when the last full pass recorded at least `repo.verify.full_pass_at` findings.

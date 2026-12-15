@@ -156,7 +156,7 @@ the merge rule lets it.
 ## How the agent asks a question
 
 Every question to the owner uses the *question form*: one question per message in chat, or, with Plannotator on, one Inbox
-message per round ([inbox skill](../../skills/inbox/SKILL.md)). Two exceptions: a quiz or exercise question of a teaching skill keeps that skill's own form, and the questions on the gaps of the test strategy
+message per round ([inbox skill](../../skills/inbox/SKILL.md)). Three exceptions: a quiz or exercise question of a teaching skill keeps that skill's own form; the question of tidy in the debt skill has one box for each proposed close and takes several picks; and the questions on the gaps of the test strategy
 document go together in one message, in the chat too ([The gaps of the test strategy document](idea.md#the-gaps-of-the-test-strategy-document)). The question form holds a numbered heading, plain-English background (naming decisions in words, never by
 id), two to four lettered options with concrete examples and pros/cons, a sourced recommendation,
 and a `Next:` prompt. Offers to write files and picks among findings use it too; a
@@ -310,7 +310,7 @@ The reference has eight documents, all in this folder:
 | [`build.md`](build.md) | Phase 2, Build, in six stages |
 | [`verify.md`](verify.md) | Phase 3, Verify, in six stages |
 | [`ship.md`](ship.md) | Phase 4, Ship, in three stages, then what happens after main |
-| [`other-roads.md`](other-roads.md) | The roads that change the path: a small change, a bug, work outside a change |
+| [`other-roads.md`](other-roads.md) | The roads that change the path: a small change, a bug, work outside a change, the debt log |
 | [`optional-parts.md`](optional-parts.md) | The eight optional parts |
 | [`setup.md`](setup.md) | Setting up a project: what a repo needs, the skills, the project's profile |
 

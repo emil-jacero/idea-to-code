@@ -27,6 +27,8 @@ The one home of the rules on Plannotator. Every other skill points here where it
 - With the switch `off`, the session asks in the chat, with lettered options in the form of the `idea-to-code:grilling` skill.
 - With the switch `off`, the session sends no Inbox message and calls no Inbox tool.
 - Setup is no run and has no thread: its questions stay in the chat.
+- The debt skill is no run either, and with the switch `on` it talks in a thread of its own: each run of the skill asks the name question of the Idea phase in the chat, starts the thread with the picked name, and sends its proposals, picks and reports there. The steps are in the `idea-to-code:debt` skill.
+- A run that a pick-up of the debt skill starts takes the name of that thread as its run name, and its send with that name joins the open thread, so the questions of its Idea phase are messages of that thread and the Inbox holds no second thread of that name.
 - The name question of the Idea phase, asked when the owner gives no name or one over the limit, goes to the chat, because it comes before the thread (a thread that the owner started stays as it is until the answer renames it) and before the run folder. The question that asks again after the Inbox refuses the thread name as taken goes to the chat too.
 
 ## The question block
@@ -38,6 +40,7 @@ The one home of the rules on Plannotator. Every other skill points here where it
 - After the choices stand a `Recommended: <label>` line and a `Why:` line.
 - A `Stakes:` line follows, with one `Stopped:` line and one `Holds up:` line.
 - No label holds "(recommended)", and the recommended choice keeps its place in the natural order of the choices.
+- The tidy question of the `idea-to-code:debt` skill is the exception: one `:::question-multi` block with one box for each proposed close and several picks, as the `idea-to-code:grilling` skill names it, so it needs no `Pros:`, `Cons:` or `Recommended:` line.
 
 ## The thread
 
