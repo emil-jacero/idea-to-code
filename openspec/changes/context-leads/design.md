@@ -130,7 +130,7 @@ Settled at Slices and tests.
 
 ### Changed
 
-none
+- `skills/context/REFERENCE.md`, kind reference, reader the agent and the owner: add the part of this change, from the code, in the form of the parts of changes 1 to 4: the type file of `lead`, `context-print leads`, `context-search` (`find`, `--rerank`), `context-output` (`draft`, `issue`), the lead card match of `context-inbox read`, the open leads of the resume print, the `May repeat` line of a batch card and the search in the net's lookup; and move each of them out of its list "Not built yet".
 
 ### Retired
 
