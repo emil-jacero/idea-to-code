@@ -9,13 +9,14 @@ draft writes one file into `<run folder>/captures/` for each `confirm` with `kee
 (the repo guide `AGENTS.md`, else `CLAUDE.md`, for a rule or a check; the file of `repo.glossary`, else
 `GLOSSARY.md`, for a glossary term; `ADR folder` for a decision record), then holds the summary and the quote of
 the proposal the confirm names. It is named after the summary in kebab case, with a number added when that name
-exists.
+exists. It then appends a `status` `drafted` by `tool` on the confirm, with the path in `ref`; a confirm that has
+one, or names no output, gets no draft. A draft that would hold a home path exits 1 and writes nothing.
 
 issue prints a title line, a blank line and the body of a tracker issue for a lead, for `gh issue create`. It
 prints a lead that is open, `planned` or `kept`, and a `sent` lead whose status holds no issue in `ref` yet. It
 creates nothing.
 
-Exit 0 done. Exit 1: the lead is `fixed` or `dropped`, or `sent` with an issue in `ref`; the text would hold a home
+Exit 0 done. Exit 1: a draft would hold a home path; the lead is `fixed` or `dropped`, or `sent` with an issue in `ref`; the text would hold a home
 path. Exit 2: a wrong call, no run folder, or no such id.
 """
 import os
@@ -138,20 +139,37 @@ def _free_name(folder, stem):
     return name
 
 
+def _drafted_ids(records):
+    """The ids of the records that a status `drafted` names."""
+    named = set()
+    for record in records:
+        if record.get("type") == "status" and body_of(record).get("state") == "drafted":
+            named.update(record.get("about") or [])
+    return named
+
+
 def draft(run):
     records, _problems = context_core.read(run)
     proposals = {r.get("id"): r for r in records if r.get("type") == "proposal"}
+    marked = _drafted_ids(records)
     root = _repo_root()
     folder = os.path.join(os.path.abspath(run), "captures")
+    planned = []
     for confirm in records:
         body = body_of(confirm)
         if confirm.get("type") != "confirm" or body.get("keep") is not True \
-                or body.get("output") not in DRAFT_OUTPUTS:
+                or body.get("output") not in DRAFT_OUTPUTS or confirm.get("id") in marked:
             continue
         proposal = next((proposals[i] for i in confirm.get("about") or [] if i in proposals), None)
         if proposal is None:
             continue
         text = draft_text(body["output"], target_of(body["output"], root), proposal)
+        if context_core.holds_home_path(text):
+            print("the draft of proposal %s would hold a home path: nothing is written" % proposal.get("id"),
+                  file=sys.stderr)
+            return 1
+        planned.append((confirm, proposal, text))
+    for confirm, proposal, text in planned:
         os.makedirs(folder, exist_ok=True)
         stem = kebab(body_of(proposal).get("summary", ""))
         while True:
@@ -162,6 +180,8 @@ def draft(run):
                 break
             except FileExistsError:
                 continue
+        context_core.append(run, "status", {"state": "drafted", "ref": path}, by="tool",
+                            about=[confirm["id"]])
         print(path)
     return 0
 
@@ -173,7 +193,11 @@ def run_command(argv):
             return wrong("draft needs --run <run folder>")
         if not os.path.isdir(rest[1]):
             return wrong("no run folder: %s" % rest[1])
-        return draft(rest[1])
+        try:
+            return draft(rest[1])
+        except context_core.Refused as error:
+            print(error, file=sys.stderr)
+            return 1
     if not argv or argv[0] != "issue":
         return wrong("unknown subcommand: %s" % (argv[0] if argv else ""))
     rest = argv[1:]

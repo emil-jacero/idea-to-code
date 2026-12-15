@@ -44,8 +44,8 @@
 
 ## 9. A draft once, and no draft for the rest
 
-- [ ] 9.1 Add tests in `maintainer/test_context_output.py` for the scenarios "The confirm is marked", "A second run writes nothing", "Keep as it is", "Dropped", "No confirm" and "A home path in a quote"
-- [ ] 9.2 Make `context-output draft` append the `status` `drafted`, skip a confirm that has one or names no output, and refuse a draft that holds a home path
+- [x] 9.1 Add tests in `maintainer/test_context_output.py` for the scenarios "The confirm is marked", "A second run writes nothing", "Keep as it is", "Dropped", "No confirm" and "A home path in a quote"
+- [x] 9.2 Make `context-output draft` append the `status` `drafted`, skip a confirm that has one or names no output, and refuse a draft that holds a home path
 
 ## 10. The issue text and its refusals
 
