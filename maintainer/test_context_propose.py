@@ -1162,5 +1162,87 @@ class ChoiceWithNoQuoteTest(NetCase):
         return self.one_proposal()
 
 
+
+# Change context-leads, slice S7 (The search in the batch card and the net).
+#
+# Expected values come from the requirement "The transcript net looks up recorded choices with the search" of the
+# spec context-search of the change context-leads (openspec/changes/context-leads/specs/context-search/spec.md)
+# and from the block "The proposer and the transcript net" of its interface sheet (## Interface sheet in
+# openspec/changes/context-leads/design.md): `context-propose transcript` asks the search, with the types
+# `decision` and `question` of the run and the rerank, whether a candidate is already recorded; a candidate that
+# the rerank picks is dropped, each other becomes a `proposal`.
+#
+# The net runs one pass (`--passes 1`), so the stub model command `model-passes` answers call 1, the pass, with
+# the candidates of net-recorded.json, and each later call, the rerank of the search, with the reply of the
+# rerank. The rerank reply form is the one the tests of the search take (maintainer/test_context_search.py, an
+# assumption of slice S6): {"picks": [<id>, ...]}; the rerank lists each keyword hit by its id, since the model
+# answers with ids. The run holds a `decision` (or a `question`) whose ask restates the store choice of the
+# candidate in other words: it shares the words "store" and "tally" with the ask, the summary and the quote of
+# the candidate, but its ask is not equal to the candidate's ask in the form the exact check sets aside, so only
+# the search can find it.
+
+RERANK_NONE = os.path.join(FIXTURES, "search", "rerank-none.json")
+REWORDED_ASK = "Is a plain file store or a database the home of the tally?"
+
+
+class SearchLookupCase(NetCase):
+    def picks_file(self, *ids):
+        """A reply of the stub rerank that picks the records named."""
+        path = os.path.join(self.tmp, "rerank-picks.json")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump({"picks": list(ids)}, f)
+        return path
+
+    def add_decision_id(self, ask):
+        self.add_decision(ask)
+        return self.of_type("decision")[-1]["id"]
+
+    def add_question_id(self, ask):
+        self.add_question(ask)
+        return self.of_type("question")[-1]["id"]
+
+    def rerank_stdins(self):
+        """The standard input of each model call after the one pass."""
+        return self.stdins()[1:]
+
+
+class RecordedInOtherWordsTest(SearchLookupCase):
+    """Scenario "A choice that is recorded in other words": the stub model lists a candidate whose words match a
+    `decision` of the run, and the stub rerank picks that decision."""
+
+    def test_no_proposal_is_written_for_the_candidate(self):
+        decision = self.add_decision_id(REWORDED_ASK)
+        before = self.log_bytes()
+        done = self.net_ok(NET_RECORDED, self.picks_file(decision), extra=("--passes", "1"))
+        self.assertEqual(self.of_type("proposal"), [])
+        self.assertEqual(self.log_bytes(), before)
+        self.assertEqual(done.stdout.strip(), "")
+
+    def test_a_question_of_the_run_that_the_rerank_picks_also_drops_the_candidate(self):
+        # Requirement text: the search looks among the `decision` and `question` records of the run.
+        question = self.add_question_id(REWORDED_ASK)
+        before = self.log_bytes()
+        self.net_ok(NET_RECORDED, self.picks_file(question), extra=("--passes", "1"))
+        self.assertEqual(self.of_type("proposal"), [])
+        self.assertEqual(self.log_bytes(), before)
+
+
+class NotRecordedTest(SearchLookupCase):
+    """Scenario "A choice that is not recorded": the search picks no record for a candidate. The run holds the
+    decision in other words, so the search has a keyword hit to give the rerank, and the stub rerank picks none."""
+
+    def test_one_decision_proposal_by_model_is_written_after_the_search_was_asked(self):
+        decision = self.add_decision_id(REWORDED_ASK)
+        done = self.net_ok(NET_RECORDED, RERANK_NONE, extra=("--passes", "1"))
+        proposal = self.one_proposal()
+        self.assertEqual(proposal["body"]["type"], "decision")
+        self.assertEqual(proposal["by"], "model")
+        self.assertEqual(proposal["body"]["quote"], CHOICE_RECORDED)
+        self.assertEqual(done.stdout.splitlines(), ["%s proposal decision" % proposal["id"]])
+        # The search was asked: a model call after the pass, the rerank, lists the decision of the run.
+        self.assertTrue([stdin for stdin in self.rerank_stdins() if decision in stdin],
+                        "%d model calls, none lists the decision" % len(self.model_calls()))
+
+
 if __name__ == "__main__":
     unittest.main()
