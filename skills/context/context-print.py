@@ -6,7 +6,7 @@
     context-print decisions --run <run folder> [--out <file>]
     context-print cards --run <run folder> [--chat]
     context-print batch --run <run folder> [--phase <phase>] [--chat]
-    context-print leads --run <run folder>
+    context-print leads --run <run folder> [--all] [--out <file>]
 
 resume prints the idea, the autonomy as the autonomy print gives it (the repo is the current folder), the last event, the linked threads, the open questions with where each
 was sent, and the decisions with their why and a mark on each second look. It lists the proposals that wait (the type and the summary of each), and then what the
@@ -37,7 +37,10 @@ form and no key.
 
 leads prints a Markdown table of the leads of the run with the columns Run, Phase, File, Status and Lead: the
 open leads first, then the others in the order of their records. A lead with no status is `open`.
-A run with no lead prints the header and the line `No lead is recorded.`
+A run with no lead prints the header and the line `No lead is recorded.` With --all it lists the leads of
+every run folder of the project (the folders next to the --run folder that hold a log, the oldest run first), and
+a status of any run counts for a lead of another. With --out it writes the table to the file and prints nothing;
+it exits 2, writing nothing, when the folder of the file does not exist.
 
 Every print checks its output for a home path before it writes, and a print that finds one writes
 nothing and exits 1.
@@ -526,20 +529,58 @@ def render_leads(records):
     return "\n".join(lines) + "\n"
 
 
-def leads(run):
-    records, _problems = context_core.read(run)
-    sys.stdout.write(render_leads(records))
+def _project_run_records(run):
+    """The records of every run folder of the project that holds this run, the run with the oldest record
+    first (of equal times, by folder name)."""
+    project = os.path.dirname(os.path.abspath(run))
+    found = []
+    for name in sorted(os.listdir(project)):
+        folder = os.path.join(project, name)
+        if os.path.isdir(folder) and os.path.exists(os.path.join(folder, context_core.LOG)):
+            records = context_core.read(folder)[0]
+            oldest = min((str(r.get("at", "")) for r in records), default="")
+            found.append((oldest, name, records))
+    found.sort(key=lambda item: item[:2])
+    return [r for _oldest, _name, records in found for r in records]
+
+
+def leads(run, every=False, out=None):
+    if every:
+        records = _project_run_records(run)
+    else:
+        records, _problems = context_core.read(run)
+    text = render_leads(records)
+    if refuse_home_path(text):
+        return 1
+    if out is None:
+        sys.stdout.write(text)
+        return 0
+    with open(out, "w", encoding="utf-8") as handle:
+        handle.write(text)
     return 0
+
+
+def _leads_command(rest):
+    usage = "leads needs --run <run folder> [--all] [--out <file>]"
+    every = "--all" in rest
+    rest = [a for a in rest if a != "--all"]
+    out = None
+    if len(rest) == 4 and rest[2] == "--out":
+        out = rest[3]
+    elif len(rest) != 2:
+        return wrong(usage)
+    if rest[0] != "--run":
+        return wrong(usage)
+    if not os.path.isdir(rest[1]):
+        return wrong("no run folder: %s" % rest[1])
+    if out is not None and not os.path.isdir(os.path.dirname(os.path.abspath(out))):
+        return wrong("no folder for --out: %s" % out)
+    return leads(rest[1], every, out)
 
 
 def run_command(argv):
     if argv and argv[0] == "leads":
-        rest = argv[1:]
-        if len(rest) != 2 or rest[0] != "--run":
-            return wrong("leads needs --run <run folder>")
-        if not os.path.isdir(rest[1]):
-            return wrong("no run folder: %s" % rest[1])
-        return _checked(leads, rest[1])
+        return _leads_command(argv[1:])
     if argv and argv[0] == "batch":
         rest = argv[1:]
         chat = "--chat" in rest

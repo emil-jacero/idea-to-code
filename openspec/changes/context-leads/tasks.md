@@ -11,8 +11,8 @@
 
 ## 3. The list over every run, and in a file
 
-- [ ] 3.1 Add tests in `maintainer/test_context_leads.py` for the scenarios "One run by default", "Every run of the project", "A status from a later run", "The list goes to a file", "A folder that does not exist" and "Leads print with no run folder", on a fixture project with two run folders
-- [ ] 3.2 Add `--all` and `--out` to the `leads` print
+- [x] 3.1 Add tests in `maintainer/test_context_leads.py` for the scenarios "One run by default", "Every run of the project", "A status from a later run", "The list goes to a file", "A folder that does not exist" and "Leads print with no run folder", on a fixture project with two run folders
+- [x] 3.2 Add `--all` and `--out` to the `leads` print
 
 ## 4. Lead cards and the home path check
 
