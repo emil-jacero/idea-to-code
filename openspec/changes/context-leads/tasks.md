@@ -6,8 +6,8 @@
 
 ## 2. The state of a lead and the order of the list
 
-- [ ] 2.1 Add tests in `maintainer/test_context_leads.py` for the scenarios "A lead with no file is refused", "A status with a state a lead does not have", "A lead with no status", "A status sets the state", "The newest status wins", "Open leads come first", "Each row shows its run, phase, file and status" and "A run with no lead", with expected files in `maintainer/fixtures/context/leads/`
-- [ ] 2.2 Make the `leads` print replay the statuses, put open leads first and print the columns Run, Phase, File, Status and Lead
+- [x] 2.1 Add tests in `maintainer/test_context_leads.py` for the scenarios "A lead with no file is refused", "A status with a state a lead does not have", "A lead with no status", "A status sets the state", "The newest status wins", "Open leads come first", "Each row shows its run, phase, file and status" and "A run with no lead", with expected files in `maintainer/fixtures/context/leads/`
+- [x] 2.2 Make the `leads` print replay the statuses, put open leads first and print the columns Run, Phase, File, Status and Lead
 
 ## 3. The list over every run, and in a file
 

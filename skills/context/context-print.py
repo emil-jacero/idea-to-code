@@ -37,6 +37,7 @@ form and no key.
 
 leads prints a Markdown table of the leads of the run with the columns Run, Phase, File, Status and Lead: the
 open leads first, then the others in the order of their records. A lead with no status is `open`.
+A run with no lead prints the header and the line `No lead is recorded.`
 
 Every print checks its output for a home path before it writes, and a print that finds one writes
 nothing and exits 1.
@@ -519,6 +520,9 @@ def render_leads(records):
         b = body_of(r)
         lines.append("| %s | %s | %s | %s | %s |" % (_cell(r.get("run")), _cell(r.get("phase")), _cell(b.get("file")),
                                                     state.states.get(r.get("id"), "open"), _cell(b.get("text"))))
+    if not leads:
+        lines.append("")
+        lines.append("No lead is recorded.")
     return "\n".join(lines) + "\n"
 
 
