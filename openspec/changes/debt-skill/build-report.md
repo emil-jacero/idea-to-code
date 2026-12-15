@@ -290,3 +290,29 @@ Pass 3, full, `3e83f74..1aedcde`: 5 findings of the change, 13 leads (debt entri
 **Leads:** the other leads of pass 3 (D92, D93, D94, D100) are debt entries. They start no fix.
 
 Check command: python3 -I -B maintainer/check_tree.py, passed at `d714187` and `1969134` (10 checks, 0 failed)
+
+### The round after pass 4
+
+Pass 4, full, `3e83f74..6a25526`: 5 findings of the change, which name 4 gaps (F84 and F86 are one), 5 leads (debt entries D102 to D106), 3 items answered (F82 by D81, F83 by D82, F89 by the owner's answer on the thread of a pick). After the third round each open finding went to the owner as one question, and the owner answered each.
+
+| Finding | Route | Outcome | Where it is done |
+| --- | --- | --- | --- |
+| F77, CWE-78: tidy ran the reader's ids unquoted | owner (Fix it), then fix | fixed | `e995513`: one rule in The thread of `skills/debt/SKILL.md`: a value from a reader's reply or a tool's output is checked against its form (an id `D<n>`, a state `fixed`, `dropped` or `release`) before a command, and a failing line is dropped and reported; Tidy steps 4 and 5 apply it |
+| F84: the open-thread list held only the 20 newest threads | owner (Fix it), then fix | fixed | `e995513`: the name question reads the list with `limit` 100; when the first line shows fewer threads than the count, the session tells the owner and takes a name only on the owner's word |
+| F86: the same gap, against the owner's answer on a new thread | owner (Fix it), then fix | fixed | As F84 |
+| F87: tidy's readers do not see picked entries for duplicates | owner (Keep it) | kept | Debt entry D107 |
+| F88: `picked` reads a slashed branch under a slashed remote wrongly | owner (Keep it) | kept | Debt entry D108 |
+
+**Questions to the owner**, answered in the thread of the run: whether to fix the unquoted ids ("Fix it"), whether the open-thread check reads every open thread ("Fix it"), whether tidy compares open entries with picked ones ("Keep it"), and whether `picked` handles a slashed branch under a slashed remote ("Keep it").
+
+**A fact checked by the session.** The code writer paged the thread list with `before`, which `plannotator inbox --help` documents only inside a thread. A call of `read_thread` with no id and `before` was refused ("expand, before and after read one thread"), so the session replaced the paging sentence with the count of the list's first line before the commit.
+
+**Commits of the round:**
+- No tests commit: the round changed skill text only.
+- `e995513` fix(debt): check reply values by form, list up to 100 threads. The whole suite passed, 47 of 47.
+
+**Assumptions of the writer:** the step 4 of the pick-up takes only the owner's text and the output of the name check, so the form check covers the tidy replies and the output of `picked`.
+
+**Leads:** the 5 of pass 4 (D102 to D106). They start no fix.
+
+Check command: python3 -I -B maintainer/check_tree.py, passed at `e995513` (10 checks, 0 failed)

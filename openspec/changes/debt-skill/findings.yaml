@@ -164,6 +164,70 @@ passes:
     entries D6, D30, D44 and D46 still stand, as the owner answered; the Project line
     of an issue is read as no breach of the free answer to Where else should the project
     and the thread show?, since the plan that the owner approved asks for it.
+- number: 4
+  kind: full
+  base: origin/main
+  rules: openspec/verify.md
+  from: 3e83f74c8ccceed13bc3fcb1c7b28058354e32b2
+  to: 6a255269d020cc7d9ab902053b4457186973b798
+  at: '2026-12-15T17:15:11Z'
+  ran:
+  - verify_rules
+  - smell
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  - unasked
+  - code_review
+  - openspec
+  - docs
+  - decisions
+  notes:
+  - 'openspec/verify.md holds no active rule and no active check (unchanged since
+    3e83f74); its user-story check stands in comment marks, still the open debt entry
+    D1, and run by hand on 6a25526 it passes: each of the five stories of proposal.md
+    has a requirement in the delta specs (tidy with a yes per close, the sorted list
+    by file, the road by size, the picked branch, the issue on the owner word).'
+  - Read debt.py, check_tree.py, the seven new test files with RepoCase and DebtCase,
+    skills/debt SKILL.md and TIDY.md; code unchanged since pass 3, so only leads not
+    in F2-F61 are new; one CWE-78 on the bare reader id of tidy step 5.
+  - Full diff 3e83f74..6a25526 read, with debt.py, SKILL.md, TIDY.md, the inbox lines,
+    the specs, tasks and design in full; the open-thread name check, one pick-up per
+    run and the thread title of a pick (fix round 3) are asked by task 5.8, the scenario
+    A name that an open thread holds and the requirement With Plannotator on, a run
+    of the debt skill makes at most one pick-up; the tidy-block exception of the inbox
+    skill follows the one-box-per-close requirement and the round 3 answer of the
+    owner (D98); edge handling stays unrecorded as in pass 1.
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - 20/20 tasks; 26 ADDED and MODIFIED requirements (debt-log 14, debt-skill 10, plannotator-inbox
+    2), each implemented, and each debt-tool scenario has a test (debt.py and the
+    tests unchanged since pass 3); openspec validate --strict passes; design.md and
+    its interface sheet followed; no CRITICAL, 1 WARNING (the open-thread list of
+    the name question stops at the default 20 threads); no new suggestion, the leads
+    of passes 1 to 3 stand as debt and are not recorded again
+  - 'Read the docs of the whole diff 3e83f74..6a25526 and searched the old names (sixteen,
+    twenty-two, seven local skills, open entries only, debt.py list, close, pick,
+    release, issue, picked, the picked keys, the states, two exceptions, no skill
+    writes issues, the summaries of other-roads.md): the counts, the README row, CREDITS,
+    GLOSSARY, verify.md, other-roads.md, the reading map, workflow.html, the inbox
+    rules, the grilling exception, the check_tree count and the debt.py docstring
+    are true after fix round 3, and no sentence is made false; the Inbox facts of
+    the skill (read_thread with asked_by, question-multi, names compared without case
+    or spacing) match plannotator inbox --help; the leads F36, F37 and F58 still stand
+    and are not recorded again; the main spec debt-log is left to the archive sync.'
+  - Read decisions.md (Changed in the build replaces Who reads the entries at tidy?
+    and Where do the picked state and the issue link stand?), the whole diff 3e83f74..6a25526,
+    debt.py, SKILL.md, TIDY.md and the inbox rule in full; the round 3 text (open
+    threads as taken names, one pick-up per run, the thread title in pick) follows
+    its answers but for the list limit of F86; every other decision holds, the debt
+    tool own entries D6, D30, D44, D45 and D46 still stand as the owner answered,
+    and the Project line of an issue is read as no breach, as in pass 3.
 findings:
 - id: F1
   pass: 1
@@ -1418,6 +1482,228 @@ findings:
     it was already included), and the owner asked for it in verify, in the answer
     that replaced Where do the picked state and the issue link stand in an entry?
     under Changed in the build.
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F77
+  pass: 4
+  check: smell
+  kind: finding
+  cites: CWE-78
+  why: Tidy step 5 runs `debt.py close <id> --as <fixed|dropped> --why '<why>'` with
+    `<id>` taken from the reply of the tidy reader, an agent that reads log texts
+    and repo files, and leaves it bare while line 25 quotes only '<title>', '<why>',
+    '<default ref>' and '<thread title>', so a reply id such as `D1;touch${IFS}x`
+    reaches the shell unquoted; quote '<id>' or check each id against `D<n>` before
+    the command.
+  where: skills/debt/SKILL.md:36
+  introduced_by: 607b782
+  type: security
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F78
+  pass: 4
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Repeated Switches and Duplicated Code: run() grows its if-cascade
+    on args.command from four to eight commands, and five of them repeat `for line
+    in <command>(...): print(line)` then `return 0` (list --sorted, list, pick, picked,
+    release), so a table from the command name to a function that returns its lines
+    would leave run() one print loop.'
+  where: skills/slice-build/debt.py:589-613
+  introduced_by: 0e8edd7
+  type: code
+  route: null
+  outcome: null
+  debt: D102
+- id: F79
+  pass: 4
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Mysterious Name: age() returns the pair (found time, id number),
+    and the sort of the file groups takes `age(groups[name][0])[0]`, so the rule that
+    a tie of age goes to the path and not to the id stands only in an index `[0]`,
+    where a found_at(entry) beside age() would name it.'
+  where: skills/slice-build/debt.py:563-569
+  introduced_by: d7fd392
+  type: code
+  route: null
+  outcome: null
+  debt: D103
+- id: F80
+  pass: 4
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Shotgun Surgery: adding the debt folder edited SKILLS and rewrote
+    the count by hand in two places, `twenty-three skill folders` in the docstring
+    and `does not hold exactly the twenty-three folders` in the failure message of
+    check_9, where len(SKILLS) could give the message its count, the pattern that
+    D55 names for findings.py.'
+  where: maintainer/check_tree.py:536
+  introduced_by: 0e8edd7
+  type: code
+  route: null
+  outcome: null
+  debt: D104
+- id: F81
+  pass: 4
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: the nested line() of the mixed-log test rebuilds
+    `"The entry at %s names a smell." % where`, the default text of entry() at line
+    73, so a change of that text in entry() fails the Done when test of S2 for a reason
+    that is not the sorted list.'
+  where: maintainer/test_debt_sorted.py:322-323
+  introduced_by: 3f3e401
+  type: test
+  route: null
+  outcome: null
+  debt: D105
+- id: F82
+  pass: 4
+  check: code_review
+  kind: answered
+  cites: F29, outcome kept (debt entry D81)
+  why: The sorted list of debt.py still prints each entry as id, type, place and text
+    with no commit, the breach of pass 1 that the owner kept as debt.
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F83
+  pass: 4
+  check: code_review
+  kind: answered
+  cites: F31, outcome kept (debt entry D82)
+  why: The reason of the test-seam decision in the ledger, and its print in decisions.md,
+    still names maintainer/test_debt_log.py:255 with no commit, the breach of pass
+    1 that the owner kept as debt.
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F84
+  pass: 4
+  check: openspec
+  kind: finding
+  cites: 'debt-skill spec, Requirement: Each run of the debt skill has its own thread,
+    Scenario: A name that an open thread holds ("the name question offers no name
+    that an open thread of the project holds"); plannotator inbox --help, read_thread:
+    without an id it lists open threads newest activity first, "up to limit (default
+    20)" (the tool allows at most 100)'
+  why: With Plannotator on, the name question lists the open threads with `read_thread`
+    with no id and `asked_by` set to `anyone` but no `limit`, and that list holds
+    only the 20 threads of newest activity, so in a project with more than 20 open
+    threads the idle thread of an earlier debt run that left no branch and no run
+    folder drops off the list, its name is proposed again, and the send of the new
+    run joins that old thread instead of starting a thread of its own.
+  where: skills/debt/SKILL.md:20
+  introduced_by: d714187
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F85
+  pass: 4
+  check: docs
+  kind: lead
+  cites: null
+  why: The new name check of the debt skill finds the open threads with `read_thread`
+    with no id and `asked_by` set to `anyone`, but that call lists at most `limit`
+    threads, newest activity first (20 by default and 100 at most, as `plannotator
+    inbox --help` says), so in a project with more open threads an idle thread of
+    an earlier debt run drops out of the list, its name reads as free, and the new
+    run joins that old thread, the case that the scenario A name that an open thread
+    holds guards against.
+  where: skills/debt/SKILL.md:20
+  introduced_by: d714187
+  type: docs
+  route: null
+  outcome: null
+  debt: D106
+- id: F86
+  pass: 4
+  check: decisions
+  kind: finding
+  cites: 'decisions.md, Product design, Where does the skill ask you and report, when
+    Plannotator is on? (owner): "Asks to create a new thread and proposes a name just
+    like Idea does"'
+  why: With Plannotator on, the name question counts a name as taken only when it
+    stands in the list of `read_thread` with no id and `asked_by` set to `anyone`,
+    which with no `limit` holds only the 20 threads of newest activity (`plannotator
+    inbox --help`, read_thread), so in a project with more open threads the idle thread
+    of an earlier debt run that left no branch and no run folder drops off the list,
+    its name is proposed again, and the send of the new run joins that old thread
+    instead of creating a new one.
+  where: skills/debt/SKILL.md:20
+  introduced_by: d714187
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F87
+  pass: 4
+  check: decisions
+  kind: finding
+  cites: 'decisions.md, Product design, What counts as a duplicate for tidy? (owner):
+    "the oldest entry stays, and each newer one closes as dropped and names the one
+    that stays"'
+  why: Tidy gives its readers only the output of `debt.py list`, which leaves picked
+    entries out, so a newer open entry that names the problem of a picked entry in
+    other words is never proposed as dropped, and with two such entries the reader
+    keeps the older of the two and drops the other as repeating it, while the owner
+    rule keeps only the oldest entry, here the picked one, and closes each newer one
+    as dropped naming it.
+  where: skills/debt/SKILL.md:33
+  introduced_by: 607b782
+  type: null
+  route: null
+  outcome: kept
+  debt: D107
+- id: F88
+  pass: 4
+  check: decisions
+  kind: finding
+  cites: 'decisions.md, Program design, How does picked map the state of a branch
+    to a proposal? (agent): "else, with no local branch and no remote-tracking branch
+    of that name: release; else keep"'
+  why: on_a_remote counts any ref under a first path part as a branch of that remote,
+    set up or not, also where a set-up remote whose name holds a `/` owns the ref,
+    so for a picked branch `fork/fix-x` with no pull request and no local branch the
+    ref `refs/remotes/team/fork/fix-x`, which the remote `team/fork` fetched for its
+    branch `fix-x`, reads as held and gets `keep`, though no remote-tracking branch
+    of that name stands; only a picked branch whose name holds a `/` reaches this,
+    which the kebab names of the skill never do.
+  where: skills/slice-build/debt.py:455-461
+  introduced_by: 3bc17bb
+  type: null
+  route: null
+  outcome: kept
+  debt: D108
+- id: F89
+  pass: 4
+  check: decisions
+  kind: answered
+  cites: 'decisions.md, Changed in the build, Where do the picked state and the issue
+    link stand in an entry? (owner): "pick sets state picked and adds picked with
+    at, branch, thread_id and thread_name"'
+  why: The pick still writes `thread_id` and `thread_name` into `picked`, the option
+    In the picked state that decisions.md lists as not chosen under the owner answer
+    to Where else should the project and the thread of an entry show?, which the owner
+    asked for in verify in the answer that replaced Where do the picked state and
+    the issue link stand in an entry? under Changed in the build (as F76 of pass 3).
   where: null
   introduced_by: null
   type: null
