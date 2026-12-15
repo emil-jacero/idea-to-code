@@ -132,6 +132,22 @@ When the model command is off, `context-search find --rerank` MUST print the key
 - **WHEN** the only record that matches a proposal is the proposal itself
 - **THEN** its card holds no `May repeat` line
 
+### Requirement: An earlier record counts when it shares two words
+
+The search of `context-print batch` SHALL call no model. An earlier record SHALL count for a `May repeat` line only when it shares at least two words with the proposal, after the common words of a fixed list (such as `the`, `this` and `and`) are set aside before any word is reduced to its stem. No `proposal` record SHALL count as an earlier record.
+
+#### Scenario: One shared word is no repeat
+- **WHEN** a waiting proposal shares only one word with a `like` of an earlier run
+- **THEN** its card holds no `May repeat` line
+
+#### Scenario: A common word is not counted
+- **WHEN** a waiting proposal "remove this table" and a `like` "keep this table" of an earlier run share only the word `table` and the common word `this`
+- **THEN** its card holds no `May repeat` line
+
+#### Scenario: Another proposal is never named
+- **WHEN** a waiting proposal shares two words with another waiting proposal and with no other record
+- **THEN** its card holds no `May repeat` line
+
 ### Requirement: The transcript net looks up recorded choices with the search
 
 `context-propose transcript` SHALL ask the search whether a candidate choice is already recorded, among the `decision` and `question` records of the run, and MUST drop a candidate that the search picks. Code, not the model, decides this, and each other candidate becomes a proposal.

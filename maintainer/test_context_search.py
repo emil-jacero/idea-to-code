@@ -393,6 +393,40 @@ class DoneWhenTest(SearchCase):
         self.assertIn("two", done.stderr)
 
 
+# Fix round 1 of context-leads, verify finding 5. The fixture project equal-score/ (made-up text) holds two run
+# folders, each with one `like` of the same text, so the two have the same score for any text: `zeta`, whose
+# like was written first (2026-12-01), and `alpha`, whose like was written later (2026-12-05). The run whose
+# name sorts last holds the record written first.
+EQUAL_SCORE = "equal-score"
+EARLIER_WRITTEN = ("r-6sq3k2azetal", "zeta")
+LATER_WRITTEN = ("r-6sq6n5alphal", "alpha")
+
+
+class EqualScoreTest(SearchCase):
+    """The spec gives the hits best first; the order of equal scores is the one of skills/context/REFERENCE.md, 5.8
+    ("of equal scores, the record written first"), which the owner kept in fix round 1: every run of the project is
+    read by one function that orders the records by when they were written, so the run folder names do not set the
+    order."""
+
+    def project(self):
+        project = os.path.join(self.runs, EQUAL_SCORE)
+        shutil.copytree(os.path.join(SEARCH_FIXTURES, EQUAL_SCORE), project)
+        return project
+
+    def test_with_all_of_equal_scores_the_record_written_first_comes_first(self):
+        """Fails when `find --all` orders the records of equal score by the name of their run folder, so the like of `alpha`, written later, is printed before the like of `zeta`, written first."""
+        project = self.project()
+        for run in ("alpha", "zeta"):
+            with self.subTest(run_of_the_call=run):
+                done = self.find(os.path.join(project, run), "--all", "gamma lantern")
+                self.assert_done(done)
+                self.assert_hit_lines(done)
+                found = hits(done)
+                self.assertEqual(len(found), 2, done.stdout)
+                self.assertEqual(found[0][3], found[1][3], "the two likes of the same text have other scores")
+                self.assertEqual([tuple(h[:2]) for h in found], [EARLIER_WRITTEN, LATER_WRITTEN], done.stdout)
+
+
 # The rerank (slice S6).
 WICK = ["r-6sq3k2awik" + c * 2 for c in "abcdefghijklmnopqrst"]   # the 20 top keyword hits of "lantern wick"
 GLASS = ["r-6sq3k2aglasa", "r-6sq3k2aglasb"]                      # the 21st and 22nd hits

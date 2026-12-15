@@ -515,6 +515,33 @@ class FolderThatDoesNotExistTest(LeadProjectCase):
         self.assert_refused("--all")
 
 
+class OutIsAFolderTest(LeadProjectCase):
+    """Fix round 1 of context-leads, a lead of verify pass 1: `--out` that names a folder is a wrong call. The
+    interface sheet gives exit 2 for a wrong call of `--out` (a folder of `--out` that does not exist) and no other
+    exit for it, so a path that is a folder and no file gets exit 2 too, with a line that names the path, and no
+    file is written."""
+
+    def assert_refused(self, *args):
+        runs = self.project("two-runs")
+        out = os.path.join(self.tmp, "leads-folder")
+        os.makedirs(out)
+        done = self.leads_print(runs[EARLIER], *args, "--out", out)
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertIn(out, done.stderr, "the error does not name the path of --out")
+        self.assertEqual(done.stdout, "", "standard output is not empty")
+        self.assertTrue(os.path.isdir(out), "the folder of --out is gone")
+        self.assertEqual(os.listdir(out), [], "a file was written in the folder of --out")
+
+    def test_out_that_names_a_folder_exits_2_names_it_and_writes_nothing(self):
+        """Fails when `--out` with the path of a folder ends in a Python traceback or any exit but 2, does not name that path on standard error, prints the table, or writes a file in the folder."""
+        self.assert_refused()
+
+    def test_all_out_that_names_a_folder_exits_2_names_it_and_writes_nothing(self):
+        """Fails when `--all --out` with the path of a folder ends in a Python traceback or any exit but 2, does not name that path on standard error, prints the table, or writes a file in the folder."""
+        self.assert_refused("--all")
+
+
 class LeadsPrintWithNoRunFolderTest(LeadProjectCase):
     """Scenario: Leads print with no run folder."""
 

@@ -520,6 +520,21 @@ class ConfirmIsMarkedTest(MarkCase):
         self.assertEqual(done.stdout.strip(), "")
 
 
+class DraftedSourceTest(MarkCase):
+    """Fix round 1 of context-leads, a lead of verify pass 1: the `status` `drafted` carries the source of the
+    command that writes it. A record from a command has the source kind `tool` and the name of that command as its
+    ref (skills/context/REFERENCE.md, 1, "Source form"), so the status that `context-output draft`
+    appends has the source `tool:context-output`, not the core's default `tool:context-record`."""
+
+    def test_the_status_drafted_has_the_source_tool_context_output(self):
+        """Fails when the `status` `drafted` that a draft appends carries a source other than `tool:context-output`, such as the core's default `tool:context-record`."""
+        self.use_log("rule.jsonl")
+        self.drafted()
+        statuses = self.drafted_statuses(self.records())
+        self.assertEqual(len(statuses), 1, statuses)
+        self.assertEqual(statuses[0].get("source"), "tool:context-output", statuses[0])
+
+
 class SecondRunTest(MarkCase):
     """Scenario: A second run writes nothing."""
 

@@ -2664,22 +2664,9 @@ LEADS = {
 LEAD_STATES = {"plan": "planned", "send": "sent", "keep": "kept", "drop": "dropped"}
 
 
-class LeadCardStatusTest(FixRoundBase):
-    """Slice S11 of context-leads: the owner's choice on a lead card becomes a status.
-
-    Expected values come from the spec context-leads of the change context-leads (Requirement "The Inbox reader
-    maps an answered lead card to a status") and the block ### The Inbox reader of its interface sheet. Each
-    folder under maintainer/fixtures/context/inbox/lead is whole by itself and adds, in thread LINKED, an agent
-    message (seq 15) whose body is the lead cards as `context-print leads --cards` prints them, the unanswered
-    snapshot of each card, the owner's reply, and the sent snapshot of each answered card (Plannotator 0.29.29
-    field names only, made-up text). The card of a lead has the key of LEADS, the first line `<text> (<file>)`
-    and the four choices of a lead card, in order.
-    `all`: LEAD_MESSAGE with the cards of `plan`, `send`, `keep` and `drop`, each sent with its pick and note.
-    `send`: LEAD_SEND_MESSAGE with the cards of `send` and `wait`; only `send` is sent, with "send as an issue"
-    and its note; `wait` is not answered.
-    The run's leads are written with `context-record add lead`, as a verify run writes them. Whether a lead is
-    open, and its state, is read through `context-print leads`, the public print of the leads.
-    """
+class LeadCardCase(FixRoundBase):
+    """The stubs, the leads and the readers of the lead card tests; LeadCardStatusTest says what the
+    fixtures hold."""
 
     def env(self):
         env = super().env()
@@ -2720,6 +2707,24 @@ class LeadCardStatusTest(FixRoundBase):
                 for line in self.leads_print().splitlines() if text in line]
         self.assertEqual(len(rows), 1, rows)
         return rows[0][3]
+
+
+class LeadCardStatusTest(LeadCardCase):
+    """Slice S11 of context-leads: the owner's choice on a lead card becomes a status.
+
+    Expected values come from the spec context-leads of the change context-leads (Requirement "The Inbox reader
+    maps an answered lead card to a status") and the block ### The Inbox reader of its interface sheet. Each
+    folder under maintainer/fixtures/context/inbox/lead is whole by itself and adds, in thread LINKED, an agent
+    message (seq 15) whose body is the lead cards as `context-print leads --cards` prints them, the unanswered
+    snapshot of each card, the owner's reply, and the sent snapshot of each answered card (Plannotator 0.29.29
+    field names only, made-up text). The card of a lead has the key of LEADS, the first line `<text> (<file>)`
+    and the four choices of a lead card, in order.
+    `all`: LEAD_MESSAGE with the cards of `plan`, `send`, `keep` and `drop`, each sent with its pick and note.
+    `send`: LEAD_SEND_MESSAGE with the cards of `send` and `wait`; only `send` is sent, with "send as an issue"
+    and its note; `wait` is not answered.
+    The run's leads are written with `context-record add lead`, as a verify run writes them. Whether a lead is
+    open, and its state, is read through `context-print leads`, the public print of the leads.
+    """
 
     def test_each_choice_of_a_lead_card_gives_its_state_by_the_owner_with_the_note_as_why(self):
         """Fails when a pick of a lead card writes no status on its lead, a status not by the owner, a state other than the one the pick gives (fix it later planned, send as an issue sent, keep as it is kept, drop dropped), or a why other than the note."""
@@ -2817,6 +2822,80 @@ class LeadCardStatusTest(FixRoundBase):
         again = self.read()
         self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
         self.assertEqual(self.log_bytes(), before)
+
+
+SECOND_LEAD_MESSAGE = "msg_01HXTESTLEADSECOND0000000"
+SECOND_DROP_NOTE = "The map is gone from the docs now."
+
+
+class SecondLeadCardTest(LeadCardCase):
+    """Fix round 1 of context-leads, verify finding 1: a second card of a lead sets its state.
+
+    Expected values come from the requirement "A second card of a lead sets its state" of the spec context-leads
+    (Scenario "A second card of the same lead"): the owner answers "send as an issue" on the card of a lead, and
+    later "drop" on a second card of the same lead; the lead gets two `status` records by `owner`, `sent` and then
+    `dropped`, its state is `dropped`, the reader writes no `status` fault and exits 0.
+    The first card is the card of `send` in the folder `send` (seq 15 to 19). The folder
+    maintainer/fixtures/context/inbox/lead/second-drop adds, in thread LINKED, a second agent message
+    SECOND_LEAD_MESSAGE (seq 20) with the card of the same lead, the same first line and key, its unanswered
+    snapshot, the owner's reply and its sent snapshot (seq 23) with the pick "drop" and the note
+    SECOND_DROP_NOTE (Plannotator 0.29.29 field names only, made-up text). The state of the lead is read through
+    the Status cell of `context-print leads`.
+    """
+
+    def owner_states(self, lead):
+        return [(s["by"], s["body"].get("state")) for s in self.statuses_of(lead)]
+
+    def assert_second_card_sets_the_state(self, ids, done):
+        self.assertEqual(self.owner_states(ids["send"]), [("owner", "sent"), ("owner", "dropped")],
+                         self.statuses_of(ids["send"]) + self.faults())
+        self.assertEqual(self.printed_status("send"), "dropped")
+        self.assertEqual(self.faults(), [])
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    def test_a_second_card_of_the_same_lead_in_one_read_gives_sent_then_dropped_and_no_fault(self):
+        """Fails when, with both cards of a lead new in one read, the second card writes a fault or exits 1 in place of a second status by owner, or the lead does not end `dropped`."""
+        ids = self.setup_case("send", ["send", "wait"])
+        self.append_folder(os.path.join(LEAD_CARDS, "second-drop"))
+        done = self.read()
+        self.assert_second_card_sets_the_state(ids, done)
+
+    def test_a_second_card_of_the_same_lead_in_a_later_read_gives_sent_then_dropped_and_no_fault(self):
+        """Fails when a card of a lead that an earlier read settled as `sent` is read as a card that matches no question: a fault and exit 1, in place of a status `dropped` by owner."""
+        ids = self.setup_case("send", ["send", "wait"])
+        self.read_ok()
+        self.assertEqual(self.printed_status("send"), "sent")
+        self.append_folder(os.path.join(LEAD_CARDS, "second-drop"))
+        done = self.read()
+        self.assert_second_card_sets_the_state(ids, done)
+
+    def test_the_status_of_the_second_card_names_its_own_card_and_holds_its_note(self):
+        """Fails when the status of the second card carries no Inbox source that names the second card, or a why other than its note."""
+        # Requirement "The Inbox reader maps an answered lead card to a status": the note is the `why`; the source
+        # of a record of a card is `inbox:<message id>/<key>#<seq>` (skills/context/REFERENCE.md, 5.3).
+        ids = self.setup_case("send", ["send", "wait"])
+        self.read_ok()
+        self.append_folder(os.path.join(LEAD_CARDS, "second-drop"))
+        self.read()
+        dropped = [s for s in self.statuses_of(ids["send"]) if s["body"].get("state") == "dropped"]
+        self.assertEqual(len(dropped), 1, self.statuses_of(ids["send"]) + self.faults())
+        card = "%s/%s" % (SECOND_LEAD_MESSAGE, LEADS["send"][2])
+        self.assertTrue(dropped[0]["source"].startswith("inbox:%s#" % card), dropped[0]["source"])
+        self.assertEqual(dropped[0]["body"].get("why"), SECOND_DROP_NOTE, dropped[0]["body"])
+
+    def test_a_read_after_the_second_card_writes_nothing_and_the_lead_stays_dropped(self):
+        """Fails when a read after the one that wrote the status of the second card writes a record again, or the lead does not hold `sent` then `dropped` once each."""
+        # Requirement "Each change of a record is written once" of the spec context-inbox: a later read finds no
+        # new line, so the log stays as it is.
+        ids = self.setup_case("send", ["send", "wait"])
+        self.append_folder(os.path.join(LEAD_CARDS, "second-drop"))
+        self.read()
+        before = self.log_bytes()
+        again = self.read()
+        self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
+        self.assertEqual(self.log_bytes(), before)
+        self.assertEqual(self.owner_states(ids["send"]), [("owner", "sent"), ("owner", "dropped")],
+                         self.statuses_of(ids["send"]) + self.faults())
 
 
 if __name__ == "__main__":

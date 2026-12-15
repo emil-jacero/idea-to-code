@@ -139,3 +139,11 @@ A lead recorded with `context-record` SHALL be listed by `context-print leads`, 
 #### Scenario: A lead card is no fault
 - **WHEN** the reader reads an answered lead card
 - **THEN** it writes no `status` fault and exits 0
+
+### Requirement: A second card of a lead sets its state
+
+`context-inbox read` SHALL match a lead card to its lead whether the lead is open or settled. When the owner answers a second card of the same lead, in the same read or a later one, the reader MUST write the new pick as one more `status` by `owner`, so the newest answer sets the state of the lead, and MUST write no fault for it.
+
+#### Scenario: A second card of the same lead
+- **WHEN** the owner answers "send as an issue" on the card of a lead, and later "drop" on a second card of the same lead
+- **THEN** the lead gets two `status` records by `owner`, `sent` and then `dropped`, its state is `dropped`, the reader writes no `status` fault and exits 0
