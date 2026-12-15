@@ -69,7 +69,7 @@ The file `debt.yaml` under `<home>/.i2c/debt/<project>/`, outside every repo, wi
 _Avoid_: Backlog, tech-debt list
 
 **Picked entry**:
-An entry of the debt log that a piece of work has taken. It holds the state `picked` and the branch of the work, and stays in `debt.yaml` until tidy proposes to close it or to put it back to open.
+An entry of the debt log that a piece of work has taken. It holds the state `picked`, the branch of the work and the thread of the run that picked it, and stays in `debt.yaml` until a ticked proposal of tidy closes it or puts it back to open.
 _Avoid_: Claimed entry, entry in progress
 
 **Tidy**:
