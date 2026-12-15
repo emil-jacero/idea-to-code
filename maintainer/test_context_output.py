@@ -33,7 +33,29 @@ Each fixture log holds an `event` `started` of the step `idea`, the proposals, a
 The Target line of a rule, a check and a glossary term names the repo file by its path in the repo (`AGENTS.md`,
 `docs/terms.md`): an absolute path of a repo under the home folder would be a home path in the draft. A printed
 path names a draft by an absolute path, or by a path from the current folder.
+
+Slice S9 (A draft once, and no draft for the rest), from the requirements "A draft is written once for each
+confirm", "A confirm that names no output gets no draft" and "A draft holds no home path": after it writes a draft,
+the command appends a `status` by `tool` with the state `drafted` that names the confirm, with the path of the
+draft in `ref`, and it writes no second draft for a confirm that has this status. A confirm with the output `none`,
+with no output, or with `keep` false gets no draft and no status. When one draft would hold an absolute path under
+the home folder (HOME of the call), the command exits 1, names the proposal, and writes no file and no status. The
+`ref` of a status names the draft by an absolute path (the core writes a path under the home folder as `<home>/`),
+or by a path from the run folder or from the current folder. More logs of maintainer/fixtures/context/output/:
+
+- `none-and-rule.jsonl`, `dropped-and-rule.jsonl`, `no-output-and-rule.jsonl`: the proposal of `rule.jsonl` and
+  its confirm with the output `rule`, then a second proposal ("Leave the burrow map as it is") whose confirm has
+  the output `none`, has `keep` false, or has no output.
+- `no-confirm.jsonl`: two proposals and no confirm.
+- `rule-drafted.jsonl`: `rule.jsonl` and a `status` `drafted` by `tool` on its confirm.
+- `one-drafted.jsonl`: `four-outputs.jsonl` and a `status` `drafted` by `tool` on the confirm of the rule.
+- `mixed.jsonl`: the four confirms of `four-outputs.jsonl`, and three more proposals whose confirms have the output
+  `none`, no output, and `keep` false.
+
+A log whose quote holds a home path is written by the test from a fixture, with the quote of one proposal replaced:
+a fixture holds no home path.
 """
+import json
 import os
 import shlex
 import shutil
@@ -345,6 +367,332 @@ class DoneWhenTest(DraftCase):
                 self.assertEqual(text.splitlines()[0], target)
                 self.assertIn(summary, text)
                 self.assertIn(quote, text)
+
+
+# Slice S9: a draft once, and no draft for the rest.
+
+# The confirms of the fixture logs, by output.
+RULE_CONFIRM = "r-confaaaaaaaa"
+CHECK_CONFIRM = "r-confbbbaaaaa"
+DECISION_CONFIRM = "r-confcccaaaaa"
+TERM_CONFIRM = "r-confdddaaaaa"
+# The confirms of mixed.jsonl that name no output: the output `none`, no output, `keep` false.
+NO_DRAFT_CONFIRMS = ("r-conffffaaaaa", "r-confgggaaaaa", "r-confhhhaaaaa")
+# The proposal of the check in four-outputs.jsonl.
+CHECK_PROPOSAL = "r-propbbbaaaaa"
+RULE_PROPOSAL = "r-propaaaaaaaa"
+# A capture that is in captures/ before the run, under a name no draft of the fixtures takes.
+EARLIER_NAME = "an-earlier-capture.md"
+
+
+class MarkCase(DraftCase):
+    """DraftCase with readers of the log: its bytes, its records and the `drafted` statuses."""
+
+    def log_bytes(self):
+        with open(self.log, "rb") as f:
+            return f.read()
+
+    def records(self):
+        with open(self.log, encoding="utf-8") as f:
+            return [json.loads(line) for line in f if line.strip()]
+
+    def new_records(self, before):
+        """The records of the log after its first `before` records."""
+        return self.records()[before:]
+
+    def drafted_statuses(self, records):
+        return [r for r in records if r.get("type") == "status" and (r.get("body") or {}).get("state") == "drafted"]
+
+    def ref_file(self, ref):
+        """The absolute path of the draft that a `ref` names: an absolute path (with `<home>` expanded), or a path
+        from the run folder or from the current folder (the scratch repo)."""
+        ref = str(ref)
+        if ref.startswith("<home>"):
+            ref = self.home + ref[len("<home>"):]
+        if os.path.isabs(ref):
+            return os.path.realpath(ref)
+        for base in (self.run_dir, self.repo):
+            candidate = os.path.realpath(os.path.join(base, ref))
+            if os.path.exists(candidate):
+                return candidate
+        return os.path.realpath(os.path.join(self.run_dir, ref))
+
+    def snapshot(self):
+        """The names and texts of captures/, and the bytes of the log."""
+        return ({name: self.read_capture(name) for name in self.capture_names()}, self.log_bytes())
+
+    def write_earlier_capture(self):
+        os.makedirs(self.captures, exist_ok=True)
+        with open(os.path.join(self.captures, EARLIER_NAME), "w", encoding="utf-8") as f:
+            f.write(EARLIER_CAPTURE)
+
+    def use_log_with_home_quote(self, name, proposal_id):
+        """Copy a fixture log, with the quote of one proposal replaced by one that holds a path under the scratch
+        home (HOME of the call)."""
+        with open(os.path.join(LOGS, name), encoding="utf-8") as f:
+            records = [json.loads(line) for line in f if line.strip()]
+        for record in records:
+            if record["id"] == proposal_id:
+                record["body"]["quote"] = "Copy the counts from %s/notes/wombats.txt first." % self.home
+        with open(self.log, "w", encoding="utf-8") as f:
+            for record in records:
+                f.write(json.dumps(record) + "\n")
+
+
+class ConfirmIsMarkedTest(MarkCase):
+    """Scenario: The confirm is marked."""
+
+    def test_a_draft_appends_one_status_drafted_that_names_its_confirm(self):
+        """Fails when the draft of the confirm of a rule does not append exactly one record to the log: a `status`
+        with the state `drafted` whose `about` is the confirm."""
+        self.use_log("rule.jsonl")
+        before = len(self.records())
+        self.drafted()
+        new = self.new_records(before)
+        self.assertEqual(len(new), 1, new)
+        self.assertEqual(new[0].get("type"), "status", new[0])
+        self.assertEqual(new[0]["body"].get("state"), "drafted", new[0])
+        self.assertEqual(new[0].get("about"), [RULE_CONFIRM], new[0])
+
+    def test_the_status_drafted_is_by_tool(self):
+        """Fails when the `status` `drafted` that a draft appends is not by `tool`."""
+        self.use_log("rule.jsonl")
+        self.drafted()
+        statuses = self.drafted_statuses(self.records())
+        self.assertEqual(len(statuses), 1, statuses)
+        self.assertEqual(statuses[0].get("by"), "tool", statuses[0])
+
+    def test_the_status_drafted_holds_the_path_of_the_draft_in_ref(self):
+        """Fails when the `ref` of the `status` `drafted` does not name the draft that the run wrote and printed,
+        `captures/keep-commit-titles-short.md`."""
+        self.use_log("rule.jsonl")
+        printed = self.drafted()
+        statuses = self.drafted_statuses(self.records())
+        self.assertEqual(len(statuses), 1, statuses)
+        ref = statuses[0]["body"].get("ref")
+        self.assertTrue(ref, statuses[0])
+        self.assertEqual(self.ref_file(ref), os.path.join(self.captures, RULE[2]))
+        self.assertEqual(printed, [os.path.join(self.captures, RULE[2])])
+
+    def test_each_of_four_confirms_gets_a_status_with_the_path_of_its_own_draft(self):
+        """Fails when, of four confirms with the four outputs, any confirm does not get exactly one `status`
+        `drafted` whose `ref` names the draft of its own proposal."""
+        self.use_log("four-outputs.jsonl")
+        self.drafted()
+        expected = {RULE_CONFIRM: RULE[2], CHECK_CONFIRM: CHECK[2], DECISION_CONFIRM: DECISION[2],
+                    TERM_CONFIRM: TERM[2]}
+        statuses = self.drafted_statuses(self.records())
+        got = {}
+        for status in statuses:
+            for ident in status.get("about") or []:
+                got.setdefault(ident, []).append(self.ref_file(status["body"].get("ref", "")))
+        self.assertEqual(got, {ident: [os.path.join(self.captures, name)] for ident, name in expected.items()})
+
+    def test_the_log_with_the_status_passes_the_check_of_the_record_command(self):
+        """Fails when the draft appends no `status` `drafted`, or the log it leaves is not clean for
+        `context-record check` (exit 0, no finding)."""
+        self.use_log("rule.jsonl")
+        self.drafted()
+        self.assertEqual(len(self.drafted_statuses(self.records())), 1)
+        done = subprocess.run([sys.executable, os.path.join(CONTEXT, "context-record.py"), "check", "--run",
+                               self.run_dir], capture_output=True, text=True, env=self.env(), cwd=self.repo,
+                              timeout=60)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(done.stdout.strip(), "")
+
+
+class SecondRunTest(MarkCase):
+    """Scenario: A second run writes nothing."""
+
+    def test_a_second_run_with_no_new_confirm_prints_nothing(self):
+        """Fails when a second run of `context-output draft` on the same log, with no new confirm, does not exit 0
+        with nothing on standard output."""
+        self.use_log("four-outputs.jsonl")
+        self.drafted()
+        done = self.draft()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout, "")
+
+    def test_a_second_run_with_no_new_confirm_writes_no_file(self):
+        """Fails when a second run with no new confirm adds or changes a file in captures/."""
+        self.use_log("four-outputs.jsonl")
+        self.drafted()
+        files, _log = self.snapshot()
+        self.draft()
+        self.assertEqual(self.snapshot()[0], files)
+
+    def test_a_second_run_with_no_new_confirm_appends_no_record(self):
+        """Fails when a second run with no new confirm changes the log that the first run left with its four
+        `status` `drafted` records."""
+        self.use_log("four-outputs.jsonl")
+        self.drafted()
+        self.assertEqual(len(self.drafted_statuses(self.records())), 4)
+        log = self.log_bytes()
+        self.draft()
+        self.assertEqual(self.log_bytes(), log)
+
+    def test_a_confirm_with_a_status_drafted_gets_no_draft(self):
+        """Fails when a confirm that a `status` `drafted` names gets a draft, though its earlier draft is no longer
+        in captures/: the status, not the file, marks it; the run prints nothing, writes no file, appends no
+        record and exits 0."""
+        self.use_log("rule-drafted.jsonl")
+        log = self.log_bytes()
+        done = self.draft()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout, "")
+        self.assertEqual(self.capture_names(), [])
+        self.assertEqual(self.log_bytes(), log)
+
+    def test_only_the_confirms_with_no_status_drafted_are_drafted(self):
+        """Fails when, of four confirms of which the rule's has a `status` `drafted`, the run does not draft exactly
+        the other three, print their paths, and append one `status` `drafted` for each of them and none for the
+        rule's."""
+        self.use_log("one-drafted.jsonl")
+        before = len(self.records())
+        printed = self.drafted()
+        names = sorted((CHECK[2], DECISION[2], TERM[2]))
+        self.assertEqual(self.capture_names(), names)
+        self.assertEqual(sorted(printed), [os.path.join(self.captures, name) for name in names])
+        named = sorted(i for s in self.drafted_statuses(self.new_records(before)) for i in s.get("about") or [])
+        self.assertEqual(named, sorted((CHECK_CONFIRM, DECISION_CONFIRM, TERM_CONFIRM)))
+
+    def test_a_new_confirm_after_a_run_gets_its_draft_and_the_rest_none(self):
+        """Fails when, after a run that drafted the rule, a new proposal and its confirm with the output `check`
+        added to the log do not give, on the next run, exactly the draft of the check, its path printed, and one
+        `status` `drafted` on its confirm."""
+        self.use_log("rule.jsonl")
+        self.drafted()
+        with open(os.path.join(LOGS, "four-outputs.jsonl"), encoding="utf-8") as f:
+            added = [line for line in f if '"%s"' % CHECK_PROPOSAL in line]
+        self.assertEqual(len(added), 2, added)
+        with open(self.log, "a", encoding="utf-8") as f:
+            f.writelines(added)
+        before = len(self.records())
+        printed = self.drafted()
+        self.assertEqual(printed, [os.path.join(self.captures, CHECK[2])])
+        self.assertEqual(self.capture_names(), sorted((RULE[2], CHECK[2])))
+        new = self.new_records(before)
+        self.assertEqual([(r.get("type"), r.get("about")) for r in new], [("status", [CHECK_CONFIRM])])
+
+
+class NoDraftForTheRestTest(MarkCase):
+    """Scenarios: Keep as it is, Dropped (and the confirm with no output of the same requirement)."""
+
+    def assert_only_the_rule_is_drafted(self):
+        before = len(self.records())
+        printed = self.drafted()
+        self.assertEqual(self.capture_names(), [RULE[2]])
+        self.assertEqual(printed, [os.path.join(self.captures, RULE[2])])
+        named = [s.get("about") for s in self.new_records(before) if s.get("type") == "status"]
+        self.assertEqual(named, [[RULE_CONFIRM]])
+
+    def test_keep_as_it_is_a_confirm_with_output_none_gets_no_draft_and_no_status(self):
+        """Scenario: Keep as it is. Fails when a confirm with the output `none` gets a file in captures/ or a
+        `status`, beside a confirm with the output `rule` in the same log that gets its draft and its status."""
+        self.use_log("none-and-rule.jsonl")
+        self.assert_only_the_rule_is_drafted()
+
+    def test_dropped_a_confirm_with_keep_false_gets_no_draft_and_no_status(self):
+        """Scenario: Dropped. Fails when a confirm with `keep` false (and the output `rule`) gets a file in
+        captures/ or a `status`, beside a kept confirm with the output `rule` that gets its draft and its status."""
+        self.use_log("dropped-and-rule.jsonl")
+        self.assert_only_the_rule_is_drafted()
+
+    def test_a_confirm_with_no_output_gets_no_draft_and_no_status(self):
+        """Requirement: A confirm that names no output gets no draft. Fails when a kept confirm with no output
+        gets a file in captures/ or a `status`, beside a confirm with the output `rule` that gets its draft and
+        its status."""
+        self.use_log("no-output-and-rule.jsonl")
+        self.assert_only_the_rule_is_drafted()
+
+
+class NoConfirmTest(MarkCase):
+    """Scenario: No confirm."""
+
+    def test_a_log_with_no_confirm_prints_nothing_and_exits_0(self):
+        """Fails when a log with proposals and no confirm does not exit 0 with nothing on standard output, or the
+        run writes a file in captures/ or changes the log."""
+        self.use_log("no-confirm.jsonl")
+        log = self.log_bytes()
+        done = self.draft()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout, "")
+        self.assertEqual(self.capture_names(), [])
+        self.assertEqual(self.log_bytes(), log)
+
+
+class HomePathInAQuoteTest(MarkCase):
+    """Scenario: A home path in a quote."""
+
+    def test_a_home_path_in_a_quote_exits_1(self):
+        """Fails when a confirm with the output `rule` that names a proposal whose quote holds a path under the
+        home folder does not make the command exit 1."""
+        self.use_log_with_home_quote("rule.jsonl", RULE_PROPOSAL)
+        done = self.draft()
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+
+    def test_a_home_path_in_a_quote_names_the_proposal(self):
+        """Fails when the refusal of a draft whose quote holds a home path does not name the proposal, by its id
+        or by its summary, on standard output or standard error."""
+        self.use_log_with_home_quote("rule.jsonl", RULE_PROPOSAL)
+        done = self.draft()
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        said = done.stdout + done.stderr
+        self.assertTrue(RULE_PROPOSAL in said or RULE[0] in said, said)
+
+    def test_a_home_path_in_a_quote_leaves_captures_and_the_log_unchanged(self):
+        """Fails when, with an earlier capture in captures/, a draft whose quote holds a home path adds or changes a
+        file in captures/ or changes the log."""
+        self.write_earlier_capture()
+        self.use_log_with_home_quote("rule.jsonl", RULE_PROPOSAL)
+        before = self.snapshot()
+        done = self.draft()
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_one_home_path_among_four_drafts_writes_no_draft_at_all(self):
+        """Fails when, of four confirms with outputs, the one whose proposal's quote holds a home path does not
+        stop the whole run: exit 1, no file in captures/ (not even the three clean drafts), the log unchanged, and
+        no draft path printed."""
+        self.use_log_with_home_quote("four-outputs.jsonl", CHECK_PROPOSAL)
+        log = self.log_bytes()
+        done = self.draft()
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(self.capture_names(), [])
+        self.assertEqual(self.log_bytes(), log)
+        self.assertNotIn("captures", done.stdout)
+
+
+class DraftOnceDoneWhenTest(MarkCase):
+    """Done when (slice S9): a confirm gets one draft and a status `drafted`, a confirm with no output gets none,
+    and a draft that would hold a home path exits 1 and writes nothing (the last part: HomePathInAQuoteTest)."""
+
+    def test_each_confirm_with_an_output_gets_one_draft_and_one_status_and_the_rest_none(self):
+        """Fails when a log with the four outputs and three confirms that name no output (`none`, no output, `keep`
+        false) does not give exactly the four drafts and one `status` `drafted` by `tool` per draft, naming its
+        confirm with its path, and no draft and no status for the other three; and when a second run then prints,
+        writes or appends anything."""
+        self.use_log("mixed.jsonl")
+        before = len(self.records())
+        self.drafted()
+        expected = {RULE_CONFIRM: RULE[2], CHECK_CONFIRM: CHECK[2], DECISION_CONFIRM: DECISION[2],
+                    TERM_CONFIRM: TERM[2]}
+        self.assertEqual(self.capture_names(), sorted(expected.values()))
+        new = self.new_records(before)
+        self.assertEqual(len(new), 4, new)
+        got = {}
+        for record in new:
+            self.assertEqual((record.get("type"), record.get("by"), record["body"].get("state")),
+                             ("status", "tool", "drafted"), record)
+            for ident in record.get("about") or []:
+                got[ident] = self.ref_file(record["body"].get("ref", ""))
+        self.assertEqual(got, {ident: os.path.join(self.captures, name) for ident, name in expected.items()})
+        for ident in NO_DRAFT_CONFIRMS:
+            self.assertNotIn(ident, got)
+        after = self.snapshot()
+        done = self.draft()
+        self.assertEqual((done.returncode, done.stdout), (0, ""), done.stderr)
+        self.assertEqual(self.snapshot(), after)
 
 
 if __name__ == "__main__":
