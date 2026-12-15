@@ -316,3 +316,23 @@ Pass 4, full, `3e83f74..6a25526`: 5 findings of the change, which name 4 gaps (F
 **Leads:** the 5 of pass 4 (D102 to D106). They start no fix.
 
 Check command: python3 -I -B maintainer/check_tree.py, passed at `e995513` (10 checks, 0 failed)
+
+### The round after pass 5
+
+Pass 5, full, `3e83f74..113f18c`: 1 finding of the change, 5 leads (debt entries D109 to D113), 7 items answered (F92 and F100 by D107, F93 and F101 by D108, F94 by the owner's answer on the thread of a pick, F96 by D81, F97 by D82). The owner answered each question of the pass.
+
+| Finding | Route | Outcome | Where it is done |
+| --- | --- | --- | --- |
+| F102: the docstring of `read_both` called the entries of `debt.yaml` open only | owner (Fix it), then fix | fixed | `8cd2ab4`: `skills/slice-build/debt.py` |
+
+**Questions to the owner**, answered in the thread of the run: whether to fix the stale docstring ("Fix it"), and whether the same round narrows the form check of tidy that four readers flagged as leads, D109, D110, D111 and D113 ("Fix it in the same round"). The form check of round 4 named the form of only an id and a close state but covered every value of a reply, so a word-for-word reading failed the `<state>` cell and the `keep` lines of `debt.py picked`, the reader's `no close` and the thread id. `8cd2ab4` narrows it to the id and the state or proposal of a line that proposes a close or a release, and Tidy step 4 names the cell it checks.
+
+**Commits of the round:**
+- No tests commit: the round changed a docstring and skill text only.
+- `8cd2ab4` fix(debt): check only the lines that propose a close. The whole suite passed, 47 of 47.
+
+**Debt closed by the round:** D109, D110, D111 and D113, each as `fixed` with `8cd2ab4`.
+
+**Leads:** D112 of pass 5 stays a debt entry. It starts no fix.
+
+Check command: python3 -I -B maintainer/check_tree.py, passed at `8cd2ab4` (10 checks, 0 failed)

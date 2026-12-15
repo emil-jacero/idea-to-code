@@ -228,6 +228,73 @@ passes:
     its answers but for the list limit of F86; every other decision holds, the debt
     tool own entries D6, D30, D44, D45 and D46 still stand as the owner answered,
     and the Project line of an issue is read as no breach, as in pass 3.
+- number: 5
+  kind: full
+  base: origin/main
+  rules: openspec/verify.md
+  from: 3e83f74c8ccceed13bc3fcb1c7b28058354e32b2
+  to: 113f18cf8752cfde2d10d4bd4259106ad378267f
+  at: '2026-12-15T17:36:13Z'
+  ran:
+  - verify_rules
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  - smell
+  - decisions
+  - unasked
+  - code_review
+  - openspec
+  - docs
+  notes:
+  - 'openspec/verify.md holds no active rule and no active check (unchanged since
+    3e83f74, outside the diff); its user-story check stays in comment marks, the open
+    debt entry D1, and run by hand it passes: each of the five stories of proposal.md
+    has a requirement in the delta specs.'
+  - 'Read debt.py, check_tree.py, the seven debt test files with RepoCase and DebtCase,
+    skills/debt SKILL.md and TIDY.md in full; code and tests unchanged since pass
+    3, so only e995513 (SKILL.md) is new: its form check closes F77, no CWE (the branch
+    is the [a-z0-9-] kebab form of ledger.py, every log, reader and owner text quoted);
+    one lead on the word state in tidy step 4; the smell leads of passes 1 to 4 (F2-F81)
+    stand as debt and are not recorded again.'
+  - Read decisions.md (Changed in the build replaces Who reads the entries at tidy?
+    and Where do the picked state and the issue link stand?), the whole diff 3e83f74..113f18c,
+    debt.py, SKILL.md, TIDY.md and the inbox rule in full; the round after pass 4
+    (form check of reply values, thread list with limit 100 and the cut count, both
+    checked against the Inbox tool) follows the owner answers on F77 and F86, with
+    one lead on the state cell of step 2; every other decision holds, the debt tool
+    own entries D6, D30, D44, D45 and D46 still stand as the owner answered, and the
+    Project line of an issue is read as no breach, as in passes 3 and 4.
+  - Full diff 3e83f74..113f18c read, with debt.py, SKILL.md, TIDY.md, the inbox and
+    grilling lines, the seven debt test files, the specs, tasks and design in full;
+    the form check of reply values and the 100-thread list with the owner confirm
+    past it (e995513) are asked by the owner answers to F77, F84 and F86, as the quoting
+    fixes were by F1; every other behaviour stands as passes 1 to 4 found it; edge
+    handling stays unrecorded as in pass 1.
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - 20/20 tasks; 26 ADDED and MODIFIED requirements (debt-log 14, debt-skill 10, plannotator-inbox
+    2), each implemented, and each debt-tool scenario has a test (debt.py and the
+    tests unchanged since pass 3); openspec validate --strict passes; design.md and
+    its interface sheet followed; the fixes of F77 and F84 in e995513 hold (limit
+    100 is the most the Inbox tool takes, and the count line `N threads in idea-to-code,
+    showing M` checked live); no CRITICAL, no WARNING, 1 suggestion as a lead (F99);
+    F87 and F88 still stand and are answered by their kept outcomes (F100, F101)
+  - 'Read the docs of the whole diff 3e83f74..113f18c and searched the old names (sixteen,
+    twenty-two, seven local skills, open entries, debt.py and its commands, the picked
+    keys, two exceptions, no skill writes issues, the read_thread list): the counts,
+    the README row, CREDITS, GLOSSARY, verify.md, other-roads.md, the reading map,
+    workflow.html, the inbox and grilling rules and the debt.py module docstring are
+    true after the round after pass 4; the Inbox facts of e995513 (limit 20 by default
+    and 100 at most, the count line, no before or after on the list) match the tool
+    and a live list; one docstring that the change made false (F102); the state-cell
+    lead of tidy step 4 is not recorded again (F90, F91, F95, F99); the leads F36,
+    F37 and F58 still stand; the main spec debt-log is left to the archive sync.'
 findings:
 - id: F1
   pass: 1
@@ -1709,4 +1776,222 @@ findings:
   type: null
   route: null
   outcome: null
+  debt: null
+- id: F90
+  pass: 5
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Mysterious Name: tidy step 4 drops ''a line whose id or state fails
+    its form'' for the lines of step 2 too, and SKILL.md:27 gives a state only the
+    form `fixed` or `dropped` (a proposal also `release`), while each line of step
+    2 is `<id>  <branch>  <state>  <proposal>  <link or ->` with a `<state>` cell
+    of `merged`, `open`, `closed` or `none`, so a session that checks the cell named
+    state drops every line of step 2 and no merged or closed pick reaches a box; naming
+    the checked cell (the proposal of a step 2 line, the state of a reader line) would
+    settle it.'
+  where: skills/debt/SKILL.md:37
+  introduced_by: e995513
+  type: docs
+  route: null
+  outcome: null
+  debt: D109
+- id: F91
+  pass: 5
+  check: decisions
+  kind: lead
+  cites: null
+  why: Tidy step 4 checks the id and the state of each line of step 2 against the
+    forms of The thread (a state `fixed` or `dropped`, a proposal also `release`),
+    but a line of step 2 holds a cell named `<state>` with `merged`, `open`, `closed`
+    or `none` and the proposal `keep`, so a literal reading drops every line of `picked`
+    and proposes no close or release of a picked entry, which the owner answer to
+    Who closes a picked entry once its work is merged? asks tidy to propose, and even
+    a reading by the proposal cell reports each `keep` line to the owner as a line
+    that failed its form.
+  where: skills/debt/SKILL.md:37
+  introduced_by: e995513
+  type: code
+  route: null
+  outcome: null
+  debt: D110
+- id: F92
+  pass: 5
+  check: decisions
+  kind: answered
+  cites: F87, outcome kept (debt entry D107)
+  why: Tidy still gives its readers only the output of `debt.py list`, which leaves
+    picked entries out, so a newer open entry that names the problem of a picked entry
+    is not proposed as dropped naming it, the breach of the owner answer on duplicates
+    of pass 4 that the owner kept as debt.
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F93
+  pass: 5
+  check: decisions
+  kind: answered
+  cites: F88, outcome kept (debt entry D108)
+  why: on_a_remote still counts a ref under a first path part as a branch of that
+    remote also where a set-up remote whose name holds a `/` owns the ref, so a picked
+    branch whose name holds a `/` can read as held and get `keep`, the breach of How
+    does picked map the state of a branch to a proposal? of pass 4 that the owner
+    kept as debt.
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F94
+  pass: 5
+  check: decisions
+  kind: answered
+  cites: 'decisions.md, Changed in the build, Where do the picked state and the issue
+    link stand in an entry? (owner): "pick sets state picked and adds picked with
+    at, branch, thread_id and thread_name"'
+  why: The pick still writes `thread_id` and `thread_name` into `picked`, the option
+    In the picked state that decisions.md lists as not chosen under the owner answer
+    to Where else should the project and the thread of an entry show?, which the owner
+    asked for in verify in the answer that replaced Where do the picked state and
+    the issue link stand in an entry? under Changed in the build (as F76 and F89).
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F95
+  pass: 5
+  check: unasked
+  kind: lead
+  cites: null
+  why: Step 4 checks each line of step 2 on its id and its state, but a line of `debt.py
+    picked` holds both a `<state>` cell (`merged`, `open`, `closed` or `none`) and
+    a `<proposal>` cell, and step 2 calls `keep` no proposal, so a session that applies
+    the form rule of The thread to the words as written either drops every picked
+    line on its `<state>` cell or reports each `keep` line to the owner as a failed
+    reply line, neither of which the requirement Tidy closes only the entries that
+    the owner confirms asks for; naming the proposal cell as the value checked and
+    leaving the `keep` lines out of the check would settle it.
+  where: skills/debt/SKILL.md:37
+  introduced_by: e995513
+  type: docs
+  route: null
+  outcome: null
+  debt: D111
+- id: F96
+  pass: 5
+  check: code_review
+  kind: answered
+  cites: F29, outcome kept (debt entry D81)
+  why: The sorted list of debt.py still prints each entry as id, type, place and text
+    with no commit, the breach of pass 1 that the owner kept as debt.
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F97
+  pass: 5
+  check: code_review
+  kind: answered
+  cites: F31, outcome kept (debt entry D82)
+  why: The reason of the test-seam decision in the ledger, and its print in decisions.md,
+    still names maintainer/test_debt_log.py:255 with no commit, the breach of pass
+    1 that the owner kept as debt.
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F98
+  pass: 5
+  check: code_review
+  kind: lead
+  cites: null
+  why: Since d714187 the Delivers line of S2 (design.md:132) names the three scenarios
+    A sorted list of one type, of one change and of the archive, which fix round 1
+    added, but no task of section 2 of tasks.md names them, while the scenarios of
+    the later rounds got the tasks 1.5, 5.7 and 5.8; the tasks rules of openspec/config.yaml
+    ask for no task per scenario, so this cites no written rule.
+  where: openspec/changes/debt-skill/tasks.md:13-16
+  introduced_by: d714187b54b9f47cacb285479e10f61ff953be2c
+  type: docs
+  route: null
+  outcome: null
+  debt: D112
+- id: F99
+  pass: 5
+  check: openspec
+  kind: lead
+  cites: null
+  why: The form check of e995513 gives a form only for an entry id (`D` and digits)
+    and a close state (`fixed`, `dropped`, `release`) but by its words covers every
+    value from a reader reply or a tool output, so a session that applies it as written
+    reports each `keep` line of `debt.py picked` and the reader reply `no close` to
+    the owner as malformed, and may read the `<state>` column of `picked` (`merged`,
+    `none`) or the Inbox thread id of pick-up step 4 (`msg_...`) as failing values,
+    though tidy step 2 and the scenarios A picked entry whose work merged and A pick
+    names the thread that works on it need those lines and that id.
+  where: skills/debt/SKILL.md:27
+  introduced_by: e995513
+  type: docs
+  route: null
+  outcome: null
+  debt: D113
+- id: F100
+  pass: 5
+  check: openspec
+  kind: answered
+  cites: F87, outcome kept (debt entry D107)
+  why: Tidy still gives its readers only the output of `debt.py list`, which leaves
+    picked entries out, so a newer open entry that repeats the problem of an older
+    picked entry is never proposed as dropped, the gap against the requirement The
+    tidy reader proposes the closes of the open entries that the owner kept as debt.
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F101
+  pass: 5
+  check: openspec
+  kind: answered
+  cites: F88, outcome kept (debt entry D108)
+  why: '`on_a_remote` still reads a ref of a set-up remote whose name holds a `/`
+    as a branch under its first path part, so a picked branch whose name holds a `/`
+    can get `keep` with no remote-tracking branch of that name, the gap against the
+    requirement Each state of a picked branch maps to one proposal that the owner
+    kept as debt.'
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F102
+  pass: 5
+  check: docs
+  kind: finding
+  cites: skills/slice-build/debt.py pick_entries and release_entries (0e8edd7) and
+    picked_lines (980fbb2) read the picked entries of debt.yaml through read_both;
+    debt.py:2-3 and docs/reference/verify.md:72 now say the log holds open and picked
+    entries
+  why: The docstring of read_both still calls the entries that it reads from debt.yaml
+    the open entries, while the change keeps picked entries in that file and every
+    new command takes them from read_both, so the one helper that all commands read
+    the log through names only one of its two states (the module docstring, fixed
+    for the same gap as F35, now says open and picked).
+  where: skills/slice-build/debt.py:236
+  introduced_by: 0e8edd7
+  type: docs
+  route: fix
+  outcome: fixed
   debt: null
