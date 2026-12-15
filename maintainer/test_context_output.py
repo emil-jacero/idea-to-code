@@ -54,6 +54,24 @@ or by a path from the run folder or from the current folder. More logs of mainta
 
 A log whose quote holds a home path is written by the test from a fixture, with the quote of one proposal replaced:
 a fixture holds no home path.
+Slice S10 (The issue text and its refusals), from the requirements "An issue text is printed for an open lead" and
+"An issue text is refused for a lead that is not open", and the block The outputs of the interface sheet:
+
+    context-output issue --run <run folder> --lead <id>
+
+prints a title line, a blank line and a body for `gh issue create`, from the text of the lead, its file, the check
+that found it (`found_by`) and why it was left (`why_left`), for a lead that is open, `planned` or `kept`, or `sent`
+with no issue in `ref` yet, and exits 0. It creates no issue, calls no tracker (the stub gh named by CONTEXT_GH
+records each call in its calls file, so a call leaves that file behind) and writes nothing to the log or to a file.
+A lead that is `fixed` or `dropped`, or `sent` with an issue in `ref`, exits 1, prints nothing on standard output and
+says on standard error that the lead is not open; a text that would hold an absolute path under the home folder
+(HOME of the call) exits 1 and prints nothing. No run folder, and an id that names no record, exit 2. The current
+folder of each call is the scratch git repo of DraftCase. The lead is the one of
+maintainer/fixtures/context/leads/one-open-lead.jsonl (no status: open); the logs
+maintainer/fixtures/context/output/issue-<state>.jsonl hold that lead and one `status` that names it: `planned`,
+`kept`, `sent` with a note in `why` and no `ref` (as the Inbox reader writes the owner's "send as an issue"),
+`sent-with-issue` (`ref` `acme/tools#42`), `fixed` and `dropped`. A log whose lead text holds a home path is written
+by the test from the open lead: a fixture holds no home path.
 """
 import json
 import os
@@ -72,6 +90,7 @@ LOGS = os.path.join(FIXTURES, "output")
 MODEL_STUB = os.path.join(FIXTURES, "propose", "model")
 NO_CANDIDATES = os.path.join(FIXTURES, "propose", "no-candidates.json")
 GH_STUB = os.path.join(FIXTURES, "artifacts", "gh")
+ONE_OPEN_LEAD = os.path.join(FIXTURES, "leads", "one-open-lead.jsonl")
 UNSET = ("CONTEXT_NOW", "CONTEXT_GH", "CONTEXT_MODEL", "PLANNOTATOR_DATA_DIR", "XDG_CONFIG_HOME")
 
 # The proposals of the fixture logs: output -> (summary, quote, file name of its draft).
@@ -693,6 +712,216 @@ class DraftOnceDoneWhenTest(MarkCase):
         done = self.draft()
         self.assertEqual((done.returncode, done.stdout), (0, ""), done.stderr)
         self.assertEqual(self.snapshot(), after)
+
+
+# The lead of maintainer/fixtures/context/leads/one-open-lead.jsonl and of the issue-<state>.jsonl logs.
+LEAD_ID = "r-6sq3k2ab7wmz"
+LEAD_TEXT = "The wombat tally drops the last sighting of each night"
+LEAD_FILE = "skills/build/SKILL.md:40"
+LEAD_FOUND_BY = "code review"
+LEAD_WHY_LEFT = "Outside the scope of this change."
+# An id of the form of the core that names no record of any fixture log.
+NO_SUCH_ID = "r-6sq3kzzzzzzz"
+
+
+class IssueCase(DraftCase):
+    """DraftCase with the issue print, the calls file of the stub gh and a snapshot of every file of the scratch."""
+
+    def use_lead_log(self, name=None):
+        """Copy the log of the open lead, or the fixture log `issue-<name>.jsonl` of the output fixtures."""
+        if name is None:
+            shutil.copy(ONE_OPEN_LEAD, self.log)
+        else:
+            self.use_log("issue-%s.jsonl" % name)
+
+    def issue(self, lead=LEAD_ID, run=None):
+        return subprocess.run([sys.executable, OUTPUT, "issue", "--run", self.run_dir if run is None else run,
+                               "--lead", lead], capture_output=True, text=True, env=self.env(), cwd=self.repo,
+                              timeout=60)
+
+    def gh_calls(self):
+        return os.path.join(self.tmp, "gh-calls.jsonl")
+
+    def tree(self):
+        """Every file under the temporary folder, outside `.git` of the scratch repo, with its bytes."""
+        found = {}
+        for folder, dirs, files in os.walk(self.tmp):
+            dirs[:] = [d for d in dirs if d != ".git"]
+            for name in files:
+                path = os.path.join(folder, name)
+                with open(path, "rb") as f:
+                    found[os.path.relpath(path, self.tmp)] = f.read()
+        return found
+
+    def assert_issue_text(self, done):
+        """Exit 0, a title line, a blank line and a body that holds the lead text, its file and its found_by;
+        return the body."""
+        self.assertEqual(done.returncode, 0, "exit %d, stderr: %s" % (done.returncode, done.stderr))
+        lines = done.stdout.splitlines()
+        self.assertGreaterEqual(len(lines), 3, done.stdout)
+        self.assertTrue(lines[0].strip(), "the first line is no title line:\n%s" % done.stdout)
+        self.assertEqual(lines[1], "", "the second line is not blank:\n%s" % done.stdout)
+        body = "\n".join(lines[2:])
+        for part in (LEAD_TEXT, LEAD_FILE, LEAD_FOUND_BY):
+            self.assertIn(part, body)
+        return body
+
+    def assert_refused_not_open(self, done):
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(done.stdout, "")
+        self.assertIn("not open", done.stderr.lower(), "standard error does not say that the lead is not open")
+
+
+class IssueTextTest(IssueCase):
+    """Scenario: The issue text."""
+
+    def test_an_open_lead_prints_a_title_line_a_blank_line_and_a_body_with_its_text_file_and_found_by(self):
+        """Fails when `context-output issue` on a lead with no status does not exit 0, or standard output is not
+        a title line, a blank line and a body that holds the lead text, its file and its found_by."""
+        self.use_lead_log()
+        self.assert_issue_text(self.issue())
+
+    def test_the_body_holds_why_the_lead_was_left(self):
+        """Fails when the body of the issue text of a lead with a why_left does not hold that why_left (the
+        requirement names why it was left as a source of the text)."""
+        self.use_lead_log()
+        self.assertIn(LEAD_WHY_LEFT, self.assert_issue_text(self.issue()))
+
+
+class PlannedOrKeptLeadIsPrintedTest(IssueCase):
+    """Scenario: A planned or kept lead is printed."""
+
+    def test_a_planned_lead_is_printed(self):
+        """Fails when a lead whose status is `planned` does not exit 0 with the issue text."""
+        self.use_lead_log("planned")
+        self.assert_issue_text(self.issue())
+
+    def test_a_kept_lead_is_printed(self):
+        """Fails when a lead whose status is `kept` does not exit 0 with the issue text."""
+        self.use_lead_log("kept")
+        self.assert_issue_text(self.issue())
+
+
+class SentLeadIsPrintedTest(IssueCase):
+    """Scenario: A lead the owner chose to send is printed."""
+
+    def test_a_sent_lead_with_no_issue_in_ref_is_printed(self):
+        """Fails when a lead whose status is `sent` by `owner`, with a note and no `ref`, does not exit 0 with the
+        issue text."""
+        self.use_lead_log("sent")
+        self.assert_issue_text(self.issue())
+
+
+class NothingIsCreatedTest(IssueCase):
+    """Scenario: Nothing is created."""
+
+    def assert_nothing_created(self, name):
+        self.use_lead_log(name)
+        before = self.tree()
+        self.assert_issue_text(self.issue())
+        self.assertFalse(os.path.exists(self.gh_calls()), "the stub gh was called")
+        self.assertEqual(self.tree(), before, "a file of the scratch changed, or a new one was written")
+
+    def test_an_open_lead_calls_no_gh_and_leaves_the_log_and_the_run_folder_as_before(self):
+        """Fails when the issue print of an open lead calls the stub gh named by CONTEXT_GH, or changes, adds or
+        removes a file of the log, the run folder, the scratch repo or the scratch home."""
+        self.assert_nothing_created(None)
+
+    def test_a_sent_lead_calls_no_gh_and_leaves_the_log_and_the_run_folder_as_before(self):
+        """Fails when the issue print of a lead the owner chose to send calls the stub gh, or changes a file: the
+        print writes no `ref` of an issue into the log."""
+        self.assert_nothing_created("sent")
+
+
+class FixedLeadTest(IssueCase):
+    """Scenario: A lead that was fixed."""
+
+    def test_a_fixed_lead_exits_1_prints_nothing_and_says_it_is_not_open(self):
+        """Fails when a lead whose status is `fixed` does not exit 1, prints any issue text, or standard error
+        does not say that the lead is not open."""
+        self.use_lead_log("fixed")
+        self.assert_refused_not_open(self.issue())
+
+
+class HomePathInTheLeadTest(IssueCase):
+    """Scenario: A home path in the lead."""
+
+    def test_a_lead_text_with_a_home_path_exits_1_and_prints_nothing(self):
+        """Fails when an open lead whose text holds an absolute path under the home folder does not exit 1, or
+        prints anything on standard output."""
+        with open(ONE_OPEN_LEAD, encoding="utf-8") as f:
+            record = json.loads(f.readline())
+        record["body"]["text"] = "The wombat tally in %s/notes/tally.txt drops the last sighting" % self.home
+        with open(self.log, "w", encoding="utf-8") as f:
+            f.write(json.dumps(record) + "\n")
+        before = self.tree()
+        done = self.issue()
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(done.stdout, "")
+        self.assertNotIn(self.home, done.stderr)
+        self.assertEqual(self.tree(), before)
+
+
+class NoSuchIdTest(IssueCase):
+    """Scenario: No such id."""
+
+    def test_an_id_that_names_no_record_exits_2_and_prints_nothing(self):
+        """Fails when an id that names no record of the run does not exit 2, or prints anything on standard
+        output."""
+        self.use_lead_log()
+        done = self.issue(lead=NO_SUCH_ID)
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertEqual(done.stdout, "")
+
+
+class IssueWithNoRunFolderTest(IssueCase):
+    """Scenario: Issue with no run folder."""
+
+    def test_a_run_that_is_no_folder_exits_2_and_prints_nothing(self):
+        """Fails when `--run` names a path that does not exist and the command does not exit 2, or prints
+        anything on standard output."""
+        done = self.issue(run=os.path.join(self.tmp, "runs", "acme", "no-such-run"))
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertEqual(done.stdout, "")
+
+    def test_a_run_that_is_a_file_exits_2(self):
+        """Fails when `--run` names a file, which is no folder, and the command does not exit 2."""
+        self.use_lead_log()
+        done = self.issue(run=self.log)
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertEqual(done.stdout, "")
+
+
+class IssueDoneWhenTest(IssueCase):
+    """Done when (slice S10): the issue print gives the text for an open, planned or kept lead and for a lead the
+    owner chose to send, creates nothing, and refuses a lead that is fixed, dropped or sent with an issue, a home
+    path and a missing id with the exit codes of the sheet. The open, planned, kept and sent cases, the home path,
+    the missing id and nothing created are the scenario tests above; this class adds the refusals the scenarios do
+    not name."""
+
+    def test_a_dropped_lead_exits_1_prints_nothing_and_says_it_is_not_open(self):
+        """Fails when a lead whose status is `dropped` does not exit 1, prints any issue text, or standard error
+        does not say that the lead is not open."""
+        self.use_lead_log("dropped")
+        self.assert_refused_not_open(self.issue())
+
+    def test_a_lead_sent_with_an_issue_in_ref_exits_1_prints_nothing_and_says_it_is_not_open(self):
+        """Fails when a lead whose status is `sent` with `acme/tools#42` in `ref` does not exit 1, prints any
+        issue text, or standard error does not say that the lead is not open."""
+        self.use_lead_log("sent-with-issue")
+        self.assert_refused_not_open(self.issue())
+
+    def test_each_state_gives_the_exit_code_of_the_sheet_and_no_call_of_gh(self):
+        """Fails when, over the open lead and each status log, the exit codes are not 0 for open, planned, kept
+        and sent with no issue, and 1 for fixed, dropped and sent with an issue; or when any of these calls the
+        stub gh."""
+        expected = {None: 0, "planned": 0, "kept": 0, "sent": 0, "fixed": 1, "dropped": 1, "sent-with-issue": 1}
+        got = {}
+        for name in expected:
+            self.use_lead_log(name)
+            got[name] = self.issue().returncode
+        self.assertEqual(got, expected)
+        self.assertFalse(os.path.exists(self.gh_calls()), "the stub gh was called")
 
 
 if __name__ == "__main__":
