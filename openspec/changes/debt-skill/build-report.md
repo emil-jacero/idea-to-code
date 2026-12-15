@@ -259,3 +259,34 @@ Two of the findings came from the briefs of round 1. The code brief scoped the q
 **Leads:** the 9 of pass 2, each a debt entry (D83 to D91). They start no fix. One of them is worth the owner's eye: the tidy reader reads each place on the default branch, so an entry that verify found on a branch not yet merged reads as a gone file (D89).
 
 Check command: python3 -I -B maintainer/check_tree.py, passed at `3bc17bb`, `e7f74af` and `ba8b439` (10 checks, 0 failed)
+
+### Round 3, after pass 3
+
+Pass 3, full, `3e83f74..1aedcde`: 5 findings of the change, 13 leads (debt entries D92 to D101), 3 items answered (F64 by D81, F65 by D82, F76 by the owner's answer on the thread of a pick). The mechanical reader also marked `slice_check` and `doc_examples` as run, each with the note that `i2c.yaml` names no such command; the record stands as written.
+
+| Finding | Route | Outcome | Where it is done |
+| --- | --- | --- | --- |
+| F62: the Delivers line of S1 left out the two scenarios of the thread of a pick | fix | fixed | `d714187`: `design.md`; the same gap of S2 (the three sorted-filter scenarios of round 1) too |
+| F63: the Delivers line of S5 left out A pick names the thread that works on it | fix | fixed | `d714187`: `design.md` |
+| F66: one pick-up per run with Plannotator on, also on the road of a fix outside a change | owner | answered | The owner chose one pick-up per run; the debt-skill delta spec gained the requirement With Plannotator on, a run of the debt skill makes at most one pick-up, with three scenarios (`d714187`) |
+| F71: a debt run that leaves no branch or folder lets a later run join its open thread | fix | fixed | `d714187`: with Plannotator on, the name question counts a name that an open thread of the project holds as taken; the scenario A name that an open thread holds |
+| F75: the same gap, against the owner's answer that each run asks for a new thread | fix | fixed | As F71 |
+
+**Questions to the owner**, answered in the thread of the run:
+- With Plannotator on, how many pick-ups one run of the debt skill may make: "One pick-up per run".
+- Which leads in the skill text round 3 fixes too: the why of a fixed close (D95, D97, D99), the thread in the pick command (D96), the tidy exception in the inbox skill (D98) and the glossary term Picked entry (D101). The issue test of the pick thread (D100) stays debt. The docs writer's edit of the term also corrects its sentence that tidy's proposal alone moves an entry (D90), the same sentence.
+
+**Commits of the round:**
+- No tests commit: the round changed skill text, the plan and docs only.
+- `d714187` fix(debt): count open threads as taken names, keep one pick-up. It carries the spec, design and task edits of the owner's answer and ticks task 5.8. The test lock held against `1aedcde`, and the whole suite passed, 47 of 47.
+- `1969134` docs(debt): name the pick thread and the taken thread names. The test command and the check command passed after it.
+
+**Assumptions of the writers:**
+- Code writer: the open-thread check sits in the bullet of the name question, before the names are proposed. The inbox exception names the three block lines that the tidy question does not take: `Pros:`, `Cons:` and `Recommended:`.
+- Docs writer: the one pick-up per run already stood in `docs/reference/other-roads.md` and needed no new sentence; `docs/reference/verify.md`, `docs/reference/README.md` and `skills/CREDITS.md` were already true.
+
+**Debt closed by the round:** D90, D95, D96, D97, D98, D99 and D101, each as `fixed` with the commit that fixed it.
+
+**Leads:** the other leads of pass 3 (D92, D93, D94, D100) are debt entries. They start no fix.
+
+Check command: python3 -I -B maintainer/check_tree.py, passed at `d714187` and `1969134` (10 checks, 0 failed)
