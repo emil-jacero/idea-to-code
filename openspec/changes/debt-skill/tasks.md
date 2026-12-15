@@ -28,12 +28,12 @@ A writer that edits a skill loads the `writing-for-agents` skill first.
 
 A writer that edits a skill loads the `writing-for-agents` skill first.
 
-- [ ] 5.1 In `skills/debt/SKILL.md`, write the thread of each run with Plannotator on and the chat with it off (scenarios A run with Plannotator on and A run with Plannotator off).
-- [ ] 5.2 Write tidy: the fetch, `debt.py picked`, one reader of the size `large` with the brief `skills/debt/TIDY.md`, one question with one box per proposed close, and `debt.py close` or `debt.py release` for each ticked box (scenarios A picked entry whose work merged, A picked entry whose work stopped and The owner leaves a box empty).
-- [ ] 5.3 Write `skills/debt/TIDY.md`, the brief of the tidy reader: the entries by file group, the file on the default branch, the rules of a duplicate, of a gone file and of a fixed problem, and the form of each proposal with its state and its why (scenarios Two entries name one problem, A file moved into the archive of a change and A problem that a later change fixed).
-- [ ] 5.4 Write the sort with `debt.py list --sorted` (scenario The owner asks what to work on).
-- [ ] 5.5 Write the pick-up: the rule of size, the road proposed and the owner's yes, the name check, `debt.py pick`, the fix outside a change with the tdd, commit and pr skills, and a new run started with the picked entries and the name of the thread (scenarios A pick in one file, A pick that changes a spec, The owner declines the road, A small fix is done and A pick becomes a run).
-- [ ] 5.6 Write the issue on the owner's word with `debt.py issue` (scenarios The owner asks for an issue and No issue without an ask); the check command passes.
+- [x] 5.1 In `skills/debt/SKILL.md`, write the thread of each run with Plannotator on and the chat with it off (scenarios A run with Plannotator on and A run with Plannotator off).
+- [x] 5.2 Write tidy: the fetch, `debt.py picked`, one reader of the size `large` with the brief `skills/debt/TIDY.md`, one question with one box per proposed close, and `debt.py close` or `debt.py release` for each ticked box (scenarios A picked entry whose work merged, A picked entry whose work stopped and The owner leaves a box empty).
+- [x] 5.3 Write `skills/debt/TIDY.md`, the brief of the tidy reader: the entries by file group, the file on the default branch, the rules of a duplicate, of a gone file and of a fixed problem, and the form of each proposal with its state and its why (scenarios Two entries name one problem, A file moved into the archive of a change and A problem that a later change fixed).
+- [x] 5.4 Write the sort with `debt.py list --sorted` (scenario The owner asks what to work on).
+- [x] 5.5 Write the pick-up: the rule of size, the road proposed and the owner's yes, the name check, `debt.py pick`, the fix outside a change with the tdd, commit and pr skills, and a new run started with the picked entries and the name of the thread (scenarios A pick in one file, A pick that changes a spec, The owner declines the road, A small fix is done and A pick becomes a run).
+- [x] 5.6 Write the issue on the owner's word with `debt.py issue` (scenarios The owner asks for an issue and No issue without an ask); the check command passes.
 
 ## 6. The thread of the debt skill in the inbox skill
 
