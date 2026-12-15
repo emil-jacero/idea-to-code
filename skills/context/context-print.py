@@ -30,7 +30,10 @@ prints nothing when no question waits.
 
 batch prints one Inbox question block for each proposal of the phase that no `confirm` names (the phase
 is `--phase`, by default the step of the newest `started` event). Its first line is `Keep this as a <type>:
-<summary>?`, its background is the owner's quote, and it holds the six choices of `context_core.BATCH_CHOICES` and no
+<summary>?`, its background is the owner's quote, then a line `May repeat: <what an earlier record says> (run
+<run>)` when the keyword search over the records of the project written before the proposal finds one that shares
+two words with it (a proposal never counts, no model is called, and a card with no such record has no
+line), and it holds the six choices of `context_core.BATCH_CHOICES` and no
 record id. It prints nothing when no proposal waits. In the Inbox form it writes `idempotency_key: <key>`
 on standard error (the same waiting proposals give the same key); with --chat it prints the lettered chat
 form and no key.
@@ -54,6 +57,7 @@ Writes nothing to the log. Exit 0 done, 1 a refused print, 2 a wrong call or a m
 """
 import contextlib
 import hashlib
+import importlib.util
 import io
 import json
 import os
@@ -481,29 +485,86 @@ def _checked(command, *args):
     return code
 
 
-def _batch_head(proposal):
-    """The first line and the background of a batch card: the type and the summary, then the owner's quote, and
-    for an `unsure` proposal the line that says the owner's own words set the type."""
+_search = []
+REPEAT_WORDS = 2
+STOP_WORDS = frozenset("the a an and or of to in on at for with by is are was be it its this that not no but as "
+                       "from they them you your we our i".split())
+REPEAT_WIDTH = 100
+
+
+def search_module():
+    """The module of `context-search.py`, loaded once."""
+    if not _search:
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "context-search.py")
+        spec = importlib.util.spec_from_file_location("context_search", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        _search.append(module)
+    return _search[0]
+
+
+def may_repeat_line(proposal, project_records):
+    """The `May repeat` line for a proposal, or None. The search runs over the records of the project that were
+    written before the proposal, never a proposal (a suggestion that no one has kept); the best hit that shares at
+    least two words, a stop word aside, with the proposal is named by what it says and the run it was written in."""
+    search = search_module()
+    b = body_of(proposal)
+    query = " ".join(str(b.get(k)) for k in ("summary", "quote") if isinstance(b.get(k), str))
+    before = [r for r in project_records
+              if r.get("type") != "proposal" and str(r.get("at", "")) < str(proposal.get("at", ""))]
+    wanted = set(search.words(query)) - STOP_WORDS
+    for _score, record, spec in search.rank(before, query, context_core.types()):
+        shared = wanted & set(search.words(" ".join(search._texts(record, spec))))
+        if len(shared) >= REPEAT_WORDS:
+            said = " ".join(search._first_words(record, spec).split())
+            if len(said) > REPEAT_WIDTH:
+                said = said[:REPEAT_WIDTH - 3].rstrip() + "..."
+            return "May repeat: %s (run %s)" % (said, record.get("run", ""))
+    return None
+
+
+def _batch_head(proposal, project_records=()):
+    """The first line and the background of a batch card: the type and the summary, then the owner's quote, then
+    a `May repeat` line when the search finds an earlier record, and for an `unsure` proposal the line that says
+    the owner's own words set the type."""
     b = body_of(proposal)
     head = [context_core.batch_first_line(b.get("type", ""), b.get("summary")), "", _one_line(b.get("quote")), ""]
+    repeat = may_repeat_line(proposal, project_records)
+    if repeat:
+        head += [repeat, ""]
     if b.get("type") == "unsure":
         head += [context_core.BATCH_UNSURE_LINE, ""]
     return head
 
 
-def render_batch_card(proposal):
+def render_batch_card(proposal, project_records=()):
     """One Inbox question block for a proposal: the first line names the type and the summary, the
     background is the owner's quote, then the six choices."""
     choices = ["- [ ] %s" % c for c in context_core.BATCH_CHOICES]
-    lines = [":::question"] + _batch_head(proposal) + choices + [":::"]
+    lines = [":::question"] + _batch_head(proposal, project_records) + choices + [":::"]
     return "\n".join(lines) + "\n"
 
 
-def render_batch_chat_card(proposal):
+def render_batch_chat_card(proposal, project_records=()):
     """One proposal in the chat form: the first line, the quote and the six choices lettered from a."""
     choices = ["%s. %s" % (chr(ord("a") + n), c) for n, c in enumerate(context_core.BATCH_CHOICES)]
-    lines = _batch_head(proposal) + choices
+    lines = _batch_head(proposal, project_records) + choices
     return "\n".join(lines) + "\n"
+
+
+def _project_records_of(run, own):
+    """The records of every run folder of the project, the records of this run being `own`; a record with no
+    `run` field gets the name of its folder."""
+    project = os.path.dirname(os.path.abspath(run))
+    here = os.path.basename(os.path.abspath(run))
+    found = []
+    for name in sorted(os.listdir(project)):
+        folder = os.path.join(project, name)
+        if not os.path.isdir(folder):
+            continue
+        for record in (own if name == here else context_core.read(folder)[0]):
+            found.append(record if record.get("run") else dict(record, run=name))
+    return found
 
 
 def batch(run, phase, chat=False):
@@ -515,7 +576,8 @@ def batch(run, phase, chat=False):
                if by_id[i].get("type") == "proposal" and by_id[i].get("phase") == phase]
     if not waiting:
         return 0
-    text = "\n".join((render_batch_chat_card if chat else render_batch_card)(p) for p in waiting)
+    project = _project_records_of(run, records)
+    text = "\n".join((render_batch_chat_card if chat else render_batch_card)(p, project) for p in waiting)
     if refuse_home_path(text):
         return 1
     sys.stdout.write(text)

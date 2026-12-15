@@ -33,9 +33,9 @@
 
 ## 7. The search in the batch card and the net
 
-- [ ] 7.1 Add tests in `maintainer/test_context_print_batch.py` for the scenarios "A proposal that repeats an earlier record", "A proposal with no earlier record" and "A proposal does not repeat itself", and in `maintainer/test_context_propose.py` for the scenarios "A choice that is recorded in other words" and "A choice that is not recorded", with the stub model command
-- [ ] 7.2 Make `context-print batch` search the project at print time for each waiting proposal and print the `May repeat` line
-- [ ] 7.3 Make `context-propose transcript` ask the search with the rerank whether a candidate is recorded, and drop the candidate that the rerank picks
+- [x] 7.1 Add tests in `maintainer/test_context_print_batch.py` for the scenarios "A proposal that repeats an earlier record", "A proposal with no earlier record" and "A proposal does not repeat itself", and in `maintainer/test_context_propose.py` for the scenarios "A choice that is recorded in other words" and "A choice that is not recorded", with the stub model command
+- [x] 7.2 Make `context-print batch` search the project at print time for each waiting proposal and print the `May repeat` line
+- [x] 7.3 Make `context-propose transcript` ask the search with the rerank whether a candidate is recorded, and drop the candidate that the rerank picks
 
 ## 8. Drafts of confirmed outputs
 

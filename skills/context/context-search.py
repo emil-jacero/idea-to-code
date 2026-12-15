@@ -165,6 +165,15 @@ def find(run, query, every=False, kinds=(), limit=LIMIT, rerank=False):
     return 0
 
 
+def picked(run, query, kinds=()):
+    """The records of the run, of the types `kinds`, that the rerank picks for the text: a list of records, empty
+    when none matches, and None when the model is off or fails (the caller then has no match to act on)."""
+    records = [r for r in _records_of(run, False) if not kinds or r.get("type") in kinds]
+    ranked = rank(records, query, context_core.types())
+    picks = _rerank(ranked, query, LIMIT)
+    return None if picks is None else [record for _score, record, _spec in picks]
+
+
 def run_command(argv):
     if not argv or argv[0] != "find":
         return wrong("unknown subcommand: %s" % (argv[0] if argv else ""))
