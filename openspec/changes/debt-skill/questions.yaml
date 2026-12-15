@@ -1,0 +1,1563 @@
+idea: "A skill that the owner invokes outside the main flow, which tidies the debt log (duplicates, entries whose code is gone), sorts it, and picks up an entry when the owner wants to work on it"
+idea_history: []
+claims:
+  - id: "c1"
+    claim: "The host deletes a working branch when its pull request merges, so the found commit of a debt entry stops resolving soon after the merge"
+    mark: false
+    source: "evidence/01-debt-log-survey"
+    read_at: "3e83f74"
+  - id: "c2"
+    claim: "The debt tool knows the states open, fixed and dropped and the commands path, add, list and close; it has no state for an entry in work and no field for an issue"
+    mark: true
+    source: "skills/slice-build/debt.py:52-98"
+    read_at: "3e83f74"
+  - id: "c3"
+    claim: "The debt tool refuses only an entry with the same place and the same text as an open entry, and the log holds open entries that name one problem twice with another place or other words (D1 and D54)"
+    mark: true
+    source: "evidence/01-debt-log-survey"
+    read_at: "3e83f74"
+  - id: "c4"
+    claim: "Two open entries name files that the archive of their change moved (D20, D32); no entry stores the code at its place"
+    mark: true
+    source: "evidence/01-debt-log-survey"
+    read_at: "3e83f74"
+  - id: "c5"
+    claim: "In every entry the text equals the why, because the record tool passes the why as both, so an entry has no one-line text"
+    mark: true
+    source: "skills/slice-build/findings.py:314"
+    read_at: "3e83f74"
+  - id: "c6"
+    claim: "The found commit of each entry is a commit of the squash-merged working branch and is not on main"
+    mark: true
+    source: "evidence/01-debt-log-survey"
+    read_at: "3e83f74"
+  - id: "c7"
+    claim: "No skill of the flow may copy the log into a repo or into an issue unless the owner asks for it"
+    mark: true
+    source: "openspec/specs/debt-log/spec.md:25"
+    read_at: "3e83f74"
+  - id: "c8"
+    claim: "A skill outside the flow, such as tracking, runs only when the user invokes it"
+    mark: true
+    source: "skills/tracking/SKILL.md:10"
+    read_at: "3e83f74"
+  - id: "c9"
+    claim: "The tree check fixes the skill folders to an exact list of twenty-two, so a new skill folder changes that list and its count"
+    mark: true
+    source: "maintainer/check_tree.py:16-17"
+    read_at: "3e83f74"
+  - id: "c10"
+    claim: "The issue says the skill is planned after the Ship change so that its rules rest on entries of real verify passes; the log now holds 56 entries from eight real passes of one change"
+    mark: true
+    source: "evidence/01-debt-log-survey"
+    read_at: "3e83f74"
+  - id: "c11"
+    claim: "The host finds the pull request of a branch and its state from the branch name, also after a squash merge"
+    mark: true
+    source: "evidence/01-debt-log-survey"
+    read_at: "3e83f74"
+  - id: "c12"
+    claim: "Nothing but its own CLI and its tests calls the list of the debt tool, so a new sort changes no caller"
+    mark: true
+    source: "evidence/01-debt-log-survey"
+    read_at: "3e83f74"
+  - id: "c13"
+    claim: "A send with a thread name that an open thread of the project already holds joins that thread, so an Idea run started from a pick-up joins the skill's thread and is not refused as taken"
+    mark: true
+    source: "evidence/01-debt-log-survey"
+    read_at: "3e83f74"
+  - id: "c14"
+    claim: "The Idea phase takes a run name from the owner's words and asks no name question then, so a pick-up that passes the name the owner picked at the debt skill needs no change of the idea skill"
+    mark: true
+    source: "skills/idea/SKILL.md:39"
+    read_at: "3e83f74"
+  - id: "c15"
+    claim: "The change modifies the requirement: The debt log is one file per project"
+    mark: true
+    source: "openspec/specs/debt-log/spec.md"
+    read_at: "3e83f74"
+  - id: "c16"
+    claim: "The change modifies the requirement: An entry says what, where, why and at which commit it was found"
+    mark: true
+    source: "openspec/specs/debt-log/spec.md"
+    read_at: "3e83f74"
+  - id: "c17"
+    claim: "The change modifies the requirement: Closing an entry moves it to the archive"
+    mark: true
+    source: "openspec/specs/debt-log/spec.md"
+    read_at: "3e83f74"
+  - id: "c18"
+    claim: "The change modifies the requirement: The debt tool lists the open entries"
+    mark: true
+    source: "openspec/specs/debt-log/spec.md"
+    read_at: "3e83f74"
+critical:
+  - behaviour: "Picking an entry marks it picked"
+    criterion: "lost-data"
+    why: "The pick rewrites debt.yaml, which verify writes too, so a fault in the write can lose entries or the pick."
+    by: "agent"
+    at: "2026-12-15T08:39:12Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+  - behaviour: "Tidy closes only the entries that the owner confirms"
+    criterion: "lost-data"
+    why: "A close moves an entry out of the log and no command reopens it, so a close that the owner did not confirm loses debt."
+    by: "agent"
+    at: "2026-12-15T08:39:12Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+  - behaviour: "The skill opens an issue from an entry on the owner's word"
+    criterion: "security"
+    why: "The text of an entry holds code spans in backticks and goes to a command, gh issue create, where a shell would run them."
+    by: "agent"
+    at: "2026-12-15T08:39:12Z"
+    dropped_by: "agent"
+    dropped_why: "The risk stands in the tool that passes the text to gh, so the mark moves to the requirement of the debt tool."
+    dropped_at: "2026-12-15T09:10:45Z"
+  - behaviour: "An issue from an entry passes its text to no shell"
+    criterion: "security"
+    why: "The text of an entry holds code spans in backticks and goes to a command, gh issue create, where a shell would run them."
+    by: "agent"
+    at: "2026-12-15T09:10:45Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-15T08:23:10Z"
+    question: "When you pick up an entry of the debt log, what does the skill start?"
+    background: "Today an entry of the debt log is a note of a problem with its file and line, and nothing turns it into work. Many entries are small, such as a function that repeats a match another function already does; a few span several files. A full run of the flow asks you questions and holds two gates, whatever the size."
+    options:
+      a: "The idea of a new run: the skill starts the Idea phase with the picked entries as the idea"
+      b: "A fix outside a change: one agent writes a test and the fix on a new branch, with one pull request"
+      c: "The skill proposes one of the two by the size of the work, and you confirm before it starts"
+      d: "Nothing: the skill marks the entries as picked and prints a brief, and you start the work yourself"
+    pros:
+      a: "Every fix gets a plan you approve, tests first and verify passes"
+      b: "A small fix lands quickly, with a test and one pull request"
+      c: "A small fix takes the short road and a wide one gets the full flow"
+      d: "The simplest skill, and you keep every choice"
+    cons:
+      a: "A three-line fix costs a grill, two gates and verify passes"
+      b: "A fix that spans several files or changes a spec gets no plan and no verify"
+      c: "The skill needs a rule for what is small, and the rule can misjudge"
+      d: "Picking up does no work: you still type the next command"
+    recommended: "c"
+    reason: "Most entries are small and local (36 of 56 come from the smell check, and 11 sit in one file), and the full flow suits the few that are wide. My judgement on the survey of the log."
+    stakes: "What a pick-up costs you, and how much of the flow a fix gets"
+    stopped: null
+    holds_up: null
+    predicted_answer: "c"
+    predicted_outcome: "A rule of size in the skill, and two roads to describe"
+    answer:
+      choice: "c"
+      text: null
+      why: "recommendation: Most entries are small and local (36 of 56 come from the smell check, and 11 sit in one file), and the full flow suits the few that are wide. My judgement on the survey of the log."
+      by: "owner"
+      rule: null
+      at: "2026-12-15T08:33:03Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9WCV6SNDQH0C2582R1WFQMK"
+      key: "q-23d971fb"
+  - id: "q2"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-15T08:23:11Z"
+    question: "Does the log mark an entry that is being worked on?"
+    background: "An entry of the debt log stays open until it is closed as fixed or dropped, and nothing records that a session has taken it. Two sessions can then pick the same entry, and the sorted list keeps showing an entry that is already in work."
+    options:
+      a: "Yes: a new state, picked, that names the branch of the work; the entry stays in the log until it is closed"
+      b: "No: an entry stays open until its fix closes it"
+    pros:
+      a: "You see what is in work, and the sorted list leaves it out"
+      b: "No change to the states of the log"
+    cons:
+      a: "One more state, and a picked entry whose work stopped must go back to open"
+      b: "Two sessions can pick the same entry, and you cannot see what is in work"
+    recommended: "a"
+    reason: "You asked that the log keep track of the status, and one state with the branch is the least that shows work in progress. Your words in the Verify thread."
+    stakes: "The states of the debt log, which the debt tool and the record tool share"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "A new state in the debt tool and a rule for a picked entry whose work stopped"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: You asked that the log keep track of the status, and one state with the branch is the least that shows work in progress. Your words in the Verify thread."
+      by: "owner"
+      rule: null
+      at: "2026-12-15T08:33:09Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9WCV6SNDQH0C2582R1WFQMK"
+      key: "q-8257f0f4"
+  - id: "q3"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-15T08:23:11Z"
+    question: "Does the skill open a GitHub issue from an entry when you ask for one?"
+    background: "You said that some debt may take the form of a GitHub issue, that the raw form always stays in the log, and that nothing goes into an issue unless you say so. The spec of the debt log holds that last rule."
+    options:
+      a: "Yes, on your word only: it opens the issue from the entry and writes the link of the issue into the entry, which stays in the log"
+      b: "No, not in this change: you open an issue by hand when you want one"
+    pros:
+      a: "One request turns an entry into an issue, and the log knows which entries have one"
+      b: "A smaller change"
+    cons:
+      a: "One more field in an entry and one more command to test"
+      b: "The log cannot say which entries have an issue"
+    recommended: "a"
+    reason: "Your words in the Verify thread name issues as a form that some debt takes, with the raw form always in the log."
+    stakes: "Whether the change writes to the git host"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "A field for the issue link and a command that opens the issue"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: Your words in the Verify thread name issues as a form that some debt takes, with the raw form always in the log."
+      by: "owner"
+      rule: null
+      at: "2026-12-15T08:34:46Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9WCV6SNDQH0C2582R1WFQMK"
+      key: "q-065321e9"
+  - id: "q4"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-15T08:23:24Z"
+    question: "Does tidy close entries by itself, or propose each close for your yes?"
+    background: "Tidy finds entries to close: duplicates, and entries whose code is gone or already fixed. A closed entry moves to the archive file beside the log, and the debt tool has no command that reopens it."
+    options:
+      a: "It proposes: it lists each close with its reason, and you confirm them in one answer, one box per close"
+      b: "It closes by itself and reports what it closed"
+      c: "It closes the sure cases by itself, such as a file that no longer exists, and proposes the rest"
+    pros:
+      a: "Nothing leaves the log without your yes"
+      b: "No question at all, and the fastest"
+      c: "Fewer boxes to tick"
+    cons:
+      a: "A first tidy of this log may list a dozen boxes"
+      b: "A wrong close needs a hand edit of two files to undo"
+      c: "A file can move rather than vanish, so even a sure case can be wrong"
+    recommended: "a"
+    reason: "No command reopens an entry, and a file that moved looks like a file that is gone: two entries of this log name files that the archive of their change moved. The survey of the log."
+    stakes: "Whether debt can leave the log without your yes"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "One multi-choice question per tidy"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: No command reopens an entry, and a file that moved looks like a file that is gone: two entries of this log name files that the archive of their change moved. The survey of the log."
+      by: "owner"
+      rule: null
+      at: "2026-12-15T08:34:58Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9WCV6SNDQH0C2582R1WFQMK"
+      key: "q-77134849"
+  - id: "q5"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-15T08:23:24Z"
+    question: "What counts as a duplicate for tidy?"
+    background: "The debt tool refuses a new entry only when it has the same file, lines and words as an open entry. This log holds entries that name one problem twice with other lines or other words: two entries both say that the user-story check of the repo's verify rules is commented out, found by two passes."
+    options:
+      a: "The same problem: a reader judges from the words and the place, so other lines or words still count; the oldest entry stays, and each newer one closes as dropped and names the one that stays"
+      b: "The same file and lines that overlap, with no judgement"
+      c: "Only what the tool refuses now: tidy looks for no duplicates"
+    pros:
+      a: "Catches the duplicates that this log holds"
+      b: "Mechanical and repeatable"
+      c: "No new rule"
+    cons:
+      a: "A reader can join two problems that only look alike, so you confirm each"
+      b: "Misses the same problem at another line, and joins two problems in one function"
+      c: "The duplicates stay in the log"
+    recommended: "a"
+    reason: "The duplicates of this log differ in lines and words (lines 9 to 11 against line 9 of one file), so only a judgement finds them. The survey of the log."
+    stakes: "Which entries tidy proposes to close"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "A reader step in tidy"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The duplicates of this log differ in lines and words (lines 9 to 11 against line 9 of one file), so only a judgement finds them. The survey of the log."
+      by: "owner"
+      rule: null
+      at: "2026-12-15T08:35:04Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9WCV6SNDQH0C2582R1WFQMK"
+      key: "q-4e93021e"
+  - id: "q6"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-15T08:23:25Z"
+    question: "When does tidy count the problem of an entry as gone or fixed?"
+    background: "No entry stores the code at its place: only the file, the line and the commit where it was found, and that commit lives on the working branch, which the host keeps after the merge. Two entries name files that moved into the archive of their change, which no change edits."
+    options:
+      a: "A reader reads the place on main: a file that is gone, or moved into the archive of a change, closes the entry as dropped; a problem that no longer stands there closes it as fixed; any other moved file keeps it"
+      b: "Only when the file no longer exists, with no reader"
+    pros:
+      a: "Finds entries that a later change fixed without closing them"
+      b: "Mechanical, with no reader to run"
+    cons:
+      a: "A reader per entry takes time on a log of 56 entries"
+      b: "A fixed problem stays open, and a moved file counts as gone"
+    recommended: "a"
+    reason: "A later change can fix an entry without closing it, and only a read of the file shows that. My judgement, not researched."
+    stakes: "Which entries tidy proposes to close, and what tidy costs"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "A reader that reads every open entry at each tidy"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: A later change can fix an entry without closing it, and only a read of the file shows that. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-15T08:35:09Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9WCV6SNDQH0C2582R1WFQMK"
+      key: "q-4d989879"
+  - id: "q7"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-15T08:23:39Z"
+    question: "In what order does the skill list the open entries for you to pick from?"
+    background: "An entry has a type (security, code, test or docs), a place and the time it was found; no entry has a priority. In this log 11 entries name one file, the record tool of verify, so one piece of work could close many of them."
+    options:
+      a: "Security first, then by file: the file with the most entries first, and the oldest entry first inside a file"
+      b: "By type, then the oldest first"
+      c: "By a reader's estimate of the value and the size of each fix, made at each sort and written nowhere"
+      d: "By id, as the debt tool lists them now, with a filter by type or change"
+    pros:
+      a: "Shows the groups that one piece of work can close, and keeps security on top"
+      b: "Simple and predictable"
+      c: "Puts the most useful small fixes first"
+      d: "No new rule"
+    cons:
+      a: "One important entry in a file of its own sorts low"
+      b: "Scatters the entries of one file"
+      c: "Costs a reader over every entry at each sort, and the estimate can be wrong"
+      d: "Gives no help in picking"
+    recommended: "a"
+    reason: "The log clusters by file (11, 8 and 4 entries in three files), and a pick of a cluster closes the most debt per piece of work. The survey of the log."
+    stakes: "What you see first when you pick"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "A sort with no reader and no stored priority"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The log clusters by file (11, 8 and 4 entries in three files), and a pick of a cluster closes the most debt per piece of work. The survey of the log."
+      by: "owner"
+      rule: null
+      at: "2026-12-15T08:35:17Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9WCV6SNDQH0C2582R1WFQMK"
+      key: "q-f6d22e98"
+  - id: "q8"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-15T08:23:39Z"
+    question: "Where does the skill ask you and report, when Plannotator is on?"
+    background: "A run of the flow asks you in its own Inbox thread, and setup, which is no run, asks in the chat. The debt skill is no run either, but tidy and pick-up both need your yes."
+    options:
+      a: "In the chat where you invoke it, as setup does"
+      b: "In one standing Inbox thread per project, named Debt log, so you can answer from any device"
+    pros:
+      a: "No thread to keep, and the answer comes where you asked"
+      b: "You answer from another device, and the thread keeps the history of tidies and picks"
+    cons:
+      a: "When you invoke it and walk away, it waits in a chat you are not watching"
+      b: "One more thread, which stays open"
+    recommended: "b"
+    reason: "You often answer from another device: the messages of this work and of the Verify run came over Tailscale. The Inbox thread of the Verify run."
+    stakes: "Where tidy and pick-up wait for you"
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "A rule in the inbox skill for a thread that is no run"
+    answer:
+      choice: "other"
+      text: "Asks to create a new thread and proposes a name just like Idea does"
+      why: "A thread may contain one large debt or a group of smaller ones. It seems logical the debt starts from Idea like everything else."
+      by: "owner"
+      rule: null
+      at: "2026-12-15T08:45:44Z"
+    thoughts: "The thread is the thread of one piece of debt work, so a pick-up that becomes a run keeps that thread."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9WCV6SNDQH0C2582R1WFQMK"
+      key: "q-2df0f7a7"
+  - id: "q9"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-15T08:23:39Z"
+    question: "Does this change also fix the open debt entries of the debt tool itself?"
+    background: "The log holds four entries on the debt tool (a repeated match, two names with two meanings, a list line with no commit) and one on verify's record tool, which makes the text of every entry equal to its why, so no entry has a short line. This change will likely edit the debt tool anyway."
+    options:
+      a: "None: the skill's first real pick-up takes them, as a test of the skill"
+      b: "Only the short text: the record tool asks its reader for one line, so the list reads well from now on; the old entries keep their long text"
+      c: "All five"
+    pros:
+      a: "Keeps the change to the skill, and gives the skill a real first job"
+      b: "The list you pick from shows a short line per new entry"
+      c: "Clears the debt of the tool that the skill rests on"
+    cons:
+      a: "The list shows long lines, cut short, until the text is fixed"
+      b: "Touches verify's record tool and the briefs of its readers"
+      c: "A wider change, with more to verify"
+    recommended: "a"
+    reason: "It keeps the change on the skill, and the first pick-up then tests the skill on real debt. My judgement, not researched."
+    stakes: "The scope of the change"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The list cuts each text to one short line"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: It keeps the change on the skill, and the first pick-up then tests the skill on real debt. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-15T08:36:31Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9WCV6SNDQH0C2582R1WFQMK"
+      key: "q-2c2159b8"
+  - id: "q10"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-15T08:24:05Z"
+    question: "What is the skill called?"
+    options:
+      a: "debt, typed /idea-to-code:debt"
+      b: "debt-log, typed /idea-to-code:debt-log"
+    cons:
+      b: "Longer to type, and debt log is the glossary's name of the file, not of the work on it"
+    recommended: "a"
+    reason: "A short name that matches the debt tool, debt.py."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-15T08:24:05Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q11"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-15T08:24:05Z"
+    question: "Which log does the skill work on?"
+    options:
+      a: "The log of the project of the repo it runs in, as debt.py path prints it"
+      b: "Any project's log, named by an argument"
+    cons:
+      b: "A second way to name a project, for a need that nobody stated"
+    recommended: "a"
+    reason: "The debt tool already finds the log from the repo, in every worktree."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-15T08:24:05Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q12"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-15T08:24:05Z"
+    question: "Does the sort write anything to the log?"
+    options:
+      a: "No: it prints a view and writes nothing"
+      b: "Yes: it stores a priority in each entry"
+    cons:
+      b: "A field that goes stale, in a log that you asked to keep simple"
+    recommended: "a"
+    reason: "The owner asked for a log that is not complex; a view computed at each sort needs no field."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-15T08:24:05Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q13"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-15T08:37:48Z"
+    question: "Where else should the project and the thread of an entry show?"
+    background: "The owner's note asks that entries hold the thread name, the thread id and the project they came from; every entry already holds all three under found. A GitHub issue is public, and the repo's rules keep conversation ids out of issues."
+    options:
+      a: "In the picked state: the entry also records the thread of the work that picked it, beside the branch"
+      b: "In the sorted list: each line names the thread the entry came from"
+      c: "In the issue: the issue names the project the entry came from"
+      d: "Nowhere else: the entry holds them, and that is enough"
+    pros:
+      a: "The log shows which thread works on an entry, as it shows where it was found"
+      b: "You see the origin while you pick"
+      c: "A reader of the issue knows the project"
+      d: "No change"
+    cons:
+      a: "Two more fields in the picked state"
+      b: "A longer line per entry"
+      c: "The repo of the issue already names the project"
+      d: "The thread of the work that picks an entry is not recorded"
+    recommended: "a"
+    reason: "The picked state then names its work as the found names its origin, and the list stays short."
+    stakes: "The fields of the picked state and what the list shows"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The picked state holds the branch, the thread id and the thread name"
+    answer:
+      choice: "other"
+      text: "My mistake, it was already included"
+      why: "Show me an example debt to inspect"
+      by: "owner"
+      rule: null
+      at: "2026-12-15T08:45:05Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9WDKAFPK6AFV3AP4XFYW3K4"
+      key: "q-f6075dc6"
+  - id: "q14"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-15T08:39:12Z"
+    question: "What makes a pick-up small enough for a fix outside a change?"
+    background: "You chose that the skill proposes a road by the size of the work and you confirm. A fix outside a change gets one agent, a test and one pull request, with no plan and no verify. A run gets the whole flow."
+    options:
+      a: "Small when the picked entries sit in at most two files and the fix changes no spec, no command or file format and no reference doc; anything else is a run"
+      b: "Small only for one entry in one file"
+      c: "Small when a reader expects the fix under about 50 changed lines"
+    pros:
+      a: "A whole cluster in one file can take the short road, and a contract change always gets the flow"
+      b: "The plainest rule"
+      c: "Fits the real size of the work"
+    cons:
+      a: "A rule with three parts to check"
+      b: "A cluster of 11 entries in one file becomes 11 short fixes or one run"
+      c: "A guess of size before the work, which can be far off"
+    recommended: "a"
+    reason: "The log clusters by file, and verify is what guards a change of a spec or a contract. The survey of the log and the debt-log spec."
+    stakes: "Which fixes skip the plan and verify"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "A rule of three parts in the skill"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The log clusters by file, and verify is what guards a change of a spec or a contract. The survey of the log and the debt-log spec."
+      by: "owner"
+      rule: null
+      at: "2026-12-15T08:45:22Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9WDPARV1A3S38DSH7BSJQ57"
+      key: "q-7eaaa164"
+  - id: "q15"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-15T08:46:59Z"
+    question: "Which parts does the change have?"
+    options:
+      a: "Four parts: the debt tool (a picked state, a link, a sorted list), the debt skill with the brief of its tidy reader, the hand-over of the skill's thread to an Idea run, and the docs with the tree check's list of skills"
+      b: "One part: the skill does everything in its text, and the debt tool stays as it is"
+    cons:
+      b: "The picked state and the sort are writes and orders that a text cannot hold safely, and the pick is a critical write"
+    recommended: "a"
+    reason: "The answers add a state, a field and an order to the log, which only the debt tool writes, and a skill that runs them."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-15T08:46:59Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q16"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q8"
+    replaces: null
+    asked: "2026-12-15T08:46:59Z"
+    question: "When a pick-up becomes a run, which thread does the run use?"
+    options:
+      a: "The skill's thread: the Idea run takes the thread that the skill started for this debt, and names the run after it"
+      b: "A thread of its own, which Idea starts as for any run"
+    cons:
+      b: "Two threads for one piece of debt work, while the owner's why on the thread says that the debt starts from Idea in one thread"
+    recommended: "a"
+    reason: "The owner's why for the thread: a thread holds one large debt or a group of small ones, and the debt starts from Idea like everything else."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-15T08:46:59Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q17"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-15T08:47:00Z"
+    question: "Where does the sort of the open entries live?"
+    options:
+      a: "In the debt tool, as an order of its list"
+      b: "In the skill text, as a rule that the session applies by hand"
+    cons:
+      b: "A session that sorts 56 entries by hand can slip, and no test can prove it"
+    recommended: "a"
+    reason: "The order is a fixed rule on fields that the tool reads, so the tool can apply it and a test can prove it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-15T08:47:00Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q18"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-15T08:47:00Z"
+    question: "Test seam of the debt tool: where do the tests of the picked state, the link and the sorted list go?"
+    options:
+      a: "The command line of the debt tool, run as a process with a temporary home folder and a temporary repo, as the tests of the debt log do now"
+      b: "The functions inside the debt tool, called from the tests"
+    cons:
+      b: "Misses the exit codes and the output that the skill reads, which the repo pins at the command line"
+    recommended: "a"
+    reason: "The repo tests the debt tool at its command line (maintainer/test_debt_log.py:255), and the skill reads only its output."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-15T08:47:00Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q19"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-15T08:47:00Z"
+    question: "Test seam of the skill text: where do the tests of the skill's own steps go?"
+    options:
+      a: "Not proven by a test: the skill text and the brief of its reader are text, which the suite does not test by its words; verify's readers read them"
+      b: "Tests of the words of the skill"
+    cons:
+      b: "The suite holds no word test (plugin-release spec, The suite holds no word test)"
+    recommended: "a"
+    reason: "The suite holds no word test, and a slice of text only is built with no test steps."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/specs/plugin-release/spec.md"
+      at: "2026-12-15T08:47:00Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q20"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-15T08:47:12Z"
+    question: "Who closes a picked entry once its work is merged?"
+    background: "You merge each pull request yourself, so the session that did the work does not see the merge. The host can tell from a branch name whether its pull request merged, also after a squash merge: it finds the Verify change's pull request that way."
+    options:
+      a: "Tidy: it asks the host about the branch of each picked entry, proposes to close it as fixed when its pull request merged, and to put it back to open when the pull request closed unmerged or the branch is gone; you confirm with the other closes"
+      b: "The work itself: the run's last step, or the fix outside a change, closes the entry as fixed when it marks its pull request ready"
+      c: "You: you close it by asking the skill, with no lookup"
+    pros:
+      a: "A close always follows a real merge, and it comes with your yes like every other close"
+      b: "The entry closes in the same session as the work"
+      c: "No host lookup"
+    cons:
+      a: "An entry stays picked until the next tidy"
+      b: "An entry closes before the merge, and stays closed if you never merge"
+      c: "You must remember each close"
+    recommended: "a"
+    reason: "Only the host sees your merge, and you chose that tidy proposes every close. Your tidy answer and the host lookup in the survey."
+    stakes: "When an entry leaves the log after its fix"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "A host lookup per picked entry at each tidy"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: Only the host sees your merge, and you chose that tidy proposes every close. Your tidy answer and the host lookup in the survey."
+      by: "owner"
+      rule: null
+      at: "2026-12-15T08:48:54Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9WE5PS4P103EJ2SFDQGDSB6"
+      key: "q-fbf6b89d"
+  - id: "q21"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-15T08:47:12Z"
+    question: "Test seam of the host calls: where do the skill's calls to the host live, and where do their tests go?"
+    background: "The skill calls the host twice: it opens an issue from an entry, and tidy looks up the pull request of a picked branch. An entry's text holds code in backticks, so a shell command that carries it inline would run that code. The build writes the tests at this seam before the code, and then locks them."
+    options:
+      a: "In the debt tool, as two commands that call gh with no shell; their tests run the tool with a stand-in gh on the path"
+      b: "In the skill text: the session writes the issue body to a file, runs gh itself, then writes the link with the debt tool"
+    pros:
+      a: "Catches: no shell reads the text, the body goes in a file, the link lands in the entry, and each state of a pull request maps to its proposal"
+      b: "Catches: nothing by test; verify's readers read the text"
+    cons:
+      a: "Misses: a change in what the real host answers"
+      b: "Misses: a quoting slip that runs code from an entry, and a wrong reading of the host's answer"
+    recommended: "a"
+    reason: "Opening an issue is marked critical for security, and only a seam in the tool can prove that no shell reads the text. My judgement, not researched."
+    stakes: "Whether the critical issue behaviour gets a test, and whether the debt tool calls the host"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The debt tool gains two commands that call gh"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: Opening an issue is marked critical for security, and only a seam in the tool can prove that no shell reads the text. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-15T08:49:01Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9WE5PS4P103EJ2SFDQGDSB6"
+      key: "q-3ade9d99"
+  - id: "q22"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-15T08:51:16Z"
+    question: "Test seam of the thread hand-over: where do the tests of the run that takes the skill's thread go?"
+    options:
+      a: "Not proven by a test: the hand-over is text in the idea and inbox skills, and the Inbox joins a thread by its name"
+      b: "Tests of the words of the idea and inbox skills"
+    cons:
+      b: "The suite holds no word test (plugin-release spec, The suite holds no word test)"
+    recommended: "a"
+    reason: "The hand-over is text that the session follows, and the suite holds no word test."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/specs/plugin-release/spec.md"
+      at: "2026-12-15T08:51:16Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q23"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-15T08:51:16Z"
+    question: "Test seam of the new skill folder: where do the tests that the tree accepts it go?"
+    options:
+      a: "The tree check over the repo tree, which the check command runs before every commit, with its list of skill folders"
+      b: "A new test of the folder"
+    cons:
+      b: "The tree check already fails on a skill folder that its list does not name"
+    recommended: "a"
+    reason: "maintainer/check_tree.py fails when skills/ does not hold exactly the listed folders."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-15T08:51:16Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q24"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-15T08:51:16Z"
+    question: "Gap: which critical behaviours and answers of the owner does no seam catch?"
+    options:
+      a: "Not proven by a test: that tidy closes only the entries the owner confirmed, the road it proposes by size, the reader's judgement of duplicates and of a gone or fixed problem, and the thread that each run of the skill starts; the session carries them out from the skill text, and the debt tool closes only the id that it is given, which its tests pin"
+    cons: null
+    recommended: "a"
+    reason: "These are steps that the session takes from the skill text, and the suite holds no word test; the parts that a tool carries (one id per close, the pick, the sort, the host calls) have a seam."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-15T08:51:16Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q25"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-15T08:52:53Z"
+    question: "Which commands does the debt tool gain, and what do they do?"
+    options:
+      a: "pick <id>... --branch <name> (open to picked, all or none), release <id>... (picked to open), list --sorted (the open entries in the pick order), issue <id> (opens the issue and writes its link), picked (each picked entry with the state of its pull request and the proposal)"
+      b: "One command, debt.py tidy, that does the lookups and prints every proposal"
+    cons:
+      b: "Mixes the reads of the host with the writes of the log in one command, and hides the pick and the release that the skill needs alone"
+    recommended: "a"
+    reason: "Each command does one thing that the skill calls at one step, and the host calls stay out of list, which works offline."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-15T08:52:53Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q26"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-15T08:52:54Z"
+    question: "Where do the picked state and the issue link stand in an entry?"
+    options:
+      a: "pick sets state picked and adds picked with at and branch; release sets state open and removes picked; issue adds issue with the link; an entry without these keys has none, so old entries need no change"
+      b: "Every entry gains the keys picked and issue, empty until set, and a migration fills the old entries"
+    cons:
+      b: "A rewrite of 56 old entries for keys that most of them never use"
+    recommended: "a"
+    reason: "The raw form of the old entries stays as verify wrote it, and the reader of a key that is absent reads none."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-15T08:52:54Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q27"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-15T08:52:54Z"
+    question: "Does the refusal of the same debt twice cover a picked entry?"
+    options:
+      a: "Yes: add refuses the place and the text of an entry that is open or picked"
+      b: "No: only an open entry, as now"
+    cons:
+      b: "A pass of verify could add the debt that a branch is fixing as a new open entry"
+    recommended: "a"
+    reason: "A picked entry is still debt in the log, so the same place and text is the same debt."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-15T08:52:54Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q28"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-15T08:52:54Z"
+    question: "What does the sorted list print?"
+    options:
+      a: "The open entries in groups: security first, then one group per file, the file with the most entries first (ties: the oldest entry, then the path); a group line with its name and count, then one line per entry, oldest first, with id, type, place and the text cut at 100 characters; picked entries left out"
+      b: "One flat line per entry in that order, with the whole text"
+    cons:
+      b: "Lines of about 400 characters, because the text of every entry repeats its why, and no line shows where a cluster starts"
+    recommended: "a"
+    reason: "The owner picks a cluster by file, and the text of an entry is as long as its why."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-15T08:52:54Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A cut at 100 characters can drop the very words that tell two entries of one file apart, since every text opens with the name of a smell."
+    observed: null
+  - id: "q29"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-15T08:52:54Z"
+    question: "What does an issue opened from an entry hold?"
+    options:
+      a: "Title: the id and the text cut at 70 characters; body: the type, the place with the short found commit, the text, the why when it differs, the project and the change, pass and check that found it; never the thread"
+      b: "The whole entry as YAML, the thread included"
+    cons:
+      b: "The debt-log spec keeps the thread of an entry in the debt log only, and an issue is public"
+    recommended: "a"
+    reason: "The debt-log spec says the thread of an entry stands only in the debt log."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/specs/debt-log/spec.md"
+      at: "2026-12-15T08:52:54Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q30"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q21"
+    replaces: null
+    asked: "2026-12-15T08:52:55Z"
+    question: "How do the two host commands call gh?"
+    options:
+      a: "As a list of arguments with no shell, from the repo root: issue writes the body to a temporary file outside the repo and passes --body-file, and reads the link from the last line of the output; picked runs gh pr list --head <branch> --state all --json number,state,url; gh missing or failing exits 1 and writes nothing"
+      b: "Through a shell line built from the entry"
+    cons:
+      b: "The shell runs the code in backticks that an entry's text holds"
+    recommended: "a"
+    reason: "The critical mark on the issue: no shell may read the text of an entry."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-15T08:52:55Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q31"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q20"
+    replaces: null
+    asked: "2026-12-15T08:52:55Z"
+    question: "How does picked map the state of a branch to a proposal?"
+    options:
+      a: "Any merged pull request of the branch: fixed; else an open one: keep; else a closed one: release; else, with no local branch and no remote-tracking branch of that name: release; else keep"
+      b: "Merged: fixed; anything else: keep"
+    cons:
+      b: "A picked entry whose work stopped stays picked for ever, which the owner's answer on tidy rules out"
+    recommended: "a"
+    reason: "The owner's answer: close as fixed on a merge, back to open when the pull request closed unmerged or the branch is gone."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-15T08:52:55Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A branch that lives only on the remote and was not fetched reads as gone, so tidy could propose to release an entry whose work goes on."
+    observed: null
+  - id: "q32"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-15T08:52:55Z"
+    question: "Where do the files of the change stand?"
+    options:
+      a: "The skill in skills/debt/ with SKILL.md and TIDY.md, the brief of the tidy reader; debt.py stays in skills/slice-build/, where verify's record tool imports it"
+      b: "Move debt.py into skills/debt/"
+    cons:
+      b: "Breaks the import of the record tool and every link to debt.py in the docs, for no change of behaviour"
+    recommended: "a"
+    reason: "The record tool imports debt.py from beside it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-15T08:52:55Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q33"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q5"
+    replaces: null
+    asked: "2026-12-15T08:52:56Z"
+    question: "Who reads the entries at tidy?"
+    options:
+      a: "One reader sub-agent of the size large, with the brief TIDY.md: it reads every open entry and its place on main, and returns the proposals of duplicates and of gone or fixed problems, with a reason each"
+      b: "The session itself"
+    cons:
+      b: "A long log fills the session's context, and the session has the owner's talk to keep"
+    recommended: "a"
+    reason: "MODELS.md gives a reader of verify the size large, and a fresh reader keeps the session free."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-15T08:52:56Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "One reader over every entry may not hold a log of a few hundred entries in its context."
+    observed: null
+  - id: "q34"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-15T08:52:56Z"
+    question: "What does the road of a fix outside a change hold?"
+    options:
+      a: "The owner's yes to the road also covers a push and a draft pull request; the session names the branch with the name check, picks the entries with it, makes the fix from the fresh default branch (test first for code, as the tdd skill says; a plain edit for a doc), commits with the commit skill, and opens the draft with the pr skill"
+      b: "The session asks again before the push"
+    cons:
+      b: "A second question for a small fix, after the owner has already said yes to its road"
+    recommended: "a"
+    reason: "The road proposal names the push and the draft, so the owner's yes is the ask that a push needs."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-15T08:52:56Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "The owner may want to see the diff of a small fix before it is pushed, which this yes skips."
+    observed: null
+  - id: "q35"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-15T08:52:56Z"
+    question: "Does the change add a library?"
+    options:
+      a: "No: the debt tool uses Python, PyYAML and the version control tool as now, and gh, which the flow already calls"
+    cons: null
+    recommended: "a"
+    reason: "gh is a tool that the pr skill and the tracking skill already call."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-15T08:52:56Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q36"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-15T08:53:08Z"
+    question: "Which glossary entries go into the plan?"
+    background: "The answers settled two new words, a picked entry and tidy, and they change what the debt log holds. The glossary is where the writers and readers of the build look a word up; an entry goes in only on the owner's yes."
+    options:
+      a: "New: Picked entry"
+      b: "New: Tidy"
+      c: "Changed: Debt log, which now holds open and picked entries and names the debt skill"
+      d: "None of them"
+    pros:
+      a: "The build's writers read one meaning of picked"
+      b: "One meaning of tidy for the skill and its reader"
+      c: "The entry matches the log again"
+      d: "No glossary edit"
+    cons:
+      a: "One more entry"
+      b: "One more entry"
+      c: "None"
+      d: "The glossary says the log holds open entries only, which the change makes false"
+    recommended: "a"
+    reason: "All three: the change adds two words and makes the old Debt log entry false. The glossary and the answers."
+    stakes: "What the glossary says, which the build reads"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "Three captures written into GLOSSARY.md at the write stage"
+    answer:
+      choice: "other"
+      text: "All three: the new entries Picked entry and Tidy, and the changed entry Debt log, each as written in the question"
+      why: "The owner ticked all three entries, which was the recommendation: the change adds two words and makes the old Debt log entry false."
+      by: "owner"
+      rule: null
+      at: "2026-12-15T09:04:44Z"
+    thoughts: null
+    evidence: null
+    leads_to: "glossary"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9WEFXZN9VNZ38Y13EBPSSCF"
+      key: "q-cb8a1773"
+  - id: "q37"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "q15"
+    replaces: null
+    asked: "2026-12-15T08:54:06Z"
+    question: "How is the change cut into slices?"
+    options:
+      a: "Six slices: S1 the tracer bullet, pick and release in the debt tool with the skill folder, its pick-up step and the tree check's list; S2 the sorted list; S3 the issue command with a stand-in gh; S4 the picked command with a stand-in gh; S5 the rest of the skill text, tidy with its reader brief, the sort, the issue and the road by size (text only); S6 the hand-over of the thread in the idea and inbox skills (text only)"
+      b: "Two slices: all of the debt tool, then all of the text"
+    cons:
+      b: "The first slice would cross no layer of the skill, and one slice of five commands is too wide for one tests commit"
+    recommended: "a"
+    reason: "S1 crosses the skill, the tool and the log; each later slice adds one command or one block of text."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-15T08:54:06Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q38"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: "q22"
+    asked: "2026-12-15T09:06:16Z"
+    question: "Test seam of the thread hand-over: where do the tests of the run that takes the skill's thread go?"
+    background: null
+    options:
+      a: "Not proven by a test: the hand-over is text in the debt skill and the inbox skill; the Idea run takes the run name from the words that the skill passes, and the Inbox joins the open thread of that name"
+      b: "Tests of the words of the debt and inbox skills"
+    pros:
+      a: "Verify's readers check the text against its spec"
+      b: "None the repo allows"
+    cons:
+      a: "No test sees a session that forgets to pass the name"
+      b: "The suite holds no word test (plugin-release spec, The suite holds no word test)"
+    recommended: "a"
+    reason: "The hand-over is text that the session follows, the idea skill needs no change, and the suite holds no word test."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/specs/plugin-release/spec.md"
+      at: "2026-12-15T09:06:16Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q39"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "question"
+    status: "settled"
+    opened_by: "q15"
+    replaces: "q37"
+    asked: "2026-12-15T09:06:17Z"
+    question: "How is the change cut into slices?"
+    background: null
+    options:
+      a: "Six slices: S1 the tracer bullet, pick and release in the debt tool with the skill folder, its pick-up step and the tree check's list; S2 the sorted list; S3 the issue command with a stand-in gh; S4 the picked command with a stand-in gh; S5 the rest of the skill text, tidy with its reader brief, the sort, the issue and the road by size (text only); S6 the thread of the debt skill in the inbox skill (text only)"
+      b: "Two slices: all of the debt tool, then all of the text"
+    pros:
+      a: "Each slice adds one command or one block of text"
+      b: "Fewer slices"
+    cons:
+      a: "Six closes, two of them text only"
+      b: "The first slice would cross no layer of the skill, and one slice of five commands is too wide for one tests commit"
+    recommended: "a"
+    reason: "S1 crosses the skill, the tool and the log; each later slice adds one command or one block of text; the idea skill needs no change."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-15T09:06:17Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
