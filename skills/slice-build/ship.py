@@ -24,15 +24,23 @@ refused.
 `ship.py checks [--pr <number>] [--wait <seconds>] [--every <seconds>] [--settle <seconds>]` says
 what the checks of the host say for the head of the pull request (without `--pr`, the pull request
 of the current branch). It asks through `gh`, with a list of arguments and no shell, every
-`--every` seconds (15 when not given), for at most `--wait` seconds (480 when not given). It prints
+`--every` seconds (15 when not given), for at most `--wait` seconds (480 when not given). Whether the
+host lists a check comes from the count of the checks in `gh pr view`, never from a message of `gh`.
+It prints
 one line for each check of the last answer, `<bucket>  <name>  <link>`, where the bucket is `pass`,
 `fail`, `pending`, `skipping` or `cancel`, and then one last line:
 exit 0 with `checks: green` (every check passed or was skipped) or `checks: none` (the host listed
-no check for `--settle` seconds, 120 when not given); exit 1 with `checks: red` (a check failed;
+no check for `--settle` seconds since it showed the head, 120 when not given); exit 1 with `checks: red` (a check failed;
 the tool leaves at the first failure) or `checks: conflict` (the host says that the pull request
 does not merge); exit 3 with `checks: running` (a check has not finished after the wait; a
-cancelled check counts as running). A head of the pull request that is not the head of the local
-branch, a missing `gh` and an error of `gh` give exit 2 with the error in the line.
+cancelled check counts as running). The settle time counts from the first ask at which the host
+shows the head of the local branch, not from the start of the call. The wait counts from the start
+of the call and stays a hard bound: a wait that is over before the settle time is over, with no
+check listed, gives `checks: running` and exit 3, and `checks: none` comes only after the whole
+settle time. While the host shows another head for the pull request than the head of the local
+branch, the tool keeps asking within the wait; a head that still differs after the wait, a missing
+`gh` and an error of `gh` (also of `gh pr checks` when the host lists a check) give exit 2 with the
+error in the line; the line says "not pushed" for the head.
 
 `ship.py merge --base <branch>` says whether the working branch merges with the default branch. It
 fetches the branch from the remote `origin` where the repo has that remote, and tests the merge
@@ -48,10 +56,12 @@ branch that neither the repo nor its remote holds is refused.
 The change folder is `openspec/changes/<name>/`, and the tool reads it from the root of the repo,
 so it runs from any folder of the repo. It changes no file, nothing of the index and no branch; the fetch of `merge` is its only write.
 
-Exit 2 is a refusal or a failure of git, with one line on standard error that starts with `ship:`
+Exit 2 is a refusal or a failure of git or `gh`, with exactly one line on standard error that starts with `ship:`
 and nothing on standard output. The tool refuses, before it runs git, a change name that is no
 plain name (an empty value, `.`, `..`, a path separator, an absolute path), a value of `--base`
-or `--since` that starts with a dash, and a value of `--pr` that is no whole number.
+or `--since` that starts with a dash, and a value of `--pr` that is no whole number. `checks` also
+refuses a value of `--every` under one second and a value of `--wait`, `--every` or `--settle` that
+is no whole number of seconds.
 """
 
 import argparse
@@ -95,7 +105,7 @@ def build_parser():
     checks.add_argument("--every", type=whole_seconds, default=15,
                         help="the seconds between two asks of the host (15)")
     checks.add_argument("--settle", type=whole_seconds, default=120,
-                        help="the seconds that the host may list no check before `checks: none` (120)")
+                        help="the seconds, from the first ask that shows the pushed head, that the host may list no check before `checks: none` (120)")
     merge = sub.add_parser("merge", help="whether the working branch merges with the default branch")
     merge.add_argument("--base", required=True, help="the default branch")
     return parser
@@ -124,7 +134,7 @@ def git(root, *args):
     done = subprocess.run(["git", "-c", "core.quotepath=off", *args], cwd=root,
                           capture_output=True, text=True)
     if done.returncode != 0:
-        raise Refusal("git %s failed: %s" % (" ".join(args), done.stderr.strip()))
+        raise Refusal("git %s failed: %s" % (" ".join(args), first_line(done.stderr)))
     return done.stdout
 
 
@@ -257,7 +267,7 @@ def unseen(base, change, since, patch):
                           capture_output=True, text=True)
     out = done.stdout.split()
     if done.returncode not in (0, 1) or not out:
-        raise Refusal("git merge-tree failed: %s" % done.stderr.strip())
+        raise Refusal("git merge-tree failed: %s" % first_line(done.stderr))
     command = ["diff", "--no-color", "--no-ext-diff", "--no-renames"]
     if not patch:
         command.append("--name-only")
@@ -318,7 +328,7 @@ def merge(base):
         print("merge: clean, behind %s" % behind)
         return 0
     if done.returncode != 1:
-        raise Refusal("git merge-tree failed: %s" % done.stderr.strip())
+        raise Refusal("git merge-tree failed: %s" % first_line(done.stderr))
     # The first line is the tree; the conflicted files follow, up to the first empty line.
     paths = []
     for line in done.stdout.splitlines()[1:]:
@@ -336,7 +346,7 @@ def ask_host(*args):
         done = subprocess.run(["gh", *args], capture_output=True, text=True)
     except OSError as err:
         raise Refusal("cannot run gh: %s" % err)
-    return done.returncode, done.stdout, done.stderr.strip()
+    return done.returncode, done.stdout, first_line(done.stderr)
 
 
 def ask_json(pr, command, fields):
@@ -352,25 +362,31 @@ def ask_json(pr, command, fields):
 
 
 def answer_of(pr, head):
-    """One ask of the host: ("conflict", []) or ("checks", <the checks listed now>)."""
-    code, view, err = ask_json(pr, "view", "headRefOid,mergeable,mergeStateStatus")
+    """One ask of the host: (kind, <the checks listed now>, <the head that the host shows>), where
+    kind is "behind" while the host shows another head than `head` (no checks), "conflict", or
+    "checks". Whether the host lists a check comes
+    from the count of `statusCheckRollup` of `gh pr view`, never from a message of `gh`."""
+    code, view, err = ask_json(pr, "view", "headRefOid,mergeable,mergeStateStatus,statusCheckRollup")
     if code != 0:
         raise Refusal("gh pr view failed: %s" % err)
     if not isinstance(view, dict):
         raise Refusal("gh pr view printed no mapping")
-    if view.get("headRefOid") != head:
-        raise Refusal("the pull request is at %s and the local branch is at %s: "
-                      "the branch is not pushed" % (view.get("headRefOid"), head))
+    shown = view.get("headRefOid")
+    if shown != head:
+        return "behind", [], shown
     if view.get("mergeable") == "CONFLICTING" or view.get("mergeStateStatus") == "DIRTY":
-        return "conflict", []
+        return "conflict", [], shown
+    listed = view.get("statusCheckRollup")
+    if not isinstance(listed, list):
+        raise Refusal("gh pr view printed no list of checks")
+    if not listed:
+        return "checks", [], shown
     code, items, err = ask_json(pr, "checks", "bucket,name,link,state")
     if code != 0:
-        if "no checks reported" in err:
-            return "checks", []
         raise Refusal("gh pr checks failed: %s" % err)
     if not isinstance(items, list):
         raise Refusal("gh pr checks printed no list")
-    return "checks", [item for item in items if isinstance(item, dict)]
+    return "checks", [item for item in items if isinstance(item, dict)], shown
 
 
 def checks(pr, wait, every, settle):
@@ -380,10 +396,20 @@ def checks(pr, wait, every, settle):
         raise Refusal("--every takes at least one second")
     head = git(repo_root(), "rev-parse", "HEAD").strip()
     began = time.monotonic()
+    seen = None  # when the host first showed the head of the local branch: the settle time counts from it
     while True:
         # Ask first, decide, and only then sleep: a slow ask never skips the last look.
-        kind, items = answer_of(pr, head)
+        kind, items, shown = answer_of(pr, head)
         elapsed = time.monotonic() - began
+        if kind == "behind":
+            # A host can show the old head for a moment after a push: keep asking within the wait.
+            if elapsed >= wait:
+                raise Refusal("the pull request is at %s and the local branch is at %s: "
+                              "the branch is not pushed" % (shown, head))
+            time.sleep(max(0.0, min(every, wait - elapsed)))
+            continue
+        if seen is None:
+            seen = elapsed
         buckets = [str(item.get("bucket")) for item in items]
         lines = ["%s  %s  %s" % (item.get("bucket"), item.get("name"), item.get("link"))
                  for item in items]
@@ -392,8 +418,10 @@ def checks(pr, wait, every, settle):
         elif "fail" in buckets:
             answer, code = "checks: red", 1
         elif not items:
-            if elapsed >= min(settle, wait):
+            if elapsed - seen >= settle:
                 answer, code = "checks: none", 0
+            elif elapsed >= wait:
+                answer, code = "checks: running", 3
             else:
                 answer = None
         elif all(bucket in ("pass", "skipping") for bucket in buckets):
@@ -405,7 +433,9 @@ def checks(pr, wait, every, settle):
         if answer:
             print("\n".join(lines + [answer]))
             return code
-        limit = min(settle, wait) if not items else wait
+        # With no check listed the next look is due at the end of the settle time, counted from
+        # `seen`, and never after the wait, which counts from the start of the call.
+        limit = min(seen + settle, wait) if not items else wait
         time.sleep(max(0.0, min(every, limit - elapsed)))
 
 
@@ -420,7 +450,8 @@ def cli(argv=None):
             return checks(args.pr, args.wait, args.every, args.settle)
         return verified(args.change)
     except Refusal as err:
-        print("ship: %s" % err, file=sys.stderr)
+        # The one place that every refusal passes through: one line, whatever the message holds.
+        print("ship: %s" % first_line(str(err)), file=sys.stderr)
         return 2
 
 

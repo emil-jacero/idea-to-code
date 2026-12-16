@@ -7,10 +7,10 @@ Each sub-agent has a size, and each size has a model. A skill that starts a sub-
 | Size | Default model | Roles |
 |---|---|---|
 | `small` | Haiku | a lookup, a research run |
-| `medium` | Sonnet | the code writer, the docs writer, a runnable check, the reader of a library check, the writer of the result-gate guide, the mechanical sub-agent of verify |
+| `medium` | Sonnet | the code writer, the docs writer, a runnable check, the reader of a library check, the merge writer, the writer of the result-gate guide, the mechanical sub-agent of verify |
 | `large` | Opus | the test writer, the code review, the check of a research note, each reader of verify |
 
-A writer of a fix round has the size of its role in the build: the test writer is `large`, and the code writer and the docs writer are `medium`.
+A writer of a fix round has the size of its role in the build: the test writer is `large`, and the code writer, the docs writer and the merge writer are `medium`.
 
 ## Change a model
 
