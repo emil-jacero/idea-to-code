@@ -328,3 +328,62 @@ Check command: `python3 -I -B maintainer/check_tree.py`, through the runner, bef
 | Set-up | 126.9 |
 | Whole suite and docs | 144.3 |
 | Whole suite and docs | 134.8 |
+
+## Fix round
+
+Base: main, at `3e2ec9f`, which is also the merge base of the branch.
+
+### Round 1, after pass 1
+
+Pass 1, full, `3e2ec9f..9ecb982`: 15 findings of the change and 12 leads (debt entries D118 to D129). The round added one record, F28, for the lead F22 that the owner asked to fix in this change.
+
+| Finding | Route | Outcome | Where it is done |
+| --- | --- | --- | --- |
+| F8: `checks` told no check from a failure by an English text of `gh` | test first | fixed | `16218b5` (two red tests), `41e502c`: whether the host lists a check comes from the count of the checks of `gh pr view`; with a check in the count, an error of `gh pr checks` is exit 2 |
+| F13: a failure of git or `gh` could print several lines | test first | fixed | `16218b5` (seven red tests, one for each command and for each call of `gh`), `41e502c`: every refusal passes one place that prints one line; the two calls of `git merge-tree`, which no test reaches from the command line, got the same form |
+| F14: a lead of the two checks of Ship with no place is refused | owner | answered | The test writer handed it back as a design flaw: two requirements contradicted each other. The owner kept the refusal; `fb9a18b` holds the requirement A lead of a check of Ship keeps its place and its guard test |
+| F15: `checks` refuses a wait value that cannot work | owner | answered | The owner kept it; `16218b5` holds the requirement The ship tool refuses a wait value that cannot work and three guard tests |
+| F16: `checks: none` came after the shorter of the wait and the settle time | test first | fixed | `16218b5` (one red test), `41e502c`: none only after the whole settle time; a wait that is over first gives `checks: running` (the choice `q71` of the session, below) |
+| F17: the archive push runs no push check, and no rule named the exception | owner, then fix | fixed | The owner kept the exception; `16218b5` holds the requirement The push of the archive commit needs no push check, and `41e502c` names the exception in the pull request skill and the owner-gate skill |
+| F18: a restarted Ship picks up a review that waits | owner | answered | The owner kept it; `16218b5` holds the requirement A session that starts Ship again finds the review that waits |
+| F19: the list Removed of the plan made the docs check print 46 false lines | docs | fixed | `16218b5`: the list names the four removed sections in the form `path#fragment`; the docs check prints nothing |
+| F20: the size table named no size for the merge writer | fix | fixed | `41e502c` (`skills/grilling/MODELS.md`) |
+| F21, F27: the round of the final review named code or tests, and no doc | fix | fixed | `41e502c` (`skills/slice-build/FIX-ROUND.md`); a search of `skills/` found no other such sentence |
+| F23: three stale anchors in the map of the old workflow anchors | docs | fixed | `88367c6` (`maintainer/designs/workflow-md-anchors.md`) |
+| F24: the Verify row of the capture design still named the result gate | docs | fixed | `88367c6` (`docs/design/capture-system.md`: the comments at the result gate moved to the Ship row) |
+| F25, F26: `ship.py unseen --since` with no `--base` in two docs | docs | fixed | `88367c6` (`docs/reference/verify.md`, `docs/reference/ship.md`) |
+| F28: `checks` refused at once while the host still showed the old head (the lead F22) | test first | fixed | `16218b5` (four red tests), `41e502c`: the tool keeps asking within the wait, and exits 2 only when the head still differs after it; debt entry D129 is closed as fixed |
+
+**Questions to the owner**, answered in the thread of the run on 2026-12-16:
+- F15, whether `checks` keeps its refusal of a wait value that cannot work: "Keep it, and write it into the spec".
+- F17, whether the push of the archive commit goes without the push check: "Keep the exception, and write it into the spec and both skills".
+- F18, whether a restarted Ship picks up a final review that waits: "Keep it, and write it into the spec".
+- The lead F22, whether this change also fixes it: "Fix it in this change".
+- F14, whether a lead of a red check of the host or of a merge conflict must name a file and a line: "Only a finding of these two kinds goes without a file and line; a hint still needs one".
+- Which way the last steps of this change run: "With the new command, on pull request #72". The session asked it twice, because the owner wrote that the first wording was not clear.
+
+No past commit, no test-lock finding and no base failure came up, so no record line goes under Answers.
+
+**Choices of the session**, each an entry of the ledger with a doubt, shown in `decisions.md`:
+- `q71`: the wait of `checks` is a hard bound. When it is over before the settle time and the host has listed no check, the tool says `checks: running` and exits 3. The first reading that the session gave the test writer (the tool keeps asking past the wait) made the sentence "for at most `--wait` seconds" false, so the session changed it before the tests commit, and the test writer changed its two tests.
+- `q72`: the settle time counts from the first ask at which the host shows the head of the local branch. The session found the gap when it read the fix of F28 before the fix commit: a host that showed the old head for longer than the settle time got `checks: none` at once.
+- `q73`: when the tool says that the branch is not pushed, Ship shows the line, appends `stopped` and stops, and asks no question on the checks. The code writer wrote it into the ship skill for F28; the session added the requirement that asks for it.
+
+**Commits of the round:**
+- `16218b5` test(ship): cover the findings of the first pass of verify, with the trailer `Tests-For: verify`. It also carries the spec edits of the owner's answers and of `q71`, the design and the ledger. The red check: 14 tests red, each on an assertion of its finding, and three guard tests that passed, each failing under its break.
+- `fb9a18b` test(ship): cover the late head and a lead with no place, with the trailer `Tests-For: verify`. It carries the spec edits of `q72`, `q73` and F14. The red check ran against the fix that was not committed yet: one test red, on its assertion of the time. The guard test of F14 failed under its break and passed alone; its run in the whole suite came with the suite of the fix commit.
+- `41e502c` fix(ship): read the checks by their count and wait for the pushed head. The test lock held against `fb9a18b`, and the whole suite passed, 49 of 49.
+- `88367c6` docs(ship): bring the docs in line with the fixes of the first pass. The test command (49 of 49) and the check command passed after it.
+
+**Assumptions of the writers:**
+- Test writer: the count of the checks is the length of the list `statusCheckRollup` of `gh pr view`, as the evidence file 04 shows it. A failure of git in several lines is made with real git and no stand-in (an unknown range, a blob in the place of a commit, a branch with no commit). The settle time of the scenario The wait is shorter than the settle time is 8 seconds in the test, to leave room for a machine under load. A negative wait value, a leading `+`, and a wait or a settle time of 0 are not tested: the spec says nothing about them.
+- Code writer: with a count of zero the tool does not call `gh pr checks`. A value of `statusCheckRollup` that is no list is a failure of `gh`. The ask that shows the head is timed when it returns, so `checks: none` can only come later. An ask that answers with a conflict also counts as showing the head.
+- Docs writer: the comments at the result gate belong to the Ship row of the capture design. `workflow.html` holds no sentence that the round made false, so it is unchanged.
+
+**Bugs left:** none.
+
+**Leads:** the 12 of pass 1, each a debt entry (D118 to D129). D129 is closed as fixed; the other 11 start no fix.
+
+Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, through the runner, passed at `41e502c` and `88367c6` (10 checks, 0 failed)

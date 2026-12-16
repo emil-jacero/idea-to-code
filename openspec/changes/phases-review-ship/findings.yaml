@@ -1,0 +1,486 @@
+passes:
+- number: 1
+  kind: full
+  base: main
+  rules: openspec/verify.md
+  from: 3e2ec9f820aa46b233695fe30bbbfad2c93e00be
+  to: 9ecb9827c51150c6672fb73ca8c656f2b7213716
+  at: '2026-12-16T17:21:44Z'
+  ran:
+  - verify_rules
+  - smell
+  - decisions
+  - unasked
+  - code_review
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  - openspec
+  - docs
+  notes:
+  - 'openspec/verify.md holds only its template: the user-story check and the rules
+    section stand inside comments, so no rule or check is in force'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - 49 passed, 0 failed
+  - 10 checks, 0 failed
+  - no retired name hit
+  - 136 new tests, all have it
+  - 136 new tests, all distinct
+  - no dependency file changed; Libraries is none
+  - no past record
+  - 49 passed, 0 failed
+  - 'openspec: 37/37 tasks done; 41 ADDED or MODIFIED requirements and 4 REMOVED checked;
+    skill-text scenarios are not proven by a test, as the seam map records'
+  - 'openspec: correction of the note above: the delta specs hold 61 ADDED or MODIFIED
+    requirements (33 ADDED, 28 MODIFIED), not 41, and 4 REMOVED'
+  - 'docs: read the whole diff, every touched doc and the docs that name Ship, verify''s
+    stages, the result gate, the step commands and the word cap; five stale sentences
+    recorded'
+findings:
+- id: F1
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code: ship.py copies Refusal, Parser, plain_change, git
+    and repo_root from findings.py, and its open rule `r.get("kind") == "finding"
+    and r.get("outcome") in (None, "open")` (line 175) restates findings.py:437, so
+    a change to what counts as open must be made twice.'
+  where: skills/slice-build/ship.py:71-132
+  introduced_by: null
+  type: code
+  route: null
+  outcome: null
+  debt: D118
+- id: F2
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code: seven raw `subprocess.run(["git", ...], cwd=root,
+    capture_output=True, text=True)` calls (lines 208, 218, 256, 289, 292, 302, 314)
+    repeat the shape that git() wraps only for the raising case, and only two of them
+    pass `-c core.quotepath=off`.'
+  where: skills/slice-build/ship.py:207-218
+  introduced_by: null
+  type: code
+  route: null
+  outcome: null
+  debt: D119
+- id: F3
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Loops smell: `refs = [ref] if ref else ["refs/heads/%s" % base]`
+    builds a list of one element only to loop over it, where one rev-parse of the
+    chosen name says the same.'
+  where: skills/slice-build/ship.py:300-306
+  introduced_by: null
+  type: code
+  route: null
+  outcome: null
+  debt: D120
+- id: F4
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Mysterious Name: in unseen, `left` holds the exclude pathspec of
+    gates.json and `out` the output of merge-tree, names that do not say what they
+    hold.'
+  where: skills/slice-build/ship.py:244-264
+  introduced_by: null
+  type: code
+  route: null
+  outcome: null
+  debt: D121
+- id: F5
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Long Function: checks mixes polling, the five-way answer cascade
+    and the sleep sum, and computes `min(settle, wait)` twice (lines 395 and 408),
+    so the rule of the settle time lives in two places of one loop.'
+  where: skills/slice-build/ship.py:376-409
+  introduced_by: null
+  type: code
+  route: null
+  outcome: null
+  debt: D122
+- id: F6
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible argument injection (CWE-88, not of the Top 25): code_commit_after
+    passes `"%s..HEAD" % last`, the `to` of the last pass read from findings.yaml,
+    to git log with no `--end-of-options`, while every other value of the tool is
+    guarded, so a `to` such as `--output=x` would be read as an option.'
+  where: skills/slice-build/ship.py:155-156
+  introduced_by: null
+  type: security
+  route: null
+  outcome: null
+  debt: D123
+- id: F7
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Shotgun Surgery: the count of the checks is spelled in words ("twenty-three")
+    in two help strings and the docstring instead of derived from len(CHECKS), so
+    each new check edits the prose in several places, as this change did.'
+  where: skills/slice-build/findings.py:129-141
+  introduced_by: null
+  type: code
+  route: null
+  outcome: null
+  debt: D124
+- id: F8
+  pass: 1
+  check: decisions
+  kind: finding
+  cites: 'decisions.md, Program design (agent): How does the ship tool read the checks
+    of the host? It asks gh pr view for the head of the pull request, its merge state
+    and the count of its checks ... Why: Only the count tells no check from a red
+    one.'
+  why: The command checks asks gh pr view for the head and the merge state only, never
+    for the count of the checks, and tells no check from a red one by matching the
+    English error text 'no checks reported' of gh pr checks, which the decision ruled
+    out as the way to tell them apart.
+  where: skills/slice-build/ship.py:356-370
+  introduced_by: fd1aea7
+  type: null
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F9
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: AMergeBaseThatStartsWithADash repeats setUp,
+    env and ship_logged of ABaseOrACommitThatStartsWithADash (lines 1169-1192) word
+    for word, and inlines the body of assertReachedNoGit, where a shared mixin would
+    hold the stand-in git once.'
+  where: maintainer/test_ship_tool.py:2323-2352
+  introduced_by: null
+  type: test
+  route: null
+  outcome: null
+  debt: D125
+- id: F10
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: TestEventsOfTheStepShip copies setUp, env,
+    event and data of TestEvent (lines 1413-1436) in place of subclassing it.'
+  where: maintainer/test_ledger.py:5980-6003
+  introduced_by: null
+  type: test
+  route: null
+  outcome: null
+  debt: D126
+- id: F11
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicate Assert: `self.assertIn(REVIEW_COMMIT, last["note"])` follows
+    `self.assertEqual(last["note"], note)`, which already implies it.'
+  where: maintainer/test_ledger.py:6075-6076
+  introduced_by: null
+  type: test
+  route: null
+  outcome: null
+  debt: D127
+- id: F12
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Eager Test with a Magic Number and Resource Optimism: one test checks
+    the SKILL.md of four commands, the bare count `24` of folders, and the exit 0
+    of the whole tree check on the live repo, so an unrelated FAIL anywhere in the
+    tree fails this test of the ship command.'
+  where: maintainer/test_tree_check_ship.py:136-159
+  introduced_by: null
+  type: test
+  route: null
+  outcome: null
+  debt: D128
+- id: F13
+  pass: 1
+  check: decisions
+  kind: finding
+  cites: 'decisions.md, Program design (agent): How does the ship tool give an answer,
+    a refusal and a failure? ... 2 for a refusal or a failure of git or gh, with one
+    line on stderr that starts with ship:; also the critical behaviour The ship tool
+    answers by its exit code.'
+  why: A failure of git or gh passes the whole standard error of git or gh into the
+    refusal (git log on an unknown range prints three lines, for one), so exit 2 can
+    print more than the one line that starts with ship:, where tested_branch alone
+    cuts it with first_line.
+  where: skills/slice-build/ship.py:123-127
+  introduced_by: a6a1fe5
+  type: null
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F14
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: Searched finding-records 'The record tool takes two checks of Ship' (a record
+    of one of the two SHALL need no place) and its four scenarios, tasks 4.2 and 4.4,
+    and the Done when of S4; none asks for a refusal of a lead or an outside record
+    of those checks with no place.
+  why: findings.py refuses a lead or an outside record of the check host_check or
+    merge that has no --where, a behaviour that no requirement, scenario, task or
+    Done when line asks for, and that goes against the rule that a record of those
+    two checks needs no place.
+  where: skills/slice-build/findings.py:304
+  introduced_by: fd1aea7
+  type: null
+  route: owner
+  outcome: answered
+  debt: null
+- id: F15
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: Searched ship-phase 'The ship tool reads the checks of the host', 'The last
+    line of checks gives one of five answers' and 'The ship tool refuses a name that
+    git or gh could read as an option' (which lists only the refusal of a --pr that
+    is no whole number), task 4.3 and the Done when of S4; none asks for a refusal
+    of a value of --wait, --every or --settle.
+  why: ship.py checks refuses with exit 2 an --every under one second and any --wait,
+    --every or --settle that is no whole number, a refusal that no requirement, scenario,
+    task or Done when line asks for.
+  where: skills/slice-build/ship.py:379
+  introduced_by: fd1aea7
+  type: null
+  route: owner
+  outcome: answered
+  debt: null
+- id: F16
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'Searched ship-phase ''The last line of checks gives one of five answers''
+    (checks: none when the host listed no check for --settle seconds) and its scenario
+    The host reports no check, task 4.3 and the Done when of S4; none asks for none
+    at the end of --wait.'
+  why: 'ship.py checks answers checks: none after the shorter of --settle and --wait,
+    so with a --wait under --settle it says none before the host had the settle time,
+    a behaviour that no requirement, scenario, task or Done when line asks for.'
+  where: skills/slice-build/ship.py:395
+  introduced_by: fd1aea7
+  type: null
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F17
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: Searched ship-phase 'Ship archives after the checks' and its scenarios, pull-request
+    requirements of the change, task 6.1 and the Done when of S6 and S8; none asks
+    to skip the push check for the archive push.
+  why: The stage Archive pushes the archive commit with no push check of the owner-gate
+    skill, an exception to the rule of the pr skill that each push of a change runs
+    that check, which no requirement, scenario, task or Done when line asks for and
+    which neither the pr skill nor the owner-gate skill names.
+  where: skills/ship/SKILL.md:74
+  introduced_by: 6ec9fa1
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F18
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: Searched ship-phase 'The final review is the first stage of Ship' (scenario
+    The review waits for the owner), 'An approval of the final review covers one commit'
+    (scenario A change that has its outcome, which needs an outcome), run-folder scenario
+    Ship waits for the final review, task 2.6 and the Done when of S2; none asks what
+    a restarted Ship does with a review that waits.
+  why: A session that starts Ship again while the final review waits reads the commit
+    from the note of the event stopped, runs ship.py unseen --since that commit, and
+    on exit 1 sends a review of the unseen commits in place of the waiting one, a
+    behaviour that only the interface sheet of the design names and no requirement,
+    scenario, task or Done when line asks for.
+  where: skills/ship/SKILL.md:42
+  introduced_by: 0eb93ae
+  type: null
+  route: owner
+  outcome: answered
+  debt: null
+- id: F19
+  pass: 1
+  check: removed_link
+  kind: finding
+  cites: Docs, Removed, in design.md
+  why: The docs check reports 46 links to removed docs/reference/verify.md and docs/reference/ship.md,
+    because the Removed items of Docs in design.md name those two files in code spans
+    beside the removed sections, so the tool reads both whole files as removed though
+    both exist and changed.
+  where: openspec/changes/phases-review-ship/design.md:163
+  introduced_by: null
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F20
+  pass: 1
+  check: openspec
+  kind: finding
+  cites: 'sub-agent-models, Requirement: Each sub-agent of the flow has a size (one
+    table gives each role its size), Scenario: The writer of a merge conflict'
+  why: The size table names no size for the merge writer that the merge round starts,
+    so the one table of the plugin does not give that role its size.
+  where: skills/grilling/MODELS.md:10
+  introduced_by: c1fc2fe
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F21
+  pass: 1
+  check: openspec
+  kind: finding
+  cites: 'fix-rounds, Requirement: Each record of a round gets its route and its outcome
+    (a change to code, tests or a doc that the owner asks for at the final review
+    is a record of the check result_gate)'
+  why: The round of the final review still starts only with each change to code or
+    tests that the owner asks for, while the modified requirement makes a change to
+    a doc such a record too.
+  where: skills/slice-build/FIX-ROUND.md:48
+  introduced_by: b4f3c51
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F22
+  pass: 1
+  check: openspec
+  kind: lead
+  cites: null
+  why: Ship reads every exit 2 of ship.py checks as a host that it cannot ask and
+    asks the owner whether the checks are green, though exit 2 also means that the
+    pull request is not at the local head, as right after a push before the host has
+    the new head.
+  where: skills/ship/SKILL.md:65
+  introduced_by: fd1aea7
+  type: code
+  route: null
+  outcome: null
+  debt: D129
+- id: F23
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'Removed list of the Docs section of design.md: the sections Stage 1: Archive,
+    Stage 2: Pull request and Stage 3: Merge of docs/reference/ship.md; their places
+    are now stage-3-archive, stage-2-push-and-checks and stage-4-ready-and-merge'
+  why: The map of the old WORKFLOW.md anchors sends the pull request, the archive
+    and the merge to ship.md#stage-2-pull-request, ship.md#stage-1-archive and ship.md#stage-3-merge,
+    three headings that the change removed, so a link moved with the map lands on
+    no heading.
+  where: maintainer/designs/workflow-md-anchors.md:42-44
+  introduced_by: 284ce8d
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F24
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'Changed list of design.md: the result gate is applied by Ship; docs/reference/verify.md:8-9
+    says verify applies no owner gate and the result gate is the first stage of Ship'
+  why: The row of Verify in the table of inputs in the loop still names the owner's
+    comments at the result gate, but the change moved the result gate out of verify
+    to the final review of Ship.
+  where: docs/design/capture-system.md:99
+  introduced_by: 0eb93ae
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F25
+  pass: 1
+  check: docs
+  kind: finding
+  cites: skills/slice-build/ship.py:87 makes --base of unseen required, and the brief
+    of a scoped pass in design.md names ship.py unseen --base <Base> --since <from>
+    --patch
+  why: The scoped pass is described as what ship.py unseen --since <from> --patch
+    prints, a call with no --base, which the tool refuses with exit 2 because --base
+    is required; line 171 of the same doc gives the full form with --base <Base>.
+  where: docs/reference/verify.md:46-47
+  introduced_by: 284ce8d
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F26
+  pass: 1
+  check: docs
+  kind: finding
+  cites: skills/slice-build/ship.py:87 makes --base of unseen required; skills/ship/SKILL.md:42
+    runs ship.py unseen --base <Base> --since <commit>
+  why: Stage 1 item 5 has a resumed Ship run ship.py unseen --since <commit> with
+    no --base, which the tool refuses with exit 2, while the ship command runs it
+    with --base <Base>.
+  where: docs/reference/ship.md:77
+  introduced_by: 284ce8d
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F27
+  pass: 1
+  check: docs
+  kind: finding
+  cites: skills/owner-gate/SKILL.md:65 (a change to code, a test or a doc is one record
+    of the check result_gate) and docs/reference/verify.md:344-346; the old sentence
+    that a doc change gets no record was removed from docs/reference/verify.md
+  why: The round of the final review still starts only with each change to code or
+    tests that the owner asks for, but the change made a change to a doc that the
+    owner asks for at the final review a record of the check result_gate too, which
+    line 14 of the same file routes to Docs.
+  where: skills/slice-build/FIX-ROUND.md:48
+  introduced_by: b4f3c51
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F28
+  pass: 1
+  check: openspec
+  kind: finding
+  cites: 'The owner''s answer of 2026-12-16 to the lead F22 (debt entry D129): fix
+    it in this change; ship-phase, requirement The ship tool waits for the host to
+    show the pushed head, scenarios The pull request is behind the branch and The
+    host shows the pushed head a moment later.'
+  why: The command checks exits 2 at once while the host still shows the old head
+    of the pull request, as for a moment after a push, where the changed requirement
+    has it keep asking within the wait and exit 2 only when the heads still differ
+    after it.
+  where: skills/slice-build/ship.py:361
+  introduced_by: fd1aea7
+  type: code
+  route: test-first
+  outcome: fixed
+  debt: null
