@@ -212,3 +212,11 @@ May affect: none
 Depends on: S4, S5
 Done when: The ship skill archives only after the checks of the pushed branch, waits for the checks of the archive push, marks the draft ready only while the head is the archive commit, and ends with the event `ended` of the step `ship`; and the pull request skill lets the agent merge only when nothing is unseen since the approved commit.
 Evidence: none
+
+### S7: The record tool takes the route merge
+Delivers: The corrected behaviour, a fix slice that the build added: `findings.py set --route merge` writes the route `merge` into a record, so that the session writes the route of a finding of the check `merge` into its record before the merge round starts (scenarios: A conflict is resolved; The routes of a round)
+Seam: The record tool
+May affect: maintainer/test_finding_routes.py
+Depends on: S4, S5
+Done when: In a temporary repo with a change folder that holds a finding of the check `merge`, `findings.py set --change <name> --id <id> --route merge` exits 0 and the record holds the route `merge`, and `findings.py set` with a route that the tool does not take still exits 2, writes nothing, and names each route that the tool takes, `merge` among them.
+Evidence: none

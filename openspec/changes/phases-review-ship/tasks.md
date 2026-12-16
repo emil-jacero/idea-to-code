@@ -63,3 +63,10 @@ A writer that edits a skill loads the `writing-for-agents` skill first.
 
 - [ ] 6.1 Write the stages Archive and Ready and merge of `skills/ship/SKILL.md`: before the archive the merge test and `ship.py unseen --change` again, the archive with the repo's `openspec-archive-change` skill, one archive commit, the lease push and the wait for its checks, the stop for the owner on a red check with no finding and no round, the mark ready only while the head is the archive commit, the merge rule with the pull request skill, the event `ended` of the step `ship` and the report with the pull request (scenarios The stages run in their order, The archive follows the checks, Something is unseen before the archive, A red check after the archive, The draft is marked ready and The head moved after the archive).
 - [ ] 6.2 Change Draft and Ship and Merge of `skills/pr/SKILL.md`: Ship marks the draft ready only after the archive and the checks of its push, and where the merge rule lets the agent merge, it merges only a pull request whose head is the archive commit that Ship made with nothing unseen since the approved commit (scenarios The owner merges and The merge rule says that the owner merges); the headings `## Squash footer`, `## The body` and `## Merge` stay, and the check command passes.
+
+## 7. The record tool takes the route merge
+
+A fix slice that the build added. The plan gave a finding of the check `merge` the route `merge` and held no task that adds the route to the record tool.
+
+- [ ] 7.1 Add tests at the command line of `findings.py`, with a change folder in a temporary repo, for `set --route merge` on a finding of the check `merge` and for a route that the tool does not take, and bring the test of the routes in `maintainer/test_finding_routes.py` in line with six routes (scenarios A conflict is resolved and The routes of a round).
+- [ ] 7.2 Add the route `merge` to `skills/slice-build/findings.py`: `set --route merge` writes it into the record, the refusal of an unknown route names it among the routes, and the docstring and the help of `--route` name it.
