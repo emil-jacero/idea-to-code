@@ -1,6 +1,6 @@
 # The run folder
 
-A **run** is one piece of work on its way through the three step commands: idea, build and verify. Its **run folder** holds the working files of the run that no commit carries, and `run.yaml`, the state of the run. No other run writes into it. Read this file when a step command names the run folder, or when a side step of a run needs its folder.
+A **run** is one piece of work on its way through the four step commands: idea, build, verify and ship. Its **run folder** holds the working files of the run that no commit carries, and `run.yaml`, the state of the run. No other run writes into it. Read this file when a step command names the run folder, or when a side step of a run needs its folder.
 
 ## The name
 
@@ -90,7 +90,7 @@ thread:                # optional, written by ledger.py thread
   id: "msg_01"         # or null while the id is not known
 events:
   - at: 2026-12-02T10:00:00Z
-    step: idea           # idea | build | verify
+    step: idea           # idea | build | verify | ship
     event: started       # started | ended | stopped
     note: null           # for stopped: what the run waits for
     session: "3f2b8c1e-7a4d-4e2b-9c1f-0d5e6a7b8c9d"   # id of the session that wrote the event, or null
