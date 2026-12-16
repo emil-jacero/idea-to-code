@@ -1,5 +1,5 @@
-"""Tests of the ship tool, slices S1 and S2 of phases-review-ship: the commands `verified` and
-`unseen`.
+"""Tests of the ship tool, slices S1, S2 and S4 of phases-review-ship: the commands `verified`,
+`unseen` and `checks`.
 
 Seam: the command line of `skills/slice-build/ship.py`, run as a process on a temporary git repo
 (design.md, seam map, row The ship tool). Git and the file system are real. The temporary repo is
@@ -65,6 +65,55 @@ The contract that the classes of S2 read beyond the interface sheet (the code wr
   HEAD` prints (design.md, Risks: a test holds the two equal).
 - A result record with no `outcome` (an empty mapping) is no outcome of the gate.
 
+The classes from ChecksCase on are slice S4: the command `checks [--pr <number>] [--wait
+<seconds>] [--every <seconds>] [--settle <seconds>]`. Their temporary repo is the repo of
+UnseenCase, and a stand-in program named `gh`, first on the path, answers for the pull request 7
+of the branch `upload` from a state file that the test writes. The host is an outside system: no
+test calls the real `gh` or the network. The stand-in answers in the form of the recorded answers
+of `openspec/changes/phases-review-ship/evidence/04-git-and-gh-for-ship/` and
+`evidence/03-outside-tools/README.md`: `gh pr view --json <fields>` prints the fields asked of a
+pull request (`headRefOid`, `mergeable`, `mergeStateStatus`, `statusCheckRollup` with a
+`status`, a `conclusion` and a `detailsUrl` for each check, and more), and `gh pr checks --json
+<fields>` prints a list with a `bucket`, a `name`, a `link` and a `state` for each check, or
+leaves with exit 1 and `no checks reported on the 'upload' branch` when the host lists none. The
+expected values come from the ship-phase delta spec (The ship tool reads the checks of the host;
+The last line of checks gives one of five answers; The ship tool answers by its exit code; The
+ship tool refuses a name that git or gh could read as an option) and the block The ship tool of
+the interface sheet:
+
+- One line for each check, `<bucket>  <name>  <link>`, the bucket one of `pass`, `fail`,
+  `pending`, `skipping` and `cancel`, then one last line.
+- Exit 0 with `checks: green` when every check passed or was skipped; exit 0 with `checks: none`
+  when the host listed no check for `--settle` seconds; exit 1 with `checks: red` at the first
+  check that failed; exit 1 with `checks: conflict` when the host says that the pull request
+  does not merge; exit 3 with `checks: running` when a check has not finished after the wait. A
+  cancelled check counts as running.
+- Exit 2 when the head of the pull request is not the head of the local branch, when `gh` is
+  missing or leaves with an error (with the error of `gh` in the line), and for a value of `--pr`
+  that is no whole number, refused before `gh` runs.
+
+The contract that the classes of S4 read beyond the interface sheet (the code writer follows it):
+
+- The tool asks the host with `gh pr view` and `gh pr checks`, each with `--json <fields>` and,
+  with `--pr`, the number as its one argument; without `--pr`, with no argument, for the pull
+  request of the current branch. The stand-in takes no other call and no other flag (no `--jq`,
+  no `--template`, no `--watch`, no `--required`), and leaves with exit 1 and a line on standard
+  error for each; it answers an unknown field of `--json` as gh does, with exit 1.
+- With `--json`, `gh pr checks` exits 0 when the host lists a check, whatever its bucket, as the
+  JSON form of gh does; the tool reads the buckets from what it prints.
+- `--wait`, `--every` and `--settle` take whole seconds; the tests give small ones, so the file
+  runs in seconds.
+- The lines of the checks are those of the last answer of the host, one for each check, each
+  once, in any order, before the last line; the words of a line are split by white space, and no
+  name of a check in these tests holds a space.
+- With `checks: none` the last line is the one line of standard output.
+- The line on standard error for a pull request whose head is not the head of the local branch
+  holds the words `not pushed`.
+- A merge state that the host has not worked out yet (`mergeable` `UNKNOWN`) and a branch that is
+  only behind the default branch (`mergeStateStatus` `BEHIND`) are no conflict.
+- The answer of the stand-in changes at the seconds that a test names, counted from the first
+  call of `gh` in a run of the tool.
+
 Each test names its scenario and the wrong behaviour that makes it fail, in a `Scenario:` and a
 `Fails when:` line.
 """
@@ -75,6 +124,8 @@ import re
 import shlex
 import shutil
 import subprocess
+import sys
+import time
 import unittest
 
 from maintainer.test_debt import SLICE_BUILD_DIR, UPLOAD
@@ -1149,6 +1200,678 @@ class ABaseOrACommitThatStartsWithADash(UnseenCase):
         self.git("branch", "release-1", BASE)
         done = self.ship("unseen", "--base", "release-1", "--since", self.head())
         self.assertNothingUnseen(done)
+
+
+# The stand-in `gh` of the classes of S4. It logs the words of each call, one JSON list on a line,
+# and answers from the state file: a list of phases, each with `after` (the seconds since the first
+# call of gh in a run of the tool from which it holds), `number`, `branch`, `head`, `mergeable`,
+# `merge_state` (None: worked out from `mergeable` and the buckets), `checks` (each with `bucket`,
+# `name` and `link`) and `error` (None, or the line that gh leaves with on exit 1).
+GH_STAND_IN = r'''import json
+import sys
+import time
+
+STATE, LOG, START = %r, %r, %r
+args = sys.argv[1:]
+with open(LOG, "a", encoding="utf-8") as log:
+    log.write(json.dumps(args) + "\n")
+try:
+    with open(START, encoding="utf-8") as handle:
+        start = float(handle.read())
+except (OSError, ValueError):
+    start = time.time()
+    with open(START, "w", encoding="utf-8") as handle:
+        handle.write(repr(start))
+elapsed = time.time() - start
+with open(STATE, encoding="utf-8") as handle:
+    phases = json.load(handle)
+now = [phase for phase in phases if phase["after"] <= elapsed][-1]
+
+
+def leave(text):
+    sys.stderr.write(text + "\n")
+    sys.exit(1)
+
+
+if now["error"]:
+    leave(now["error"])
+if args[:2] not in (["pr", "view"], ["pr", "checks"]):
+    leave("the stand-in gh answers only pr view and pr checks, not: %%s" %% " ".join(args))
+fields, target, rest, at = None, None, args[2:], 0
+while at < len(rest):
+    word = rest[at]
+    if word == "--json" and at + 1 < len(rest):
+        fields, at = rest[at + 1].split(","), at + 2
+    elif word.startswith("--json="):
+        fields, at = word[len("--json="):].split(","), at + 1
+    elif word.startswith("-"):
+        leave("unknown flag: %%s" %% word)
+    elif target is None:
+        target, at = word, at + 1
+    else:
+        leave("accepts at most 1 arg(s), received 2")
+if target is not None and target not in (str(now["number"]), now["branch"]):
+    leave("GraphQL: Could not resolve to a PullRequest with the number of %%s. "
+          "(repository.pullRequest)" %% target)
+if fields is None:
+    leave("the stand-in gh answers only with --json <fields>")
+
+ROLLUP = {"pass": ("COMPLETED", "SUCCESS"), "fail": ("COMPLETED", "FAILURE"),
+          "pending": ("IN_PROGRESS", ""), "skipping": ("COMPLETED", "SKIPPED"),
+          "cancel": ("COMPLETED", "CANCELLED")}
+STATE_OF = {"pass": "SUCCESS", "fail": "FAILURE", "pending": "IN_PROGRESS",
+            "skipping": "SKIPPED", "cancel": "CANCELLED"}
+STARTED = "2026-12-16T10:00:00Z"
+DONE = "2026-12-16T10:02:00Z"
+NEVER = "0001-01-01T00:00:00Z"
+checks = now["checks"]
+
+
+def finished(check):
+    return check["bucket"] != "pending"
+
+
+if args[1] == "view":
+    state = now["merge_state"]
+    if state is None:
+        if now["mergeable"] == "CONFLICTING":
+            state = "DIRTY"
+        elif now["mergeable"] == "UNKNOWN":
+            state = "UNKNOWN"
+        elif all(check["bucket"] in ("pass", "skipping") for check in checks):
+            state = "CLEAN"
+        else:
+            state = "UNSTABLE"
+    rollup = [{"__typename": "CheckRun", "name": check["name"],
+               "status": ROLLUP[check["bucket"]][0], "conclusion": ROLLUP[check["bucket"]][1],
+               "detailsUrl": check["link"], "workflowName": "CI", "startedAt": STARTED,
+               "completedAt": DONE if finished(check) else NEVER} for check in checks]
+    record = {"number": now["number"], "headRefName": now["branch"], "headRefOid": now["head"],
+              "baseRefName": "main", "isDraft": True, "state": "OPEN",
+              "mergeable": now["mergeable"], "mergeStateStatus": state,
+              "url": "https://git.example/team/upload/pull/%%d" %% now["number"],
+              "title": "feat(upload): add the size of a file", "statusCheckRollup": rollup}
+    unknown = [field for field in fields if field not in record]
+    if unknown:
+        leave("Unknown JSON field: %%r" %% unknown[0])
+    print(json.dumps({field: record[field] for field in fields}, indent=2))
+    sys.exit(0)
+
+if not checks:
+    leave("no checks reported on the '%%s' branch" %% now["branch"])
+items = [{"bucket": check["bucket"], "name": check["name"], "link": check["link"],
+          "state": STATE_OF[check["bucket"]], "description": "", "event": "pull_request",
+          "workflow": "CI", "startedAt": STARTED,
+          "completedAt": DONE if finished(check) else NEVER} for check in checks]
+unknown = [field for field in fields if field not in items[0]]
+if unknown:
+    leave("Unknown JSON field: %%r" %% unknown[0])
+print(json.dumps([{field: item[field] for field in fields} for item in items]))
+sys.exit(0)
+'''
+
+PR_NUMBER = 7
+# The options that keep a run of `checks` to seconds: a wait of 4, an ask every second and a settle
+# time of 2.
+FAST = ("--wait", "4", "--every", "1", "--settle", "2")
+# A wait far longer than the answer that a test expects, so a tool that waits for it is slow
+# enough to be told from one that does not.
+LONG_WAIT = 30
+# The line that the stand-in leaves with when the host fails.
+HOST_ERROR = "HTTP 503: the stand-in host is down (https://git.example/api/graphql)"
+UNKNOWN_PR_ERROR = ("GraphQL: Could not resolve to a PullRequest with the number of 8. "
+                    "(repository.pullRequest)")
+
+BUILD_LINK = "https://ci.example/team/upload/runs/101"
+CHECK_LINK = "https://ci.example/team/upload/runs/102"
+
+
+def build(bucket):
+    """The check `build` of the host in the bucket `bucket`."""
+    return {"bucket": bucket, "name": "build", "link": BUILD_LINK}
+
+
+def check(bucket):
+    """The check `check` of the host in the bucket `bucket`."""
+    return {"bucket": bucket, "name": "check", "link": CHECK_LINK}
+
+
+class ChecksCase(UnseenCase):
+    """UnseenCase with the stand-in `gh` first on the path. The host holds the pull request 7 of
+    `upload` at the head that the branch pushed in setUp; `self.host(...)` sets what it answers."""
+
+    def setUp(self):
+        self.gh_bin = None
+        self.no_gh = False
+        super().setUp()
+        self.host()
+
+    def env(self):
+        env = super().env()
+        if self.gh_bin is None:
+            self.gh_bin = self.tmp / "gh-bin"
+            self.gh_bin.mkdir()
+            self.gh_state = self.tmp / "gh-state.json"
+            self.gh_log = self.tmp / "gh-calls.txt"
+            self.gh_start = self.tmp / "gh-start.txt"
+            stand_in = self.gh_bin / "gh"
+            stand_in.write_text("#!%s\n" % sys.executable + GH_STAND_IN % (
+                str(self.gh_state), str(self.gh_log), str(self.gh_start)), encoding="utf-8")
+            stand_in.chmod(0o755)
+            self.git_bin = self.tmp / "git-bin"
+            self.git_bin.mkdir()
+            (self.git_bin / "git").symlink_to(shutil.which("git", path=env.get("PATH")))
+        if self.no_gh:
+            env["PATH"] = str(self.git_bin)
+        else:
+            env["PATH"] = str(self.gh_bin) + os.pathsep + env.get("PATH", "")
+        return env
+
+    def phase(self, checks=(), after=0, head=None, mergeable="MERGEABLE", merge_state=None,
+              error=None):
+        """One answer of the host, from `after` seconds on. The head is the head of the local
+        branch when not given."""
+        return {"after": after, "number": PR_NUMBER, "branch": CHANGE,
+                "head": head or self.head(), "mergeable": mergeable,
+                "merge_state": merge_state, "checks": list(checks), "error": error}
+
+    def host(self, *phases):
+        """What the host answers: the phases in their order; with none, no check at the head."""
+        phases = list(phases) or [self.phase()]
+        self.gh_state.write_text(json.dumps(phases, indent=2), encoding="utf-8")
+
+    def checks(self, *args):
+        """Run `checks` with an empty log of the calls of gh and a fresh clock of the stand-in;
+        return the result and the seconds that it took."""
+        self.gh_log.write_text("", encoding="utf-8")
+        if self.gh_start.exists():
+            self.gh_start.unlink()
+        began = time.monotonic()
+        done = self.ship("checks", *args)
+        return done, time.monotonic() - began
+
+    def gh_calls(self):
+        return [json.loads(line) for line in lines(self.gh_log.read_text(encoding="utf-8"))]
+
+    def check_lines(self, done):
+        """The lines of standard output before the last line."""
+        return lines(done.stdout)[:-1]
+
+    def assertAnswer(self, done, last, code):
+        """The last line of standard output is `last`, and the exit code is `code`."""
+        out = lines(done.stdout)
+        self.assertTrue(out and out[-1] == last,
+                        "the last line is not %r\nexit %s\nstdout:\n%s\nstderr:\n%s"
+                        % (last, done.returncode, done.stdout, done.stderr))
+        self.assertEqual(done.returncode, code, msg=done.stdout + done.stderr)
+
+    def assertCheckLine(self, done, bucket, given):
+        """A line before the last holds the bucket, the name and the link of the check `given`,
+        in that order."""
+        want = [bucket, given["name"], given["link"]]
+        found = [line.split() for line in self.check_lines(done)]
+        self.assertIn(want, found, "no line `%s` before the last line\nexit %s\nstdout:\n%s\n"
+                      "stderr:\n%s" % ("  ".join(want), done.returncode, done.stdout,
+                                       done.stderr))
+
+    def assertFailsNaming(self, done, text):
+        """Exit 2, nothing on standard output, one line on standard error that starts with
+        `ship:` and holds `text`."""
+        self.assertRefused(done)
+        self.assertIn(text, done.stderr, "the line does not name %r: %r" % (text, done.stderr))
+
+
+class OneLineForEachCheck(ChecksCase):
+    """Requirement: The ship tool reads the checks of the host (one line for each check)."""
+
+    def test_two_checks_give_two_lines_with_bucket_name_and_link_then_the_last_line(self):
+        """Scenario: One line for each check
+
+        Fails when: with two checks on the host, `checks` prints not exactly two lines before
+        its last one, a line of a check lacks its bucket, its name or its link, or the last line
+        does not start with `checks:`
+        """
+        self.host(self.phase([build("pass"), check("pass")]))
+        done, _ = self.checks(*FAST)
+        out = lines(done.stdout)
+        self.assertEqual(len(out), 3, "not two lines of checks and a last line:\n%s\nstderr:\n%s"
+                         % (done.stdout, done.stderr))
+        self.assertTrue(out[-1].startswith("checks:"), "the last line is %r" % out[-1])
+        self.assertEqual(sorted(line.split() for line in out[:-1]),
+                         [["pass", "build", BUILD_LINK], ["pass", "check", CHECK_LINK]],
+                         done.stdout)
+
+    def test_a_check_that_the_host_reports_at_two_asks_stands_on_one_line(self):
+        """Scenario: One line for each check
+        The edge: the host answers more than once while a check runs, and the check then passes.
+
+        Fails when: the tool prints the lines of the checks at each ask of the host, so a check
+        that the host reported while it ran and again when it passed stands on two lines
+        """
+        self.host(self.phase([build("pending"), check("pass")]),
+                  self.phase([build("pass"), check("pass")], after=1.5))
+        done, _ = self.checks("--wait", "8", "--every", "1", "--settle", "2")
+        self.assertAnswer(done, "checks: green", 0)
+        self.assertEqual(sorted(line.split() for line in self.check_lines(done)),
+                         [["pass", "build", BUILD_LINK], ["pass", "check", CHECK_LINK]],
+                         done.stdout)
+
+
+class EveryCheckIsGreen(ChecksCase):
+    """Requirement: The last line of checks gives one of five answers (green)."""
+
+    def test_two_passed_checks_print_a_line_each_and_green_and_exit_0(self):
+        """Scenario: Every check is green
+
+        Done when of S4: with a stand-in `gh` on the path, `ship.py checks` exits 0 with
+        `checks: green`.
+
+        Fails when: with two passed checks at the head of the pull request, `checks` prints
+        another last line than `checks: green`, leaves out the line `pass` of a check, or exits
+        with another code than 0
+        """
+        self.host(self.phase([build("pass"), check("pass")]))
+        done, _ = self.checks(*FAST)
+        self.assertAnswer(done, "checks: green", 0)
+        self.assertCheckLine(done, "pass", build("pass"))
+        self.assertCheckLine(done, "pass", check("pass"))
+
+    def test_the_pull_request_named_with_pr_is_read(self):
+        """Scenario: Every check is green
+        The edge: the pull request is named with `--pr 7`, not found from the current branch.
+
+        Fails when: the tool does not give the number of `--pr` to gh as the pull request to
+        read, or answers another than `checks: green` and exit 0 for the pull request 7 with two
+        passed checks
+        """
+        self.host(self.phase([build("pass"), check("pass")]))
+        done, _ = self.checks("--pr", str(PR_NUMBER), *FAST)
+        self.assertAnswer(done, "checks: green", 0)
+        self.assertTrue(self.gh_calls(), "the tool ran no gh")
+
+
+class ASkippedCheck(ChecksCase):
+    """Requirement: The last line of checks gives one of five answers (a skipped check)."""
+
+    def test_a_passed_and_a_skipped_check_print_green_and_exit_0(self):
+        """Scenario: A skipped check
+
+        Fails when: a check that the host skipped, beside one that passed, makes the last line
+        another than `checks: green` or the exit code another than 0, or its line lacks the
+        bucket `skipping`
+        """
+        self.host(self.phase([build("pass"), check("skipping")]))
+        done, _ = self.checks(*FAST)
+        self.assertAnswer(done, "checks: green", 0)
+        self.assertCheckLine(done, "skipping", check("skipping"))
+
+    def test_checks_that_were_all_skipped_are_green(self):
+        """Scenario: A skipped check
+        The edge: every check of the host was skipped, and none passed.
+
+        Fails when: the tool needs one passed check for `checks: green`, so a pull request whose
+        every check was skipped reads as running, red or none
+        """
+        self.host(self.phase([build("skipping"), check("skipping")]))
+        done, _ = self.checks(*FAST)
+        self.assertAnswer(done, "checks: green", 0)
+
+
+class ACheckIsRed(ChecksCase):
+    """Requirement: The last line of checks gives one of five answers (red)."""
+
+    def test_a_failed_check_beside_a_running_one_prints_its_line_and_red_and_exits_1(self):
+        """Scenario: A check is red
+
+        Done when of S4: with a stand-in `gh` on the path, `ship.py checks` exits 1 with
+        `checks: red`.
+
+        Fails when: with one failed check and one that still runs, `checks` prints another last
+        line than `checks: red`, exits with another code than 1, or prints no line with the
+        bucket `fail`, the name and the link of the failed check
+        """
+        self.host(self.phase([build("fail"), check("pending")]))
+        done, _ = self.checks(*FAST)
+        self.assertAnswer(done, "checks: red", 1)
+        self.assertCheckLine(done, "fail", build("fail"))
+
+    def test_the_tool_leaves_at_the_failure_without_waiting_for_the_running_check(self):
+        """Scenario: A check is red
+        The edge: the wait is far longer than the first answer of the host.
+
+        Fails when: the tool waits for the check that still runs, up to the end of `--wait`,
+        before it answers `checks: red` for a check that failed at the first ask
+        """
+        self.host(self.phase([build("fail"), check("pending")]))
+        done, took = self.checks("--wait", str(LONG_WAIT), "--every", "1", "--settle", "2")
+        self.assertAnswer(done, "checks: red", 1)
+        self.assertLess(took, LONG_WAIT / 2, "the tool took %.1f seconds" % took)
+
+    def test_a_check_that_fails_at_a_later_ask_ends_the_wait_with_red(self):
+        """Scenario: A check is red
+        The edge: both checks run at the first ask, and one fails a second later.
+
+        Fails when: the tool reads the buckets only once, or waits for the whole `--wait` after
+        a check failed, so a failure at a later ask gives running, or red only after the wait
+        """
+        self.host(self.phase([build("pending"), check("pending")]),
+                  self.phase([build("fail"), check("pending")], after=1.5))
+        done, took = self.checks("--wait", str(LONG_WAIT), "--every", "1", "--settle", "2")
+        self.assertAnswer(done, "checks: red", 1)
+        self.assertCheckLine(done, "fail", build("fail"))
+        self.assertLess(took, LONG_WAIT / 2, "the tool took %.1f seconds" % took)
+
+    def test_a_failed_check_beside_a_passed_one_is_red(self):
+        """Scenario: A check is red
+        The edge: the other check passed and does not run.
+
+        Fails when: the tool counts the passed checks against the failed one, so one failed and
+        one passed check give `checks: green` or exit 0
+        """
+        self.host(self.phase([build("fail"), check("pass")]))
+        done, _ = self.checks(*FAST)
+        self.assertAnswer(done, "checks: red", 1)
+
+
+class TheHostReportsNoCheck(ChecksCase):
+    """Requirement: The last line of checks gives one of five answers (none)."""
+
+    def test_no_check_for_the_settle_time_prints_only_none_and_exits_0(self):
+        """Scenario: The host reports no check
+
+        Done when of S4: with a stand-in `gh` on the path, `ship.py checks` exits 0 with
+        `checks: none`.
+
+        Fails when: with no check on the host during the settle time, `checks` prints another
+        line than the one line `checks: none`, or exits with another code than 0
+        """
+        self.host(self.phase([]))
+        done, _ = self.checks(*FAST)
+        self.assertEqual(lines(done.stdout), ["checks: none"],
+                         "stdout:\n%s\nstderr:\n%s" % (done.stdout, done.stderr))
+        self.assertEqual(done.returncode, 0, msg=done.stdout + done.stderr)
+
+    def test_a_check_that_the_host_lists_before_the_settle_time_is_over_is_read(self):
+        """Scenario: The host reports no check
+        The edge inside the settle time: the host lists its checks a second and a half after
+        the first ask, and the settle time is 5 seconds.
+
+        Fails when: the tool answers `checks: none` at the first ask that lists no check, not
+        after `--settle` seconds, so checks that the host lists soon after a push are never read
+        """
+        self.host(self.phase([]), self.phase([build("pass"), check("pass")], after=1.5))
+        done, _ = self.checks("--wait", "10", "--every", "1", "--settle", "5")
+        self.assertAnswer(done, "checks: green", 0)
+
+    def test_none_comes_at_the_end_of_the_settle_time_and_not_of_the_wait(self):
+        """Scenario: The host reports no check
+        The edge past the settle time: no check for 2 seconds, with a wait of 30.
+
+        Fails when: the tool waits for the whole `--wait` before it answers `checks: none`, or
+        reads a host that lists no check as one whose checks still run
+        """
+        self.host(self.phase([]))
+        done, took = self.checks("--wait", str(LONG_WAIT), "--every", "1", "--settle", "2")
+        self.assertAnswer(done, "checks: none", 0)
+        self.assertLess(took, LONG_WAIT / 2, "the tool took %.1f seconds" % took)
+
+
+class TheChecksStillRunAfterTheWait(ChecksCase):
+    """Requirement: The last line of checks gives one of five answers (running)."""
+
+    def test_a_check_that_runs_to_the_end_of_the_wait_prints_running_and_exits_3(self):
+        """Scenario: The checks still run after the wait
+
+        Done when of S4: with a stand-in `gh` on the path, `ship.py checks` exits 3 with
+        `checks: running`.
+
+        Fails when: with a check that still runs when the wait of 2 seconds is over, `checks`
+        prints another last line than `checks: running`, exits with another code than 3, or
+        prints no line with the bucket `pending` for that check
+        """
+        self.host(self.phase([build("pending"), check("pass")]))
+        done, _ = self.checks("--wait", "2", "--every", "1", "--settle", "1")
+        self.assertAnswer(done, "checks: running", 3)
+        self.assertCheckLine(done, "pending", build("pending"))
+
+    def test_a_check_that_passes_before_the_wait_is_over_is_green(self):
+        """Scenario: The checks still run after the wait
+        The edge inside the wait: the running check passes a second and a half after the first
+        ask, and the wait is 8 seconds.
+
+        Fails when: the tool answers `checks: running` at the first ask that finds a running
+        check, not asking the host again every `--every` seconds up to `--wait`
+        """
+        self.host(self.phase([build("pending"), check("pass")]),
+                  self.phase([build("pass"), check("pass")], after=1.5))
+        done, _ = self.checks("--wait", "8", "--every", "1", "--settle", "2")
+        self.assertAnswer(done, "checks: green", 0)
+
+
+class ACancelledCheck(ChecksCase):
+    """Requirement: The last line of checks gives one of five answers (a cancelled check)."""
+
+    def test_a_check_cancelled_to_the_end_of_the_wait_is_running_and_not_red(self):
+        """Scenario: A cancelled check
+
+        Fails when: a check that stays cancelled until the wait is over, beside a passed one,
+        gives `checks: red` or another last line than `checks: running`, another exit code than
+        3, or no line with the bucket `cancel`
+        """
+        self.host(self.phase([build("cancel"), check("pass")]))
+        done, _ = self.checks("--wait", "2", "--every", "1", "--settle", "1")
+        self.assertNotIn("checks: red", done.stdout)
+        self.assertAnswer(done, "checks: running", 3)
+        self.assertCheckLine(done, "cancel", build("cancel"))
+
+    def test_a_cancelled_check_that_passes_on_a_rerun_before_the_wait_is_over_is_green(self):
+        """Scenario: A cancelled check
+        The edge: the check does not stay cancelled; it runs again and passes within the wait.
+
+        Fails when: the tool takes a cancelled check for an end, as a failure or as a pass,
+        and stops asking, so a check that ran again and passed within the wait is not green
+        """
+        self.host(self.phase([build("cancel"), check("pass")]),
+                  self.phase([build("pass"), check("pass")], after=1.5))
+        done, _ = self.checks("--wait", "8", "--every", "1", "--settle", "2")
+        self.assertAnswer(done, "checks: green", 0)
+
+    def test_a_cancelled_check_beside_a_failed_one_is_red(self):
+        """Scenario: A cancelled check
+        The edge: the host reports a cancelled check and a failed one.
+
+        Fails when: a cancelled check hides a failed one, so a cancelled and a failed check give
+        `checks: running` or exit 3 in place of `checks: red` and exit 1
+        """
+        self.host(self.phase([build("cancel"), check("fail")]))
+        done, _ = self.checks(*FAST)
+        self.assertAnswer(done, "checks: red", 1)
+
+
+class TheHostSaysThatThePullRequestDoesNotMerge(ChecksCase):
+    """Requirement: The last line of checks gives one of five answers (conflict). A pull request
+    with a conflict shows no check (evidence/04-git-and-gh-for-ship/README.md)."""
+
+    def test_a_conflicting_pull_request_prints_conflict_and_exits_1(self):
+        """Scenario: The host says that the pull request does not merge
+
+        Done when of S4: with a stand-in `gh` on the path, `ship.py checks` exits 1 with
+        `checks: conflict`.
+
+        Fails when: with `mergeable` `CONFLICTING` and no check on the host, `checks` prints
+        another last line than `checks: conflict`, such as `checks: none`, or exits with another
+        code than 1
+        """
+        self.host(self.phase([], mergeable="CONFLICTING"))
+        done, _ = self.checks("--wait", "20", "--every", "1", "--settle", "20")
+        self.assertAnswer(done, "checks: conflict", 1)
+
+    def test_a_merge_state_that_the_host_has_not_worked_out_is_no_conflict(self):
+        """Scenario: The host says that the pull request does not merge
+        The edge: `mergeable` is `UNKNOWN`, which says neither that it merges nor that it does
+        not.
+
+        Fails when: the tool reads every `mergeable` but `MERGEABLE` as a conflict, so a pull
+        request whose merge state the host has not worked out yet, with two passed checks, gives
+        `checks: conflict`
+        """
+        self.host(self.phase([build("pass"), check("pass")], mergeable="UNKNOWN"))
+        done, _ = self.checks(*FAST)
+        self.assertAnswer(done, "checks: green", 0)
+
+    def test_a_branch_that_is_only_behind_the_default_branch_is_no_conflict(self):
+        """Scenario: The host says that the pull request does not merge
+        The edge: `mergeStateStatus` is `BEHIND` and `mergeable` is `MERGEABLE`.
+
+        Fails when: the tool reads the merge state `BEHIND`, a branch that is only behind the
+        default branch, as a conflict, so two passed checks give `checks: conflict`
+        """
+        self.host(self.phase([build("pass"), check("pass")], merge_state="BEHIND"))
+        done, _ = self.checks(*FAST)
+        self.assertAnswer(done, "checks: green", 0)
+
+
+class ThePullRequestIsBehindTheBranch(ChecksCase):
+    """Requirement: The ship tool reads the checks of the host (the head of the pull request).
+    Each test first runs a call that the tool takes, with the host at the head of the local
+    branch."""
+
+    def test_a_local_commit_that_is_not_pushed_exits_2_and_says_not_pushed(self):
+        """Scenario: The pull request is behind the branch
+
+        Done when of S4: `ship.py checks` exits 2 when the pull request is not at the head of
+        the branch.
+
+        Fails when: with a commit on the local branch after the head that the host holds,
+        `checks` answers from the checks of the old head, exits with another code than 2,
+        prints on standard output, or prints not one line on standard error that starts with
+        `ship:` and says that the branch is not pushed, while it answers green at the head
+        """
+        pushed = self.head()
+        self.host(self.phase([build("pass"), check("pass")]))
+        self.assertAnswer(self.checks(*FAST)[0], "checks: green", 0)
+        self.append(SOURCE, "# A line that is not pushed.", "fix(upload): mend the size")
+        self.host(self.phase([build("pass"), check("pass")], head=pushed))
+        done, _ = self.checks(*FAST)
+        self.assertFailsNaming(done, "not pushed")
+
+    def test_a_head_on_the_host_that_the_local_branch_does_not_hold_exits_2(self):
+        """Scenario: The pull request is behind the branch
+        The edge: the host holds a commit after the local head, so the two heads differ the
+        other way.
+
+        Fails when: the tool refuses only a local head that is ahead of the pull request, so a
+        pull request whose head the local branch does not hold is answered from its checks
+        """
+        self.host(self.phase([build("pass"), check("pass")]))
+        self.assertAnswer(self.checks(*FAST)[0], "checks: green", 0)
+        ahead = self.append(SOURCE, "# A line of the host only.", "fix(upload): mend the size")
+        self.git("reset", "-q", "--hard", "HEAD~1")
+        self.host(self.phase([build("pass"), check("pass")], head=ahead))
+        done, _ = self.checks(*FAST)
+        self.assertRefused(done)
+
+
+class TheHostProgramFails(ChecksCase):
+    """Requirement: The ship tool answers by its exit code (a failure of `gh`). Each test first
+    runs a call that the tool takes."""
+
+    def test_gh_that_leaves_with_an_error_gives_exit_2_with_its_error_in_the_line(self):
+        """Scenario: The host program fails
+
+        Fails when: with gh that leaves with exit 1 and an error at each call, `checks` exits
+        with another code than 2, prints on standard output, or prints not one line on standard
+        error that starts with `ship:` and holds the error of gh, while it answers green when gh
+        answers
+        """
+        self.host(self.phase([build("pass"), check("pass")]))
+        self.assertAnswer(self.checks(*FAST)[0], "checks: green", 0)
+        self.host(self.phase([build("pass"), check("pass")], error=HOST_ERROR))
+        done, _ = self.checks(*FAST)
+        self.assertFailsNaming(done, HOST_ERROR)
+
+    def test_gh_that_fails_while_the_tool_waits_gives_exit_2(self):
+        """Scenario: The host program fails
+        The edge: gh answers at the first ask, with a check that runs, and fails a second and a
+        half later.
+
+        Fails when: the tool reads a failure of gh during the wait as a check that still runs,
+        or as no check, so it exits 3 or 0 in place of 2 with the error of gh
+        """
+        self.host(self.phase([build("pending"), check("pass")]),
+                  self.phase([build("pending"), check("pass")], after=1.5, error=HOST_ERROR))
+        done, _ = self.checks("--wait", "8", "--every", "1", "--settle", "2")
+        self.assertFailsNaming(done, HOST_ERROR)
+
+    def test_a_pull_request_number_that_the_host_does_not_know_gives_exit_2(self):
+        """Scenario: The host program fails
+        The edge: `--pr 8`, a whole number that names no pull request of the host, beside the
+        pull request 7 that it holds.
+
+        Fails when: the tool answers for the pull request of the current branch in place of the
+        one of `--pr`, or reads the error of gh for an unknown pull request as no check, so
+        `checks --pr 8` exits 0 in place of 2 with the error of gh
+        """
+        self.host(self.phase([build("pass"), check("pass")]))
+        self.assertAnswer(self.checks("--pr", str(PR_NUMBER), *FAST)[0], "checks: green", 0)
+        done, _ = self.checks("--pr", "8", *FAST)
+        self.assertFailsNaming(done, UNKNOWN_PR_ERROR)
+
+
+class AHostThatTheToolCannotAsk(ChecksCase):
+    """Requirement: Ship stops when the checks do not finish or cannot be read. The share of the
+    ship tool: with no `gh` on the path, `checks` exits 2 with one line (the interface sheet, `gh`
+    is missing). What Ship then says and asks is skill text."""
+
+    def test_no_gh_on_the_path_gives_exit_2_with_one_line_that_names_gh(self):
+        """Scenario: A host that the tool cannot ask
+
+        Fails when: with no program `gh` on the path, `checks` crashes with a trace, exits with
+        another code than 2, prints on standard output, or prints not one line on standard error
+        that starts with `ship:` and names gh, while it answers green with the stand-in on the
+        path
+        """
+        self.host(self.phase([build("pass"), check("pass")]))
+        self.assertAnswer(self.checks(*FAST)[0], "checks: green", 0)
+        self.no_gh = True
+        done, _ = self.checks(*FAST)
+        self.assertFailsNaming(done, "gh")
+
+
+class APullRequestThatIsNoNumber(ChecksCase):
+    """Requirement: The ship tool refuses a name that git or gh could read as an option. The log
+    of the stand-in shows each call of gh. Each test first runs a call that the tool takes."""
+
+    def assertReachedNoGh(self, done):
+        self.assertRefused(done)
+        self.assertEqual(self.gh_calls(), [], "gh ran for a refused --pr")
+
+    def test_pr_web_is_refused_and_runs_no_gh(self):
+        """Scenario: A pull request that is no number
+
+        Fails when: `checks --pr=--web` is not refused with exit 2 and one line on standard
+        error, or the tool runs gh before it refuses, while `checks --pr 7` runs gh and is taken
+        """
+        self.host(self.phase([build("pass"), check("pass")]))
+        self.assertAnswer(self.checks("--pr", str(PR_NUMBER), *FAST)[0], "checks: green", 0)
+        self.assertTrue(self.gh_calls(), "the taken call ran no gh, so the log shows nothing")
+        done, _ = self.checks("--pr=--web", *FAST)
+        self.assertReachedNoGh(done)
+
+    def test_each_value_of_pr_that_is_no_whole_number_is_refused_and_runs_no_gh(self):
+        """Scenario: A pull request that is no number
+        The edge: values that are no whole number, though some of them hold digits.
+
+        Fails when: the tool takes, or runs gh with, a `--pr` that is a negative number, a
+        fraction, a word, an empty value, two numbers, a hexadecimal number or a number with an
+        underscore, as a check by `int()` of Python would take some of them
+        """
+        self.host(self.phase([build("pass"), check("pass")]))
+        self.assertAnswer(self.checks("--pr", str(PR_NUMBER), *FAST)[0], "checks: green", 0)
+        for value in ("-7", "7.5", "seven", "", "7 8", "0x7", "7_0"):
+            with self.subTest(pr=value):
+                done, _ = self.checks("--pr=" + value, *FAST)
+                self.assertReachedNoGh(done)
 
 
 if __name__ == "__main__":
