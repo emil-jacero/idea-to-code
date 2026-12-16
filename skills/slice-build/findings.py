@@ -13,10 +13,10 @@ before. Leads, items outside the change and answered records do not count.
 [--cites <text>] [--introduced-by <commit>] [--type <security|code|test|docs>]
 [--thread-id <id>] [--thread-name <name>]` writes one record and prints its id, `F<n>`. A finding
 needs `--cites`: the rule, the requirement, the scenario, the CWE id or the answer that it breaks.
-Each kind but `answered` needs `--where`, except a record of the check `host_check` or
-`merge`, which needs none. A lead and an
-outside item need `--type`, and the call also adds a debt entry with `debt.py add`, at the `to`
-commit of the pass, with the thread that the call gave, and prints its id, `D<n>`, after the id of
+Each kind but `answered` needs `--where`, except a finding of the check `host_check` or `merge`,
+which needs none. A lead and an outside item need `--where` too, also under those two checks,
+because their debt entry holds the place; they need `--type`, and the call also adds a debt entry
+with `debt.py add`, at the `to` commit of the pass, with the thread that the call gave, and prints its id, `D<n>`, after the id of
 the record. The thread is the thread of the run in the Inbox; it goes to the debt entry only, and
 `findings.yaml` holds no thread.
 
@@ -50,8 +50,8 @@ commit; a repo with no such key leaves no file out as a test file).
 
 The checks that `--check` takes are the twenty-three of CHECKS below. `result_gate` is the
 check of the owner. The last two, `host_check` (a red check of the host) and `merge` (a conflict
-with the default branch), are the checks of Ship, a group of their own: a record of them needs no
-place. Which changes that the owner asks for at the result gate become such a record,
+with the default branch), are the checks of Ship, a group of their own: a finding of them needs no
+place, and a lead or an item outside the change of them needs one. Which changes that the owner asks for at the result gate become such a record,
 and how the session writes it, are in The rounds of `skills/slice-build/FIX-ROUND.md`.
 
 The file is `openspec/changes/<name>/findings.yaml`. The tool runs inside the repo, from any folder
@@ -95,7 +95,7 @@ READING = ("code_review", "smell", "unasked", "docs", "adr", "decisions", "verif
 OWNER = ("result_gate",)
 SHIP = ("host_check", "merge")
 CHECKS = MECHANICAL + READING + OWNER + SHIP
-NO_PLACE = SHIP
+NO_PLACE = SHIP  # a finding of these checks needs no place; a lead or an outside item still does
 RULES = ("openspec/verify.md", "none")
 PLACE = re.compile(r"^[^:\s][^:]*:\d+(-\d+)?$")
 FILE_NAME = "findings.yaml"

@@ -66,4 +66,4 @@ Out of scope:
 - Changed skill texts: verify, owner-gate, pr, the fix round and the briefs of the readers in slice-build, the autonomy and the run rules in grilling, idea, inbox, ledger, and each skill that names the three step commands.
 - Changed documents: the reference of verify, of Ship and of setup, the overview, the README, the glossary, the walkthrough page and three diagrams.
 - No key of `i2c.yaml` changes, and the version of the config stays.
-- A change that is verified and not shipped when this lands is shipped with the new command. A record of the result gate from before, which names no commit, still counts as an outcome.
+- A change that is verified and not shipped when this change is merged is shipped with the new command. A record of the result gate from before, which names no commit, still counts as an outcome.

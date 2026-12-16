@@ -2679,7 +2679,7 @@ entries:
     phase: "idea"
     scope: "program-design"
     kind: "choice"
-    status: "settled"
+    status: "replaced"
     opened_by: "q52"
     replaces: null
     asked: "2026-12-16T08:32:29Z"
@@ -2957,3 +2957,49 @@ entries:
     leads_to: "none"
     doubt: "A host that is only slow for longer than the wait stops Ship though the push arrived, and the owner must start Ship again."
     observed: null
+  - id: "q74"
+    type: "decision"
+    phase: "verify"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q52"
+    replaces: "q65"
+    asked: "2026-12-16T18:32:33Z"
+    question: "A hint for later that comes from a red check on GitHub or from a merge conflict: must it name a file and a line?"
+    background: "Finding F14 of pass 1 of verify: the record tool refused a lead of the checks host_check and merge with no place, and the plan said that any record of the two needs no place. A lead and an item outside the change also get a debt entry, and the debt log takes only an entry with a file and a line, so two requirements contradicted each other. Ship itself writes only findings of the two checks."
+    options:
+      a: "Only a finding of these two kinds goes without a file and line; a hint still needs one (the tool stays as it is, one sentence of the spec changes)"
+      b: "Such a hint is taken and gets no entry in the debt log (it is lost when the change is archived)"
+      c: "The debt log takes an entry with no file and line (a wider change to the debt log)"
+    pros:
+      a: "No change to the debt log; the code stays as it is"
+      b: "The sentence of the plan stays as it is"
+      c: "Every hint still reaches the debt log"
+    cons:
+      a: "A hint of a check of the host, if one were ever wanted, needs a file and a line"
+      b: "It breaks the rule that every hint gets a debt entry, and the hint is lost after the archive"
+      c: "The sorted list, the issues and the duplicate check of the debt log all rest on the place"
+    recommended: "a"
+    reason: "Ship never writes such a hint, so nothing is lost, and the debt log keeps its rule."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: null
+    predicted_outcome: null
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: Ship never writes such a hint, so nothing is lost, and the debt log keeps its rule."
+      by: "owner"
+      rule: null
+      at: "2026-12-16T18:32:33Z"
+    thoughts: "The earlier entry rested on the thought that neither check has a place, so no record of the two needs one. What proved it wrong: the test writer of fix round 1 found that a lead or an item outside the change of the two checks cannot get its debt entry, because the debt log refuses an entry with no place."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null

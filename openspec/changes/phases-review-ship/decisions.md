@@ -52,6 +52,14 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 **Doubt:** A host that is only slow for longer than the wait stops Ship though the push arrived, and the owner must start Ship again.
 
+## Changed in the build
+
+### A hint for later that comes from a red check on GitHub or from a merge conflict: must it name a file and a line?
+
+- **Before:** How does the record tool take a finding of Ship?: Two new checks in a group of their own, host_check and merge: a record of one of them needs no place, and still needs its why and what it cites (the name and the link of the check, or the commit of the default branch)
+- **Now:** Only a finding of these two kinds goes without a file and line; a hint still needs one (the tool stays as it is, one sentence of the spec changes)
+- **Decided by:** owner
+
 ## Product design
 
 | Decision | Decided | By |
@@ -705,12 +713,12 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | Which commit of the default branch does unseen merge the seen commit with? | The merge base of the head with the default branch, taken with the local branch and with its remote-tracking branch, whichever of the two merge bases is newer | agent |
 | How does the ship tool read the checks of the host? | It asks gh pr view for the head of the pull request, its merge state and the count of its checks, and gh pr checks with JSON for the bucket of each check. It asks every 15 seconds, leaves at the first failed check, counts a cancelled check as still running, and says none when the host lists no check for 120 seconds | agent |
 | Which libraries does the change add? | None: the ship tool uses the standard library and PyYAML, which the kit has, and calls git and gh as programs | agent |
-| How does the record tool take a finding of Ship? | Two new checks in a group of their own, host_check and merge: a record of one of them needs no place, and still needs its why and what it cites (the name and the link of the check, or the commit of the default branch) | agent |
 | What does the record of the result gate hold after the change? | One more field, commit: the head that the last approved review showed. The source gains the value always, for a review that ran with no criterion. A record with the outcome off or skipped holds no commit, and a record from before the change with no commit still counts as an outcome | agent |
 | Where do the new files live, and what are the new names? | The command in skills/ship/SKILL.md, alone in its folder; the tool in skills/slice-build/ship.py, beside the record tool that it reads; its tests in maintainer/test_ship_tool.py. The stages are Final review, Push and checks, Archive, and Ready and merge. The round for a conflict is the route merge of the fix round | agent |
 | Which skill holds which rule of Ship? | The ship skill holds the four stages, their order and what sends a change back. The rules of the gate and its record stay in the owner-gate skill, the push, the text of the pull request and the merge stay in the pull request skill, and the rounds stay in the fix round of the slice-build skill. The ship skill points to each | agent |
 | What does ship.py checks answer when the wait is over before the settle time and the host has listed no check? | It says checks: running and exits 3 when the wait is over; checks: none comes only after the whole settle time | agent |
 | From when does the settle time of ship.py checks count while the host still shows another head for the pull request? | From the first ask at which the host shows the head of the local branch | agent |
+| A hint for later that comes from a red check on GitHub or from a merge conflict: must it name a file and a line? | Only a finding of these two kinds goes without a file and line; a hint still needs one (the tool stays as it is, one sentence of the spec changes) | owner |
 
 ### Which commands does the ship tool have?
 
@@ -780,18 +788,6 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 ---
 
-### How does the record tool take a finding of Ship?
-
-> Two new checks in a group of their own, host_check and merge: a record of one of them needs no place, and still needs its why and what it cites (the name and the link of the check, or the commit of the default branch)
-
-**Why:** A made-up place points a writer at the wrong file, and the check of the owner is no check of the host.
-
-**Not chosen:**
-
-- The check result_gate with a made-up place: A record names a place that holds no fault
-
----
-
 ### What does the record of the result gate hold after the change?
 
 > One more field, commit: the head that the last approved review showed. The source gains the value always, for a review that ran with no criterion. A record with the outcome off or skipped holds no commit, and a record from before the change with no commit still counts as an outcome
@@ -850,6 +846,19 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 **Not chosen:**
 
 - From the start of the call: A host that shows the old head for longer than the settle time gives checks: none at the first ask that shows the pushed head, before it had time to list a check of it, and Ship would archive with no check waited for
+
+---
+
+### A hint for later that comes from a red check on GitHub or from a merge conflict: must it name a file and a line?
+
+> Only a finding of these two kinds goes without a file and line; a hint still needs one (the tool stays as it is, one sentence of the spec changes)
+
+**Why:** recommendation: Ship never writes such a hint, so nothing is lost, and the debt log keeps its rule.
+
+**Not chosen:**
+
+- Such a hint is taken and gets no entry in the debt log (it is lost when the change is archived): It breaks the rule that every hint gets a debt entry, and the hint is lost after the archive
+- The debt log takes an entry with no file and line (a wider change to the debt log): The sorted list, the issues and the duplicate check of the debt log all rest on the place
 
 ## Slices and tests
 

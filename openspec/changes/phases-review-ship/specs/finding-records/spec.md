@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Each finding is a record that says why, where and at which commit
-The record tool SHALL keep `findings.yaml` in the change folder. Each record SHALL hold its pass, its check, its kind, the place as a file and a line, and one sentence on why it is a finding; a record of the kind `answered` MAY hold no place, and so MAY a record of the check `host_check` or `merge`. A record of the kind `finding` SHALL cite what it breaks. The place SHALL stand at the last commit of its pass, and the pass SHALL name that commit.
+The record tool SHALL keep `findings.yaml` in the change folder. Each record SHALL hold its pass, its check, its kind, the place as a file and a line, and one sentence on why it is a finding; a record of the kind `answered` MAY hold no place, and so MAY a finding of the check `host_check` or `merge`. A record of the kind `finding` SHALL cite what it breaks. The place SHALL stand at the last commit of its pass, and the pass SHALL name that commit.
 
 #### Scenario: A finding of the change
 - **WHEN** a reader records a finding with a check, a citation, a why and a file with a line

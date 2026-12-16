@@ -22,7 +22,7 @@ See `proposal.md` for the why. This section holds only the state that shapes the
 
 - One home for each rule. The ship skill holds the four stages, their order and what sends a change back. The rules of the gate stay in the owner-gate skill, the push and the text of the pull request stay in the pull request skill, and the rounds stay in the fix round. The ship skill points to each.
 - The four questions of Ship that rest on git and on the host are answered by a tool with a test, and never worked out by a session.
-- A change that is verified and not shipped when this lands is shipped with the new command, with no migration.
+- A change that is verified and not shipped when this change is merged is shipped with the new command, with no migration.
 
 **Non-Goals:**
 
@@ -119,7 +119,7 @@ Settled at Program design.
 
 - The command: `/idea-to-code:ship <change>`, in `skills/ship/SKILL.md`. Its stages are Final review, Push and checks, Archive, and Ready and merge.
 - The record of the result gate in `gates.json`: a record with the outcome `reviewed` gains the field `commit`, the full hash of the head that the last approved review showed. `source` gains the value `always`, for a review that ran with no criterion, with an empty list `criteria`. The outcome `passed` is no longer written for the result gate. A record with no `commit` still counts as an outcome.
-- The event of a review that waits: `ledger.py event --step ship --event stopped --note "final review at <commit>"`. A session that resumes reads the commit from that note and gives it to `ship.py unseen --since`.
+- The event of a review that waits: `ledger.py event --step ship --event stopped --note "final review at <commit>"`. A session that starts Ship again reads the last event of the step before it appends its own `started`, takes the commit from that note and gives it to `ship.py unseen --since`, before it applies the gate.
 - The push of the archive commit: no push check of the owner gate. The merge test and `ship.py unseen --change`, which Ship runs before the archive, stand in its place, and the push rule of the pull request skill and the push check of the owner-gate skill name this exception.
 - The route `merge` of the fix round: the session starts the merge of the default branch, one fresh writer of the size `medium` resolves the conflicted files and changes no other file, the session checks that, runs the whole suite and commits one merge commit.
 - A scoped pass: the brief of a reader names `ship.py unseen --base <Base> --since <from> --patch` as the diff of the pass, in place of `git diff <from> <to>`.

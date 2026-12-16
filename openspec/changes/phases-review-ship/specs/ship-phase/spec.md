@@ -63,7 +63,7 @@ The stage Final review SHALL apply the result gate of the change, after it has s
 - **THEN** the session shows the summary in the chat and asks the one question of the gate there
 
 ### Requirement: A session that starts Ship again finds the review that waits
-A session that starts Ship for a change whose final review waits SHALL read the reviewed commit from the note of the last event of the step `ship`, and ask what is unseen since that commit. With nothing unseen, the review SHALL wait as before, and the session SHALL send no second review. With a commit unseen, the session SHALL send a review of the unseen commits in place of the review that waits.
+A session that starts Ship SHALL read the last event of the step `ship` before it appends its own `started`. When that event holds the note of a final review that waits, the session SHALL ask what is unseen since the commit of the note, before it applies the result gate. With nothing unseen, the review SHALL wait as before, and the session SHALL send no second review. With a commit unseen, it SHALL send a review of the unseen commits in place of the review that waits.
 
 #### Scenario: Ship starts again and nothing is unseen
 - **WHEN** a session starts Ship for a change whose final review waits, and no commit follows the commit of the note
