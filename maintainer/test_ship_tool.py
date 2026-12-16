@@ -1,5 +1,5 @@
-"""Tests of the ship tool, slices S1, S2 and S4 of phases-review-ship: the commands `verified`,
-`unseen` and `checks`.
+"""Tests of the ship tool, slices S1, S2, S4 and S5 of phases-review-ship: the commands
+`verified`, `unseen`, `checks` and `merge`.
 
 Seam: the command line of `skills/slice-build/ship.py`, run as a process on a temporary git repo
 (design.md, seam map, row The ship tool). Git and the file system are real. The temporary repo is
@@ -114,6 +114,37 @@ The contract that the classes of S4 read beyond the interface sheet (the code wr
 - The answer of the stand-in changes at the seconds that a test names, counted from the first
   call of `gh` in a run of the tool.
 
+The classes from MergeCase on are slice S5: the command `merge --base <branch>`. Their temporary
+repo is the repo of UnseenCase, and a second clone of the bare remote pushes the commits that
+stand on the remote alone, so the repo holds them in no branch and no remote-tracking branch until
+it fetches. The expected values come from the ship-phase delta spec (The ship tool tests a merge
+and writes nothing; The ship tool answers by its exit code) and the block The ship tool of the
+interface sheet:
+
+- `merge` fetches the branch from the remote `origin` where the repo has that remote, and tests
+  the merge against what it fetched. It writes nothing to the working tree and nothing to the
+  index.
+- Exit 0 and the line `merge: clean, behind <n>`, where `<n>` is the count of the commits of the
+  default branch that the head does not hold.
+- Exit 1 and the line `merge: conflict`, then the path of each conflicted file, one on a line.
+- A branch that neither the repo nor its remote holds: exit 2, with one line on standard error
+  that starts with `ship:` and nothing on standard output.
+- The tool changes no file, nothing of the index and no branch; the fetch of `merge` is its only
+  write.
+
+The contract that the classes of S5 read beyond the interface sheet (the code writer follows it):
+
+- With exit 0, the line `merge: clean, behind <n>` is the one line of standard output.
+- A conflicted path is printed from the root of the repo, each once, in any order, after the line
+  `merge: conflict`; a file that the default branch changed and that merges cleanly is not
+  printed.
+- In a repo with no remote `origin`, and for a branch that the repo holds and the remote does
+  not, the tool tests the merge against the local branch.
+- What the tool leaves as it was: the files of the working tree, `git status`, the index (`git
+  ls-files --stage` and the staged diff), the head and its branch, the local branches, the
+  stash, no merge in progress, and the branches of the remote. The remote-tracking branches and
+  the object store, which the fetch writes, are not read.
+
 Each test names its scenario and the wrong behaviour that makes it fail, in a `Scenario:` and a
 `Fails when:` line.
 """
@@ -128,7 +159,7 @@ import sys
 import time
 import unittest
 
-from maintainer.test_debt import SLICE_BUILD_DIR, UPLOAD
+from maintainer.test_debt import GUIDE, SLICE_BUILD_DIR, UPLOAD
 from maintainer.test_findings import BASE, CHANGE, FINDINGS_FILE, FindingsCase
 
 SHIP = SLICE_BUILD_DIR / "ship.py"
@@ -1872,6 +1903,455 @@ class APullRequestThatIsNoNumber(ChecksCase):
             with self.subTest(pr=value):
                 done, _ = self.checks("--pr=" + value, *FAST)
                 self.assertReachedNoGh(done)
+
+
+# ---------------------------------------------------------------------------
+# Slice S5: the command `merge`
+# ---------------------------------------------------------------------------
+
+# A line that the default branch adds to the guide, a file that the working branch does not change.
+MAIN_GUIDE_LINE = "A line of the guide on main, after the branch."
+# The line 3 of the guide as the working branch and as the default branch change it, so a merge of
+# the two conflicts in the guide too.
+GUIDE_LINE_3 = "Run `upload --dry-run` to see what would be uploaded."
+BRANCH_GUIDE_LINE_3 = "Run `upload --dry-run <name>` to see what one file would upload."
+MAIN_GUIDE_LINE_3 = "Run `upload --check` to see what would be uploaded."
+# A branch that neither the repo nor its remote holds, and two that only one of them holds.
+NO_BRANCH = "no-such-branch"
+REMOTE_ONLY_BRANCH = "release"
+LOCAL_ONLY_BRANCH = "trunk"
+# The changes of the owner that stand in the repo while the tool runs: a stash entry, an unstaged
+# change of the README (which the default branch changes too), a staged change of the guide and an
+# untracked file.
+STASHED_LINE = "A line of the guide that the owner stashed."
+UNSTAGED_LINE = "A line of the README in the working tree, not staged."
+STAGED_LINE = "A line of the guide in the index, not committed."
+UNTRACKED_FILE = "notes.txt"
+
+
+class MergeCase(UnseenCase):
+    """UnseenCase with a second clone `other` of the bare remote, made on the first use. A commit
+    that a test pushes from it stands on the remote and in no branch and no remote-tracking branch
+    of the repo, until the repo fetches."""
+
+    def setUp(self):
+        self.other = None
+        super().setUp()
+
+    def merge_test(self, base=BASE, cwd=None):
+        return self.ship("merge", "--base", base, cwd=cwd)
+
+    def git_at(self, path, *args):
+        done = subprocess.run(["git", *args], cwd=path, env=self.env(), capture_output=True,
+                              text=True, check=True)
+        return done.stdout
+
+    def in_other(self, *args):
+        if self.other is None:
+            self.other = self.tmp / "other"
+            self.git_at(self.tmp, "clone", "-q", "-b", BASE, str(self.origin), str(self.other))
+        return self.git_at(self.other, *args)
+
+    def remote_commit(self, rel, text, branch=BASE):
+        """A commit that writes `rel` on `branch` of the remote, pushed from the second clone;
+        `branch` starts at the tip of `main` when the remote does not hold it. Return the
+        commit."""
+        held = self.in_other("ls-remote", "--heads", "origin", branch).strip()
+        self.in_other("fetch", "-q", "origin")
+        self.in_other("checkout", "-q", "-B", branch, "origin/%s" % (branch if held else BASE))
+        path = self.other / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        self.in_other("add", "-A")
+        self.in_other("commit", "-q", "-m", "a commit on %s of the remote" % branch)
+        self.in_other("push", "-q", "origin", branch)
+        return self.in_other("rev-parse", "HEAD").strip()
+
+    def assertNotFetched(self, commit):
+        """No branch and no remote-tracking branch of the repo holds `commit`: the repo has not
+        even fetched it."""
+        found = subprocess.run(["git", "cat-file", "-e", "%s^{commit}" % commit], cwd=self.repo,
+                               env=self.env(), capture_output=True, text=True)
+        self.assertNotEqual(found.returncode, 0, "the repo already holds the commit of the remote")
+
+    def push_main(self):
+        self.git("push", "-q", "origin", BASE)
+
+    def assertClean(self, done, behind):
+        """Exit 0 and the one line `merge: clean, behind <behind>`."""
+        self.assertEqual(lines(done.stdout), ["merge: clean, behind %d" % behind],
+                         "exit %s\nstdout:\n%s\nstderr:\n%s"
+                         % (done.returncode, done.stdout, done.stderr))
+        self.assertEqual(done.returncode, 0, msg=done.stdout + done.stderr)
+
+    def assertConflict(self, done, *paths):
+        """Exit 1, the line `merge: conflict`, then the path of each file of `paths`, one on a
+        line, each once."""
+        out = lines(done.stdout)
+        self.assertEqual(out[:1], ["merge: conflict"], "exit %s\nstdout:\n%s\nstderr:\n%s"
+                         % (done.returncode, done.stdout, done.stderr))
+        self.assertEqual(sorted(out[1:]), sorted(paths), msg=done.stdout + done.stderr)
+        self.assertEqual(done.returncode, 1, msg=done.stdout + done.stderr)
+
+    def state(self):
+        """What the tool must leave as it was: the files of the working tree, `git status`, the
+        index, the head and its branch, the local branches, the stash, a merge in progress, and
+        the branches of the remote."""
+        merging = subprocess.run(["git", "rev-parse", "-q", "--verify", "MERGE_HEAD"],
+                                 cwd=self.repo, env=self.env(), capture_output=True, text=True)
+        return {
+            "the files of the working tree": self.tree_files(),
+            "git status": self.status(),
+            "the index": self.git("ls-files", "--stage"),
+            "the staged diff": self.git("diff", "--cached", "--no-color"),
+            "the head": self.head(),
+            "the branch of the head": self.git("symbolic-ref", "-q", "HEAD"),
+            "the local branches": self.git("for-each-ref", "--format=%(refname) %(objectname)",
+                                           "refs/heads"),
+            "the stash": self.git("stash", "list", "--format=%H %gs"),
+            "a merge in progress": merging.returncode == 0,
+            "the branches of the remote": self.git_at(self.origin, "for-each-ref",
+                                                      "--format=%(refname) %(objectname)"),
+        }
+
+    def assertSameState(self, before):
+        after = self.state()
+        for key, value in before.items():
+            self.assertEqual(after[key], value, "the tool changed %s" % key)
+
+
+class TheBranchMergesCleanly(MergeCase):
+    """Requirement: The ship tool tests a merge and writes nothing (a branch that holds the tip of
+    the default branch). The branch `fresh` leaves `main` at its tip, on the repo and on the
+    remote, and changes the guide."""
+
+    def fresh_branch(self):
+        self.git("checkout", "-q", "-b", "fresh", BASE)
+        self.append(GUIDE_FILE, "Run `upload --size <name>`.", "docs(upload): name the size")
+
+    def test_a_branch_that_left_the_tip_of_main_prints_clean_behind_0(self):
+        """Scenario: The branch merges cleanly
+
+        Fails when: for a branch that holds the tip of the default branch on the repo and on the
+        remote, `merge` prints another line than `merge: clean, behind 0`, another count than 0,
+        or exits with another code than 0
+        """
+        self.fresh_branch()
+        self.assertClean(self.merge_test(), 0)
+
+    def test_merge_answers_from_a_folder_below_the_root(self):
+        """Scenario: The branch merges cleanly
+        The edge: the tool runs from the folder `src/` of the repo, as the interface sheet lets
+        it.
+
+        Fails when: `merge` reads the folder that it runs from as the root of the repo, so it
+        refuses or answers otherwise from `src/` than from the root
+        """
+        self.fresh_branch()
+        self.assertClean(self.merge_test(cwd=self.repo / "src"), 0)
+
+
+class TheBranchIsOnlyBehind(MergeCase):
+    """Requirement: The ship tool tests a merge and writes nothing (a branch that is behind). In
+    the fixture, `main` already holds one commit after the branch left it, the line of the
+    README."""
+
+    def test_two_commits_of_main_on_other_files_print_clean_behind_2(self):
+        """Scenario: The branch is only behind
+
+        Fails when: the default branch gained two commits on the README and the guide, which the
+        branch does not change, and `merge` prints another count than 2, a conflict, or exits
+        with another code than 0
+        """
+        self.main_commit(GUIDE_FILE, self.read(GUIDE_FILE) + MAIN_GUIDE_LINE + "\n",
+                         "docs: add a line to the guide on main")
+        self.push_main()
+        self.assertClean(self.merge_test(), 2)
+
+    def test_a_branch_that_is_behind_is_not_merged_by_the_tool(self):
+        """Scenario: The branch is only behind
+        The tool half of `Ship pushes without a merge`: the test of the merge merges nothing into
+        the working branch.
+
+        Fails when: `merge` merges the default branch into the working branch, or moves it to
+        another commit, so its head or its file of the default branch changes
+        """
+        head = self.head()
+        self.main_commit(GUIDE_FILE, self.read(GUIDE_FILE) + MAIN_GUIDE_LINE + "\n",
+                         "docs: add a line to the guide on main")
+        self.push_main()
+        self.assertClean(self.merge_test(), 2)
+        self.assertEqual(self.head(), head, "the head of the working branch moved")
+        self.assertNotIn(MAIN_GUIDE_LINE, self.read(GUIDE_FILE))
+
+    def test_a_commit_that_only_the_remote_holds_is_counted(self):
+        """Scenario: The branch is only behind
+        The edge: the second commit of the default branch stands on the remote alone, not in the
+        local `main` and not in `origin/main` of the repo.
+
+        Fails when: `merge` counts the commits of the local default branch or of its
+        remote-tracking branch as it stood before the call, with no fetch, so it prints
+        `behind 1`
+        """
+        commit = self.remote_commit(GUIDE_FILE, GUIDE + MAIN_GUIDE_LINE + "\n")
+        self.assertNotFetched(commit)
+        self.assertClean(self.merge_test(), 2)
+
+    def test_a_repo_with_no_remote_tests_its_local_default_branch(self):
+        """Scenario: The branch is only behind
+        The edge: a repo with no remote `origin`, where the tool fetches nothing.
+
+        Fails when: `merge` refuses or fails in a repo that has no remote `origin`, in place of
+        testing the merge against the local default branch and printing `behind 1`
+        """
+        self.git("remote", "remove", "origin")
+        self.assertClean(self.merge_test(), 1)
+
+
+class TheBranchHasAConflict(MergeCase):
+    """Requirement: The ship tool tests a merge and writes nothing (a conflict). `main` changes
+    `src/upload.py` at the place where `upload` changed it, and holds the line of the README
+    that merges cleanly; the repo pushes it to the remote."""
+
+    def conflict_on_main(self):
+        self.main_commit(SOURCE, MAIN_SOURCE, "feat: add the kind of a file on main")
+        self.push_main()
+
+    def test_the_same_line_changed_on_both_branches_prints_conflict_and_the_file(self):
+        """Scenario: The branch has a conflict
+
+        Fails when: for a file that both branches changed at the same line, `merge` prints no
+        `merge: conflict`, leaves out `src/upload.py`, lists the README that merges cleanly, or
+        exits with another code than 1
+        """
+        self.conflict_on_main()
+        self.assertConflict(self.merge_test(), SOURCE)
+
+    def test_a_conflict_leaves_the_working_tree_and_the_index_as_they_were(self):
+        """Scenario: The branch has a conflict
+        The edge: the working tree and the index after the answer, in a clean repo.
+
+        Fails when: the test of a conflicting merge leaves conflict markers or the file of the
+        default branch in `src/upload.py`, a merge in progress, a conflicted or a staged entry in
+        the index, or a file that the merge brought
+        """
+        self.conflict_on_main()
+        before = self.state()
+        self.assertEqual(before["git status"], [], "the repo is not clean before the call")
+        self.assertConflict(self.merge_test(), SOURCE)
+        self.assertSameState(before)
+        self.assertEqual(self.read(SOURCE), BRANCH_SOURCE)
+
+    def test_each_of_two_conflicted_files_stands_on_a_line_of_its_own(self):
+        """Scenario: The branch has a conflict
+        The edge: both branches changed the line 3 of the guide too, so two files conflict.
+
+        Fails when: `merge` names only the first conflicted file, or puts the two paths on one
+        line, or names a file twice
+        """
+        self.assertIn(GUIDE_LINE_3, self.read(GUIDE_FILE))
+        self.write(GUIDE_FILE, self.read(GUIDE_FILE).replace(GUIDE_LINE_3, BRANCH_GUIDE_LINE_3))
+        self.commit("docs(upload): name the file of the dry run")
+        self.git("checkout", "-q", BASE)
+        self.write(GUIDE_FILE, self.read(GUIDE_FILE).replace(GUIDE_LINE_3, MAIN_GUIDE_LINE_3))
+        self.write(SOURCE, MAIN_SOURCE)
+        self.commit("feat: add the kind of a file and the check on main")
+        self.git("checkout", "-q", CHANGE)
+        self.push_main()
+        self.assertConflict(self.merge_test(), SOURCE, GUIDE_FILE)
+
+
+class TheDefaultBranchMovedOnTheRemote(MergeCase):
+    """Requirement: The ship tool tests a merge and writes nothing (it fetches the default branch
+    from the remote `origin`). The commit that conflicts stands on `main` of the remote alone,
+    pushed from the second clone."""
+
+    def test_a_conflicting_commit_that_only_the_remote_holds_prints_conflict(self):
+        """Scenario: The default branch moved on the remote
+        The Done when line of S5: exit 1 with `merge: conflict` and the file for a conflict that
+        only the remote holds.
+
+        Fails when: `merge` tests the merge against the local default branch or against
+        `origin/main` as the repo held it before the call, with no fetch, so it prints
+        `merge: clean, behind 1` for a conflict that the remote holds
+        """
+        commit = self.remote_commit(SOURCE, MAIN_SOURCE)
+        self.assertNotFetched(commit)
+        self.assertConflict(self.merge_test(), SOURCE)
+
+    def test_the_fetch_moves_no_local_branch(self):
+        """Scenario: The default branch moved on the remote
+        The edge: the local default branch after the fetch of the remote.
+
+        Fails when: the fetch of `merge` moves the local `main` to the commit of the remote, as
+        `git fetch origin main:main` or a pull would, or moves the working branch
+        """
+        commit = self.remote_commit(SOURCE, MAIN_SOURCE)
+        branches = self.git("for-each-ref", "--format=%(refname) %(objectname)", "refs/heads")
+        self.assertConflict(self.merge_test(), SOURCE)
+        self.assertEqual(self.git("for-each-ref", "--format=%(refname) %(objectname)",
+                                  "refs/heads"), branches, "a local branch moved")
+        self.assertNotEqual(self.git("rev-parse", BASE).strip(), commit)
+
+
+class ABranchThatTheRepoDoesNotHold(MergeCase):
+    """Requirement: The ship tool answers by its exit code (a refusal of `merge`). Each test first
+    runs a call that the tool takes, so the refusal is the one of the branch, not of the
+    command."""
+
+    def test_a_branch_that_neither_the_repo_nor_its_remote_holds_exits_2(self):
+        """Scenario: A branch that the repo does not hold
+
+        Fails when: `merge --base no-such-branch` is answered with a clean merge or a conflict,
+        or refused with a line on standard output, with more than one line on standard error or
+        with a trace, while `merge --base main` is taken
+        """
+        self.assertClean(self.merge_test(), 1)
+        self.assertRefused(self.merge_test(NO_BRANCH))
+
+    def test_a_branch_that_only_the_remote_holds_is_taken(self):
+        """Scenario: A branch that the repo does not hold
+        The edge still inside the rule: the default branch `release` stands on the remote alone,
+        one commit after the tip of `main`.
+
+        Fails when: `merge` looks for the branch in the repo before it fetches, so it refuses a
+        default branch that only the remote holds, or counts another number than 2
+        """
+        commit = self.remote_commit(GUIDE_FILE, GUIDE + MAIN_GUIDE_LINE + "\n",
+                                    branch=REMOTE_ONLY_BRANCH)
+        self.assertNotFetched(commit)
+        self.assertClean(self.merge_test(REMOTE_ONLY_BRANCH), 2)
+
+    def test_a_branch_that_only_the_repo_holds_is_taken(self):
+        """Scenario: A branch that the repo does not hold
+        The edge still inside the rule: the default branch `trunk` stands in the repo alone, at
+        the tip of `main`, and the remote does not hold it.
+
+        Fails when: the failed fetch of a branch that the remote does not hold ends `merge` with
+        exit 2, though the repo holds the branch
+        """
+        self.git("branch", LOCAL_ONLY_BRANCH, BASE)
+        self.assertClean(self.merge_test(LOCAL_ONLY_BRANCH), 1)
+
+
+class TheToolLeavesTheRepoAsItWas(MergeCase):
+    """Requirement: The ship tool answers by its exit code (the tool changes no file, nothing of
+    the index and no branch; the fetch of `merge` is its only write). Each test records a pass,
+    so `verified` answers; stashes a change of the owner; leaves an unstaged change of the
+    README, which the default branch changes too, a staged change of the guide and an untracked
+    file; and runs `verified`, `unseen` and `merge`, each with the answer that it must give. The
+    remote-tracking branches and the object store, which the fetch writes, are not read."""
+
+    def owner_changes(self):
+        """Record a pass, then leave the changes of the owner in the repo; return the state."""
+        self.run_pass()
+        self.commit_records()
+        self.write(GUIDE_FILE, self.read(GUIDE_FILE) + STASHED_LINE + "\n")
+        self.git("stash", "push", "-q", "-m", "kept by the owner")
+        self.write("README.md", self.read("README.md") + UNSTAGED_LINE + "\n")
+        self.write(GUIDE_FILE, self.read(GUIDE_FILE) + STAGED_LINE + "\n")
+        self.git("add", GUIDE_FILE)
+        self.write(UNTRACKED_FILE, "A note of the owner, not tracked.\n")
+        before = self.state()
+        self.assertTrue(before["the stash"].strip(), "the stash holds no entry of the owner")
+        self.assertEqual(len(before["git status"]), 3, before["git status"])
+        return before
+
+    def run_the_tool(self):
+        """`verified`, `unseen` with and without `--patch`; return the result of `merge`."""
+        self.assertVerified(self.verified(), 1)
+        self.assertNothingUnseen(self.unseen("--since", self.head()))
+        self.assertNothingUnseen(self.unseen("--since", self.head(), "--patch"))
+        return self.merge_test()
+
+    def test_a_clean_merge_leaves_the_repo_as_it_was(self):
+        """Scenario: The tool leaves the repo as it was
+        The edge: a clean merge, with a commit of the guide that only the remote holds.
+
+        Fails when: after `verified`, `unseen` and a clean `merge`, a file of the working tree,
+        `git status`, the index, the head or its branch, a local branch, the stash or a branch of
+        the remote differs, or a merge is in progress, as after a trial `git merge` and an abort,
+        or a stash of the changes and a pop
+        """
+        self.remote_commit(GUIDE_FILE, GUIDE + MAIN_GUIDE_LINE + "\n")
+        before = self.owner_changes()
+        self.assertClean(self.run_the_tool(), 2)
+        self.assertSameState(before)
+
+    def test_a_conflict_leaves_the_repo_as_it_was(self):
+        """Scenario: The tool leaves the repo as it was
+        The edge: a merge with a conflict in `src/upload.py`, with the commit that conflicts on
+        the remote alone.
+
+        Fails when: after `verified`, `unseen` and a `merge` that finds a conflict, a file of the
+        working tree, `git status`, the index, the head or its branch, a local branch, the stash
+        or a branch of the remote differs, or the merge is left in progress with its conflict
+        markers
+        """
+        self.remote_commit(SOURCE, MAIN_SOURCE)
+        before = self.owner_changes()
+        self.assertConflict(self.run_the_tool(), SOURCE)
+        self.assertSameState(before)
+
+
+class AMergeBaseThatStartsWithADash(MergeCase):
+    """Requirement: The ship tool refuses a name that git or gh could read as an option (the
+    value of `--base` of `merge`). A stand-in `git` first on the path logs the words of each call
+    and runs the real git, as in ABaseOrACommitThatStartsWithADash. Each test first runs a call
+    that the tool takes."""
+
+    def setUp(self):
+        self.bin = None
+        super().setUp()
+
+    def env(self):
+        env = super().env()
+        if self.bin is None:
+            real = shutil.which("git", path=env.get("PATH"))
+            self.bin = self.tmp / "bin"
+            self.bin.mkdir()
+            self.calls = self.tmp / "git-calls.txt"
+            wrapper = self.bin / "git"
+            wrapper.write_text("#!/bin/sh\nprintf '%%s\\n' \"$*\" >> %s\nexec %s \"$@\"\n"
+                               % (shlex.quote(str(self.calls)), shlex.quote(real)),
+                               encoding="utf-8")
+            wrapper.chmod(0o755)
+        env["PATH"] = str(self.bin) + os.pathsep + env.get("PATH", "")
+        return env
+
+    def ship_logged(self, *args):
+        """Run the ship tool with an empty log of the calls of git; return it and the calls."""
+        self.calls.write_text("", encoding="utf-8")
+        done = self.ship(*args)
+        return done, lines(self.calls.read_text(encoding="utf-8"))
+
+    def test_a_merge_base_that_starts_with_a_dash_is_refused_and_reaches_no_git(self):
+        """Scenario: A base or a commit that starts with a dash
+        The edge first out of the rule: `merge --base=--output=x`.
+
+        Fails when: `merge --base=--output=x` is not refused with exit 2, one line on standard
+        error and nothing on standard output, or the tool runs git, its fetch included, with
+        `--output=x`, or the file `x` appears, while `merge --base main` is taken
+        """
+        self.assertClean(self.merge_test(), 1)
+        done, calls = self.ship_logged("merge", "--base=" + DASH_VALUE)
+        self.assertRefused(done)
+        self.assertEqual([call for call in calls if DASH_VALUE in call], [],
+                         "git ran with %s" % DASH_VALUE)
+        self.assertFalse((self.repo / DASH_FILE).exists(), "git wrote the file %s" % DASH_FILE)
+
+    def test_a_merge_base_with_a_dash_inside_its_name_is_taken(self):
+        """Scenario: A base or a commit that starts with a dash
+        The edge still inside the rule: `merge --base release-1`, a branch of the repo and of its
+        remote whose name holds a dash that it does not start with.
+
+        Fails when: `merge` refuses each value of `--base` that holds a dash, not only one that
+        starts with a dash, so the default branch `release-1` is refused or not answered with
+        `merge: clean, behind 1`
+        """
+        self.git("branch", "release-1", BASE)
+        self.git("push", "-q", "origin", "release-1")
+        self.assertClean(self.merge_test("release-1"), 1)
 
 
 if __name__ == "__main__":
