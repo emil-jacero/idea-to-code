@@ -30,7 +30,9 @@ merge rule says who merges.
 > **Stops for the owner when:**
 > - the final review waits for the owner, also for a change that needed no fix round;
 > - a commit that the owner has not seen stands on the branch;
-> - a check of the host is still running after four waits, or the checks of the archive push are red;
+> - a check of the host is still running after four waits;
+> - the checks of the archive push are red, or the host reports a conflict after the archive, or they still
+>   run after four waits: the change is archived, so verify cannot take it back;
 > - the push did not arrive: `ship.py checks` exits 2 with `not pushed`, after the push of the branch or
 >   after the push of the archive commit;
 > - the pull request is breaking ([Stage 4: Ready and merge](#stage-4-ready-and-merge));
@@ -47,9 +49,11 @@ The stages follow; the overview lists all phases
 
 ![Ship stages](../../diagrams/ship-stages.svg)
 
-A stage starts only when the stage before it is done. A finding of the final review, a red check of
-the host or a conflict with the default branch sends the session back to verify, and the stage Final
-review starts again after the next passed verdict.
+A stage starts only when the stage before it is done. Before the archive, a finding of the final review,
+a red check of the host or a conflict with the default branch sends the session back to verify, and the
+stage Final review starts again after the next passed verdict. After the archive, a red check of the
+archive push or a conflict that the host reports sends nothing back, because the change is archived:
+Ship marks nothing ready, appends `stopped` and tells the owner.
 
 ## Stage 1: Final review
 
@@ -58,9 +62,9 @@ review starts again after the next passed verdict.
 | Runs | Always |
 | Goes in | A change that verify passed on the head of the working branch, and the report of the last pass. |
 | Who acts | The session applies the result gate itself, with the `idea-to-code:owner-gate` skill; a fresh sub-agent writes the guide of a review in the Inbox; the owner reviews. |
-| Checks | `ship.py verified`: a pass, no open finding and no code commit after it. `ship.py unseen`: what the owner has not seen since the approved commit, or since the head that a waiting review showed; a restarted Ship asks that before it applies the gate. |
+| Checks | `ship.py verified`: a pass, no open finding and no code commit after it. `ship.py unseen`: what the owner has not seen since the approved commit, or since the head that a waiting review showed; a restarted Ship with a review that waits asks that first, before it reads the record of the gate and before it applies the gate. |
 | Comes out | `gates.json` with the outcome of the result gate, committed on the working branch. |
-| Stops for the owner | The review waits for the owner, also after a restart of Ship with nothing unseen; each comment of the owner sends the change on one of three roads. |
+| Stops for the owner | The review waits for the owner, also after a restart of Ship with nothing unseen; `ship.py unseen` exits 2 (the session shows the line, appends `stopped` and stops); each comment of the owner sends the change on one of three roads. |
 
 1. The session asks whether verify passed on the head, with `ship.py verified --change <name>`
    ([The ship tool](#the-ship-tool)). On exit 1 it shows the line of the tool, names
@@ -68,19 +72,24 @@ review starts again after the next passed verdict.
    nothing is pushed.
 2. The session shows the report of the last pass, `findings.py report --change <name> --pass <n>`, to the
    owner as text, word for word. The result gate starts only after that report is shown.
-3. When `gates.json` already holds an outcome of the result gate, the session runs
-   `ship.py unseen --base <Base> --change <name>`. On exit 0 nothing is unseen, and the stage goes on
-   to Push and checks with no second review. On exit 1 the owner gets a review of the commits after the
-   approved commit only, with the patch of `ship.py unseen --patch` as its diff, and nothing is pushed
-   before the owner approves.
-4. When a final review waits (the start of the command kept its commit), the session runs
-   `ship.py unseen --base <Base> --since <commit>` from the root of the repo, before any gate: while the review
-   waits, the record holds no outcome, and item 5 would send a review at once. On exit 0 nothing is unseen: the
-   session sends no second review, appends `stopped` again with the same note, `final review at <commit>`,
-   says that the review waits for the owner and ends its turn. On exit 1 a commit that the review did not
-   show stands on the branch: the owner gets a review of the unseen commits in place of the review that
-   waits, with the patch of `ship.py unseen --since <commit> --patch` as its diff. On exit 2 the session shows
-   the line of the tool, appends `stopped` and stops.
+3. When a final review waits (the start of the command kept its commit), the session runs
+   `ship.py unseen --base <Base> --since <commit>` from the root of the repo, before any gate and whether
+   `gates.json` holds an outcome or not: a review that waits has no answer yet, with or without the outcome of
+   an earlier review in the record, so each later item would send a second review. The commit is set for the
+   start of the session only: once this session has sent a review, or the owner's answer to a review has
+   reached it, no review of an earlier session waits, and this item does not apply again. In each answer the
+   session skips item 4. On exit 0 nothing is unseen: the session sends no second review, appends `stopped`
+   again with the same note, `final review at <commit>`, says that the review waits for the owner and ends its
+   turn. On exit 1 a commit that the review did not show stands on the branch: the owner gets a review of the
+   unseen commits in place of the review that waits, with the patch of `ship.py unseen --since <commit> --patch`
+   as its diff. On exit 2 the session shows the line of the tool, appends `stopped` and stops, and shows no
+   review and pushes nothing.
+4. When no final review waits and `gates.json` already holds an outcome of the result gate, the session runs
+   `ship.py unseen --base <Base> --change <name>`. On exit 0 nothing is unseen (or the record names no
+   commit), and the stage goes on to Push and checks with no second review. On exit 1 the owner gets a review
+   of the commits after the approved commit only, with the patch of `ship.py unseen --patch` as its diff, and
+   nothing is pushed before the owner approves. On exit 2 the session shows the line of the tool, appends
+   `stopped` and stops, and shows no review and pushes nothing.
 5. When the record holds no outcome and no final review waits, or item 3 or item 4 asks for a review of the
    unseen commits, the session loads the `idea-to-code:owner-gate` skill and applies the result gate
    ([Owner gates](optional-parts.md#owner-gates)). The owner sees the review for every
@@ -89,7 +98,7 @@ review starts again after the next passed verdict.
    pull request stays a draft.
 6. While the review waits, the session appends `stopped` with a note `final review at <commit>`, with the full
    hash of the head that the review showed, before it ends its turn. A session that starts Ship again finds
-   that note at its start and takes item 4.
+   that note at its start and takes item 3.
 7. Each comment of the owner takes one of three roads
    ([Owner gates](optional-parts.md#owner-gates)), and the session makes no change to code, a test or a doc
    by itself:
@@ -187,13 +196,13 @@ review starts again after the next passed verdict.
 | Who acts | The agent, with OpenSpec's archive skill. |
 | Checks | `ship.py merge`, once more. `ship.py unseen`, once more. `ship.py checks` for the push of the archive commit. |
 | Comes out | The change folder in the archive, its delta specs folded into the repo's main specs, in one archive commit on the change's own branch, pushed. The body of the pull request links the archived folder. The checks of the push are green or none. |
-| Stops for the owner | A commit that the owner has not seen; a push of the archive commit that did not arrive (`not pushed`); no archived folder to link, or a failed edit of the body; red checks of the archive push, which verify cannot take back. |
+| Stops for the owner | A commit that the owner has not seen; a push of the archive commit that did not arrive (`not pushed`); no archived folder to link, or a failed edit of the body; red checks of the archive push, a conflict that the host reports after the archive, or checks of that push that still run after four waits, which verify cannot take back. |
 
 1. The session tests the merge again with `ship.py merge --base <Base>`. On `merge: conflict` it archives
    nothing and takes the road of the stage Push and checks for a conflict.
 2. The session asks again whether anything is unseen, with `ship.py unseen --base <Base> --change <name>`. On
    exit 1 it archives nothing: a commit that the owner has not seen stands on the branch, and the stage Final
-   review shows the owner a review of those commits only.
+   review, at item 4 of Stage 1, shows the owner a review of those commits only.
 3. OpenSpec's `openspec-archive-change` skill moves the change folder into the archive and folds its delta
    specs into the repo's main specs. The session makes one archive commit with the `commit` skill, which holds
    the archive and nothing else, and keeps its hash. After the archive `ship.py verified` and `ship.py unseen
@@ -220,8 +229,9 @@ review starts again after the next passed verdict.
    shows the line and asks the owner whether the checks are green, as in the stage Push and checks.
 
 > [!IMPORTANT]
-> **Owner:** A red check of the archive push goes to the owner, because the change is archived and verify cannot
-> take it back. So does an archived folder that the agent cannot find, or a body that it cannot edit.
+> **Owner:** A red check of the archive push, a conflict that the host reports after the archive, and checks of
+> that push that still run after four waits go to the owner, because the change is archived and verify cannot
+> take them back. So does an archived folder that the agent cannot find, or a body that it cannot edit.
 
 ## Stage 4: Ready and merge
 
