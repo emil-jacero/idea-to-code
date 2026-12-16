@@ -1,6 +1,8 @@
 """Tests of check_tree.py for the Idea skill, run on scratch copies of the tree.
 
-`COMMANDS` of check_tree.py holds build, idea and verify. A copy of the tree fails with a new FAIL
+`COMMANDS` of check_tree.py holds build, idea, ship and verify (since phases-review-ship, which
+adds the ship command; its tree-check delta spec: The tree check holds the four step commands and
+their folders). A copy of the tree fails with a new FAIL
 line when it holds `skills/explore/` or `skills/propose/`, or when it lacks `skills/idea/`. The
 tree check takes `skills/idea/SECTIONS.md` as a file of the idea folder and gives no FAIL line on
 it. The tests of the text of the skills are gone: the suite holds no test that searches the
@@ -56,10 +58,15 @@ def plant_folder(tree, name):
 
 
 class TheTreeCheck(unittest.TestCase):
-    """Done when: `COMMANDS` of the tree check holds build, idea and verify."""
+    """Done when: `COMMANDS` of the tree check holds build, idea, ship and verify."""
 
-    def test_commands_hold_build_idea_and_verify(self):
-        self.assertEqual(sorted(load_check_tree().COMMANDS), ["build", "idea", "verify"])
+    def test_commands_hold_build_idea_ship_and_verify(self):
+        """Scenario: The repo tree as it stands
+
+        Fails when: the step commands of the tree check are not exactly build, idea, ship and
+        verify, so the check wants no folder of the ship command, or still only three.
+        """
+        self.assertEqual(sorted(load_check_tree().COMMANDS), ["build", "idea", "ship", "verify"])
 
 
 class TheTreeCheckOnAPlantedFault(unittest.TestCase):
