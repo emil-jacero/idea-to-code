@@ -70,3 +70,9 @@ A fix slice that the build added. The plan gave a finding of the check `merge` t
 
 - [x] 7.1 Add tests at the command line of `findings.py`, with a change folder in a temporary repo, for `set --route merge` on a finding of the check `merge` and for a route that the tool does not take, and bring the test of the routes in `maintainer/test_finding_routes.py` in line with six routes (scenarios A conflict is resolved and The routes of a round).
 - [x] 7.2 Add the route `merge` to `skills/slice-build/findings.py`: `set --route merge` writes it into the record, the refusal of an unknown route names it among the routes, and the docstring and the help of `--route` name it.
+
+## 8. The body links the archived change
+
+A fix slice that the build added. Ship writes the body of the pull request before the archive, and the plan held no task that points its link to the archived folder afterwards. A writer that edits a skill loads the `writing-for-agents` skill first.
+
+- [x] 8.1 Add to the stage Archive of `skills/ship/SKILL.md`, after the push of the archive commit and before the wait for its checks, the edit of the pull request body that points its link to the change to the folder under `openspec/changes/archive/`, as The body of `skills/pr/SKILL.md` asks, with the box first and the rest of the body as it is; and bring the `Done when` line of the stage in line (scenarios The archive follows the checks and The draft is marked ready).

@@ -220,3 +220,11 @@ May affect: maintainer/test_finding_routes.py
 Depends on: S4, S5
 Done when: In a temporary repo with a change folder that holds a finding of the check `merge`, `findings.py set --change <name> --id <id> --route merge` exits 0 and the record holds the route `merge`, and `findings.py set` with a route that the tool does not take still exits 2, writes nothing, and names each route that the tool takes, `merge` among them.
 Evidence: none
+
+### S8: The body links the archived change
+Delivers: The corrected behaviour, a fix slice that the build added: after the archive commit, Ship points the link of the pull request body to the folder of the change under `openspec/changes/archive/`, as The body of the pull request skill asks, because Ship now writes the body before the archive (scenarios: The archive follows the checks; The draft is marked ready)
+Seam: The skill texts
+May affect: none
+Depends on: S6
+Done when: The stage Archive of the ship skill edits the body of the pull request after the push of the archive commit and before the wait for its checks, so that its link to the change names the archived folder and the rest of the body stays as it is, and a draft that Ship marks ready holds no link to a folder that the branch no longer holds.
+Evidence: none
