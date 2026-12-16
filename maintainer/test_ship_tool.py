@@ -107,6 +107,22 @@ The contract that the classes of S4 read beyond the interface sheet (the code wr
   once, in any order, before the last line; the words of a line are split by white space, and no
   name of a check in these tests holds a space.
 - With `checks: none` the last line is the one line of standard output.
+- Whether the host lists a check comes from the count of the checks that `gh pr view` gives in
+  `statusCheckRollup`, never from a message of gh (decisions.md, How does the ship tool read the
+  checks of the host?): with a count of zero, an error of `gh pr checks` in any language still
+  gives `checks: none` after the settle time; with a count above zero, an error of `gh pr checks`
+  is a failure of gh. The stand-in can make `gh pr checks` alone leave with an error.
+- The wait is a hard bound, also on the settle time: with a `--wait` under `--settle` and no
+  check listed, the tool answers `checks: running` and exits 3 when the wait is over, and
+  answers `checks: none` only when the host listed no check for the whole settle time (the
+  ship-phase delta spec, The wait bounds the settle time).
+- While the host shows another head for the pull request than the head of the local branch,
+  the tool keeps asking every `--every` seconds, and refuses only when the host still shows
+  another head after `--wait` seconds; a value of `--every` under one second and a value of
+  `--wait`, `--every` or `--settle` that is no whole number are refused before gh runs (the
+  ship-phase delta spec after the owner's answers in fix round 1).
+- Exit 2 prints one line on standard error also where git or gh leaves with several lines on
+  standard error; the line of a failure of gh names the first line of its error.
 - The line on standard error for a pull request whose head is not the head of the local branch
   holds the words `not pushed`.
 - A merge state that the host has not worked out yet (`mergeable` `UNKNOWN`) and a branch that is
@@ -158,6 +174,8 @@ import subprocess
 import sys
 import time
 import unittest
+
+import yaml
 
 from maintainer.test_debt import GUIDE, SLICE_BUILD_DIR, UPLOAD
 from maintainer.test_findings import BASE, CHANGE, FINDINGS_FILE, FindingsCase
@@ -1160,6 +1178,81 @@ class AnUnseenRefusal(UnseenCase):
         self.assertRefused(self.unseen("--patch"))
 
 
+# A name that names no commit of the repo, so git says so in three lines (git 2.56: `fatal:
+# ambiguous argument`, then two lines on how to separate paths from revisions).
+NO_SUCH_COMMIT = "no-such-commit"
+
+
+def several_lines_of_git(case, *args):
+    """Run the real git with `args` in the repo of `case`, and assert that it fails with more than
+    one line on standard error: the premise of a test of a failure of git in several lines."""
+    done = subprocess.run(["git", *args], cwd=case.repo, env=case.env(), capture_output=True,
+                          text=True)
+    case.assertNotEqual(done.returncode, 0, "git %s did not fail" % " ".join(args))
+    case.assertGreater(len(lines(done.stderr)), 1, "git %s failed with less than two lines on "
+                       "standard error, so the test proves nothing:\n%s"
+                       % (" ".join(args), done.stderr))
+
+
+class AFailureOfGitInSeveralLines(UnseenCase):
+    """Requirement: The ship tool answers by its exit code (a failure of git): on exit 2, one line
+    on standard error that starts with `ship:` and nothing on standard output, also where git
+    leaves with several lines on standard error. Git is real. Each test first runs a call that the
+    tool takes, and first shows that git itself fails in more than one line."""
+
+    def test_verified_with_a_last_pass_whose_commit_git_does_not_know_prints_one_line(self):
+        """Scenario: A refusal
+        The edge of `verified`: the `to` of the last pass names no commit of the repo, so git
+        fails on the range after the last pass with three lines on standard error.
+
+        Fails when: `verified` passes the whole standard error of git into its refusal, so a
+        `to` that git does not know gives three lines on standard error in place of one line
+        that starts with `ship:`, or the tool exits with another code than 2 or prints on
+        standard output
+        """
+        self.run_pass()
+        self.commit_records()
+        self.assertVerified(self.verified(), 1)
+        path = self.repo / FINDINGS_FILE
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        data["passes"][-1]["to"] = NO_SUCH_COMMIT
+        path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+        self.commit_records("docs(openspec): a pass of upload at a lost commit")
+        several_lines_of_git(self, "log", "%s..HEAD" % NO_SUCH_COMMIT)
+        self.assertRefused(self.verified())
+
+    def test_unseen_since_an_object_that_is_no_commit_prints_one_line(self):
+        """Scenario: A refusal
+        The edge of `unseen --since`: the value names the blob of a file, which git cannot take
+        as a commit, and git says so in two lines.
+
+        Fails when: `unseen --since` passes the whole standard error of git into its refusal, so
+        a value that is no commit gives two lines on standard error in place of one line that
+        starts with `ship:`, or the tool exits with another code than 2 or prints on standard
+        output
+        """
+        self.assertNothingUnseen(self.unseen("--since", self.head()))
+        blob = self.git("rev-parse", "HEAD:%s" % SOURCE).strip()
+        several_lines_of_git(self, "rev-parse", "--verify", "%s^{commit}" % blob)
+        self.assertRefused(self.unseen("--since", blob))
+
+    def test_unseen_change_with_a_record_that_names_no_commit_object_prints_one_line(self):
+        """Scenario: A refusal
+        The edge of `unseen --change`: the `commit` of the result record names the blob of a
+        file, so git fails on it with two lines on standard error.
+
+        Fails when: `unseen --change` passes the whole standard error of git into its refusal,
+        so a result record whose commit is no commit gives two lines on standard error in place
+        of one line that starts with `ship:`, or the tool exits with another code than 2
+        """
+        self.approve()
+        self.assertNothingUnseen(self.unseen_change())
+        blob = self.git("rev-parse", "HEAD:%s" % SOURCE).strip()
+        self.write_gates(reviewed(blob))
+        several_lines_of_git(self, "rev-parse", "--verify", "%s^{commit}" % blob)
+        self.assertRefused(self.unseen_change())
+
+
 class ABaseOrACommitThatStartsWithADash(UnseenCase):
     """Requirement: The ship tool refuses a name that git or gh could read as an option. A
     stand-in `git` first on the path logs the words of each call and runs the real git, so the
@@ -1237,7 +1330,9 @@ class ABaseOrACommitThatStartsWithADash(UnseenCase):
 # and answers from the state file: a list of phases, each with `after` (the seconds since the first
 # call of gh in a run of the tool from which it holds), `number`, `branch`, `head`, `mergeable`,
 # `merge_state` (None: worked out from `mergeable` and the buckets), `checks` (each with `bucket`,
-# `name` and `link`) and `error` (None, or the line that gh leaves with on exit 1).
+# `name` and `link`), `error` (None, or the text that gh leaves with on exit 1 at each call) and
+# `checks_error` (None, or the text that `gh pr checks` alone leaves with on exit 1, while `gh pr
+# view` still lists the checks of `checks` in `statusCheckRollup`). A text may hold several lines.
 GH_STAND_IN = r'''import json
 import sys
 import time
@@ -1328,6 +1423,8 @@ if args[1] == "view":
     print(json.dumps({field: record[field] for field in fields}, indent=2))
     sys.exit(0)
 
+if now.get("checks_error"):
+    leave(now["checks_error"])
 if not checks:
     leave("no checks reported on the '%%s' branch" %% now["branch"])
 items = [{"bucket": check["bucket"], "name": check["name"], "link": check["link"],
@@ -1348,10 +1445,21 @@ FAST = ("--wait", "4", "--every", "1", "--settle", "2")
 # A wait far longer than the answer that a test expects, so a tool that waits for it is slow
 # enough to be told from one that does not.
 LONG_WAIT = 30
+# The options of a run of `checks` whose host shows another head to the end: a wait of 3 seconds,
+# an ask every second. The refusal comes when the wait is over, not at the first ask.
+BEHIND_SECONDS = 3
+BEHIND_WAIT = ("--wait", str(BEHIND_SECONDS), "--every", "1", "--settle", "2")
 # The line that the stand-in leaves with when the host fails.
 HOST_ERROR = "HTTP 503: the stand-in host is down (https://git.example/api/graphql)"
 UNKNOWN_PR_ERROR = ("GraphQL: Could not resolve to a PullRequest with the number of 8. "
                     "(repository.pullRequest)")
+# An error of gh in two lines: the tool prints one line on standard error all the same.
+HOST_ERROR_FIRST = "HTTP 502: the stand-in host answered with a bad gateway"
+HOST_ERROR_LINES = HOST_ERROR_FIRST + "\nTry again in a minute, or read the state of the host."
+# What `gh pr checks` leaves with for a pull request with no check (evidence/04-git-and-gh-for-ship),
+# in English and as a gh in another language would say it: the tool reads no message of gh.
+NO_CHECKS_ENGLISH = "no checks reported on the '%s' branch" % CHANGE
+NO_CHECKS_GERMAN = "keine Checks für den Branch '%s' gemeldet" % CHANGE
 
 BUILD_LINK = "https://ci.example/team/upload/runs/101"
 CHECK_LINK = "https://ci.example/team/upload/runs/102"
@@ -1399,12 +1507,13 @@ class ChecksCase(UnseenCase):
         return env
 
     def phase(self, checks=(), after=0, head=None, mergeable="MERGEABLE", merge_state=None,
-              error=None):
+              error=None, checks_error=None):
         """One answer of the host, from `after` seconds on. The head is the head of the local
         branch when not given."""
         return {"after": after, "number": PR_NUMBER, "branch": CHANGE,
                 "head": head or self.head(), "mergeable": mergeable,
-                "merge_state": merge_state, "checks": list(checks), "error": error}
+                "merge_state": merge_state, "checks": list(checks), "error": error,
+                "checks_error": checks_error}
 
     def host(self, *phases):
         """What the host answers: the phases in their order; with none, no check at the head."""
@@ -1646,6 +1755,49 @@ class TheHostReportsNoCheck(ChecksCase):
         self.assertAnswer(done, "checks: none", 0)
         self.assertLess(took, LONG_WAIT / 2, "the tool took %.1f seconds" % took)
 
+    def test_no_check_in_the_count_of_gh_pr_view_is_none_whatever_gh_pr_checks_says(self):
+        """Scenario: The host reports no check
+        The edge of the count of the checks at zero: `gh pr view` lists no check in
+        `statusCheckRollup`, and `gh pr checks` leaves with exit 1 and a text in another
+        language than English, as a gh with another language would.
+
+        Fails when: the tool tells no check from a failure of gh by the English text `no checks
+        reported` of `gh pr checks` and not by the count of the checks that `gh pr view` gives,
+        so a host with no check whose gh speaks German gives exit 2 in place of `checks: none`
+        after the settle time
+        """
+        self.host(self.phase([], checks_error=NO_CHECKS_GERMAN))
+        done, took = self.checks("--wait", "4", "--every", "1", "--settle", "2")
+        self.assertAnswer(done, "checks: none", 0)
+        self.assertGreaterEqual(took, 2, "`checks: none` came after %.1f seconds, before the "
+                                "settle time of 2 was over" % took)
+
+
+class TheWaitIsShorterThanTheSettleTime(ChecksCase):
+    """Requirement: The wait bounds the settle time. When the wait is over before the settle
+    time and the host has listed no check, `checks` prints `checks: running` and exits 3; it
+    prints `checks: none` only when the host listed no check for the whole settle time."""
+
+    def test_no_check_when_a_short_wait_is_over_gives_running_and_not_none(self):
+        """Scenario: The wait is shorter than the settle time
+        `--wait 1` with no check on the host; the settle time is 8 seconds (the scenario names
+        4; 8 leaves room for a machine under load between the end of the wait and the end of
+        the settle time).
+
+        Fails when: with a `--wait` shorter than `--settle` and no check on the host, `checks`
+        answers `checks: none` when the wait is over, though the host has not listed no check
+        for the whole settle time, or keeps asking past the wait until the settle time is over,
+        in place of `checks: running` and exit 3 when the wait is over
+        """
+        self.host(self.phase([]))
+        done, took = self.checks("--wait", "1", "--every", "1", "--settle", "8")
+        self.assertNotIn("checks: none", done.stdout)
+        self.assertAnswer(done, "checks: running", 3)
+        self.assertGreaterEqual(took, 1, "the answer came after %.1f seconds, before the wait "
+                                "of 1 was over" % took)
+        self.assertLess(took, 8, "the answer came after %.1f seconds, at the end of the settle "
+                        "time of 8 and not of the wait of 1" % took)
+
 
 class TheChecksStillRunAfterTheWait(ChecksCase):
     """Requirement: The last line of checks gives one of five answers (running)."""
@@ -1763,9 +1915,12 @@ class TheHostSaysThatThePullRequestDoesNotMerge(ChecksCase):
 
 
 class ThePullRequestIsBehindTheBranch(ChecksCase):
-    """Requirement: The ship tool reads the checks of the host (the head of the pull request).
-    Each test first runs a call that the tool takes, with the host at the head of the local
-    branch."""
+    """Requirement: The ship tool waits for the host to show the pushed head. While the host shows
+    another head for the pull request than the head of the local branch, `checks` keeps asking
+    every `--every` seconds; when the host still shows another head after `--wait` seconds, it
+    exits 2 and says that the branch is not pushed. Each test first runs a call that the tool
+    takes, with the host at the head of the local branch. The stand-in shows a head per phase, so
+    a head that changes between two phases is two phases with two heads."""
 
     def test_a_local_commit_that_is_not_pushed_exits_2_and_says_not_pushed(self):
         """Scenario: The pull request is behind the branch
@@ -1773,34 +1928,141 @@ class ThePullRequestIsBehindTheBranch(ChecksCase):
         Done when of S4: `ship.py checks` exits 2 when the pull request is not at the head of
         the branch.
 
-        Fails when: with a commit on the local branch after the head that the host holds,
-        `checks` answers from the checks of the old head, exits with another code than 2,
-        prints on standard output, or prints not one line on standard error that starts with
-        `ship:` and says that the branch is not pushed, while it answers green at the head
+        Fails when: with a commit on the local branch after the head that the host still holds
+        when the wait of 3 seconds is over, `checks` answers from the checks of the old head,
+        exits with another code than 2, prints on standard output, prints not one line on
+        standard error that starts with `ship:` and says that the branch is not pushed, or
+        refuses before the wait is over, while it answers green at the head
         """
         pushed = self.head()
         self.host(self.phase([build("pass"), check("pass")]))
         self.assertAnswer(self.checks(*FAST)[0], "checks: green", 0)
         self.append(SOURCE, "# A line that is not pushed.", "fix(upload): mend the size")
         self.host(self.phase([build("pass"), check("pass")], head=pushed))
-        done, _ = self.checks(*FAST)
+        done, took = self.checks(*BEHIND_WAIT)
         self.assertFailsNaming(done, "not pushed")
+        self.assertGreaterEqual(took, BEHIND_SECONDS, "the refusal came after %.1f seconds, "
+                                "before the wait of %d was over" % (took, BEHIND_SECONDS))
+        self.assertLess(took, LONG_WAIT / 2, "the tool took %.1f seconds" % took)
 
     def test_a_head_on_the_host_that_the_local_branch_does_not_hold_exits_2(self):
         """Scenario: The pull request is behind the branch
         The edge: the host holds a commit after the local head, so the two heads differ the
-        other way.
+        other way, until the wait of 3 seconds is over.
 
         Fails when: the tool refuses only a local head that is ahead of the pull request, so a
-        pull request whose head the local branch does not hold is answered from its checks
+        pull request whose head the local branch does not hold is answered from its checks, or
+        the tool refuses that pull request at the first ask and not when the wait is over
         """
         self.host(self.phase([build("pass"), check("pass")]))
         self.assertAnswer(self.checks(*FAST)[0], "checks: green", 0)
         ahead = self.append(SOURCE, "# A line of the host only.", "fix(upload): mend the size")
         self.git("reset", "-q", "--hard", "HEAD~1")
         self.host(self.phase([build("pass"), check("pass")], head=ahead))
-        done, _ = self.checks(*FAST)
+        done, took = self.checks(*BEHIND_WAIT)
         self.assertRefused(done)
+        self.assertGreaterEqual(took, BEHIND_SECONDS, "the refusal came after %.1f seconds, "
+                                "before the wait of %d was over" % (took, BEHIND_SECONDS))
+
+
+class TheHostShowsThePushedHeadAMomentLater(ChecksCase):
+    """Requirement: The ship tool waits for the host to show the pushed head (the head that comes
+    within the wait)."""
+
+    def test_the_old_head_at_the_first_ask_and_the_pushed_head_later_is_green(self):
+        """Scenario: The host shows the pushed head a moment later
+        The host shows the head before the last push at the first ask, and the head of the
+        local branch with two passed checks a second and a half later, within a wait of 8.
+
+        Fails when: `checks` refuses at the first ask that shows an older head than the head of
+        the local branch, and does not ask again within the wait, so a host that shows the
+        pushed head a moment after the push gives exit 2 in place of `checks: green` and exit 0
+        """
+        pushed = self.head()
+        new = self.append(SOURCE, "# A line just pushed.", "fix(upload): mend the size")
+        self.host(self.phase([build("pass"), check("pass")], head=pushed),
+                  self.phase([build("pass"), check("pass")], head=new, after=1.5))
+        done, _ = self.checks("--wait", "8", "--every", "1", "--settle", "2")
+        self.assertAnswer(done, "checks: green", 0)
+        self.assertEqual(done.stderr, "", msg=done.stderr)
+
+    def test_the_pushed_head_with_a_failed_check_later_is_red_from_that_head(self):
+        """Scenario: The host shows the pushed head a moment later
+        The edge: the old head showed passed checks, and the pushed head that comes a second
+        and a half later shows a failed one.
+
+        Fails when: the tool answers from the checks of the old head that the host showed at
+        the first ask, so the pushed head with a failed check gives `checks: green`, or the
+        tool refuses in place of `checks: red` and exit 1
+        """
+        pushed = self.head()
+        new = self.append(SOURCE, "# A line just pushed.", "fix(upload): mend the size")
+        self.host(self.phase([build("pass"), check("pass")], head=pushed),
+                  self.phase([build("fail"), check("pass")], head=new, after=1.5))
+        done, _ = self.checks("--wait", "8", "--every", "1", "--settle", "2")
+        self.assertAnswer(done, "checks: red", 1)
+        self.assertCheckLine(done, "fail", build("fail"))
+
+
+class AWaitValueThatCannotWork(ChecksCase):
+    """Requirement: The ship tool refuses a wait value that cannot work: a value of `--every`
+    under one second, and a value of `--wait`, `--every` or `--settle` that is no whole number of
+    seconds, refused with exit 2 before the tool asks the host. The log of the stand-in shows
+    each call of gh. Each test first runs a call that the tool takes, with `--every 1`."""
+
+    def assertAsksTheHostNothing(self, done):
+        self.assertRefused(done)
+        self.assertEqual(self.gh_calls(), [], "gh ran for a refused wait value")
+
+    def test_every_0_is_refused_and_asks_the_host_nothing_while_every_1_is_taken(self):
+        """Scenario: No pause between two asks
+        The edges: `--every 0`, the first value out of the rule, and `--every 1`, the last
+        value still in it.
+
+        Fails when: `checks --every 0` is taken, so the tool would ask the host with no pause,
+        or is refused with another code than 2, a line on standard output or not one line on
+        standard error that starts with `ship:`, or the tool runs gh before it refuses, while
+        `checks --every 1` asks the host and is taken
+        """
+        self.host(self.phase([build("pass"), check("pass")]))
+        self.assertAnswer(self.checks("--wait", "4", "--every", "1", "--settle", "2")[0],
+                          "checks: green", 0)
+        self.assertTrue(self.gh_calls(), "the taken call ran no gh, so the log shows nothing")
+        done, _ = self.checks("--wait", "4", "--every", "0", "--settle", "2")
+        self.assertAsksTheHostNothing(done)
+
+    def test_wait_1_5_is_refused_and_asks_the_host_nothing(self):
+        """Scenario: A wait value that is no whole number
+
+        Fails when: `checks --wait 1.5` is taken, rounded or cut to a whole number, or refused
+        with another code than 2, a line on standard output or not one line on standard error
+        that starts with `ship:`, or the tool runs gh before it refuses
+        """
+        self.host(self.phase([build("pass"), check("pass")]))
+        self.assertAnswer(self.checks(*FAST)[0], "checks: green", 0)
+        done, _ = self.checks("--wait", "1.5", "--every", "1", "--settle", "2")
+        self.assertAsksTheHostNothing(done)
+
+    def test_each_wait_value_that_is_no_whole_number_is_refused_for_each_option(self):
+        """Scenario: A wait value that is no whole number
+        The edge: each of `--wait`, `--every` and `--settle`, with values that are no whole
+        number, though some of them hold digits.
+
+        Fails when: the tool takes, or runs gh with, a `--wait`, `--every` or `--settle` that is
+        a fraction, a word, an empty value, two numbers, a hexadecimal number, a number with an
+        underscore or a number in the form of a power of ten, as a check by `int()` or
+        `float()` of Python would take some of them
+        """
+        self.host(self.phase([build("pass"), check("pass")]))
+        self.assertAnswer(self.checks(*FAST)[0], "checks: green", 0)
+        given = {"--wait": "4", "--every": "1", "--settle": "2"}
+        for option in ("--wait", "--every", "--settle"):
+            for value in ("1.5", "two", "", "2 3", "0x2", "1_0", "1e1"):
+                with self.subTest(option=option, value=value):
+                    args = ["%s=%s" % (name, value if name == option else given[name])
+                            for name in ("--wait", "--every", "--settle")]
+                    done, _ = self.checks(*args)
+                    self.assertAsksTheHostNothing(done)
 
 
 class TheHostProgramFails(ChecksCase):
@@ -1848,6 +2110,55 @@ class TheHostProgramFails(ChecksCase):
         done, _ = self.checks("--pr", "8", *FAST)
         self.assertFailsNaming(done, UNKNOWN_PR_ERROR)
 
+    def test_an_error_of_gh_pr_checks_with_a_check_in_the_count_is_a_failure_and_never_none(self):
+        """Scenario: The host program fails
+        The edge of the count of the checks first above zero: `gh pr view` lists one passed
+        check in `statusCheckRollup`, and `gh pr checks` leaves with exit 1 and the English text
+        that gh gives for a pull request with no check.
+
+        Fails when: the tool reads the text `no checks reported` of `gh pr checks` as no check
+        and not the count of the checks that `gh pr view` gives, so an error of `gh pr checks`
+        for a pull request with a check gives `checks: none` and exit 0 in place of exit 2 with
+        the error of gh
+        """
+        self.host(self.phase([build("pass")]))
+        self.assertAnswer(self.checks(*FAST)[0], "checks: green", 0)
+        self.host(self.phase([build("pass")], checks_error=NO_CHECKS_ENGLISH))
+        done, _ = self.checks(*FAST)
+        self.assertNotIn("checks: none", done.stdout)
+        self.assertFailsNaming(done, NO_CHECKS_ENGLISH)
+
+    def test_an_error_of_gh_pr_view_in_two_lines_gives_one_line_on_standard_error(self):
+        """Scenario: The host program fails
+        The edge of an error of gh that holds more than one line: gh leaves with exit 1 and two
+        lines on standard error at each call.
+
+        Fails when: the tool passes the whole standard error of gh into its refusal, so an error
+        of gh in two lines gives two lines on standard error in place of one line that starts
+        with `ship:` and names the first line of the error of gh, or the tool exits with another
+        code than 2 or prints on standard output
+        """
+        self.host(self.phase([build("pass"), check("pass")]))
+        self.assertAnswer(self.checks(*FAST)[0], "checks: green", 0)
+        self.host(self.phase([build("pass"), check("pass")], error=HOST_ERROR_LINES))
+        done, _ = self.checks(*FAST)
+        self.assertFailsNaming(done, HOST_ERROR_FIRST)
+
+    def test_an_error_of_gh_pr_checks_in_two_lines_gives_one_line_on_standard_error(self):
+        """Scenario: The host program fails
+        The edge of the second call of gh: `gh pr view` answers with a check in its count, and
+        `gh pr checks` alone leaves with exit 1 and two lines on standard error.
+
+        Fails when: the tool passes the whole standard error of `gh pr checks` into its refusal,
+        so it prints two lines on standard error in place of one line that starts with `ship:`
+        and names the first line of the error of gh, or reads the error as no check
+        """
+        self.host(self.phase([build("pass"), check("pass")]))
+        self.assertAnswer(self.checks(*FAST)[0], "checks: green", 0)
+        self.host(self.phase([build("pass"), check("pass")], checks_error=HOST_ERROR_LINES))
+        done, _ = self.checks(*FAST)
+        self.assertFailsNaming(done, HOST_ERROR_FIRST)
+
 
 class AHostThatTheToolCannotAsk(ChecksCase):
     """Requirement: Ship stops when the checks do not finish or cannot be read. The share of the
@@ -1867,6 +2178,31 @@ class AHostThatTheToolCannotAsk(ChecksCase):
         self.no_gh = True
         done, _ = self.checks(*FAST)
         self.assertFailsNaming(done, "gh")
+
+
+class AFailureOfGitInSeveralLinesWhileTheChecksAreRead(ChecksCase):
+    """Requirement: The ship tool answers by its exit code (a failure of git in `checks`). Git is
+    real. The test first runs a call that the tool takes, and first shows that git itself fails in
+    more than one line."""
+
+    def test_checks_on_a_branch_with_no_commit_prints_one_line(self):
+        """Scenario: A refusal
+        The edge of `checks`: the current branch holds no commit yet, so git cannot name the
+        head of the local branch and says so in three lines on standard error.
+
+        Fails when: `checks` passes the whole standard error of git into its refusal, so a head
+        that git cannot name gives three lines on standard error in place of one line that
+        starts with `ship:`, or the tool exits with another code than 2 or prints on standard
+        output
+        """
+        pushed = self.head()
+        self.host(self.phase([build("pass"), check("pass")]))
+        self.assertAnswer(self.checks(*FAST)[0], "checks: green", 0)
+        self.git("checkout", "-q", "--orphan", "no-commit-yet")
+        self.host(self.phase([build("pass"), check("pass")], head=pushed))
+        several_lines_of_git(self, "rev-parse", "HEAD")
+        done, _ = self.checks(*FAST)
+        self.assertRefused(done)
 
 
 class APullRequestThatIsNoNumber(ChecksCase):
@@ -2258,6 +2594,22 @@ class ABranchThatTheRepoDoesNotHold(MergeCase):
         """
         self.git("branch", LOCAL_ONLY_BRANCH, BASE)
         self.assertClean(self.merge_test(LOCAL_ONLY_BRANCH), 1)
+
+    def test_merge_on_a_branch_with_no_commit_prints_one_line_for_the_failure_of_git(self):
+        """Scenario: A branch that the repo does not hold
+        The edge of a failure of git in several lines: the current branch holds no commit yet,
+        so git cannot take the head and says so in three lines on standard error, while the
+        repo and its remote hold `main`.
+
+        Fails when: `merge` passes the whole standard error of git into its refusal, so a head
+        that git cannot take gives three lines on standard error in place of one line that
+        starts with `ship:`, or the tool exits with another code than 2 or prints on standard
+        output
+        """
+        self.assertClean(self.merge_test(), 1)
+        self.git("checkout", "-q", "--orphan", "no-commit-yet")
+        several_lines_of_git(self, "rev-parse", "HEAD")
+        self.assertRefused(self.merge_test())
 
 
 class TheToolLeavesTheRepoAsItWas(MergeCase):

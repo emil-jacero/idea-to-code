@@ -34,6 +34,12 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 **Doubt:** A host that lists its checks later than 120 seconds after a push reads as having none, and Ship archives before they ran.
 
+### What does ship.py checks answer when the wait is over before the settle time and the host has listed no check?
+
+> It says checks: running and exits 3 when the wait is over; checks: none comes only after the whole settle time
+
+**Doubt:** A caller that passes a --wait under --settle on a host with no check never gets checks: none and reads running where nothing runs.
+
 ## Product design
 
 | Decision | Decided | By |
@@ -677,6 +683,7 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | What does the record of the result gate hold after the change? | One more field, commit: the head that the last approved review showed. The source gains the value always, for a review that ran with no criterion. A record with the outcome off or skipped holds no commit, and a record from before the change with no commit still counts as an outcome | agent |
 | Where do the new files live, and what are the new names? | The command in skills/ship/SKILL.md, alone in its folder; the tool in skills/slice-build/ship.py, beside the record tool that it reads; its tests in maintainer/test_ship_tool.py. The stages are Final review, Push and checks, Archive, and Ready and merge. The round for a conflict is the route merge of the fix round | agent |
 | Which skill holds which rule of Ship? | The ship skill holds the four stages, their order and what sends a change back. The rules of the gate and its record stay in the owner-gate skill, the push, the text of the pull request and the merge stay in the pull request skill, and the rounds stay in the fix round of the slice-build skill. The ship skill points to each | agent |
+| What does ship.py checks answer when the wait is over before the settle time and the host has listed no check? | It says checks: running and exits 3 when the wait is over; checks: none comes only after the whole settle time | agent |
 
 ### Which commands does the ship tool have?
 
@@ -791,6 +798,19 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 **Not chosen:**
 
 - The ship skill holds every rule of Ship, moved out of the other skills: The rules of the plan gate and of the draft would be split from the rules of the result gate and of the push
+
+---
+
+### What does ship.py checks answer when the wait is over before the settle time and the host has listed no check?
+
+> It says checks: running and exits 3 when the wait is over; checks: none comes only after the whole settle time
+
+**Why:** The wait stays a hard bound and no sentence of the spec turns false: running means no last answer within the wait, and Ship asks again on exit 3.
+
+**Not chosen:**
+
+- It keeps asking until the settle time is over, also past the wait, and then says checks: none: The tool would run longer than --wait, against the sentence that it asks for at most --wait seconds
+- It refuses a --wait under --settle with exit 2: A --wait under --settle works when the host lists checks, so a refusal forbids a call that can answer
 
 ## Slices and tests
 

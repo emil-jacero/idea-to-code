@@ -86,10 +86,10 @@ Settled at Program design.
   - It prints one line for each check, `<bucket>  <name>  <link>`, where the bucket is `pass`, `fail`, `pending`, `skipping` or `cancel`, and then one last line.
   - Exit 0 with `checks: green`: every check passed or was skipped. Exit 0 with `checks: none`: the host listed no check for `--settle` seconds (120 when not given).
   - Exit 1 with `checks: red`: a check failed; the tool leaves at the first failure. Exit 1 with `checks: conflict`: the host says that the pull request does not merge.
-  - Exit 3 with `checks: running`: a check has not finished after the wait. A cancelled check counts as running.
-  - The head of the pull request is not the head of the local branch: exit 2.
+  - Exit 3 with `checks: running`: a check has not finished after the wait. A cancelled check counts as running. The tool also says `checks: running` when the wait is over before the settle time and the host has listed no check: `checks: none` comes only after the whole settle time.
+  - While the host shows another head for the pull request than the head of the local branch, the tool keeps asking, within the wait: a host can show the old head for a moment after a push. Still another head after the wait: exit 2.
   - `gh` is missing or leaves with an error: exit 2, with the error of `gh` in the line.
-- Every command: exit 2 is a refusal or a failure of git or of `gh`, with one line on standard error that starts with `ship:` and nothing on standard output. The tool refuses, before it runs git or `gh`, a change name that is no plain name (an empty value, `.`, `..`, a path separator, an absolute path), a value of `--base` or `--since` that starts with a dash, and a value of `--pr` that is no whole number.
+- Every command: exit 2 is a refusal or a failure of git or of `gh`, with one line on standard error that starts with `ship:` and nothing on standard output. The tool refuses, before it runs git or `gh`, a change name that is no plain name (an empty value, `.`, `..`, a path separator, an absolute path), a value of `--base` or `--since` that starts with a dash, and a value of `--pr` that is no whole number. `checks` also refuses, before it asks the host, a value of `--every` under one second, and a value of `--wait`, `--every` or `--settle` that is no whole number of seconds.
 - What a caller must know: the tool changes no file, nothing of the index and no branch, and the fetch of `merge` is its only write. `verified` and `unseen --change` read the change folder under `openspec/changes/<name>/`, so they are asked before the archive.
 - What the tool hides: how it finds the commit of the default branch that the head holds, how it builds the automatic merge that it compares the head with, which calls of `gh` it makes, and how it maps the answers of the host to the five last lines.
 
@@ -120,6 +120,7 @@ Settled at Program design.
 - The command: `/idea-to-code:ship <change>`, in `skills/ship/SKILL.md`. Its stages are Final review, Push and checks, Archive, and Ready and merge.
 - The record of the result gate in `gates.json`: a record with the outcome `reviewed` gains the field `commit`, the full hash of the head that the last approved review showed. `source` gains the value `always`, for a review that ran with no criterion, with an empty list `criteria`. The outcome `passed` is no longer written for the result gate. A record with no `commit` still counts as an outcome.
 - The event of a review that waits: `ledger.py event --step ship --event stopped --note "final review at <commit>"`. A session that resumes reads the commit from that note and gives it to `ship.py unseen --since`.
+- The push of the archive commit: no push check of the owner gate. The merge test and `ship.py unseen --change`, which Ship runs before the archive, stand in its place, and the push rule of the pull request skill and the push check of the owner-gate skill name this exception.
 - The route `merge` of the fix round: the session starts the merge of the default branch, one fresh writer of the size `medium` resolves the conflicted files and changes no other file, the session checks that, runs the whole suite and commits one merge commit.
 - A scoped pass: the brief of a reader names `ship.py unseen --base <Base> --since <from> --patch` as the diff of the pass, in place of `git diff <from> <to>`.
 - The findings of Ship: `findings.py add --change <name> --pass <the last pass> --check host_check --kind finding --why <one sentence> --cites <the name and the link of the check>`, and the same with `--check merge` and `--cites <the default branch and its commit>`.
@@ -160,8 +161,8 @@ Settled at Slices and tests.
 
 ### Removed
 
-- The section `## Stage 6: Result gate and hand-off` of `docs/reference/verify.md`.
-- The sections `## Stage 1: Archive`, `## Stage 2: Pull request` and `## Stage 3: Merge` of `docs/reference/ship.md`: the four new stage sections take their place.
+- The section Stage 6: Result gate and hand-off of the verify document: `docs/reference/verify.md#stage-6-result-gate-and-hand-off`.
+- The three old stage sections of the Ship document, Stage 1: Archive, Stage 2: Pull request and Stage 3: Merge: `docs/reference/ship.md#stage-1-archive`, `docs/reference/ship.md#stage-2-pull-request` and `docs/reference/ship.md#stage-3-merge`. The four new stage sections take their place.
 
 ## Slices
 
@@ -174,7 +175,7 @@ Done when: In a temporary repo with a change whose last pass holds no open findi
 Evidence: evidence/05-what-the-change-touches/README.md (the tests and the lists of the tree check that name the three step commands)
 
 ### S2: The final review at Ship and its record
-Delivers: The result gate is off; The owner skips the gate for a change; The review waits for the owner; Plannotator is off; A change with no criterion; A change with a criterion; The overview lists the open leads; The owner names a lead; A commit follows the approved commit; A change that has its outcome; Nothing follows the approved commit; Only the record of the gate follows; A source file changes after the approved commit; A clean merge of the default branch follows; A merge with a resolution follows; The local default branch is behind its remote; Since a named commit; A record with no commit; A change with no outcome of the gate; An approved review; A second approval; A gate that is off; A refusal; A base or a commit that starts with a dash; A stage of Ship; The retired stage is refused; Verify applies no gate; A passed verify at the autonomy run; A passed verify at the autonomy step; A verify that ends with the owner; The verify skill names the five stages; A changed decision of Product design; A changed choice of Program design; Verify passes at run; A criterion of the result gate holds at run; Verify passes and Ship follows; A second run beside Ship; A worker after the plan gate; The result gate in the Inbox; The result gate waits at Ship; The result gate is on; Verify has passed; The writer of the result-gate guide
+Delivers: The result gate is off; The owner skips the gate for a change; The review waits for the owner; Plannotator is off; A change with no criterion; A change with a criterion; The overview lists the open leads; The owner names a lead; A commit follows the approved commit; A change that has its outcome; Nothing follows the approved commit; Only the record of the gate follows; A source file changes after the approved commit; A clean merge of the default branch follows; A merge with a resolution follows; The local default branch is behind its remote; Since a named commit; A record with no commit; A change with no outcome of the gate; An approved review; A second approval; A gate that is off; A refusal; A base or a commit that starts with a dash; A stage of Ship; The retired stage is refused; Verify applies no gate; A passed verify at the autonomy run; A passed verify at the autonomy step; A verify that ends with the owner; The verify skill names the five stages; A changed decision of Product design; A changed choice of Program design; Verify passes at run; A criterion of the result gate holds at run; Verify passes and Ship follows; A second run beside Ship; A worker after the plan gate; The result gate in the Inbox; The result gate waits at Ship; The result gate is on; Verify has passed; The writer of the result-gate guide; Ship starts again and nothing is unseen; Ship starts again after a new commit
 Seam: The ship tool; The runner; The skill texts
 May affect: maintainer/test_runner.py, maintainer/test_reference_docs.py
 Depends on: S1
@@ -190,7 +191,7 @@ Done when: The owner-gate skill sends each comment of the final review on one of
 Evidence: none
 
 ### S4: Push and the checks of the host
-Delivers: Ship meets a red check; Ship meets no check; The checks still run after four waits; A host that the tool cannot ask; The pull request is behind the branch; One line for each check; Every check is green; A skipped check; A check is red; The host reports no check; The checks still run after the wait; A cancelled check; The host says that the pull request does not merge; The host program fails; A pull request that is no number; A finding of a check of the host with no place; A finding of the check merge with no place; A finding of the check merge with no why; A record with no place in the report; A red check of the host; A round of its own; A body over the number; Code and the box are not counted; The body at Ship; The word count; Ship rewrites the body; No word cap in the file
+Delivers: Ship meets a red check; Ship meets no check; The checks still run after four waits; A host that the tool cannot ask; The pull request is behind the branch; One line for each check; Every check is green; A skipped check; A check is red; The host reports no check; The checks still run after the wait; A cancelled check; The host says that the pull request does not merge; The host program fails; A pull request that is no number; A finding of a check of the host with no place; A finding of the check merge with no place; A finding of the check merge with no why; A record with no place in the report; A red check of the host; A round of its own; A body over the number; Code and the box are not counted; The body at Ship; The word count; Ship rewrites the body; No word cap in the file; The host shows the pushed head a moment later; No pause between two asks; A wait value that is no whole number; The wait is shorter than the settle time
 Seam: The ship tool; The record tool; The skill texts
 May affect: maintainer/test_finding_records.py
 Depends on: S2
@@ -206,7 +207,7 @@ Done when: In a temporary repo with a bare remote, `ship.py merge --base <branch
 Evidence: evidence/04-git-and-gh-for-ship/README.md (the merge test with no write, and the diff of a pass after a merge; outside tool); evidence/03-outside-tools/README.md (the merges of the default branch that two earlier changes needed after their result gate)
 
 ### S6: Archive, ready and merge
-Delivers: The stages run in their order; The archive follows the checks; Something is unseen before the archive; A red check after the archive; The draft is marked ready; The owner merges; The head moved after the archive; The merge rule says that the owner merges
+Delivers: The stages run in their order; The archive follows the checks; Something is unseen before the archive; A red check after the archive; The draft is marked ready; The owner merges; The head moved after the archive; The merge rule says that the owner merges; The archive commit is pushed
 Seam: The skill texts
 May affect: none
 Depends on: S4, S5

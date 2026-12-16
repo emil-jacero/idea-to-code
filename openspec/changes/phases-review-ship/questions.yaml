@@ -2860,3 +2860,36 @@ entries:
     leads_to: "none"
     doubt: null
     observed: null
+  - id: "q71"
+    type: "decision"
+    phase: "verify"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q63"
+    replaces: null
+    asked: "2026-12-16T17:50:41Z"
+    question: "What does ship.py checks answer when the wait is over before the settle time and the host has listed no check?"
+    options:
+      a: "It keeps asking until the settle time is over, also past the wait, and then says checks: none"
+      b: "It says checks: running and exits 3 when the wait is over; checks: none comes only after the whole settle time"
+      c: "It refuses a --wait under --settle with exit 2"
+    cons:
+      a: "The tool would run longer than --wait, against the sentence that it asks for at most --wait seconds"
+      c: "A --wait under --settle works when the host lists checks, so a refusal forbids a call that can answer"
+    recommended: "b"
+    reason: "The wait stays a hard bound and no sentence of the spec turns false: running means no last answer within the wait, and Ship asks again on exit 3."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "b"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T17:50:41Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A caller that passes a --wait under --settle on a host with no check never gets checks: none and reads running where nothing runs."
+    observed: null

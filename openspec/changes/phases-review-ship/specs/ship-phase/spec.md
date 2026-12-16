@@ -62,6 +62,17 @@ The stage Final review SHALL apply the result gate of the change, after it has s
 - **WHEN** Ship reaches the final review with Plannotator off
 - **THEN** the session shows the summary in the chat and asks the one question of the gate there
 
+### Requirement: A session that starts Ship again finds the review that waits
+A session that starts Ship for a change whose final review waits SHALL read the reviewed commit from the note of the last event of the step `ship`, and ask what is unseen since that commit. With nothing unseen, the review SHALL wait as before, and the session SHALL send no second review. With a commit unseen, the session SHALL send a review of the unseen commits in place of the review that waits.
+
+#### Scenario: Ship starts again and nothing is unseen
+- **WHEN** a session starts Ship for a change whose final review waits, and no commit follows the commit of the note
+- **THEN** it sends no second review, and the review waits as before
+
+#### Scenario: Ship starts again after a new commit
+- **WHEN** a session starts Ship for a change whose final review waits, and a commit of code follows the commit of the note
+- **THEN** it sends the owner a review of the unseen commits, in place of the review that waits
+
 ### Requirement: The owner sees the final review for every change
 Where the result gate is on, the owner SHALL see the final review for every change. The criteria of the result gate SHALL decide what the overview of the review puts first, and never whether the owner looks. A review that ran with no criterion SHALL be recorded with the outcome `reviewed`, the source `always` and an empty list of criteria.
 
@@ -240,15 +251,33 @@ While the ship tool answers that checks still run, Ship SHALL ask again, four ti
 - **THEN** Ship writes one finding of the check `merge`, as for a conflict that its own merge test finds
 
 ### Requirement: The ship tool reads the checks of the host
-The ship tool SHALL answer with `checks`, for the pull request given with `--pr <number>` or else for the pull request of the current branch. It SHALL ask the host through `gh` every `--every` seconds (15 when not given) for at most `--wait` seconds (480 when not given). It SHALL print one line for each check, with its bucket, its name and its link, and a last line that starts with `checks:`. It SHALL refuse when the head of the pull request is not the head of the local branch.
-
-#### Scenario: The pull request is behind the branch
-- **WHEN** the head of the pull request on the host is not the head of the local branch
-- **THEN** `checks` exits 2 and says on standard error that the branch is not pushed
+The ship tool SHALL answer with `checks`, for the pull request given with `--pr <number>` or else for the pull request of the current branch. It SHALL ask the host through `gh` every `--every` seconds (15 when not given) for at most `--wait` seconds (480 when not given). It SHALL print one line for each check, with its bucket, its name and its link, and a last line that starts with `checks:`.
 
 #### Scenario: One line for each check
 - **WHEN** the host reports two checks, and `checks` runs
 - **THEN** it prints two lines, each with the bucket, the name and the link of one check, and then one line that starts with `checks:`
+
+### Requirement: The ship tool waits for the host to show the pushed head
+The command `checks` SHALL answer only for the head of the local branch. While the host shows another head for the pull request, the tool SHALL keep asking every `--every` seconds, because a host can show the old head for a moment after a push. When the host still shows another head after `--wait` seconds, the tool SHALL exit 2 and say that the branch is not pushed.
+
+#### Scenario: The pull request is behind the branch
+- **WHEN** the head of the pull request on the host is still not the head of the local branch when the wait is over
+- **THEN** `checks` exits 2 and says on standard error that the branch is not pushed
+
+#### Scenario: The host shows the pushed head a moment later
+- **WHEN** the host shows an older head of the pull request at the first ask, and the head of the local branch at a later ask within the wait
+- **THEN** `checks` answers from the checks of that head, and refuses nothing
+
+### Requirement: The ship tool refuses a wait value that cannot work
+The command `checks` SHALL refuse, with exit 2 and before it asks the host, a value of `--every` under one second, and a value of `--wait`, `--every` or `--settle` that is no whole number of seconds.
+
+#### Scenario: No pause between two asks
+- **WHEN** `checks --every 0` runs
+- **THEN** it exits 2 with one line on standard error, and asks the host nothing
+
+#### Scenario: A wait value that is no whole number
+- **WHEN** `checks --wait 1.5` runs
+- **THEN** it exits 2 with one line on standard error, and asks the host nothing
 
 ### Requirement: The last line of checks gives one of five answers
 The last line SHALL be `checks: green` when every check passed or was skipped, `checks: none` when the host listed no check for `--settle` seconds (120 when not given), `checks: red` at the first check that failed, `checks: conflict` when the host says that the pull request does not merge, and `checks: running` when a check has not finished after the wait. The tool SHALL exit 0 for green and none, 1 for red and conflict, and 3 for running. A cancelled check SHALL count as running.
@@ -281,6 +310,13 @@ The last line SHALL be `checks: green` when every check passed or was skipped, `
 - **WHEN** the host reports a conflict for the pull request
 - **THEN** `checks` prints `checks: conflict` and exits 1, and Ship treats it as a conflict with the default branch
 
+### Requirement: The wait bounds the settle time
+When the wait is over before the settle time and the host has listed no check, the command `checks` SHALL print `checks: running` and exit 3. It SHALL print `checks: none` only when the host listed no check for the whole settle time.
+
+#### Scenario: The wait is shorter than the settle time
+- **WHEN** `checks --wait 1 --settle 4` runs, and the host lists no check
+- **THEN** it prints `checks: running` and exits 3 when the wait is over, and prints no `checks: none`
+
 ### Requirement: Ship archives after the checks
 Ship SHALL archive the change only after the checks of the pushed branch are green or absent. Before the archive it SHALL test the merge again and ask again that nothing is unseen since the approved commit. It SHALL archive with the repo's `openspec-archive-change` skill, make one archive commit, push it, and wait for the checks of that push. A red check of that push SHALL stop for the owner: Ship SHALL write no finding and start no round for it, because the change is archived.
 
@@ -295,6 +331,13 @@ Ship SHALL archive the change only after the checks of the pushed branch are gre
 #### Scenario: A red check after the archive
 - **WHEN** a check of the push of the archive commit is red
 - **THEN** Ship marks nothing ready, appends `stopped`, and shows the owner the failed check with its link
+
+### Requirement: The push of the archive commit needs no push check
+Ship SHALL push the archive commit with no push check of the owner gate. The merge test and the question whether anything is unseen, which Ship asks before the archive, SHALL stand in its place: the archive moves the change folder that the push check reads, and the archive commit needs no new review.
+
+#### Scenario: The archive commit is pushed
+- **WHEN** Ship has made the archive commit, after a clean merge test and with nothing unseen
+- **THEN** it pushes that commit with the lease push, and runs no push check of the owner gate for that push
 
 ### Requirement: Ship marks the draft ready and applies the merge rule
 Ship SHALL mark the draft pull request ready for review only when the result gate has its outcome, the change is archived, the checks of the archive push are green or absent, and the head is still the archive commit. It SHALL then apply the merge rule of the repo, append the event `ended` of the step `ship`, and report the pull request. Where the merge rule lets the agent merge, the agent SHALL merge only when nothing is unseen since the approved commit.
