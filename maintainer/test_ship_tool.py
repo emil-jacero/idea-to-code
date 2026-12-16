@@ -2179,6 +2179,32 @@ class TheDefaultBranchMovedOnTheRemote(MergeCase):
         self.assertNotFetched(commit)
         self.assertConflict(self.merge_test(), SOURCE)
 
+    def test_a_remote_that_cannot_be_reached_exits_2_and_answers_nothing(self):
+        """Scenario: The default branch moved on the remote
+        The edge: the conflicting commit stands on the remote, and the remote cannot be reached
+        at the call, so the tool cannot see it. The exit code is the one of a failure of git,
+        from the requirement The ship tool answers by its exit code.
+
+        Fails when: `merge` passes over a fetch that fails because the remote cannot be reached,
+        and answers from what the repo held before the call, so it prints `merge: clean` with
+        exit 0 for a default branch whose remote holds a conflicting commit, in place of exit 2,
+        one line on standard error that starts with `ship:` and nothing on standard output
+        """
+        self.assertClean(self.merge_test(), 1)
+        commit = self.remote_commit(SOURCE, MAIN_SOURCE)
+        self.assertNotFetched(commit)
+        # Cut the remote off: its URL names an empty folder, which holds no repo, so the fetch
+        # fails at once and with no network.
+        gone = self.tmp / "gone.git"
+        gone.mkdir()
+        self.git("remote", "set-url", "origin", str(gone))
+        self.assertTrue(self.git("rev-parse", "origin/%s" % BASE).strip(),
+                        "the repo holds no remote-tracking branch of main from the earlier fetch")
+        done = self.merge_test()
+        self.assertEqual(done.stdout, "", "exit %s: the tool answered from what the repo held:\n%s"
+                         % (done.returncode, done.stdout))
+        self.assertRefused(done)
+
     def test_the_fetch_moves_no_local_branch(self):
         """Scenario: The default branch moved on the remote
         The edge: the local default branch after the fetch of the remote.
