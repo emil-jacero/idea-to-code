@@ -42,6 +42,55 @@ passes:
   - 'docs: read the whole diff, every touched doc and the docs that name Ship, verify''s
     stages, the result gate, the step commands and the word cap; five stale sentences
     recorded'
+- number: 2
+  kind: full
+  base: main
+  rules: openspec/verify.md
+  from: 3e2ec9f820aa46b233695fe30bbbfad2c93e00be
+  to: 204faec6e808780dc5801be3f336cd146103e906
+  at: '2026-12-16T18:24:35Z'
+  ran:
+  - verify_rules
+  - smell
+  - openspec
+  - code_review
+  - unasked
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  - decisions
+  - docs
+  notes:
+  - 'openspec/verify.md holds only its template: the user-story check and the rules
+    section stand inside comments, so no rule or check is in force'
+  - read ship.py in full and the round's diff of ship.py and its tests; leads F1-F7
+    and F9-F12 stand unchanged except F5, which the round made worse (F29); no CWE
+    Top 25 weakness
+  - 'openspec: 37/37 tasks done; the 9 requirements that fix round 1 added (7 in ship-phase,
+    1 in finding-records, plus the changed one) checked against ship.py, findings.py,
+    the skills and the tests; q71, q72 and q73 match the code and the ship skill;
+    skill-text scenarios are not proven by a test, as the seam map records'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - 'unasked: read the whole diff of the change; ship.py, findings.py, runner.py,
+    ledger.py, check_tree.py and the skill texts; the items of F14, F15, F17 and F18
+    and the choices q71 to q73 are now asked by delta specs; one finding (F41)'
+  - 49 passed, 0 failed
+  - 10 checks, 0 failed
+  - none in design.md; no dependency file changed
+  - no past records
+  - 'decisions: held the ship tool, the ship skill, owner-gate, pr, fix round, verify,
+    autonomy, idea, runner, ledger and tree check to every row of decisions.md, q71
+    to q73 included; F8 and F13 hold as fixed; one departure (q65) answered by the
+    owner, with no ledger replace'
+  - 'docs: read the whole diff, the fix round''s doc changes and the docs that name
+    Ship, the step commands, the result gate, the checks of Ship and the place of
+    a record; six stale sentences recorded'
 findings:
 - id: F1
   pass: 1
@@ -482,5 +531,372 @@ findings:
   introduced_by: fd1aea7
   type: code
   route: test-first
+  outcome: fixed
+  debt: null
+- id: F29
+  pass: 2
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Long Function, made worse by fix round 1 (lead F5, debt D122): checks
+    grew from about 34 to 48 lines and now holds a third concern, the behind loop
+    with its own sleep and continue, beside the answer cascade with two separate `answer,
+    code = "checks: running", 3` branches, and the settle rule still lives in two
+    places of one loop (`elapsed - seen >= settle` and `limit = min(seen + settle,
+    wait)`), the second needing a two-line comment to explain it.'
+  where: skills/slice-build/ship.py:392-439
+  introduced_by: 41e502c
+  type: code
+  route: null
+  outcome: null
+  debt: D130
+- id: F30
+  pass: 2
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code: the round cut each error to its first line at five
+    raise sites (git(), the two merge-tree refusals, ask_host) and again in cli with
+    `print("ship: %s" % first_line(str(err)))`, whose comment calls it the one place
+    that every refusal passes through, so the one-line rule now has two owners and
+    the inner calls do nothing the outer one does not.'
+  where: skills/slice-build/ship.py:454
+  introduced_by: 41e502c
+  type: code
+  route: null
+  outcome: null
+  debt: D131
+- id: F31
+  pass: 2
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Mysterious Name with a Comments smell: `seen = None  # when the host
+    first showed the head of the local branch: the settle time counts from it` holds
+    a number of seconds since the start of the call, while the name reads as a flag
+    or a commit, so the comment carries what a name such as head_shown_at would say.'
+  where: skills/slice-build/ship.py:399
+  introduced_by: 41e502c
+  type: code
+  route: null
+  outcome: null
+  debt: D132
+- id: F32
+  pass: 2
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Primitive Obsession: answer_of now returns a three-tuple whose first
+    item is one of the strings "behind", "conflict" or "checks" that checks matches
+    by text, and whose items are always empty and whose shown head is read only for
+    "behind", so the tuple holds fields that matter only in some cases.'
+  where: skills/slice-build/ship.py:364-389
+  introduced_by: 41e502c
+  type: code
+  route: null
+  outcome: null
+  debt: D133
+- id: F33
+  pass: 2
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Sleepy Test with Magic Numbers: the tests of the round run the real
+    clock of the tool (each BEHIND_WAIT test waits 3 seconds, the settle-time test
+    at least 5) and assert on wall-clock bounds with bare literals, such as `self.checks("--wait",
+    "12", ...)` then `self.assertGreaterEqual(took, 5, ...)` and `self.assertLess(took,
+    12, ...)`, so the suite grows by seconds per test and the upper bounds can fail
+    on a loaded machine; the tool takes no clock seam.'
+  where: maintainer/test_ship_tool.py:2006-2026
+  introduced_by: fb9a18b
+  type: test
+  route: null
+  outcome: null
+  debt: D134
+- id: F34
+  pass: 2
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicate Assert: `self.assertNotIn("checks: none", done.stdout)`
+    comes before assertFailsNaming, which already asserts that standard output is
+    empty, and the same assertNotIn at line 1794 comes before assertAnswer, which
+    already asserts that the last line, the only place of that answer, is `checks:
+    running`.'
+  where: maintainer/test_ship_tool.py:2151
+  introduced_by: 16218b5
+  type: test
+  route: null
+  outcome: null
+  debt: D135
+- id: F35
+  pass: 2
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Conditional Test Logic: the test nests a loop over three options
+    in a loop over seven values and builds each call with `value if name == option
+    else given[name]`, 21 cases in one test whose arguments the reader must work out
+    from the branch.'
+  where: maintainer/test_ship_tool.py:2069-2088
+  introduced_by: 16218b5
+  type: test
+  route: null
+  outcome: null
+  debt: D136
+- id: F36
+  pass: 2
+  check: openspec
+  kind: finding
+  cites: 'finding-records, Requirement: A lead of a check of Ship keeps its place;
+    the owner''s answer to F14 of pass 1 (only a finding of these two kinds goes without
+    a file and line; a hint still needs one)'
+  why: The modified requirement still says that a record of the check host_check or
+    merge MAY hold no place, while the added requirement of fix round 1 makes a lead
+    or an outside item of those checks name its place and findings.py refuses one
+    with no place, so the delta spec contradicts itself and the tool on the point
+    the owner settled.
+  where: openspec/changes/phases-review-ship/specs/finding-records/spec.md:4
+  introduced_by: fb9a18b
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F37
+  pass: 2
+  check: openspec
+  kind: finding
+  cites: 'finding-records, Requirement: A lead of a check of Ship keeps its place,
+    Scenario: A lead of a check of the host with no place'
+  why: The docstring of the record tool says that each kind but answered needs --where
+    except a record of the check host_check or merge, which needs none, while the
+    tool refuses a lead or an outside item of those checks with no place, as the added
+    requirement asks.
+  where: skills/slice-build/findings.py:16-17
+  introduced_by: fd1aea7
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F38
+  pass: 2
+  check: openspec
+  kind: finding
+  cites: 'ship-phase, Requirement: A session that starts Ship again finds the review
+    that waits, Scenario: Ship starts again and nothing is unseen (it sends no second
+    review)'
+  why: A restarted Ship reaches item 4 of Final review first, which applies the result
+    gate and sends a review whenever the result record holds no outcome, as it does
+    while a review waits; the rule that reads the note and sends no second review
+    stands only after it in item 5, and keys on the stopped event as the last one
+    of the step, which the started event of the new session has already followed.
+  where: skills/ship/SKILL.md:41-42
+  introduced_by: 0eb93ae
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F39
+  pass: 2
+  check: code_review
+  kind: finding
+  cites: 'GLOSSARY.md, Ship: _Avoid_: Publish, land'
+  why: The proposal says a verified change is shipped with the new command "when this
+    lands", naming the merge of this change with "land", a word the glossary tells
+    writers to avoid for Ship.
+  where: openspec/changes/phases-review-ship/proposal.md:69
+  introduced_by: f740b02
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F40
+  pass: 2
+  check: code_review
+  kind: finding
+  cites: 'GLOSSARY.md, Ship: _Avoid_: Publish, land'
+  why: The Non-Goals of the design say a verified change is shipped with the new command
+    "when this lands", naming the merge of this change with "land", a word the glossary
+    tells writers to avoid for Ship.
+  where: openspec/changes/phases-review-ship/design.md:25
+  introduced_by: f740b02
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F41
+  pass: 2
+  check: unasked
+  kind: finding
+  cites: Searched ship-phase 'Ship archives after the checks' (only a red check of
+    the archive push stops for the owner, with no finding and no round) and its scenario
+    A red check after the archive, 'Ship stops when the checks do not finish or cannot
+    be read' (a conflict that the host reports SHALL be treated as a conflict with
+    the default branch) and its scenario Ship meets a conflict on the host, task 6.1
+    (the stop for the owner on a red check) and the Done when of the stage Archive;
+    none asks for a stop with no merge finding on a conflict after the archive.
+  why: 'In the stage Archive, Ship answers checks: conflict of the archive push by
+    stopping for the owner with the note archive checks red and no finding of the
+    check merge, a behaviour that no requirement, scenario, task or Done when line
+    asks for and that goes against the rule that a conflict the host reports is treated
+    as a conflict with the default branch.'
+  where: skills/ship/SKILL.md:78
+  introduced_by: 6ec9fa1
+  type: null
+  route: owner
+  outcome: answered
+  debt: null
+- id: F42
+  pass: 2
+  check: decisions
+  kind: answered
+  cites: 'F14 of pass 1, answered by the owner on 2026-12-16: Only a finding of these
+    two kinds goes without a file and line; a hint still needs one'
+  why: findings.py refuses a lead or an item outside the change of the check host_check
+    or merge with no place, which departs from the choice q65 of the agent that a
+    record of one of the two needs no place; the owner kept the refusal in the answer
+    to F14 of pass 1.
+  where: skills/slice-build/findings.py:304-306
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F43
+  pass: 2
+  check: decisions
+  kind: finding
+  cites: 'skills/grilling/LEDGER.md, After the plan: an answer of the owner in the
+    fix round that changes what an entry settled gets a replace with --phase verify,
+    carried by the commit that edits the spec; also FIX-ROUND.md step 1, Owner: an
+    answer that changes what the ledger of the change settled also gets a ledger entry'
+  why: The owner's answer to F14 overrules what q65 settled (a record of host_check
+    or merge needs no place; now only a finding of the two does), and the round edited
+    the spec and the design for it, but no entry of the phase verify replaces q65,
+    so decisions.md still shows the old choice and holds no section Changed in the
+    build.
+  where: openspec/changes/phases-review-ship/questions.yaml:2677
+  introduced_by: fb9a18b
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F44
+  pass: 2
+  check: decisions
+  kind: finding
+  cites: 'The owner''s answer to F14 of pass 1 (2026-12-16): Only a finding of these
+    two kinds goes without a file and line; a hint still needs one; finding-records,
+    Requirement: A lead of a check of Ship keeps its place'
+  why: The docstring of the record tool still says that a record of the check host_check
+    or merge needs no place (lines 16-17 and 51-53), while the tool, the delta spec
+    and docs/reference/verify.md:63 follow the owner's answer that a lead or an outside
+    item of those checks keeps its place.
+  where: skills/slice-build/findings.py:16-17
+  introduced_by: fd1aea7
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F45
+  pass: 2
+  check: docs
+  kind: finding
+  cites: 'Changed list of design.md (the result gate is applied by Ship, for every
+    change; search when its criteria); skills/owner-gate/SKILL.md:15 (Result gate:
+    Always, for every change while the gate is on) and docs/reference/optional-parts.md:352-355'
+  why: The words-used-here entry still defines an owner gate as a stop where the owner
+    reviews the work when its criteria trigger, and names the result gate as one such
+    gate, but the change makes the owner see the result gate for every change while
+    it is on, with the criteria deciding only what the overview puts first.
+  where: README.md:363-364
+  introduced_by: 284ce8d
+  type: null
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F46
+  pass: 2
+  check: docs
+  kind: finding
+  cites: Changed list of design.md (Ship has a command, and the plugin has four step
+    commands; profiles/TEMPLATE.md named); skills/ship/SKILL.md and README.md:255-256
+  why: The question on the project's own commands still lists the plugin's step commands
+    as idea, build and verify only, though the change added /idea-to-code:ship as
+    the fourth step command, which line 185 of the same file and the README now name.
+  where: profiles/TEMPLATE.md:158
+  introduced_by: a6a1fe5
+  type: null
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F47
+  pass: 2
+  check: docs
+  kind: finding
+  cites: skills/grilling/WORKSPACE.md:3 (the idea, build, verify and ship commands
+    read it first) and skills/ship/SKILL.md:13; Changed list of design.md (Ship has
+    a command, four step commands)
+  why: The row of workspace.openspec_store says that WORKSPACE.md is loaded by the
+    idea, build and verify commands, but the change makes the ship command read it
+    first too.
+  where: skills/setup/CONFIG.md:176
+  introduced_by: a6a1fe5
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F48
+  pass: 2
+  check: docs
+  kind: finding
+  cites: 'finding-records delta spec, Requirement: A lead of a check of Ship keeps
+    its place (the record tool SHALL refuse one with no place); the owner''s answer
+    to F14 of pass 1'
+  why: The docstring of the record tool says that a record of the check host_check
+    or merge needs no --where (lines 16-17, and again at lines 52-54), but the tool
+    refuses a lead or an outside record of those checks with no place (line 304),
+    as the owner kept it in the fix round and as GLOSSARY.md and docs/reference/verify.md:63
+    now say.
+  where: skills/slice-build/findings.py:16-17
+  introduced_by: fd1aea7
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F49
+  pass: 2
+  check: docs
+  kind: finding
+  cites: 'skills/ship/SKILL.md:66 and :82 (exit 2 with not pushed: append stopped
+    and stop), changed in 41e502c; ship-phase delta spec, requirement The ship tool
+    waits for the host to show the pushed head'
+  why: The Stops for the owner row of Push and checks lists only checks that still
+    run and a host that cannot be asked, and leaves out the new stop of the fix round,
+    where ship.py checks exits 2 with not pushed and the session appends stopped and
+    stops (items at lines 151-153); the row of Archive (line 177) and the list at
+    lines 27-33 leave it out too.
+  where: docs/reference/ship.md:106
+  introduced_by: 88367c6
+  type: null
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F50
+  pass: 2
+  check: docs
+  kind: finding
+  cites: skills/ship/SKILL.md:62-63 (run the fix round of the slice-build skill; run
+    the merge round) and skills/slice-build/FIX-ROUND.md:50-52; fix-rounds delta spec
+    of the change
+  why: The scope line of the slice-build skill lets a fix round run only when the
+    fix round of the verify command loaded the skill or the owner's answer at the
+    result gate starts it, but the change has the ship command run the fix round for
+    a finding of host_check and the merge round for a finding of merge, which the
+    line does not name.
+  where: skills/slice-build/SKILL.md:10
+  introduced_by: fd1aea7
+  type: null
+  route: fix
   outcome: fixed
   debt: null

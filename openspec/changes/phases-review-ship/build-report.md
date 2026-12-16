@@ -387,3 +387,50 @@ No past commit, no test-lock finding and no base failure came up, so no record l
 Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules
 
 Check command: `python3 -I -B maintainer/check_tree.py`, through the runner, passed at `41e502c` and `88367c6` (10 checks, 0 failed)
+
+### Round 2, after pass 2
+
+Pass 2, full, `3e2ec9f..204faec`: 14 findings of the change, 7 leads (debt entries D130 to D136) and 1 item answered by the owner's answer of round 1 (F42 by F14). No finding needed a test first, so the round has no tests commit.
+
+| Finding | Route | Outcome | Where it is done |
+| --- | --- | --- | --- |
+| F36: the changed requirement of the finding records still let any record of the two checks of Ship hold no place | fix | fixed | `8e2288c`: the sentence names a finding. It was the session's own leftover: round 1 wrote the owner's answer on F14 into the added requirement only |
+| F37, F44, F48: the text of the record tool said that any record of the two checks needs no `--where` | fix | fixed | `8e2288c` (`skills/slice-build/findings.py`: the module text at both places and the comment on `NO_PLACE`; no behaviour changed) |
+| F38: a restarted Ship reached the gate before the rule on a review that waits, and its own `started` hid the note | fix | fixed | `8e2288c`: the start of the ship skill reads the last event of the step before it appends `started`, and a new item 4 of the stage Final review asks what is unseen before the gate; the requirement says the same order. `c9930cd` brought `docs/reference/ship.md` in line |
+| F39, F40: "when this lands" in the proposal and the design, a word that the glossary avoids for Ship | fix | fixed | `8e2288c`: "when this change is merged" |
+| F41: after the archive, a conflict that the host reports stops for the owner with no finding, and no requirement asked for it | owner | answered | The owner kept the stop; `c9930cd` holds the requirement A conflict after the archive stops for the owner, and the two sentences on a conflict of the host now say "before the archive" |
+| F43: no ledger entry replaced `q65` after the owner's answer on F14 | fix | fixed | `8e2288c`: `q74` replaces `q65`, by the owner, and `decisions.md` gained the section Changed in the build |
+| F45: the README defined every owner gate by its criteria | docs | fixed | `c9930cd` (`README.md`, Words used here) |
+| F46: the profile template listed three step commands | docs | fixed | `c9930cd` (`profiles/TEMPLATE.md`) |
+| F47: the row of `workspace.openspec_store` named three commands that read `WORKSPACE.md` | fix | fixed | `8e2288c` (`skills/setup/CONFIG.md`; a sentence of a row, no key and no kind of value) |
+| F49: three lists of stops in the Ship document left out the stop on `not pushed` | docs | fixed | `c9930cd` (`docs/reference/ship.md`) |
+| F50: the scope line of the slice-build skill named no round that Ship starts | fix | fixed | `8e2288c` (`skills/slice-build/SKILL.md`, kept short: the body of that skill stands just under the limit of 24000 bytes that the tree check holds) |
+
+**Question to the owner**, answered in the thread of the run on 2026-12-16:
+- F41, what Ship does when the host says after the archive that the pull request no longer merges: "Keep the stop: Ship marks nothing ready and tells you, and you decide (written into the spec)".
+
+No past commit, no test-lock finding and no base failure came up, so no record line goes under Answers.
+
+**Entries of the ledger that the round wrote:**
+- `q74` replaces `q65` with the owner's answer on F14 (finding F43).
+- `q75` replaces `q22` with the owner's answer on F41. The replace was more than the rule asks: the answer widened what `q22` settled and overruled nothing, and the replacement dropped the standing decision that Ship waits for the checks of the archive push. The choice `q76` of the session, opened by `q75`, states that decision again.
+
+**What caused F43:** the session read the Owner route of the fix round cut off at 1500 characters. Its last sentence, on an answer that changes what the ledger settled, stood after the cut.
+
+**Commits of the round:**
+- `8e2288c` fix(ship): find a waiting review before the gate and correct stale text. It also carries the session's edits of the change folder: the two delta specs, the proposal, the design, the ledger and `decisions.md`. The test lock held against `204faec`, and the whole suite passed, 49 of 49.
+- `c9930cd` docs(ship): describe a restarted ship and the stop on a lost push. It carries the edits of the owner's answer on F41, which came after the fix commit. The test command (49 of 49) and the check command passed after it.
+
+**Assumptions of the writers:**
+- Code writer: no command of the ledger tool prints the events of a run, so the ship skill has the session read `run.yaml` itself, the last entry of `events` with the step `ship`. A `stopped` event with another note than that of a final review is no review that waits. The check on a review that waits stands after the report of the last pass, which a restarted session shows once more.
+- Docs writer: the skill says only that Ship stops on `not pushed`, so the docs say nothing on who starts it again. `workflow.html` holds no sentence that the round made false.
+
+**Bugs left:** none.
+
+**Leads:** the 7 of pass 2, each a debt entry (D130 to D136). Four of them say that fix round 1 made the command `checks` of the ship tool longer and harder to read. They start no fix.
+
+**A review outside the flow:** on 2026-12-16 the owner asked, in a thread of its own, for a guided review of the branch against the default branch, and approved it at `204faec` with no comment. It is no outcome of the result gate: nothing was recorded in `gates.json` and nothing was pushed for it.
+
+Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, through the runner, passed at `8e2288c` and `c9930cd` (10 checks, 0 failed)
