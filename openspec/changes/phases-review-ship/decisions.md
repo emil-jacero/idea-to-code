@@ -40,6 +40,18 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 **Doubt:** A caller that passes a --wait under --settle on a host with no check never gets checks: none and reads running where nothing runs.
 
+### From when does the settle time of ship.py checks count while the host still shows another head for the pull request?
+
+> From the first ask at which the host shows the head of the local branch
+
+**Doubt:** With a settle time that starts late, a host that shows the pushed head near the end of the wait gives checks: running, and Ship spends one of its four waits on it.
+
+### What does Ship do when ship.py checks says that the branch is not pushed?
+
+> It shows the line of the tool, appends stopped with a note and stops
+
+**Doubt:** A host that is only slow for longer than the wait stops Ship though the push arrived, and the owner must start Ship again.
+
 ## Product design
 
 | Decision | Decided | By |
@@ -81,6 +93,7 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | What does Ship do in a repo whose host it cannot ask for the checks? | Ship says so and asks the owner one question: whether the checks of the pull request are green | agent |
 | How does verify end, with the result gate gone? | At the verdict: a passed verify records itself, writes its last event and names Ship, and at run the session starts Ship. Verify has five stages | agent |
 | What does Ship ask of a change before the final review? | That verify passed on what the branch holds: the last pass has no open finding, and no commit after it changes a file outside the change folder. Else Ship names the verify command and stops | agent |
+| What does Ship do when ship.py checks says that the branch is not pushed? | It shows the line of the tool, appends stopped with a note and stops | agent |
 
 ### Where does the owner review the result of a change?
 
@@ -533,6 +546,19 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 ---
 
+### What does Ship do when ship.py checks says that the branch is not pushed?
+
+> It shows the line of the tool, appends stopped with a note and stops
+
+**Why:** The pull request does not hold the commit that the owner approved, so no answer about its checks counts.
+
+**Not chosen:**
+
+- It asks the owner whether the checks are green, as for a host that it cannot ask: The checks that the owner could see are those of another head than the one that Ship pushed
+- It pushes again and asks the tool once more: The push ran with no error, so a second push hides what went wrong
+
+---
+
 ### Critical behaviours
 
 | Behaviour | Criterion | Why | Marked by |
@@ -684,6 +710,7 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | Where do the new files live, and what are the new names? | The command in skills/ship/SKILL.md, alone in its folder; the tool in skills/slice-build/ship.py, beside the record tool that it reads; its tests in maintainer/test_ship_tool.py. The stages are Final review, Push and checks, Archive, and Ready and merge. The round for a conflict is the route merge of the fix round | agent |
 | Which skill holds which rule of Ship? | The ship skill holds the four stages, their order and what sends a change back. The rules of the gate and its record stay in the owner-gate skill, the push, the text of the pull request and the merge stay in the pull request skill, and the rounds stay in the fix round of the slice-build skill. The ship skill points to each | agent |
 | What does ship.py checks answer when the wait is over before the settle time and the host has listed no check? | It says checks: running and exits 3 when the wait is over; checks: none comes only after the whole settle time | agent |
+| From when does the settle time of ship.py checks count while the host still shows another head for the pull request? | From the first ask at which the host shows the head of the local branch | agent |
 
 ### Which commands does the ship tool have?
 
@@ -811,6 +838,18 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 - It keeps asking until the settle time is over, also past the wait, and then says checks: none: The tool would run longer than --wait, against the sentence that it asks for at most --wait seconds
 - It refuses a --wait under --settle with exit 2: A --wait under --settle works when the host lists checks, so a refusal forbids a call that can answer
+
+---
+
+### From when does the settle time of ship.py checks count while the host still shows another head for the pull request?
+
+> From the first ask at which the host shows the head of the local branch
+
+**Why:** The settle time exists so that the host has time to list the checks of the pushed head.
+
+**Not chosen:**
+
+- From the start of the call: A host that shows the old head for longer than the settle time gives checks: none at the first ask that shows the pushed head, before it had time to list a check of it, and Ship would archive with no check waited for
 
 ## Slices and tests
 

@@ -1759,5 +1759,38 @@ class ARecordWithNoPlaceInTheReport(ShipRecordCase):
                 self.assertFalse(names(line, "None") or names(line, "null"), line)
 
 
+# A lead of the check of the host and an item outside the change of the check merge, as a reader
+# could record them: each with a type, and with no place. Their debt entry would hold the place.
+HOST_LEAD = {"check": "host_check", "type": "test", "where": None,
+             "why": "The check build of the host runs the tests twice, so it takes twice as long."}
+MERGE_OUTSIDE = {"check": "merge", "type": "docs", "where": None,
+                 "why": "The guide of main names a merge rule that the change does not touch."}
+
+
+class ALeadOfACheckOfTheHostWithNoPlace(ShipRecordCase):
+    """Requirement: A lead of a check of Ship keeps its place (the owner's answer of fix round 1:
+    only a finding of `host_check` or `merge` goes without a place)."""
+
+    def test_a_lead_of_host_check_and_an_item_outside_of_merge_with_no_place_are_refused(self):
+        """Scenario: A lead of a check of the host with no place
+        The edges inside the rule, taken first: a finding of `host_check` with no place, and
+        the same lead with a place, which gets its debt entry.
+
+        Fails when: the tool drops the rule of the place for a lead or an item outside the
+        change of a check of Ship, as it does for a finding of those checks, so a lead of
+        `host_check` or an item outside of `merge` with no `--where` is taken, written to
+        `findings.yaml` or to the debt log, ends with another exit than 2 or with a trace,
+        while a finding of `host_check` with no place and the lead with a place are taken
+        """
+        self.add_ship(HOST_FINDING)
+        done = self.add("lead", dict(HOST_LEAD, where="tests/test_upload.py:4"))
+        self.assertDone(done)
+        self.assertEqual(len(DEBT_ID.findall(done.stdout)), 1, self.where(done))
+        for kind, record in (("lead", HOST_LEAD), ("outside", MERGE_OUTSIDE)):
+            with self.subTest(kind=kind, check=record["check"]):
+                before = self.files()
+                self.assertRefused(self.add(kind, record), before)
+
+
 if __name__ == "__main__":
     unittest.main()

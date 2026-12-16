@@ -250,6 +250,13 @@ While the ship tool answers that checks still run, Ship SHALL ask again, four ti
 - **WHEN** `checks` exits 1 with `checks: conflict`
 - **THEN** Ship writes one finding of the check `merge`, as for a conflict that its own merge test finds
 
+### Requirement: Ship stops when the pushed branch does not reach the host
+When `checks` exits 2 and says that the branch is not pushed, Ship SHALL show the line of the tool, append `stopped` with a note that holds `not pushed`, and stop. It SHALL not ask the owner whether the checks are green, and after the archive it SHALL mark nothing ready.
+
+#### Scenario: Ship meets a branch that is not pushed
+- **WHEN** `checks` exits 2 with a line that says that the branch is not pushed
+- **THEN** Ship shows the line, appends `stopped` and stops, and asks no question on the checks
+
 ### Requirement: The ship tool reads the checks of the host
 The ship tool SHALL answer with `checks`, for the pull request given with `--pr <number>` or else for the pull request of the current branch. It SHALL ask the host through `gh` every `--every` seconds (15 when not given) for at most `--wait` seconds (480 when not given). It SHALL print one line for each check, with its bucket, its name and its link, and a last line that starts with `checks:`.
 
@@ -267,6 +274,13 @@ The command `checks` SHALL answer only for the head of the local branch. While t
 #### Scenario: The host shows the pushed head a moment later
 - **WHEN** the host shows an older head of the pull request at the first ask, and the head of the local branch at a later ask within the wait
 - **THEN** `checks` answers from the checks of that head, and refuses nothing
+
+### Requirement: The settle time starts when the host shows the pushed head
+The settle time of `checks` SHALL count from the first ask at which the host shows the head of the local branch, so that the host has the whole settle time to list the checks of that head.
+
+#### Scenario: The pushed head shows late
+- **WHEN** the host shows an older head of the pull request for longer than the settle time, and then the head of the local branch with no check
+- **THEN** `checks` prints no `checks: none` before the settle time is over since the host first showed that head
 
 ### Requirement: The ship tool refuses a wait value that cannot work
 The command `checks` SHALL refuse, with exit 2 and before it asks the host, a value of `--every` under one second, and a value of `--wait`, `--every` or `--settle` that is no whole number of seconds.

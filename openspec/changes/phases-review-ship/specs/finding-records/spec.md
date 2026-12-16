@@ -38,7 +38,7 @@ The record tool SHALL keep `findings.yaml` in the change folder. Each record SHA
 ## ADDED Requirements
 
 ### Requirement: The record tool takes two checks of Ship
-The record tool SHALL take the checks `host_check` and `merge`, in a group of their own beside `result_gate`, the check of the owner: twenty-three checks in all. A record of one of the two SHALL need no place. A finding of one of the two SHALL still hold one sentence on why, and what it cites: the name and the link of the check that failed, or the commit of the default branch that it does not merge with.
+The record tool SHALL take the checks `host_check` and `merge`, in a group of their own beside `result_gate`, the check of the owner: twenty-three checks in all. A finding of one of the two SHALL need no place. A finding of one of the two SHALL still hold one sentence on why, and what it cites: the name and the link of the check that failed, or the commit of the default branch that it does not merge with.
 
 #### Scenario: A finding of a check of the host with no place
 - **WHEN** the session records a finding of the check `host_check` with its why and a citation of the check that failed, and with no place
@@ -55,3 +55,10 @@ The record tool SHALL take the checks `host_check` and `merge`, in a group of th
 #### Scenario: A record with no place in the report
 - **WHEN** a pass holds a finding of the check `host_check` with no place, and the report of that pass is printed
 - **THEN** the report shows the finding in the section of its check, with its why and what it cites, and with no place
+
+### Requirement: A lead of a check of Ship keeps its place
+A lead or an item outside the change of the check `host_check` or `merge` SHALL still name its place as a file and a line, because its debt entry holds one. The record tool SHALL refuse one with no place, write nothing and exit 2.
+
+#### Scenario: A lead of a check of the host with no place
+- **WHEN** the session records a lead of the check `host_check`, or an item outside the change of the check `merge`, with no place
+- **THEN** the record tool refuses it, writes nothing and exits 2

@@ -2893,3 +2893,67 @@ entries:
     leads_to: "none"
     doubt: "A caller that passes a --wait under --settle on a host with no check never gets checks: none and reads running where nothing runs."
     observed: null
+  - id: "q72"
+    type: "decision"
+    phase: "verify"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q63"
+    replaces: null
+    asked: "2026-12-16T18:03:20Z"
+    question: "From when does the settle time of ship.py checks count while the host still shows another head for the pull request?"
+    options:
+      a: "From the first ask at which the host shows the head of the local branch"
+      b: "From the start of the call"
+    cons:
+      b: "A host that shows the old head for longer than the settle time gives checks: none at the first ask that shows the pushed head, before it had time to list a check of it, and Ship would archive with no check waited for"
+    recommended: "a"
+    reason: "The settle time exists so that the host has time to list the checks of the pushed head."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T18:03:20Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "With a settle time that starts late, a host that shows the pushed head near the end of the wait gives checks: running, and Ship spends one of its four waits on it."
+    observed: null
+  - id: "q73"
+    type: "decision"
+    phase: "verify"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q44"
+    replaces: null
+    asked: "2026-12-16T18:03:21Z"
+    question: "What does Ship do when ship.py checks says that the branch is not pushed?"
+    options:
+      a: "It shows the line of the tool, appends stopped with a note and stops"
+      b: "It asks the owner whether the checks are green, as for a host that it cannot ask"
+      c: "It pushes again and asks the tool once more"
+    cons:
+      b: "The checks that the owner could see are those of another head than the one that Ship pushed"
+      c: "The push ran with no error, so a second push hides what went wrong"
+    recommended: "a"
+    reason: "The pull request does not hold the commit that the owner approved, so no answer about its checks counts."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T18:03:21Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A host that is only slow for longer than the wait stops Ship though the push arrived, and the owner must start Ship again."
+    observed: null

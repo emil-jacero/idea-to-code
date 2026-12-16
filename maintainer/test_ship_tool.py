@@ -2003,6 +2003,29 @@ class TheHostShowsThePushedHeadAMomentLater(ChecksCase):
         self.assertAnswer(done, "checks: red", 1)
         self.assertCheckLine(done, "fail", build("fail"))
 
+    def test_the_settle_time_counts_from_the_ask_that_shows_the_pushed_head(self):
+        """Scenario: The pushed head shows late
+        The host shows the head before the last push for 3 seconds, longer than the settle time
+        of 2, and then the head of the local branch with no check; the wait is 12. The answer
+        can come no sooner than 3 + 2 = 5 seconds after the first ask, and only later on a
+        slow machine.
+
+        Fails when: `checks` counts the settle time from the start of the call and not from the
+        first ask that shows the head of the local branch, so it prints `checks: none` at the
+        first ask that shows the pushed head, before the host has had the whole settle time to
+        list a check of that head
+        """
+        pushed = self.head()
+        new = self.append(SOURCE, "# A line just pushed.", "fix(upload): mend the size")
+        self.host(self.phase([], head=pushed), self.phase([], head=new, after=3))
+        done, took = self.checks("--wait", "12", "--every", "1", "--settle", "2")
+        self.assertAnswer(done, "checks: none", 0)
+        self.assertGreaterEqual(took, 5, "`checks: none` came after %.1f seconds, before the "
+                                "settle time of 2 was over since the pushed head showed at 3"
+                                % took)
+        self.assertLess(took, 12, "the answer came after %.1f seconds, not before the wait of "
+                        "12 was over" % took)
+
 
 class AWaitValueThatCannotWork(ChecksCase):
     """Requirement: The ship tool refuses a wait value that cannot work: a value of `--every`
