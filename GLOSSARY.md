@@ -65,7 +65,7 @@ A sub-agent of a pass of verify that runs one reading check, such as the code re
 _Avoid_: Reviewer, checker
 
 **Finding record**:
-One entry of `findings.yaml` in the change folder, written by a reader or the mechanical sub-agent with `findings.py add`, or by the session for a change that the owner asks for at the final review (check `result_gate`), for a failed check of the host (check `host_check`) or for a conflict with the default branch (check `merge`). Its kind is finding, lead, outside or answered, and a finding cites what it breaks. It names a place, a file and a line, except an answered record and a record of the check `host_check` or `merge`, which have none.
+One entry of `findings.yaml` in the change folder, written by a reader or the mechanical sub-agent with `findings.py add`, or by the session for a change that the owner asks for at the final review (check `result_gate`), for a failed check of the host (check `host_check`) or for a conflict with the default branch (check `merge`). Its kind is finding, lead, outside or answered, and a finding cites what it breaks. It names a place, a file and a line, except an answered record and a finding of the check `host_check` or `merge`, which has none (a lead or an item outside the change of those checks still names one).
 _Avoid_: Issue, report line
 
 **Lead**:

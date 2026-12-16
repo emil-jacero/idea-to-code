@@ -43,7 +43,7 @@ kind and the range of commits that its readers read. The tool decides the kind, 
 - A *full pass* reads the whole diff of the change, from the merge base of the default branch to `HEAD`. The first
   pass of a change is full. A later pass is full when the last full pass recorded at least `repo.verify.full_pass_at`
   findings of the change (3 when the key is absent). A lead and an item outside the change do not count.
-- A *scoped pass* reads only the commits after the last commit of the pass before, as `ship.py unseen --since <from>
+- A *scoped pass* reads only the commits after the last commit of the pass before, as `ship.py unseen --base <Base> --since <from>
   --patch` prints them ([`skills/slice-build/ship.py`](../../skills/slice-build/ship.py)), so it reads nothing that the
   default branch brought in a merge. The mechanical checks still run on the whole change on every pass, a scoped pass
   too.
@@ -60,7 +60,7 @@ A record has one of four kinds:
 - **Answered:** an item that the owner answered before, such as a past commit or a base failure, listed and no
   finding.
 
-Each record names its place as a file and a line, except a record of the kind answered, and a record of the check `host_check` or `merge`, which need no place, and the commit at which it was written. The type of a lead and of an
+Each record names its place as a file and a line, except a record of the kind answered, and a finding of the check `host_check` or `merge`, which needs no place (a lead or an item outside the change of those checks still names one), and the commit at which it was written. The type of a lead and of an
 outside item is `security`, `code`, `test` or `docs`. The records are the source of the report: no sub-agent writes the
 report, and the session prints it with `findings.py report`
 ([Stage 4: Report and verdict](#stage-4-report-and-verdict)).
@@ -349,7 +349,7 @@ outside the count of three. Ship starts each of them, and the next pass of verif
   the next pass lists it under `## Open from earlier passes`. After a passed verdict, the owner gets a review of the new
   commits, so a change never goes on with no second review.
 - **The round of a check of the host.** A check of the host that failed for the pull request starts it. Ship writes
-  one record of the check `host_check` for each failed check, with no place, and the round sorts it as a Fix finding.
+  one finding of the check `host_check` for each failed check, with no place, and the round sorts it as a Fix finding.
 - **The merge round.** A finding of the check `merge` starts it, also after the third round. The session starts the
   merge of the default branch in the working tree without a commit and keeps the lists of the conflicted, the staged
   and the untracked files. One fresh merge writer, at the size `medium`, resolves the conflicted files and no other

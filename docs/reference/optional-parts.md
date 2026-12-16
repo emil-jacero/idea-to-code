@@ -339,6 +339,8 @@ that a look matters, and the verified result at the final review of Ship.
 ([Stage 2: Set-up](build.md#stage-2-set-up)), and Ship (the *result gate*, applied at the *final review*,
 [Stage 1: Final review](ship.md#stage-1-final-review), and the push check of
 [Stage 2: Push and checks](ship.md#stage-2-push-and-checks)). Verify applies no gate.
+The one push that makes no push check is the archive commit of Ship: the merge test and `ship.py unseen --change`, which
+Ship runs before the archive, stand in its place ([Stage 3: Archive](ship.md#stage-3-archive)).
 
 **Without it.** No owner gate runs; the owner still decides at every stop on the path.
 

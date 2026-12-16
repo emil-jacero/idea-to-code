@@ -74,7 +74,7 @@ review starts again after the next passed verdict.
    whether the owner looks. Nothing but the plan commits is pushed before the gate ends, and the draft
    pull request stays a draft.
 5. While the review waits, the session appends `stopped` with the full hash of the head that the review
-   showed. A session that starts Ship again reads that hash and runs `ship.py unseen --since <commit>`:
+   showed. A session that starts Ship again reads that hash and runs `ship.py unseen --base <Base> --since <commit>`:
    on exit 0 the review waits as before, and on exit 1 the review of the unseen commits is sent in its
    place.
 6. Each comment of the owner takes one of three roads
@@ -148,9 +148,12 @@ review starts again after the next passed verdict.
      `merge: conflict` of item 1, with one finding of the check `merge`;
    - the checks still run after four waits: the session appends `stopped`, tells the owner which checks still
      run, archives nothing and stops;
-   - the tool cannot ask the host (no `gh` program, a repo on another host than GitHub, or `gh` fails): the
-     session shows the line of the tool and asks the owner whether the checks are green. On green the stage is
-     done; on any other answer the session appends `stopped` and stops.
+   - the tool exits 2 and its line says `not pushed` (the host still shows another head for the pull request
+     than the local branch after the wait of the tool, so the push did not arrive): the session shows the line,
+     appends `stopped` with a note that holds `not pushed`, asks no question on the checks and stops;
+   - the tool exits 2 with any other line (no `gh` program, a repo on another host than GitHub, or `gh` fails): the
+     tool cannot ask the host. The session shows the line and asks the owner whether the checks are green. On
+     green the stage is done; on any other answer the session appends `stopped` and stops.
 
 > [!IMPORTANT]
 > **Owner:** Checks that still run after four waits go to the owner, and so does a host that the tool cannot
@@ -185,7 +188,8 @@ review starts again after the next passed verdict.
 4. Optional: If the repo has no specs, the archive only moves the change folder
    ([A repo without specs](optional-parts.md#a-repo-without-specs)).
 5. The agent pushes the archive commit with a lease push. It makes no push check of the owner gate for this push:
-   the two tests of items 1 and 2 are its check, and the tool cannot read the archived folder.
+   the two tests of items 1 and 2 are its check, and the tool cannot read the archived folder. The skills of
+   `pr` and of the owner gate name this push as the one exception to the push check of every other push.
 6. The agent points the link of the pull request body to the archived folder, before the wait for the checks, so
    that a draft that Ship marks ready links no folder that the branch no longer holds. It finds the folder with
    `ls -d openspec/changes/archive/????-??-??-<name>` (when the listing prints two paths, the change name was
@@ -197,7 +201,10 @@ review starts again after the next passed verdict.
 7. The agent asks the host for the checks of that push, with `ship.py checks`, as in the stage Push and
    checks. The change is archived, so no answer writes a finding or starts a round. On `checks: red` or
    `checks: conflict` the session marks nothing ready, appends `stopped`, and tells the owner, who decides what
-   the failed check means. Checks that still run after four waits go to the owner in the same way.
+   the failed check means. Checks that still run after four waits go to the owner in the same way. On exit 2 with a
+   line that says `not pushed` (the host still shows another head than the archive commit), the session appends
+   `stopped` with a note that holds `not pushed`, marks nothing ready and stops; on any other line of exit 2 it
+   shows the line and asks the owner whether the checks are green, as in the stage Push and checks.
 
 > [!IMPORTANT]
 > **Owner:** A red check of the archive push goes to the owner, because the change is archived and verify cannot
@@ -260,15 +267,21 @@ runs from any folder of the repo. It has four commands:
 | --- | --- | --- |
 | `verified --change <name>` | Whether verify passed on what the working branch holds. | 0 and `verified: pass <n>`: the change holds a pass, no record of the kind `finding` is open, and no commit after the last pass changes a file outside the change folder. 1 and one line that starts with `not verified:`: no pass, open findings (named by their ids), or such a commit (named with the file). |
 | `unseen --base <branch> (--change <name> \| --since <commit>) [--patch]` | What the owner has not seen since a commit. With `--change` the commit is the `commit` of the result record in `gates.json`, and that file is left out. What the default branch brought in a merge is never unseen. | 0 and no output: nothing is unseen (also for a record with an outcome and no commit, with one line on standard error that says so). 1 and the path of each file that holds something unseen, or with `--patch` the patch in the form of `git diff`. |
-| `checks [--pr <number>] [--wait <seconds>] [--every <seconds>] [--settle <seconds>]` | What the checks of the host say for the head of the pull request. It asks through `gh`, prints one line for each check (`<bucket>  <name>  <link>`, with the bucket `pass`, `fail`, `pending`, `skipping` or `cancel`) and a last line. | 0 and `checks: green` (every check passed or was skipped) or `checks: none` (the host listed no check for the settle time). 1 and `checks: red` (a check failed; the tool leaves at the first failure) or `checks: conflict` (the pull request does not merge). 3 and `checks: running` (a check has not finished after the wait; a cancelled check counts as running). |
+| `checks [--pr <number>] [--wait <seconds>] [--every <seconds>] [--settle <seconds>]` | What the checks of the host say for the head of the pull request. It asks through `gh`, prints one line for each check (`<bucket>  <name>  <link>`, with the bucket `pass`, `fail`, `pending`, `skipping` or `cancel`) and a last line. | 0 and `checks: green` (every check passed or was skipped) or `checks: none` (the host listed no check for the whole settle time, which counts from the first ask at which the host shows the head of the local branch). A wait that is over before the settle time, with no check listed, gives `checks: running` and exit 3. 1 and `checks: red` (a check failed; the tool leaves at the first failure) or `checks: conflict` (the pull request does not merge). 3 and `checks: running` (a check has not finished after the wait; a cancelled check counts as running). |
 | `merge --base <branch>` | Whether the working branch merges with the default branch. It asks the remote `origin` first and fetches the branch from it, and tests the merge against what it fetched; where there is no remote `origin`, or the remote does not hold the branch and the repo does, it tests against the branch of the repo. It writes nothing to the working tree, the index or a branch. | 0 and `merge: clean, behind <n>`, with the count of the commits of the default branch that the head does not hold. 1 and `merge: conflict`, then the path of each conflicted file. |
 
+Whether the host lists a check comes from the count of the checks that `gh pr view` gives, never from a message of
+`gh`. The wait counts from the start of the call and stays a hard bound. While the host shows another head for the
+pull request than the head of the local branch, the tool keeps asking within the wait.
+
 Exit 2 is a refusal or a failure of git or of `gh`, with one line on standard error that starts with `ship:` and
-nothing on standard output. For `checks`, it is a head of the pull request that is not the head of the local
-branch, a missing `gh`, or an error of `gh`. For `merge`, it is a remote that cannot be asked, or a fetch that
+nothing on standard output. For `checks`, it is a head of the pull request that still differs from the head of the
+local branch after the wait (the line says `not pushed`), a missing `gh`, or an error of `gh`, which is always exit 2
+with one line. For `merge`, it is a remote that cannot be asked, or a fetch that
 fails: the tool then gives no answer from what the repo held before the call, and a branch that neither the repo
 nor its remote holds is refused. The tool also refuses a change name that is no plain name, a value of `--base` or
-`--since` that starts with a dash, a value of `--pr` that is no whole number, and a call of `unseen` with no
+`--since` that starts with a dash, a value of `--pr` that is no whole number, for `checks` a value of `--every`
+under one second and a value of `--wait`, `--every` or `--settle` that is no whole number of seconds, and a call of `unseen` with no
 outcome of the result gate or with neither `--change` nor `--since`.
 
 ## After main
