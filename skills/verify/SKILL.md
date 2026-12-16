@@ -42,7 +42,7 @@ Done when the repo holds no old place, the check script exits 0, the change is s
 
 ## A pass
 
-Each pass runs the stages Mechanical checks, Reading checks and Report and verdict. The session starts a pass with `python3 <folder of the slice-build skill>/findings.py pass --change <name> --base <Base> --rules <openspec/verify.md, or none>`, from the repo root. It prints `pass <n> <full|scoped> <from>..<to>`: keep `<n>`, the kind and the range. The first pass of a change is full: its readers read the diff from the merge base of `Base` to `HEAD`. A later pass is full when the last full pass recorded at least `repo.verify.full_pass_at` findings of the change (3 when the key is absent), and otherwise scoped: its readers read only the commits after the last commit of the pass before. A lead and an item outside the change do not count. The tool decides, and the session follows its line.
+Each pass runs the stages Mechanical checks, Reading checks and Report and verdict. The session starts a pass with `python3 <folder of the slice-build skill>/findings.py pass --change <name> --base <Base> --rules <openspec/verify.md, or none>`, from the repo root. It prints `pass <n> <full|scoped> <from>..<to>`: keep `<n>`, the kind and the range. The first pass of a change is full: its readers read the diff from the merge base of `Base` to `HEAD`. A later pass is full when the last full pass recorded at least `repo.verify.full_pass_at` findings of the change (3 when the key is absent), and otherwise scoped: its readers read only the commits after the last commit of the pass before, through `ship.py unseen --since`, so they read nothing that `Base` brought in a merge. A lead and an item outside the change do not count. The tool decides, and the session follows its line.
 
 ## Mechanical checks
 
@@ -63,7 +63,7 @@ Start one reader for each reading check of the pass, each with Every brief and i
 - OpenSpec's comparison (`openspec`);
 - the leads (`leads`), on the first pass only, where `i2c.yaml` names `repo.commands.coverage` or `repo.commands.planted_bugs`.
 
-Each reader reads the diff of the pass: the whole diff on a full pass, `<from>..<to>` on a scoped pass. Each records with `findings.py add` and ends with `findings.py done`.
+Each reader reads the diff of the pass: the whole diff on a full pass, the output of `ship.py unseen --base <Base> --since <from> --patch` on a scoped pass. Each records with `findings.py add` and ends with `findings.py done`.
 
 Done when each reader has replied and has marked its check with `findings.py done`.
 

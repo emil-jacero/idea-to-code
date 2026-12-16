@@ -34,8 +34,19 @@ does not merge); exit 3 with `checks: running` (a check has not finished after t
 cancelled check counts as running). A head of the pull request that is not the head of the local
 branch, a missing `gh` and an error of `gh` give exit 2 with the error in the line.
 
+`ship.py merge --base <branch>` says whether the working branch merges with the default branch. It
+fetches the branch from the remote `origin` where the repo has that remote, and tests the merge
+against what it fetched; where there is nothing to fetch (no remote `origin`, or a branch that the
+remote does not hold and the repo does), it tests the merge against the branch of the repo. A
+remote that cannot be asked, or a fetch that fails, is a failure of git: exit 2, and no answer from
+what the repo held before the call. It writes nothing to the working tree, nothing to the index
+and no branch. Exit 0 and the line `merge: clean, behind
+<n>`, where `<n>` is the count of the commits of the default branch that the head does not hold.
+Exit 1 and the line `merge: conflict`, then the path of each conflicted file, one on a line. A
+branch that neither the repo nor its remote holds is refused.
+
 The change folder is `openspec/changes/<name>/`, and the tool reads it from the root of the repo,
-so it runs from any folder of the repo. It changes no file, nothing of the index and no branch.
+so it runs from any folder of the repo. It changes no file, nothing of the index and no branch; the fetch of `merge` is its only write.
 
 Exit 2 is a refusal or a failure of git, with one line on standard error that starts with `ship:`
 and nothing on standard output. The tool refuses, before it runs git, a change name that is no
@@ -85,6 +96,8 @@ def build_parser():
                         help="the seconds between two asks of the host (15)")
     checks.add_argument("--settle", type=whole_seconds, default=120,
                         help="the seconds that the host may list no check before `checks: none` (120)")
+    merge = sub.add_parser("merge", help="whether the working branch merges with the default branch")
+    merge.add_argument("--base", required=True, help="the default branch")
     return parser
 
 
@@ -255,6 +268,68 @@ def unseen(base, change, since, patch):
     return 1
 
 
+def first_line(text):
+    """The first line of what git printed on standard error: one line for a refusal."""
+    return (text.strip().splitlines() or ["no message"])[0]
+
+
+def tested_branch(root, base):
+    """The commit of the default branch that `merge` tests against.
+
+    Where the repo has a remote `origin`, `git ls-remote --exit-code` asks whether the remote holds
+    the branch: exit 0 means it does, and the tool fetches it, so the answer is the remote-tracking
+    branch just updated. Exit 2 means the remote holds no such branch; that is no failure of the
+    tool, and the branch of the repo is tested, never a remote-tracking branch left by an earlier
+    fetch (the remote no longer holds it). Any other exit of `ls-remote` and any failure of the
+    fetch is a failure of git: exit 2 of the tool, with the line of git. The exit codes of git
+    hold in every language of the user's git, so no message of git is read. With no remote
+    `origin`, the branch of the repo is tested."""
+    ref = None
+    if "origin" in git(root, "remote").split():
+        asked = subprocess.run(["git", "ls-remote", "--exit-code", "--heads", "origin",
+                                "refs/heads/%s" % base], cwd=root, capture_output=True, text=True)
+        if asked.returncode == 0:
+            fetched = subprocess.run(["git", "fetch", "--quiet", "origin",
+                                      "+refs/heads/%s:refs/remotes/origin/%s" % (base, base)],
+                                     cwd=root, capture_output=True, text=True)
+            if fetched.returncode != 0:
+                raise Refusal("git fetch origin %s failed: %s" % (base, first_line(fetched.stderr)))
+            ref = "refs/remotes/origin/%s" % base
+        elif asked.returncode != 2:
+            raise Refusal("git ls-remote origin %s failed: %s" % (base, first_line(asked.stderr)))
+    refs = [ref] if ref else ["refs/heads/%s" % base]
+    for name in refs:
+        done = subprocess.run(["git", "rev-parse", "--verify", "--quiet", "--end-of-options",
+                               "%s^{commit}" % name], cwd=root, capture_output=True, text=True)
+        if done.returncode == 0 and done.stdout.strip():
+            return done.stdout.strip()
+    raise Refusal("neither the repo nor its remote holds the branch %s" % base)
+
+
+def merge(base):
+    no_dash("--base", base)
+    root = repo_root()
+    target = tested_branch(root, base)
+    behind = git(root, "rev-list", "--count", "HEAD..%s" % target).strip()
+    done = subprocess.run(["git", "-c", "core.quotepath=off", "merge-tree", "--write-tree",
+                           "--name-only", "HEAD", target], cwd=root, capture_output=True,
+                          text=True)
+    if done.returncode == 0:
+        print("merge: clean, behind %s" % behind)
+        return 0
+    if done.returncode != 1:
+        raise Refusal("git merge-tree failed: %s" % done.stderr.strip())
+    # The first line is the tree; the conflicted files follow, up to the first empty line.
+    paths = []
+    for line in done.stdout.splitlines()[1:]:
+        if not line:
+            break
+        if line not in paths:
+            paths.append(line)
+    print("\n".join(["merge: conflict"] + paths))
+    return 1
+
+
 def ask_host(*args):
     """Run `gh` with a list of arguments and no shell: (exit code, standard output, standard error)."""
     try:
@@ -339,6 +414,8 @@ def cli(argv=None):
         args = build_parser().parse_args(sys.argv[1:] if argv is None else argv)
         if args.command == "unseen":
             return unseen(args.base, args.change, args.since, args.patch)
+        if args.command == "merge":
+            return merge(args.base)
         if args.command == "checks":
             return checks(args.pr, args.wait, args.every, args.settle)
         return verified(args.change)
