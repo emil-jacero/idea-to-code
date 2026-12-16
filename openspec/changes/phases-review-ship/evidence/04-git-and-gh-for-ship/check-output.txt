@@ -1,0 +1,58 @@
+== 1. A branch that is only behind: main changed another file
+792f15477aef80d75f4185835a8f5ea5f611fcc4
+exit=0
+behind by: 1
+== 2. A conflict: main changed the same line
+aaaa60886817abfc63c0132f82ca42fdcd0fbfa3
+a.txt
+
+Auto-merging a.txt
+CONFLICT (content): Merge conflict in a.txt
+exit=1
+-- the file in the tree of the automatic merge:
+one
+<<<<<<< HEAD
+TWO work
+=======
+TWO main
+>>>>>>> main
+three
+== 3. The approved commit A, then a merge of main with a resolution made by hand
+-- git diff <tree of the automatic merge of A and main> HEAD:
+diff --git a/a.txt b/a.txt
+index eaddcde..3e42aa1 100644
+--- a/a.txt
++++ b/a.txt
+@@ -1,7 +1,3 @@
+ one
+-<<<<<<< 7febe1120c0fdf57b3f69529387a26e3bd318290
+-TWO work
+-=======
+-TWO main
+->>>>>>> dc96bc58c3f91dffa81ca36f5304e0322ce1b9fa
++TWO both
+ three
+-- for comparison, git diff A..HEAD names: a.txt 
+== 4. The approved commit A, then a clean merge of main and nothing else
+-- git diff <tree of the automatic merge of A and main> HEAD: []
+-- for comparison, git diff A..HEAD names: b.txt 
+== 5. No merge since the approval: the commit that the head already holds
+tree of the automatic merge equals the tree of A: yes
+-- git diff <that tree> HEAD names: c.txt 
+== 6. The per-commit view with --remerge-diff, first parents only (repo of case 3)
+commit merge main into work
+
+diff --git a/a.txt b/a.txt
+remerge CONFLICT (content): Merge conflict in a.txt
+index 8a0c056..3e42aa1 100644
+--- a/a.txt
++++ b/a.txt
+@@ -1,7 +1,3 @@
+ one
+-<<<<<<< 7febe11 (work changes a)
+-TWO work
+-=======
+-TWO main
+->>>>>>> dc96bc5 (main changes a)
++TWO both
+ three

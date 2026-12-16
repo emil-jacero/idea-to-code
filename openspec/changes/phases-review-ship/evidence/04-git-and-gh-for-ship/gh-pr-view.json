@@ -1,0 +1,17 @@
+{
+ "headRefOid": "40af99e...",
+ "isDraft": true,
+ "mergeStateStatus": "CLEAN",
+ "mergeable": "MERGEABLE",
+ "statusCheckRollup": [
+  {
+   "__typename": "CheckRun",
+   "completedAt": "2026-12-14T11:37:40Z",
+   "conclusion": "SUCCESS",
+   "name": "check",
+   "startedAt": "2026-12-14T11:35:19Z",
+   "status": "COMPLETED",
+   "workflowName": "CI"
+  }
+ ]
+}

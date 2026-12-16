@@ -1,0 +1,2862 @@
+idea: "The Ship phase gets a command and a skill of its own: the owner's final review as a guided review by slice, then the push, the checks of the host, the archive, ready and merge. The result gate leaves Verify, and the text of the pull request is written apart from the review, by a template."
+idea_history: []
+claims:
+  - id: "c1"
+    claim: "Guess: on main the result gate is still applied at the end of verify, by the verify skill and the owner-gate skill; the Verify change did not move it."
+    mark: true
+    source: "skills/verify/SKILL.md:82"
+    read_at: "e710afd"
+  - id: "c2"
+    claim: "Guess: today Ship is a section of the pr skill with no command and no skill of its own, and it archives before it pushes and marks ready."
+    mark: true
+    source: "skills/verify/SKILL.md:84"
+    read_at: "e710afd"
+  - id: "c3"
+    claim: "Guess: today no step of the flow waits for the checks of the host before the draft pull request is marked ready."
+    mark: true
+    source: "skills/pr/SKILL.md:117"
+    read_at: "e710afd"
+  - id: "c4"
+    claim: "Guess: the record of the result gate in gates.json names no commit, so an approval is not bound to one commit today."
+    mark: true
+    source: "skills/owner-gate/SKILL.md:78"
+    read_at: "e710afd"
+  - id: "c5"
+    claim: "Guess: the guide of the result gate is written by a sub-agent from a brief in the owner-gate skill, with chapters by topic, and no tool gathers its records or builds its patch."
+    mark: false
+    source: "skills/owner-gate/SKILL.md:42"
+    read_at: "e710afd"
+  - id: "c6"
+    claim: "Guess: the 250 words of a pull request body are a hard cap today, read from repo.rules.pull_request.word_cap and enforced by a check."
+    mark: false
+    source: "skills/pr/SKILL.md:78"
+    read_at: "e710afd"
+  - id: "c7"
+    claim: "Guess: Plannotator still limits a guided review to 10 chapters, shows a file in one chapter only, and submit_guide takes review: true and no attachments."
+    mark: true
+    source: "evidence/03-outside-tools"
+    read_at: "e710afd"
+  - id: "c8"
+    claim: "Guess: Plannotator's split of a chapter into code, tests and other still works when each path of the patch starts with a slice prefix such as S2/."
+    mark: true
+    source: "evidence/01-plannotator-file-kinds"
+    read_at: "e710afd"
+  - id: "c9"
+    claim: "Guess: a step command of the plugin is a skill folder with a SKILL.md, and a new command also needs a row in the stage table of maintainer/check_tree.py and a new count in the plugin description."
+    mark: true
+    source: "maintainer/check_tree.py:102"
+    read_at: "e710afd"
+  - id: "c10"
+    claim: "Guess: the gh CLI can wait for the checks of a pull request and tell green from red from none by its exit code."
+    mark: false
+    source: "evidence/03-outside-tools"
+    read_at: "e710afd"
+  - id: "c11"
+    claim: "Guess: build-report.md holds the tests commit and the code commit of each slice in a table that a tool can read, so the patch of each slice needs no search of the git log."
+    mark: false
+    source: "openspec/changes/archive/2026-12-14-verify-passes-and-findings/build-report.md:5"
+    read_at: "e710afd"
+  - id: "c12"
+    claim: "Guess: the slice summaries of the reporting run do not exist in the repo yet, so the writer of the review cannot start from them."
+    mark: true
+    source: "skills/inbox/SKILL.md:72"
+    read_at: "e710afd"
+  - id: "c13"
+    claim: "Guess: review-recheck is a skill that the owner attaches to feedback in the Inbox; a session cannot ask for it by itself."
+    mark: true
+    source: "evidence/03-outside-tools"
+    read_at: "e710afd"
+  - id: "c14"
+    claim: "Guess: since the Verify change, verify writes every lead to the debt log, so the final review shows the leads and needs no route of its own for them."
+    mark: true
+    source: "openspec/specs/debt-log/spec.md:126"
+    read_at: "e710afd"
+  - id: "c15"
+    claim: "Guess: findings.yaml of a change holds each finding with its kind, route and outcome, and findings.py can print them for a reader."
+    mark: true
+    source: "skills/slice-build/READERS.md:15"
+    read_at: "e710afd"
+  - id: "c16"
+    claim: "A fresh sub-agent writes the guide of the result gate and sends it, and the owner-gate skill gives it no brief and no rule for its chapters; no tool gathers its records or builds its patch."
+    mark: true
+    source: "skills/owner-gate/SKILL.md:42"
+    read_at: "e710afd"
+  - id: "c17"
+    claim: "The word cap is a Done-when rule of the pr skill that the agent counts itself (default 250); the config check only checks that the key is a number."
+    mark: true
+    source: "skills/pr/SKILL.md:78"
+    read_at: "e710afd"
+  - id: "c18"
+    claim: "The build report lists the commits of each slice as prose lines under Slices and commits, not as a table; a tests commit carries the trailer Tests-For: S<n>, a commit of a text-only slice carries Text-Only: S<n>, a tests commit of a fix round carries Tests-For: verify, and a code commit carries no trailer."
+    mark: true
+    source: "skills/slice-build/SKILL.md:90"
+    read_at: "e710afd"
+  - id: "c19"
+    claim: "gh pr checks exits 8 while a check is pending and gives each check a bucket (pass, fail, pending, skipping, cancel) as JSON; a commit with no check shows as total_count 0 in the check-runs API of GitHub, which no exit code of gh pr checks tells apart from a failure."
+    mark: true
+    source: "evidence/03-outside-tools"
+    read_at: "e710afd"
+  - id: "c20"
+    claim: "repo.gates.result is a required switch of every repo file, and the config stands at version 7, so a change of that key needs version 8 with a migration step."
+    mark: true
+    source: "skills/setup/check_config.py:68"
+    read_at: "e710afd"
+  - id: "c21"
+    claim: "The runner refuses a stage that is no stage of the build or of verify, and its verify stages end with Result gate and hand-off."
+    mark: true
+    source: "skills/slice-build/runner.py:76"
+    read_at: "e710afd"
+  - id: "c22"
+    claim: "The tree check lists three step commands (build, idea, verify), and the README and the plugin manifest say three step commands."
+    mark: true
+    source: "maintainer/check_tree.py:102"
+    read_at: "e710afd"
+  - id: "c23"
+    claim: "Twelve main specs hold a requirement or a scenario that this change makes false: run-autonomy, verify-passes, fix-rounds, plannotator-inbox, idea-phase, chief-of-staff, command-runner, project-config, run-folder, sub-agent-models, pull-request and workflow-docs."
+    mark: true
+    source: "openspec/specs/run-autonomy/spec.md:143"
+    read_at: "e710afd"
+  - id: "c24"
+    claim: "A comment of the owner on a line of a slice chapter comes back with the path prefix of the slice and the line numbers of the file at the code commit of that slice."
+    mark: true
+    source: "evidence/02-ship-tryout"
+    read_at: "e710afd"
+  - id: "c25"
+    claim: "At the result gate today, a change to code or tests that the owner asks for is a finding record of the check result_gate, and the fix round and the next pass of verify handle it."
+    mark: true
+    source: "skills/owner-gate/SKILL.md:60"
+    read_at: "e710afd"
+  - id: "c26"
+    claim: "A refine of a written change runs only on a change that stopped on a design flaw in the build; the Idea skill names no road for a requirement that the owner adds after verify has passed."
+    mark: true
+    source: "skills/idea/SKILL.md:67"
+    read_at: "e710afd"
+  - id: "c27"
+    claim: "GitHub starts no pull_request workflow while the pull request has a merge conflict, and tests the branch merged with the default branch otherwise; two of the last three shipped pull requests of this repo (67 and 68) needed a merge of main after the result gate, and no rule of the flow covers it."
+    mark: true
+    source: "evidence/03-outside-tools"
+    read_at: "e710afd"
+  - id: "c28"
+    claim: "Guess: git merge-tree --write-tree prints a tree and exits 0 for a clean merge, and for a conflict it exits 1, still prints a tree that holds the conflict markers, and lists the conflicted files with --name-only."
+    mark: true
+    source: "evidence/04-git-and-gh-for-ship"
+    read_at: "e710afd"
+  - id: "c29"
+    claim: "Guess: git merge-tree --write-tree of a head with a commit that the head already holds gives the tree of the head."
+    mark: true
+    source: "evidence/04-git-and-gh-for-ship"
+    read_at: "e710afd"
+  - id: "c30"
+    claim: "Guess: git diff from the tree of the automatic merge to the merge commit is empty for a clean merge, and for a merge with a resolution made by hand it shows only the resolved files."
+    mark: true
+    source: "evidence/04-git-and-gh-for-ship"
+    read_at: "e710afd"
+  - id: "c31"
+    claim: "Guess: gh pr view --json statusCheckRollup gives the checks of a pull request as a list that is empty when no check ran, with a status and a conclusion for each check, and the same call gives mergeable, isDraft and headRefOid."
+    mark: true
+    source: "evidence/04-git-and-gh-for-ship"
+    read_at: "e710afd"
+  - id: "c32"
+    claim: "Guess: findings.py add takes a record with no place, so a red check of the host needs no file and line."
+    mark: false
+    source: "skills/slice-build/findings.py:295"
+    read_at: "e710afd"
+  - id: "c33"
+    claim: "Guess: the tree check refuses a file in the folder of a step command that its list of step files does not name, so a script in the folder of the ship command needs an entry there."
+    mark: true
+    source: "maintainer/check_tree.py:558"
+    read_at: "e710afd"
+  - id: "c34"
+    claim: "findings.py add refuses a record of every kind but answered that has no place with a line, so a record for a red check of the host or for a conflict needs a place or a change of the tool."
+    mark: true
+    source: "skills/slice-build/findings.py:295"
+    read_at: "e710afd"
+  - id: "c35"
+    claim: "gh pr checks leaves with exit 1 and the words no checks reported for a pull request with no check, so its exit code does not tell a red check from none; gh pr view gives an empty statusCheckRollup there, and CONFLICTING as mergeable for a pull request with a conflict, which shows no check."
+    mark: true
+    source: "evidence/04-git-and-gh-for-ship"
+    read_at: "e710afd"
+  - id: "c36"
+    claim: "The change makes sentences false or stale in about forty files of skills, documents, diagrams and maintainer code, and breaks assertions in six test files; the list is in the evidence."
+    mark: true
+    source: "evidence/05-what-the-change-touches"
+    read_at: "e710afd"
+  - id: "c37"
+    claim: "The delta of chief-of-staff changes the requirement \"The chief of staff names the kind of each request\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/chief-of-staff/spec.md:16"
+    read_at: "3e2ec9f"
+  - id: "c38"
+    claim: "The delta of chief-of-staff changes the requirement \"A worker runs the run at run\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/chief-of-staff/spec.md:135"
+    read_at: "3e2ec9f"
+  - id: "c39"
+    claim: "The delta of command-runner changes the requirement \"The runner takes the stages of verify\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/command-runner/spec.md:171"
+    read_at: "3e2ec9f"
+  - id: "c40"
+    claim: "The delta of finding-records changes the requirement \"Each finding is a record that says why, where and at which commit\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/finding-records/spec.md:9"
+    read_at: "3e2ec9f"
+  - id: "c41"
+    claim: "The delta of fix-rounds changes the requirement \"A docs finding goes to a docs writer\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/fix-rounds/spec.md:35"
+    read_at: "3e2ec9f"
+  - id: "c42"
+    claim: "The delta of fix-rounds changes the requirement \"Each record of a round gets its route and its outcome\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/fix-rounds/spec.md:46"
+    read_at: "3e2ec9f"
+  - id: "c43"
+    claim: "The delta of ledger-tool changes the requirement \"The check finds a broken ledger\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/ledger-tool/spec.md:186"
+    read_at: "3e2ec9f"
+  - id: "c44"
+    claim: "The delta of ledger-tool changes the requirement \"The tool appends the events of a run\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/ledger-tool/spec.md:249"
+    read_at: "3e2ec9f"
+  - id: "c45"
+    claim: "The delta of ledger-tool changes the requirement \"A new write names the phase idea\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/ledger-tool/spec.md:417"
+    read_at: "3e2ec9f"
+  - id: "c46"
+    claim: "The delta of plannotator-inbox changes the requirement \"One skill holds the rules of Plannotator\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/plannotator-inbox/spec.md:9"
+    read_at: "3e2ec9f"
+  - id: "c47"
+    claim: "The delta of plannotator-inbox changes the requirement \"The owner gates are guided reviews with a verdict\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/plannotator-inbox/spec.md:59"
+    read_at: "3e2ec9f"
+  - id: "c48"
+    claim: "The delta of project-config changes the requirement \"An absent key keeps its default\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/project-config/spec.md:47"
+    read_at: "3e2ec9f"
+  - id: "c49"
+    claim: "The delta of project-config changes the requirement \"A check script checks the config file\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/project-config/spec.md:58"
+    read_at: "3e2ec9f"
+  - id: "c50"
+    claim: "The delta of project-config changes the requirement \"Build, verify and a method skill alone stop at an old place\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/project-config/spec.md:73"
+    read_at: "3e2ec9f"
+  - id: "c51"
+    claim: "The delta of project-config changes the requirement \"Idea, build and verify need the config file\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/project-config/spec.md:124"
+    read_at: "3e2ec9f"
+  - id: "c52"
+    claim: "The delta of project-config changes the requirement \"The switches of a repo file\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/project-config/spec.md:170"
+    read_at: "3e2ec9f"
+  - id: "c53"
+    claim: "The delta of project-config changes the requirement \"A step command shows the news of the check script\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/project-config/spec.md:326"
+    read_at: "3e2ec9f"
+  - id: "c54"
+    claim: "The delta of pull-request changes the requirement \"The box keeps its place at Ship and is not counted\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/pull-request/spec.md:39"
+    read_at: "3e2ec9f"
+  - id: "c55"
+    claim: "The delta of run-autonomy changes the requirement \"The decisions of the owner stay with the owner\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/run-autonomy/spec.md:70"
+    read_at: "3e2ec9f"
+  - id: "c56"
+    claim: "The delta of run-autonomy changes the requirement \"At run the session walks the run to the ready pull request\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/run-autonomy/spec.md:143"
+    read_at: "3e2ec9f"
+  - id: "c57"
+    claim: "The delta of run-autonomy removes the requirement \"The session keeps the fix round and the result gate\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/run-autonomy/spec.md:117"
+    read_at: "3e2ec9f"
+  - id: "c58"
+    claim: "The delta of run-autonomy removes the requirement \"One run in write work: the write stage, build or verify\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/run-autonomy/spec.md:191"
+    read_at: "3e2ec9f"
+  - id: "c59"
+    claim: "The delta of run-folder changes the requirement \"No step command removes a run folder\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/run-folder/spec.md:29"
+    read_at: "3e2ec9f"
+  - id: "c60"
+    claim: "The delta of run-folder changes the requirement \"A run keeps its state as a list of step events\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/run-folder/spec.md:95"
+    read_at: "3e2ec9f"
+  - id: "c61"
+    claim: "The delta of sub-agent-models changes the requirement \"Each sub-agent of the flow has a size\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/sub-agent-models/spec.md:9"
+    read_at: "3e2ec9f"
+  - id: "c62"
+    claim: "The delta of tree-check changes the requirement \"The tree check fails on no wording\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/tree-check/spec.md:55"
+    read_at: "3e2ec9f"
+  - id: "c63"
+    claim: "The delta of verify-passes removes the requirement \"Verify runs in six stages\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/verify-passes/spec.md:9"
+    read_at: "3e2ec9f"
+  - id: "c64"
+    claim: "The delta of verify-passes removes the requirement \"A changed decision of Product design or Architecture design opens the result gate\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/verify-passes/spec.md:99"
+    read_at: "3e2ec9f"
+  - id: "c65"
+    claim: "The delta of workflow-docs changes the requirement \"A stage map draws the stages and loops of its phase\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/workflow-docs/spec.md:156"
+    read_at: "3e2ec9f"
+  - id: "c66"
+    claim: "The delta of workflow-docs changes the requirement \"Each phase document holds its stages\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/workflow-docs/spec.md:211"
+    read_at: "3e2ec9f"
+  - id: "c67"
+    claim: "The delta of workflow-docs changes the requirement \"The four parts are named phases\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/workflow-docs/spec.md:254"
+    read_at: "3e2ec9f"
+  - id: "c68"
+    claim: "The delta of workflow-docs changes the requirement \"The Ship document says what Ship does\", copied from the text of the main spec."
+    mark: true
+    source: "openspec/specs/workflow-docs/spec.md:261"
+    read_at: "3e2ec9f"
+critical:
+  - behaviour: "An approval of the final review covers one commit"
+    criterion: "security"
+    why: "It decides whether the session may push, archive and mark ready on the owner's approval."
+    by: "agent"
+    at: "2026-12-16T08:28:25Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+  - behaviour: "The ship tool refuses a name that git or gh could read as an option"
+    criterion: "security"
+    why: "The tool passes a change name, a branch, a commit and a pull request from outside to git and to gh."
+    by: "agent"
+    at: "2026-12-16T08:28:25Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+  - behaviour: "The record of the result gate names the approved commit"
+    criterion: "public-contract"
+    why: "gates.json is a file of the change that later sessions and the tool read, and that is archived with the change."
+    by: "agent"
+    at: "2026-12-16T08:28:25Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+  - behaviour: "The ship tool answers by its exit code"
+    criterion: "public-contract"
+    why: "The ship skill and the briefs of verify call its commands and act on its exit codes."
+    by: "agent"
+    at: "2026-12-16T08:28:26Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-16T06:43:27Z"
+    question: "Where does the owner review the result of a change?"
+    background: "Today the owner reviews the built result at the result gate, which is the last stage of verify. Ship is not a phase with a command of its own, so nothing after verify shows the owner the result."
+    options:
+      a: "In Ship, as its first stage, with no gate in Verify"
+      b: "At the end of Verify, as today"
+    pros:
+      a: "Verify ends when a pass has no finding, and one phase owns everything between a verified change and main"
+      b: "No stage moves"
+    cons:
+      a: "The result gate and its record move to another skill"
+      b: "Verify keeps a stop for the owner that is no check, and Ship stays a few lines in other skills"
+    recommended: "a"
+    reason: "The owner's words: \"Does Ship now own the creation of the final review? I think it should.\""
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The verify skill names five stages and no result gate, and the ship skill names the final review as its first stage"
+    answer:
+      choice: "a"
+      text: null
+      why: "The owner's words: \"Does Ship now own the creation of the final review? I think it should.\""
+      by: "owner"
+      rule: null
+      at: "2026-12-16T06:43:27Z"
+    thoughts: "Decided by the owner in the review of the four phases, before this run started; the thread of the Ship phase lists the decision and links the message."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q2"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-16T06:43:27Z"
+    question: "For which changes does the owner see the final review?"
+    background: "Today the result gate shows the result only when one of its criteria holds: a fix round ran, the build report names a disputed test, a bug or a stop, a lead is open, or the build changed a decision. Of 15 past changes, 14 were shown and none passed by the criteria."
+    options:
+      a: "For every change"
+      b: "Only when a criterion of the result gate holds, as today"
+    pros:
+      a: "It says what already happens, and no change reaches main without a look of the owner"
+      b: "A change with a clean build and a clean verify would pass with no stop"
+    cons:
+      a: "A stop for the owner on every change"
+      b: "The criteria held for every change so far, so the rule decides nothing"
+    recommended: "a"
+    reason: "The owner's answer: always. The criteria of the gate held for every past change that reached it."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The ship skill shows the final review also when no criterion holds"
+    answer:
+      choice: "a"
+      text: null
+      why: "The owner's answer: always. The criteria of the gate held for every past change that reached it."
+      by: "owner"
+      rule: null
+      at: "2026-12-16T06:43:27Z"
+    thoughts: "Decided by the owner in the review of the four phases, before this run started; the thread of the Ship phase lists the decision and links the message. The criteria stay: they decide what the overview of the review puts first."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q3"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-16T06:43:28Z"
+    question: "Does Ship get a command and a skill of its own?"
+    background: "Idea, build and verify each have a step command and a skill folder. Ship has neither: its rules stand in the verify skill, the pull request skill and the autonomy rules."
+    options:
+      a: "A command, /idea-to-code:ship, and a skill that holds its stages"
+      b: "No command: the session ships after verify, as today"
+    pros:
+      a: "Ship can be started, stopped and resumed like the other phases, and its rules have one home"
+      b: "Nothing new to maintain"
+    cons:
+      a: "A fourth step command for the tree check, the docs and the events of a run"
+      b: "A session that did not run verify has no way to ship a change"
+    recommended: "a"
+    reason: "The owner's answer: a command and a skill."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The tree holds skills/ship/SKILL.md, and the tree check lists four step commands"
+    answer:
+      choice: "a"
+      text: null
+      why: "The owner's answer: a command and a skill."
+      by: "owner"
+      rule: null
+      at: "2026-12-16T06:43:28Z"
+    thoughts: "Decided by the owner in the review of the four phases, before this run started; the thread of the Ship phase lists the decision and links the message."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q4"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-16T06:43:28Z"
+    question: "In what order does Ship push, archive and mark the pull request ready?"
+    background: "Today Ship archives the change first, then pushes the branch, then marks the draft pull request ready. Nothing waits for the checks of the host before the draft is marked ready."
+    options:
+      a: "Push, wait for the checks of the host, archive, mark ready"
+      b: "Archive, push, mark ready, as today"
+    pros:
+      a: "A red check of the host meets a change that is still active, so verify can still take it back"
+      b: "One push"
+    cons:
+      a: "Two pushes, and a wait for the host"
+      b: "A red check meets an archived change that verify cannot read"
+    recommended: "a"
+    reason: "The owner's answer: push, checks, archive, ready. The archive comes after the checks of the host, so that a red check meets a change that is still active."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The ship skill names the stages Final review, Push and checks, Archive, Ready and merge, in this order"
+    answer:
+      choice: "a"
+      text: null
+      why: "The owner's answer: push, checks, archive, ready. The archive comes after the checks of the host, so that a red check meets a change that is still active."
+      by: "owner"
+      rule: null
+      at: "2026-12-16T06:43:28Z"
+    thoughts: "Decided by the owner in the review of the four phases, before this run started; the thread of the Ship phase lists the decision and links the message."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q5"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "replaced"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-16T06:43:28Z"
+    question: "What form does the final review take?"
+    background: "Today a fresh sub-agent writes a guided review of the whole diff of the working branch, with no rule for its chapters. The middle result of a past change is 4,068 added lines in 44 files, and the owner's four comments so far were on meaning and on leads, none on a line of code."
+    options:
+      a: "A guided review in Plannotator with a verdict: an overview of the whole change, then a chapter for each slice in the order of the build, then the documentation, with the plan apart"
+      b: "A report in the chat, then the diff in order of risk"
+    pros:
+      a: "The owner reads why and what first, and each slice as it was built, beside its diff"
+      b: "It works with no Plannotator"
+    cons:
+      a: "A file shows once for each slice that changed it"
+      b: "No line comments, and no way to read one slice alone"
+    recommended: "a"
+    reason: "The owner's words: \"It starts with and overview over the whole change. It is supposed to give the reviewer an understanding of what has changed overall, WHY and what are the parts, what are the risks. This leans more on visuals and text than code.\" Then each vertical slice, with diagrams, text and the bits of code that matter, then the documentation."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The guide of a final review holds overview.text and one chapter for each slice"
+    answer:
+      choice: "a"
+      text: null
+      why: "The owner's words: \"It starts with and overview over the whole change. It is supposed to give the reviewer an understanding of what has changed overall, WHY and what are the parts, what are the risks. This leans more on visuals and text than code.\" Then each vertical slice, with diagrams, text and the bits of code that matter, then the documentation."
+      by: "owner"
+      rule: null
+      at: "2026-12-16T06:43:28Z"
+    thoughts: "Decided by the owner in the review of the four phases, before this run started; the thread of the Ship phase lists the decision and links the message. The overview holds the report: what the change does now, what differs from the plan, what verify did, and what is open. Inside a chapter, Plannotator keeps code, tests and documentation apart."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q6"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "replaced"
+    opened_by: "q5"
+    replaces: null
+    asked: "2026-12-16T06:43:28Z"
+    question: "How does the final review show the full diff of one slice?"
+    background: "Plannotator shows a file in one chapter only. In 14 past builds a third of the files were changed by two or more slices, so a chapter for each slice cannot hold them apart by itself."
+    options:
+      a: "In the chapter of the slice: the patch of the review holds one diff for each part of the build, under a path prefix of its own"
+      b: "As an attached file, the plain diff of the slice"
+      c: "As an attached document, one block for each file"
+    pros:
+      a: "Each slice has its own chapter with its own diff, and there is one place to read"
+      b: "The review shows each file once, as it is at the end"
+      c: "As the plain diff, and easier to move through"
+    cons:
+      a: "A file shows once for each part that changed it, and no chapter shows a file as it is at the end"
+      b: "Slices that share their files share one chapter, and the diff of a slice is a second place to read"
+      c: "As the plain diff, and a script makes the document, not git"
+    recommended: "a"
+    reason: "The owner's answer after the try-out in Plannotator on 2026-12-10: in the chapter of the slice."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "Each path of a slice chapter starts with the prefix of its part, such as S2/"
+    answer:
+      choice: "a"
+      text: null
+      why: "The owner's answer after the try-out in Plannotator on 2026-12-10: in the chapter of the slice."
+      by: "owner"
+      rule: null
+      at: "2026-12-16T06:43:28Z"
+    thoughts: "The try-out sent such a patch for a change of eleven slices, and the Inbox took it: 10 chapters and 105 files. A comment on a line came back with the prefix of the slice."
+    evidence: "evidence/02-ship-tryout"
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q7"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "replaced"
+    opened_by: "q5"
+    replaces: null
+    asked: "2026-12-16T06:43:29Z"
+    question: "What does the final review show of the OpenSpec change?"
+    background: "The diff of a built branch holds the change folder too: the proposal, the specs, the design, the tasks, the ledger and the build report. The owner approved most of it at the plan gate."
+    options:
+      a: "Only what changed in the change folder since the owner approved the plan, as its own last chapter"
+      b: "The whole change folder"
+      c: "Nothing of the change folder"
+    pros:
+      a: "The plan stays out of the slice chapters, and the owner sees what the build and verify changed in it"
+      b: "Nothing is left out"
+      c: "The shortest review"
+    cons:
+      a: "The patch needs a second diff, from the commit of the plan gate"
+      b: "The owner reads the approved plan a second time"
+      c: "A changed requirement or decision would pass unseen"
+    recommended: "a"
+    reason: "The owner's answer: only what changed since the plan was approved."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The last chapter of the guide holds only files of the change folder, as a diff from the last plan commit"
+    answer:
+      choice: "a"
+      text: null
+      why: "The owner's answer: only what changed since the plan was approved."
+      by: "owner"
+      rule: null
+      at: "2026-12-16T06:43:29Z"
+    thoughts: "Decided by the owner in the review of the four phases, before this run started; the thread of the Ship phase lists the decision and links the message."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q8"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-16T06:43:29Z"
+    question: "What does an approval of the final review cover?"
+    background: "Today the record of the result gate names no commit. A commit that lands on the branch after the owner approved rides on that approval."
+    options:
+      a: "One commit: a later commit brings a review of the new commits only"
+      b: "The branch: later commits ride on the approval"
+    pros:
+      a: "Nothing reaches main that the owner did not see"
+      b: "No second review"
+    cons:
+      a: "A second, small review after each change that follows a verdict"
+      b: "A fix after the verdict is merged unseen"
+    recommended: "a"
+    reason: "The owner's answer: one commit, and a later commit brings a review of the new commits only."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The record of the result gate holds the hash of the approved commit"
+    answer:
+      choice: "a"
+      text: null
+      why: "The owner's answer: one commit, and a later commit brings a review of the new commits only."
+      by: "owner"
+      rule: null
+      at: "2026-12-16T06:43:29Z"
+    thoughts: "Decided by the owner in the review of the four phases, before this run started; the thread of the Ship phase lists the decision and links the message."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q9"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-16T06:43:29Z"
+    question: "Where does a comment of the final review go that changes what the product should do?"
+    background: "One of the four comments at past result gates was a new requirement. It became a requirement in the spec, a second fix round and one more verify, with no rule that said so."
+    options:
+      a: "Back to the Idea phase, as a small addition to the plan"
+      b: "Into a fix round of verify, as a finding"
+      c: "Into a new change, later"
+    pros:
+      a: "The requirement gets its scenario, the ledger records the decision, a slice builds it and verify checks it"
+      b: "The shortest way"
+      c: "The change at hand ships as it is"
+    cons:
+      a: "The change goes through three phases once more"
+      b: "A requirement with no scenario and no decision on record"
+      c: "The owner waits for a second change"
+    recommended: "a"
+    reason: "The owner's answer: back to the Idea phase, as a small addition to the plan. The owner can say \"later\", and it becomes a card."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The ship skill names /idea-to-code:idea <change> for a comment that adds a requirement"
+    answer:
+      choice: "a"
+      text: null
+      why: "The owner's answer: back to the Idea phase, as a small addition to the plan. The owner can say \"later\", and it becomes a card."
+      by: "owner"
+      rule: null
+      at: "2026-12-16T06:43:29Z"
+    thoughts: "Decided by the owner in the review of the four phases, before this run started; the thread of the Ship phase lists the decision and links the message."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q10"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-16T06:43:29Z"
+    question: "How is the text of the pull request made at Ship?"
+    background: "Today the session rewrites the body of the draft at Ship by the template of the pull request skill, and counts its prose against a cap of 250 words, which is a rule of Done when."
+    options:
+      a: "Written apart from the review, by the template of the pull request skill; the 250 words are an indicator"
+      b: "Cut from the report of the review by a fixed rule"
+    pros:
+      a: "The text follows a template of its own that a repo can change"
+      b: "No second writer"
+    cons:
+      a: "A second text to write and to check"
+      b: "The body inherits the length and the form of the review"
+    recommended: "a"
+    reason: "The owner's words: \"The 250 word rule should not be a hard rule, it should be an indicator. And it should not include any code snippets, if that is included in the body. I still think it should be written apart from the review because we could include a special SKILL template for it to follow if we want.\""
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The pull request skill no longer holds the word count as a condition of Done when"
+    answer:
+      choice: "a"
+      text: null
+      why: "The owner's words: \"The 250 word rule should not be a hard rule, it should be an indicator. And it should not include any code snippets, if that is included in the body. I still think it should be written apart from the review because we could include a special SKILL template for it to follow if we want.\""
+      by: "owner"
+      rule: null
+      at: "2026-12-16T06:43:30Z"
+    thoughts: "Decided by the owner in the review of the four phases, before this run started; the thread of the Ship phase lists the decision and links the message. Read as: over the number, the session says so with the count and goes on, and code in the body is not counted, as today. The writer of the text reads the review and the diff."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q11"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-16T06:43:30Z"
+    question: "What decides what the overview of the final review puts first?"
+    background: "The result gate has four criteria today: a fix round ran, the build report names a disputed test, a bug or a stop, a lead or an owner finding is open, and the build changed a decision of Product design or Architecture design. They decide whether the owner looks at all."
+    options:
+      a: "The criteria of the result gate: what held comes first in the overview"
+      b: "The order of the build"
+    pros:
+      a: "The owner meets first what most needs a look"
+      b: "One order for the whole review"
+    cons:
+      a: "The session judges the criteria for every change"
+      b: "A changed decision can stand far down in the text"
+    recommended: "a"
+    reason: "The owner's answer: the old criteria of the gate, with a changed decision of Product design or Architecture design added, decide what the review puts first."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The overview of a final review opens with the criteria that held"
+    answer:
+      choice: "a"
+      text: null
+      why: "The owner's answer: the old criteria of the gate, with a changed decision of Product design or Architecture design added, decide what the review puts first."
+      by: "owner"
+      rule: null
+      at: "2026-12-16T06:43:30Z"
+    thoughts: "Decided by the owner in the review of the four phases, before this run started; the thread of the Ship phase lists the decision and links the message."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q12"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-16T06:43:30Z"
+    question: "Where does a comment of the final review go that asks for a change to code, a test or a doc?"
+    background: "Today such a comment at the result gate becomes a finding record, and the fix round of verify handles it with fresh writers and one more pass."
+    options:
+      a: "Back to Verify, as a finding"
+      b: "The session that ships makes the change itself"
+    pros:
+      a: "The change gets a test first where one fits, fresh writers and a pass of verify"
+      b: "Fast"
+    cons:
+      a: "A fix round and a pass for each round of comments"
+      b: "Code that no reader of verify saw reaches main"
+    recommended: "a"
+    reason: "The owner's answer: a comment on a doc, on code or on a test goes back to verify."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The record tool holds each such comment as a finding of the check of the final review"
+    answer:
+      choice: "a"
+      text: null
+      why: "The owner's answer: a comment on a doc, on code or on a test goes back to verify."
+      by: "owner"
+      rule: null
+      at: "2026-12-16T06:43:30Z"
+    thoughts: "Decided by the owner in the review of the four phases, before this run started; the thread of the Ship phase lists the decision and links the message."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q13"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-16T06:43:30Z"
+    question: "What does a red check of the host do to a change in Ship?"
+    background: "Today no step waits for the checks of the host. Under the new order Ship waits for them after the push and before the archive."
+    options:
+      a: "It sends the change back to Verify"
+      b: "Ship stops and asks the owner what to do"
+    pros:
+      a: "A red check is handled like every other fault of the change: a finding, a fix round, a pass"
+      b: "No rule to write"
+    cons:
+      a: "Ship must turn the output of the host into a finding"
+      b: "A stop for the owner for a fault that the flow can fix"
+    recommended: "a"
+    reason: "The owner's answer: a red check on the host sends the change back to Verify."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The record tool holds a red check as a finding, and Ship archives nothing before the next pass"
+    answer:
+      choice: "a"
+      text: null
+      why: "The owner's answer: a red check on the host sends the change back to Verify."
+      by: "owner"
+      rule: null
+      at: "2026-12-16T06:43:31Z"
+    thoughts: "Decided by the owner in the review of the four phases, before this run started; the thread of the Ship phase lists the decision and links the message."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q14"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-16T06:43:31Z"
+    question: "Which skill does each writer load that edits a skill of the plugin?"
+    background: "A writer of the build edits skill text with no rule on how a skill is written. The repo has the skill writing-for-agents for that."
+    options:
+      a: "writing-for-agents, before its first edit"
+      b: "None"
+    pros:
+      a: "Every skill text follows one set of rules"
+      b: "A shorter brief"
+    cons:
+      a: "One more skill in the context of a writer"
+      b: "Skill text of uneven form"
+    recommended: "a"
+    reason: "The owner's words: \"I want you to make sure to use the skill writing-for-agents when writing the skills.\""
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: "The owner's words: \"I want you to make sure to use the skill writing-for-agents when writing the skills.\""
+      by: "owner"
+      rule: null
+      at: "2026-12-16T06:43:31Z"
+    thoughts: "Said in the thread of the Ship phase on 2026-12-09. It goes into the tasks of each slice that edits a skill."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q15"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-16T06:47:42Z"
+    question: "Which version of the flow plans this change?"
+    options:
+      a: "The flow of main, read from the skills of the checkout"
+      b: "The installed flow, version 0.11.0"
+      c: "Wait for the release of 0.13.0 and an update of the plugin"
+    cons:
+      b: "It writes a plan with no test list, no short run name and no thread record, in a form two releases old"
+      c: "The owner said to start now, and the release is the owner's to merge"
+    recommended: "a"
+    reason: "The checkout holds the tree of main, so its skills are the flow that the Verify change produced, and the build and verify of this change will read a plan in that form."
+    predicted_answer: null
+    predicted_outcome: "The run folder holds a thread record, and the plan holds the four sections of a design"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T06:47:42Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q16"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-16T06:47:42Z"
+    question: "Can a repo still switch the final review off?"
+    options:
+      a: "Yes: repo.gates.result stays the switch, on by default, and the owner's word still skips it for one change"
+      b: "No: the key goes, and every change of every repo is reviewed"
+    cons:
+      b: "It removes a switch that other repos hold in their config, which needs a new config version and a migration that nobody asked for"
+    recommended: "a"
+    reason: "The owner's answer was about the criteria, which no longer decide whether the review is shown. A repo that sets the switch to off said so itself, and the key keeps its name and its meaning."
+    predicted_answer: null
+    predicted_outcome: "The config check still requires repo.gates.result, and the config version does not rise for this key"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T06:47:42Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q17"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-16T06:47:42Z"
+    question: "What becomes of the name result gate?"
+    options:
+      a: "The result gate keeps its name and moves to Ship: the final review is the stage of Ship that applies it, and the guided review is its form"
+      b: "The name result gate is retired for final review, in the glossary, the config key and gates.json"
+    cons:
+      b: "A rename of a config key and of a record that fifteen archived changes hold, for no change of behaviour"
+    recommended: "a"
+    reason: "The owner gates stay two, the plan gate and the result gate, and every archived gates.json and every config file stays true."
+    predicted_answer: null
+    predicted_outcome: "gates.json of a shipped change holds the record result, and the glossary keeps the term result gate"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T06:47:42Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q18"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-16T06:47:43Z"
+    question: "What does Ship do with a change whose result gate already has an outcome?"
+    options:
+      a: "It shows no final review and goes on to the push, the checks and the archive"
+      b: "It shows the final review again"
+    cons:
+      b: "The owner reviews the same result twice"
+    recommended: "a"
+    reason: "The owner reviewed that result once, and the record says so."
+    predicted_answer: null
+    predicted_outcome: "Ship on a change with a result record and no commit in it starts at the stage Push and checks"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T06:47:43Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q19"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q5"
+    replaces: null
+    asked: "2026-12-16T06:47:43Z"
+    question: "What does the final review look like with Plannotator off, or in a session with no Inbox tool?"
+    options:
+      a: "The session shows the report of the overview in the chat and asks the one question of the gate there, as the result gate does today"
+      b: "Ship refuses to run without Plannotator"
+    cons:
+      b: "A repo with Plannotator off could never ship through the flow"
+    recommended: "a"
+    reason: "The owner gates work in the chat today, and the report is the part of the review that needs no diff view."
+    predicted_answer: null
+    predicted_outcome: "The ship skill names the chat form of the final review"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T06:47:43Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    kept:
+      - after: "q32"
+        why: "The chat form shows a summary and asks one question, and it does not depend on how the chapters of a guided review are cut."
+        at: "2026-12-16T08:09:57Z"
+    observed: null
+  - id: "q20"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-16T06:47:43Z"
+    question: "Which checks of the host does Ship wait for?"
+    options:
+      a: "Every check that the host reports for the pull request"
+      b: "Only the checks that the repo marks as required"
+    cons:
+      b: "In a repo with no required check, Ship would wait for nothing"
+    recommended: "a"
+    reason: "A repo with no branch protection marks no check as required, and a red check that is not required is still a fault of the change."
+    predicted_answer: null
+    predicted_outcome: "Ship reads every check of the pull request, with no filter on required checks"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T06:47:43Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q21"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-16T06:47:43Z"
+    question: "What does Ship do when the host reports no check, or the checks do not finish?"
+    options:
+      a: "With no check, Ship says so and goes on to the archive. With checks that have not finished after a wait that the repo can set, Ship stops and tells the owner"
+      b: "Ship waits without an end"
+    cons:
+      b: "A session that never ends, on a check that never reports"
+    recommended: "a"
+    reason: "A repo with no checks must still ship, and a stuck check is the owner's to look at."
+    predicted_answer: null
+    predicted_outcome: "Ship goes on with a message when the count of checks is zero, and stops when the wait runs out"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T06:47:43Z"
+    thoughts: null
+    evidence: "evidence/03-outside-tools"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q22"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q13"
+    replaces: null
+    asked: "2026-12-16T06:47:43Z"
+    question: "Does Ship wait for the checks again after it pushed the archive commit?"
+    options:
+      a: "Yes: Ship marks the draft ready only when the checks of the archive push are green, and a red one stops for the owner"
+      b: "No: Ship marks the draft ready right after the archive push"
+    cons:
+      b: "A pull request can stand ready with a red check, and the owner finds it at the merge"
+    recommended: "a"
+    reason: "A draft marked ready reads as done. An archived change cannot go back to Verify, so the owner decides what a red check means there."
+    predicted_answer: null
+    predicted_outcome: "Ship runs the wait for the checks twice in a change with checks"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T06:47:43Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q23"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-16T06:47:44Z"
+    question: "Who starts Ship?"
+    options:
+      a: "At run the session starts Ship by itself after a passed verify. At step verify ends by naming /idea-to-code:ship <change>"
+      b: "The owner starts Ship at every autonomy"
+    cons:
+      b: "A run at run would stop after verify with nothing for the owner to decide"
+    recommended: "a"
+    reason: "It is how the session goes from the plan gate into the build and from the build into verify."
+    predicted_answer: null
+    predicted_outcome: "The autonomy rules name Ship as the step after a passed verify at run"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T06:47:44Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q24"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-16T06:47:44Z"
+    question: "When does a run end?"
+    options:
+      a: "When the draft pull request is marked ready for review, as today"
+      b: "When the pull request is merged"
+    cons:
+      b: "A run would wait on a merge that only the owner makes"
+    recommended: "a"
+    reason: "The merge rule decides who merges, and by default that is the owner. The last stage of Ship applies the rule and merges only where it lets the agent."
+    predicted_answer: null
+    predicted_outcome: "The Inbox spec keeps the sentence that a run at run ends when the draft is marked ready"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T06:47:44Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q25"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "replaced"
+    opened_by: "q5"
+    replaces: null
+    asked: "2026-12-16T06:47:44Z"
+    question: "What does the final review do with the open leads of a change?"
+    background: "A lead is something that a verify reader saw and nobody acted on. On 9 December no debt log existed, so a lead that nobody chose to fix had no home."
+    options:
+      a: "Each lead gets a choice of the owner in the review: fix it now, send it to the Board, or drop it"
+      b: "The review lists the leads and asks nothing"
+    pros:
+      a: "Each lead gets an answer before the change ships"
+      b: "No question"
+    cons:
+      a: "One choice for each lead on every change"
+      b: "A lead that nobody picks is lost"
+    recommended: "a"
+    reason: "The owner's answer on 9 December: each lead and each behaviour that no test proves gets a choice: fix now, Board or drop."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: "The owner's answer on 9 December: each lead gets a choice: fix now, Board or drop. A lead that the owner sends to the Board becomes a card."
+      by: "owner"
+      rule: null
+      at: "2026-12-16T06:47:44Z"
+    thoughts: "Decided in the review of the four phases, five days before verify began to write every lead into the debt log."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q26"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "replaced"
+    opened_by: "q5"
+    replaces: "q25"
+    asked: "2026-12-16T06:47:45Z"
+    question: "What does the final review do with the open leads of a change?"
+    background: "A lead is something that a verify reader saw and nobody acted on. You decided on 9 December that the final review gives each lead a choice: fix it now, send it to the Board, or drop it. Since the Verify change, verify writes every lead into the debt log by itself, and the debt skill sorts them and picks them up later."
+    options:
+      a: "List them, and they stay in the debt log: the overview lists each open lead with its entry in the debt log and asks nothing. To have one fixed before the change ships, you name it in a comment or a reply, and it goes back to verify as a finding"
+      b: "One choice for each lead, as decided: fix it now, keep it in the debt log, or close it"
+      c: "One question for all leads: one question with several picks beside the review asks which leads to fix now, and what you do not pick stays in the debt log"
+    pros:
+      a: "No question on a change that has no lead worth a fix now, and nothing is lost, because each lead is on record"
+      b: "Each lead gets an explicit answer of yours before the change ships"
+      c: "One answer covers all leads"
+    cons:
+      a: "A lead that you want fixed now needs you to say so in words"
+      b: "A change with eight leads asks eight choices, after the report of each verify pass has listed them already"
+      c: "A question on every change that has a lead, also when none is worth a fix"
+    recommended: "a"
+    reason: "The debt log now does what the Board was meant to do, and the comments on past results show that you speak up on a lead when you want one fixed. My judgement, from the record of the past result gates."
+    stakes: "What the overview of every final review holds, and whether a question comes with it"
+    stopped: null
+    holds_up: "the plan of the Ship change"
+    predicted_answer: "a"
+    predicted_outcome: "The ship skill sends no question on leads with the final review"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The debt log now does what the Board was meant to do, and the comments on past results show that you speak up on a lead when you want one fixed. My judgement, from the record of the past result gates."
+      by: "owner"
+      rule: null
+      at: "2026-12-16T07:42:31Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    second_look: "q32"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9YSS865BS62SQ7ZA7273H5R"
+      key: "q-68f37c6a"
+  - id: "q27"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q9"
+    replaces: null
+    asked: "2026-12-16T06:47:45Z"
+    question: "Does a requirement that you add in the final review pass the plan gate again?"
+    background: "You decided that a comment in the final review that changes what the product should do goes back to the Idea phase as a small addition to the plan: a requirement with its scenario, a slice that builds it, a verify pass, and a review of the new commits. The Idea phase ends every plan with the plan gate, where you approve the plan before anything is built. No rule says yet whether an addition that comes from your own comment stops there too."
+    options:
+      a: "No plan gate, build it and show it: the session writes the addition into the plan, builds and verifies it, and the review of the new commits shows the plan change beside the code. A decision that is yours (scope, a public contract, a breaking change, security, a new dependency) is still asked before anything is written"
+      b: "The plan gate, as for every plan: you approve the new requirement, its scenario and its slice before the build starts"
+      c: "The plan gate only when the addition rests on an assumption or touches a public contract: the criteria of the plan gate decide, also in a run that walks by itself"
+    pros:
+      a: "One stop less for a requirement that you wrote yourself a moment before"
+      b: "A wrong reading of your comment costs one small review, and not a built slice"
+      c: "A plain addition goes straight to the build, and a risky one stops"
+    cons:
+      a: "When the session reads your comment wrong, you see it only after the slice is built"
+      b: "Two stops for one comment: the plan, then the result"
+      c: "The session judges its own plan, and the flow has two roads to keep"
+    recommended: "a"
+    reason: "The one past case, the table of contents for the reference documents, was built straight from your comment and approved. A wrong reading costs one small slice, and you see it in the review of the new commits. My judgement, not researched."
+    stakes: "How many times you are stopped for one comment that adds a requirement"
+    stopped: null
+    holds_up: "the plan of the Ship change"
+    predicted_answer: "a"
+    predicted_outcome: "The refine of a verified change commits its plan addition and starts the build with no guided review of the plan"
+    answer:
+      choice: "b"
+      text: null
+      why: "Because i want to see the changed plan, read it and approve or comment on it"
+      by: "owner"
+      rule: null
+      at: "2026-12-16T07:47:11Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9YSS865BS62SQ7ZA7273H5R"
+      key: "q-a73270eb"
+  - id: "q28"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-16T06:47:45Z"
+    question: "What does Ship do when main has moved and the branch no longer merges cleanly?"
+    background: "While a change waits for your final review, other changes reach main. For two of the last three shipped changes the session merged main into the branch after the result gate, and no rule of the flow says when or how. GitHub runs no check on a pull request that has a conflict, so the wait of Ship for the checks would never end."
+    options:
+      a: "Back to Verify, like a red check: Ship tests before the push and before the archive whether the branch merges cleanly. A conflict becomes a finding: a writer merges main in and resolves it, a verify pass checks the merge, and you review only the resolution. A branch that is only behind needs nothing, because GitHub tests it merged with main"
+      b: "Stop and ask you: Ship makes the same test, stops on a conflict, and asks you what to do"
+      c: "Leave it out of this change: Ship makes no test, a conflict shows on GitHub, and the session improvises as today"
+    pros:
+      a: "A resolution made by hand is checked and reviewed like every other change after your approval"
+      b: "Small to build, and no merge happens that you did not order"
+      c: "Nothing to build"
+    cons:
+      a: "One more way back to build and to test in this change, by my estimate one slice"
+      b: "A stop each time main moves under a waiting change, and the resolution still has no rule"
+      c: "The wait for the checks hangs on a conflict, and a merge after your approval reaches main unreviewed"
+    recommended: "a"
+    reason: "An approval that covers one commit means little when a merge with a resolution made by hand can follow it unseen. Seven draft pull requests wait behind this release, so main will move under them. Source: the commits of pull requests 67 and 68, and the documentation of GitHub Actions."
+    stakes: "Whether a merge of main can reach main unreviewed, and the size of this change"
+    stopped: null
+    holds_up: "the plan of the Ship change"
+    predicted_answer: "a"
+    predicted_outcome: "A conflict with main is a finding record, and the review of the new commits shows only the resolution"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: An approval that covers one commit means little when a merge with a resolution made by hand can follow it unseen. Seven draft pull requests wait behind this release, so main will move under them. Source: the commits of pull requests 67 and 68, and the documentation of GitHub Actions."
+      by: "owner"
+      rule: null
+      at: "2026-12-16T07:59:41Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9YSS865BS62SQ7ZA7273H5R"
+      key: "q-e17b250c"
+  - id: "q29"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "replaced"
+    opened_by: "q5"
+    replaces: null
+    asked: "2026-12-16T08:03:21Z"
+    question: "What does the Ship change still build of the form of the final review?"
+    background: "You opened a thread of its own for how a guided review is generated, and said that the important changes come first and docs and tests last. Your decisions of 9 and 10 December gave the final review one chapter for each slice in the order of the build, with the tests of a slice in its chapter. The plan of the Ship change held that form as about two of its slices."
+    options:
+      a: "Ship goes on without the form: the Ship change builds the command, the four stages, the approval of one commit, the ways back, the wait for the checks and the merge test. Its final review is a guided review written as the result gate is written today, and the Guided Review work gives it its form later, as a change of its own"
+      b: "Ship waits for the Guided Review thread: one change holds both, and its plan is written when the form is settled"
+      c: "Ship builds the form as decided on 10 December, a chapter for each slice in the order of the build, and the Guided Review work changes it later"
+    pros:
+      a: "The Ship change can be planned now, and the three pieces of work that wait for its release do not wait for a design that is still open"
+      b: "The first release of Ship has the final form of the review"
+      c: "A known form at once"
+    cons:
+      a: "Until the Guided Review change lands, the final review has no fixed chapters, like the result gate today"
+      b: "Everything that waits for Ship waits for the new thread too"
+      c: "Two slices are built on a form that you just questioned, and built again later"
+    recommended: "a"
+    reason: "The form is the one part of Ship that is open again, and the rest does not depend on it. My judgement, not researched."
+    stakes: "The size of the Ship change, and when the work that waits for its release can start"
+    stopped: null
+    holds_up: "the plan of the Ship change"
+    predicted_answer: "a"
+    predicted_outcome: "The plan of the Ship change holds no slice for the patch by part and none for the brief of the writer of the guide"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The form is the one part of Ship that is open again, and the rest does not depend on it. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-16T08:06:46Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    second_look: "q32"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9YY17FNYAT4M96TCKC2638G"
+      key: "q-e4fa8de9"
+  - id: "q30"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q29"
+    replaces: "q6"
+    asked: "2026-12-16T08:09:56Z"
+    question: "How does the final review show the full diff of one slice?"
+    background: "On 16 December the owner opened the thread Guided Review for how a review is structured and drawn, said that the important changes come first and docs and tests last, and chose that the Ship change goes on without the form of the review."
+    options:
+      a: "The Ship change settles nothing here: the Guided Review change decides how a slice shows its diff"
+      b: "In the chapter of the slice, from a patch with one diff for each part of the build, built by the Ship change"
+    pros:
+      a: "One change owns the form of the review"
+      b: "A chapter for each slice at the first release of Ship"
+    cons:
+      a: "Until that change lands, a review shows each file once, in one chapter"
+      b: "The Ship change would build a form that is open again"
+    recommended: "a"
+    reason: "It follows from the owner's answer that Ship goes on without the form."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The Ship change holds no tool that builds a patch by part"
+    answer:
+      choice: "a"
+      text: null
+      why: "The owner's answer on 16 December: Ship goes on without the form. Its final review is a guided review written as the result gate is written today, and the Guided Review work gives it its form later, as a change of its own."
+      by: "owner"
+      rule: null
+      at: "2026-12-16T08:09:56Z"
+    thoughts: "The earlier answer goes to the run of the Guided Review as an input, where the owner's rule of 16 December reopens it."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q31"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q29"
+    replaces: "q7"
+    asked: "2026-12-16T08:09:56Z"
+    question: "What does the final review show of the OpenSpec change?"
+    background: "On 16 December the owner opened the thread Guided Review for how a review is structured and drawn, said that the important changes come first and docs and tests last, and chose that the Ship change goes on without the form of the review."
+    options:
+      a: "As the result gate does today: the diff of the working branch, which holds the change folder. The Guided Review change decides whether the plan stands apart"
+      b: "Only what changed in the change folder since the owner approved the plan, as its own last chapter, built by the Ship change"
+    pros:
+      a: "One change owns the form of the review"
+      b: "The plan stays out of the other chapters at the first release of Ship"
+    cons:
+      a: "Until that change lands, the change folder shows in the review with the rest of the diff"
+      b: "The Ship change would build one part of a form that is open again"
+    recommended: "a"
+    reason: "It follows from the owner's answer that Ship goes on without the form."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The patch of a final review is the diff of the working branch from its base"
+    answer:
+      choice: "a"
+      text: null
+      why: "The owner's answer on 16 December: Ship goes on without the form. Its final review is a guided review written as the result gate is written today, and the Guided Review work gives it its form later, as a change of its own."
+      by: "owner"
+      rule: null
+      at: "2026-12-16T08:09:56Z"
+    thoughts: "The earlier answer goes to the run of the Guided Review as an input, where the owner's rule of 16 December reopens it."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q32"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q29"
+    replaces: "q5"
+    asked: "2026-12-16T08:09:57Z"
+    question: "What form does the final review take in the Ship change?"
+    background: "On 16 December the owner opened the thread Guided Review for how a review is structured and drawn, said that the important changes come first and docs and tests last, and chose that the Ship change goes on without the form of the review."
+    options:
+      a: "A guided review in Plannotator with a verdict, written as the guide of the result gate is written today: a fresh sub-agent writes it, with no rule for its chapters. The Guided Review change gives it its structure later"
+      b: "A guided review with an overview, a chapter for each slice in the order of the build, the documentation, and the plan apart, built by the Ship change"
+    pros:
+      a: "The Ship change can be planned and built now"
+      b: "The decided form at once"
+    cons:
+      a: "The first releases of Ship show a review with no fixed chapters"
+      b: "The owner reopened the order of the chapters and the place of the tests on 16 December"
+    recommended: "a"
+    reason: "It is the owner's answer on what the Ship change still builds of the form."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The ship skill starts the writer of the guide with no rule for its chapters"
+    answer:
+      choice: "a"
+      text: null
+      why: "The owner's answer on 16 December: Ship goes on without the form. Its final review is a guided review written as the result gate is written today, and the Guided Review work gives it its form later, as a change of its own."
+      by: "owner"
+      rule: null
+      at: "2026-12-16T08:09:57Z"
+    thoughts: "The earlier answer goes to the run of the Guided Review as an input, where the owner's rule of 16 December reopens it."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q33"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q5"
+    replaces: "q26"
+    asked: "2026-12-16T08:09:57Z"
+    question: "What does the final review do with the open leads of a change?"
+    background: "A lead is something that a verify reader saw and nobody acted on. You decided on 9 December that the final review gives each lead a choice: fix it now, send it to the Board, or drop it. Since the Verify change, verify writes every lead into the debt log by itself, and the debt skill sorts them and picks them up later."
+    options:
+      a: "List them, and they stay in the debt log: the overview lists each open lead with its entry in the debt log and asks nothing. To have one fixed before the change ships, you name it in a comment or a reply, and it goes back to verify as a finding"
+      b: "One choice for each lead, as decided: fix it now, keep it in the debt log, or close it"
+      c: "One question for all leads: one question with several picks beside the review asks which leads to fix now, and what you do not pick stays in the debt log"
+    pros:
+      a: "No question on a change that has no lead worth a fix now, and nothing is lost, because each lead is on record"
+      b: "Each lead gets an explicit answer of yours before the change ships"
+      c: "One answer covers all leads"
+    cons:
+      a: "A lead that you want fixed now needs you to say so in words"
+      b: "A change with eight leads asks eight choices, after the report of each verify pass has listed them already"
+      c: "A question on every change that has a lead, also when none is worth a fix"
+    recommended: "a"
+    reason: "The debt log now does what the Board was meant to do, and the comments on past results show that you speak up on a lead when you want one fixed. My judgement, from the record of the past result gates."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The ship skill sends no question on leads with the final review"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The debt log now does what the Board was meant to do, and the comments on past results show that you speak up on a lead when you want one fixed. My judgement, from the record of the past result gates."
+      by: "owner"
+      rule: null
+      at: "2026-12-16T08:09:57Z"
+    thoughts: "The owner gave this answer on 16 December, before the answer on the form. It is about what the overview lists, and the guide of the result gate has an overview today, so the answer on the form does not touch it. The owner was told in the thread that it stands as recorded."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q34"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q5"
+    replaces: "q29"
+    asked: "2026-12-16T08:09:58Z"
+    question: "What does the Ship change still build of the form of the final review?"
+    background: "You opened a thread of its own for how a guided review is generated, and said that the important changes come first and docs and tests last. Your decisions of 9 and 10 December gave the final review one chapter for each slice in the order of the build, with the tests of a slice in its chapter. The plan of the Ship change held that form as about two of its slices."
+    options:
+      a: "Ship goes on without the form: the Ship change builds the command, the four stages, the approval of one commit, the ways back, the wait for the checks and the merge test. Its final review is a guided review written as the result gate is written today, and the Guided Review work gives it its form later, as a change of its own"
+      b: "Ship waits for the Guided Review thread: one change holds both, and its plan is written when the form is settled"
+      c: "Ship builds the form as decided on 10 December, a chapter for each slice in the order of the build, and the Guided Review work changes it later"
+    pros:
+      a: "The Ship change can be planned now, and the three pieces of work that wait for its release do not wait for a design that is still open"
+      b: "The first release of Ship has the final form of the review"
+      c: "A known form at once"
+    cons:
+      a: "Until the Guided Review change lands, the final review has no fixed chapters, like the result gate today"
+      b: "Everything that waits for Ship waits for the new thread too"
+      c: "Two slices are built on a form that you just questioned, and built again later"
+    recommended: "a"
+    reason: "The form is the one part of Ship that is open again, and the rest does not depend on it. My judgement, not researched."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The plan of the Ship change holds no slice for the patch by part and none for the brief of the writer of the guide"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The form is the one part of Ship that is open again, and the rest does not depend on it. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-16T08:09:58Z"
+    thoughts: "The mark comes from the replacement that this very answer ordered. The owner's answer of 16 December stands as given."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q35"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q4"
+    replaces: "q21"
+    asked: "2026-12-16T08:28:20Z"
+    question: "What does Ship do when the host reports no check, or the checks do not finish?"
+    background: "The first choice let a repo set the wait with a key of i2c.yaml. A new key raises the version of the config, with a step of the migration program, a section of the migration guide and a record of the version, for every repo that is set up."
+    options:
+      a: "With no check, Ship says so and goes on to the archive. With checks that still run after about 30 minutes, Ship stops and tells the owner, and the command goes on from there when the owner starts it again. No key of i2c.yaml holds the wait"
+      b: "The same, with the wait as a key of i2c.yaml that a repo can set"
+    pros: null
+    cons:
+      a: "A repo whose checks take longer than the wait stops once in each Ship"
+      b: "The version of the config rises for a number that no repo has asked for"
+    recommended: "a"
+    reason: "A stop that tells the owner is safe, and a key can come later when a repo needs it."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The ship tool waits a fixed time for each call, and the ship skill calls it a fixed number of times"
+    answer:
+      choice: "a"
+      text: null
+      why: "A stop that tells the owner is safe, and a key can come later when a repo needs it."
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:28:20Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A repo whose checks take longer than half an hour stops in every Ship, and has no key to change it."
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q36"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q8"
+    replaces: null
+    asked: "2026-12-16T08:28:20Z"
+    question: "What does an approval with comments cover at the final review?"
+    options:
+      a: "The commit that the review showed. Each comment that asks for a change takes its road (a finding for verify, or an addition for the Idea phase), and the commits that follow bring a review of the new commits only"
+      b: "The commit and the changes for its comments, as at the result gate today: the session makes each change and goes on with no second look"
+    cons:
+      b: "A commit that the owner never saw is marked ready"
+    recommended: "a"
+    reason: "It follows from the owner's answers on the one commit and on where a comment goes."
+    predicted_answer: null
+    predicted_outcome: "The result gate holds no answer that lets the session change code and go on"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:28:20Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "The owner may want a small change made on a word to go on, with no second review of it."
+    observed: null
+  - id: "q37"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q8"
+    replaces: null
+    asked: "2026-12-16T08:28:21Z"
+    question: "What does a review show after the owner sent feedback?"
+    options:
+      a: "Only what changed since the commit of the review before, with each comment and the change made for it first in the overview. The owner's word brings the whole diff again"
+      b: "The whole diff of the working branch again, as the result gate does today"
+    cons:
+      b: "The owner reads the whole diff twice"
+    recommended: "a"
+    reason: "The owner has read the commit of the review before, so the same rule holds as after an approval."
+    predicted_answer: null
+    predicted_outcome: "Ship keeps the commit of each review that it sent, and builds the next review from there"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:28:21Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A review of only the new commits may hide how a fix fits the whole change."
+    observed: null
+  - id: "q38"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q8"
+    replaces: null
+    asked: "2026-12-16T08:28:21Z"
+    question: "Which commits after an approved commit need no new review?"
+    options:
+      a: "The record of the gate, the archive commit, and a merge of the default branch that git made with no conflict. Every other commit brings a review"
+      b: "No commit: every commit after the approved one brings a review"
+    cons:
+      b: "The owner approves the record of the owner's own approval"
+    recommended: "a"
+    reason: "The record and the archive hold nothing that the owner has not approved, and a merge with no conflict brings only what the default branch holds."
+    predicted_answer: null
+    predicted_outcome: "The ship tool leaves the record of the gate and the commits of the default branch out of what it calls unseen"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:28:21Z"
+    thoughts: null
+    evidence: "evidence/04-git-and-gh-for-ship"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q39"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q28"
+    replaces: null
+    asked: "2026-12-16T08:28:22Z"
+    question: "Who merges the default branch in when the branch has a conflict, and what may the writer change?"
+    options:
+      a: "The session starts the merge, a fresh writer resolves the conflicted files and changes no other file, and the session checks that, runs the whole suite and commits one merge commit. It is a round of its own, outside the three rounds of a verify run"
+      b: "The code writer of a normal fix round merges and resolves, under the test-file check of the round"
+    cons:
+      b: "Every merge with a test change of the default branch fails the round"
+    recommended: "a"
+    reason: "The test-file check of a normal round would fail on the test files that the default branch brought."
+    predicted_answer: null
+    predicted_outcome: "The fix round holds a route for a merge, with its own steps"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:28:22Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "The test lock reads no merge commit, so a wrong resolution inside a test file is caught only by a reader or by the owner."
+    observed: null
+  - id: "q40"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q13"
+    replaces: null
+    asked: "2026-12-16T08:28:22Z"
+    question: "How does a red check of the host, or a conflict, reach verify?"
+    options:
+      a: "As a finding record of the change that Ship writes, with the name and the link of the check, or with the conflicted files. Ship then starts the fix round and the next pass, and after a passed verdict it starts again at the final review"
+      b: "Ship starts the verify command from its start, with a whole pass before the round"
+    cons:
+      b: "A whole pass for nothing"
+    recommended: "a"
+    reason: "A pass over commits that did not change starts about ten sub-agents for nothing, and the record is what the fix round reads."
+    predicted_answer: null
+    predicted_outcome: "The record tool holds two new checks whose records need no place"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:28:22Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q41"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q9"
+    replaces: null
+    asked: "2026-12-16T08:28:22Z"
+    question: "What becomes of a requirement that the owner puts off with the word later?"
+    options:
+      a: "With Plannotator on, a card on the Board in To do with a link to the thread; with Plannotator off, a line in the last report of Ship. The change ships without it"
+      b: "An entry of the debt log"
+    cons:
+      b: "A wish stands among debts"
+    recommended: "a"
+    reason: "The owner named a card, and the debt log holds debts of the code and no wish for the product."
+    predicted_answer: null
+    predicted_outcome: "The ship skill names the card and the line of the report"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:28:22Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q42"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q9"
+    replaces: null
+    asked: "2026-12-16T08:28:23Z"
+    question: "How does a requirement of the final review get into the plan?"
+    options:
+      a: "Ship stops, and the Idea phase runs a refine on the built change: it keeps each closed slice, adds the requirement with its scenario and a slice at the next free number, and the plan gate shows the changed plan. Then the build builds that slice, verify runs and Ship starts again"
+      b: "A change of its own, after this one ships"
+    cons:
+      b: "The owner asked for the requirement in this change"
+    recommended: "a"
+    reason: "It is what the owner's two answers say, and the refine of a part-built change already keeps its closed slices."
+    predicted_answer: null
+    predicted_outcome: "The Idea skill names the requirement of a final review as a road into a refine"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:28:23Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q43"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q10"
+    replaces: null
+    asked: "2026-12-16T08:28:23Z"
+    question: "Who writes the text of the pull request at Ship, and from what?"
+    options:
+      a: "The session, by the template of the pull request skill, from the built diff, the build report and the verify report. Over the number, it says so with the count in its report and goes on"
+      b: "The writer of the guide, as a second text"
+    cons:
+      b: "One sub-agent with two outputs, and no check of the text"
+    recommended: "a"
+    reason: "The pull request skill holds the template and its checks, and the session runs that skill at Ship today."
+    predicted_answer: null
+    predicted_outcome: "The pull request skill names the number as an indicator in its done-when line"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:28:23Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q44"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q20"
+    replaces: null
+    asked: "2026-12-16T08:28:23Z"
+    question: "What does Ship do in a repo whose host it cannot ask for the checks?"
+    options:
+      a: "Ship says so and asks the owner one question: whether the checks of the pull request are green"
+      b: "Ship goes on as with no check"
+    cons:
+      b: "A red change can be marked ready"
+    recommended: "a"
+    reason: "Going on unseen could mark a red change ready."
+    predicted_answer: null
+    predicted_outcome: "The ship skill holds one question for a host that the tool cannot ask"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:28:23Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q45"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-16T08:28:24Z"
+    question: "How does verify end, with the result gate gone?"
+    options:
+      a: "At the verdict: a passed verify records itself, writes its last event and names Ship, and at run the session starts Ship. Verify has five stages"
+      b: "Verify keeps a sixth stage for the hand-off"
+    cons:
+      b: "A stage with nothing to do"
+    recommended: "a"
+    reason: "A hand-off is two sentences and no stage."
+    predicted_answer: null
+    predicted_outcome: "The verify skill ends with a short section on its end, which is no stage"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:28:24Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q46"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q23"
+    replaces: null
+    asked: "2026-12-16T08:28:24Z"
+    question: "What does Ship ask of a change before the final review?"
+    options:
+      a: "That verify passed on what the branch holds: the last pass has no open finding, and no commit after it changes a file outside the change folder. Else Ship names the verify command and stops"
+      b: "Nothing: the owner sees the change in the review"
+    cons:
+      b: "A commit after verify ships unread"
+    recommended: "a"
+    reason: "Code that no pass read would reach the owner as verified."
+    predicted_answer: null
+    predicted_outcome: "The ship tool answers whether verify passed on the head"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:28:24Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q47"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-16T08:28:26Z"
+    question: "Which parts does the change have?"
+    options:
+      a: "Eight parts: the ship command (a skill text), the ship tool (new, beside the record tool of verify), the record tool (two new checks), the runner (the stages of Ship), the ledger tool (the step ship), the tree check (a fourth step command), the skill texts that change, and the documents and diagrams"
+      b: "No tool: the ship skill gives the commands of git and gh as text"
+    cons:
+      b: "Each session works out the merge tree and the state of the checks by hand"
+    recommended: "a"
+    reason: "Four answers of Ship rest on plumbing of git and on the answers of gh, which a tool holds in one place and a test can prove."
+    predicted_answer: null
+    predicted_outcome: "The change adds one program and one skill folder"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:28:26Z"
+    thoughts: null
+    evidence: "evidence/04-git-and-gh-for-ship"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q48"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q47"
+    replaces: null
+    asked: "2026-12-16T08:28:26Z"
+    question: "What does the ship tool rest on?"
+    options:
+      a: "The standard library, git and the gh program; the tool asks the host only through gh, with no shell"
+      b: "The REST API of the host through a library"
+    cons:
+      b: "A new library and a token to handle"
+    recommended: "a"
+    reason: "It is what the kit has, and it adds no library."
+    predicted_answer: null
+    predicted_outcome: "The change adds no library"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:28:26Z"
+    thoughts: null
+    evidence: "evidence/04-git-and-gh-for-ship"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q49"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q47"
+    replaces: null
+    asked: "2026-12-16T08:28:27Z"
+    question: "Where does the diff of a scoped pass of verify come from?"
+    options:
+      a: "From the ship tool: a scoped pass reads what is unseen since its first commit, which is the plain diff of its commits when no merge of the default branch lies among them"
+      b: "From the plain diff, with a second rule in the brief for a pass after a merge"
+    cons:
+      b: "A reader must tell the two cases apart"
+    recommended: "a"
+    reason: "One rule for every scoped pass is simpler for a reader than a rule with a case."
+    predicted_answer: null
+    predicted_outcome: "The brief of the readers names one command for the diff of a scoped pass"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:28:27Z"
+    thoughts: null
+    evidence: "evidence/04-git-and-gh-for-ship"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q50"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q47"
+    replaces: null
+    asked: "2026-12-16T08:28:27Z"
+    question: "Where does Ship keep the commit of a review that waits for the owner?"
+    options:
+      a: "In the note of the event that Ship writes to run.yaml when it stops for the review"
+      b: "In a new file of the run folder"
+    cons:
+      b: "One more file with one line"
+    recommended: "a"
+    reason: "The event is written at that moment already, and a session that resumes reads run.yaml first."
+    predicted_answer: null
+    predicted_outcome: "The ship skill writes the commit into the note of its stopped event"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:28:27Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q51"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q47"
+    replaces: null
+    asked: "2026-12-16T08:28:28Z"
+    question: "Test seam of the ship tool: where do its tests go?"
+    options:
+      a: "Its command line, run as a process on temporary repos with a bare repo as the remote, and with a stand-in program named gh first on the path"
+    cons: null
+    recommended: "a"
+    reason: "Catches: each of the four answers with its exit code (whether verify passed on the head; what is unseen, in the five cases of the evidence; a clean, a behind and a conflicting merge; green, red, no, running and conflicting checks), and each refusal. Misses: what the real host answers, and when it lists a check after a push; the stand-in answers in the form of a recorded answer of gh."
+    predicted_answer: null
+    predicted_outcome: "The seam map holds this row"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:28:28Z"
+    thoughts: null
+    evidence: "evidence/05-what-the-change-touches"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q52"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q47"
+    replaces: null
+    asked: "2026-12-16T08:28:28Z"
+    question: "Test seam of the record tool: where do its tests go?"
+    options:
+      a: "Its command line, on a change folder in a temporary repo, as the tests of the finding records do now"
+    cons: null
+    recommended: "a"
+    reason: "Catches: that a record of the two new checks is taken with no place and shown in the report, and that every other check still needs a place. Misses: when Ship writes such a record, which the skill text says."
+    predicted_answer: null
+    predicted_outcome: "The seam map holds this row"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:28:28Z"
+    thoughts: null
+    evidence: "evidence/05-what-the-change-touches"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q53"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q47"
+    replaces: null
+    asked: "2026-12-16T08:28:29Z"
+    question: "Test seam of the runner: where do its tests go?"
+    options:
+      a: "Its command line, as today, with commands written into a temporary i2c.yaml"
+    cons: null
+    recommended: "a"
+    reason: "Catches: that each stage of Ship is taken and logged, and that the old sixth stage of verify is refused. Misses: which stage a skill names."
+    predicted_answer: null
+    predicted_outcome: "The seam map holds this row"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:28:29Z"
+    thoughts: null
+    evidence: "evidence/05-what-the-change-touches"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q54"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q47"
+    replaces: null
+    asked: "2026-12-16T08:28:29Z"
+    question: "Test seam of the ledger tool: where do its tests go?"
+    options:
+      a: "Its command line, on a temporary run folder, as the tests of the ledger do now"
+    cons: null
+    recommended: "a"
+    reason: "Catches: that an event and an entry of the step ship are written, and that an unknown step is still refused. Misses: when a skill writes the event."
+    predicted_answer: null
+    predicted_outcome: "The seam map holds this row"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:28:29Z"
+    thoughts: null
+    evidence: "evidence/05-what-the-change-touches"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q55"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q47"
+    replaces: null
+    asked: "2026-12-16T08:28:29Z"
+    question: "Test seam of the tree check: where do its tests go?"
+    options:
+      a: "The tree check run on a copy of the tree, as the tests of the step commands do now"
+    cons: null
+    recommended: "a"
+    reason: "Catches: that the tree needs the folder of the ship command with its SKILL.md alone, and fails without it. Misses: what the skill says."
+    predicted_answer: null
+    predicted_outcome: "The seam map holds this row"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:28:29Z"
+    thoughts: null
+    evidence: "evidence/05-what-the-change-touches"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q56"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q47"
+    replaces: null
+    asked: "2026-12-16T08:28:30Z"
+    question: "Test seam of the skill texts: where do its tests go?"
+    options:
+      a: "Not proven by a test: the ship command and the changed skills are text that an agent reads, and the suite holds no test of their words; the readers of verify check each rule against its requirement"
+    cons: null
+    recommended: "a"
+    reason: "Catches: nothing. Misses: the order of the stages, the roads back, the gate and its record, the merge round, the text of the pull request."
+    predicted_answer: null
+    predicted_outcome: "The seam map holds this row"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/changes/archive/2026-12-14-verify-passes-and-findings/design.md"
+      at: "2026-12-16T08:28:30Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q57"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q47"
+    replaces: null
+    asked: "2026-12-16T08:28:30Z"
+    question: "Test seam of the documents and diagrams: where do its tests go?"
+    options:
+      a: "The tree check, the page check and the tests of the diagrams and of the stage maps, on the real tree"
+    cons: null
+    recommended: "a"
+    reason: "Catches: a link to a heading that is gone, a stage map that is missing, a colour outside the tokens, a page over its word limit. Misses: a stale sentence, which the docs reader of verify judges."
+    predicted_answer: null
+    predicted_outcome: "The seam map holds this row"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:28:30Z"
+    thoughts: null
+    evidence: "evidence/05-what-the-change-touches"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q58"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q47"
+    replaces: null
+    asked: "2026-12-16T08:28:31Z"
+    question: "Gap: which critical behaviours and answers of the owner does no seam catch?"
+    options:
+      a: "Not proven by a test: that Ship asks the tool before each push, before the archive and before the mark ready, and follows its answer; the order push, checks, archive, ready; the final review for every change; the roads of a comment back to verify and to the Idea phase; the plan gate for an added requirement; the leads in the overview; the merge round; the text of the pull request. Each is a rule of a skill text. The answers of the tool itself are caught at its seam"
+    cons: null
+    recommended: "a"
+    reason: "The suite holds no test of the words of a skill, and a test that greps a sentence proves no behaviour. The readers of verify check each rule against its requirement, and the owner reads the texts at the gate."
+    predicted_answer: null
+    predicted_outcome: "The plan names these behaviours as not proven by a test"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:28:31Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q59"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q51"
+    replaces: null
+    asked: "2026-12-16T08:32:26Z"
+    question: "Which commands does the ship tool have?"
+    options:
+      a: "Four, one for each question of Ship: verified (did verify pass on what the branch holds), unseen (what has the owner or a reader not seen since a commit), merge (does the branch merge with the default branch) and checks (what do the checks of the host say)"
+      b: "One command that prints the whole state of a change for Ship"
+    cons:
+      b: "The session judges a report of many lines, and no exit code says what to do"
+    recommended: "a"
+    reason: "A skill asks one question at a time and acts on one exit code; a state of many lines would be read and judged by the session."
+    predicted_answer: null
+    predicted_outcome: "The interface sheet holds one block with four commands"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:32:26Z"
+    thoughts: null
+    evidence: "evidence/04-git-and-gh-for-ship"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q60"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q51"
+    replaces: null
+    asked: "2026-12-16T08:32:26Z"
+    question: "How does the ship tool give an answer, a refusal and a failure?"
+    options:
+      a: "By its exit code: 0 for yes (verified, nothing unseen, a clean merge, green or no checks), 1 for no (not verified, something unseen, a conflict, a red check), 2 for a refusal or a failure of git or gh, with one line on stderr that starts with ship:, and 3 for checks that still run"
+      b: "Always 0, with the answer as a word on the last line"
+    cons:
+      b: "A session that reads a word can misread it"
+    recommended: "a"
+    reason: "The tools of the kit answer by exit code, and a skill can say what follows each code."
+    predicted_answer: null
+    predicted_outcome: "The sheet names each exit code of each command"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:32:26Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q61"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q51"
+    replaces: null
+    asked: "2026-12-16T08:32:27Z"
+    question: "What does the command unseen print?"
+    options:
+      a: "The name of each file that holds something unseen, one on a line; with the option --patch, the patch itself in the form of git diff"
+      b: "Always the patch"
+    cons:
+      b: "The session reads a patch that it does not need"
+    recommended: "a"
+    reason: "The session asks only whether something is unseen, and a patch of a whole change would fill its context; the writer of a guide and a reader of verify ask for the patch."
+    predicted_answer: null
+    predicted_outcome: "The command has one option for the patch"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:32:27Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q62"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q51"
+    replaces: null
+    asked: "2026-12-16T08:32:27Z"
+    question: "Which commit of the default branch does unseen merge the seen commit with?"
+    options:
+      a: "The merge base of the head with the default branch, taken with the local branch and with its remote-tracking branch, whichever of the two merge bases is newer"
+      b: "The merge base with the local branch only"
+    cons:
+      b: "A stale local branch shows the commits of other changes as unseen"
+    recommended: "a"
+    reason: "With an old local branch, the commits that the round merged from the remote would count as unseen."
+    predicted_answer: null
+    predicted_outcome: "The command names the default branch with --base and looks at both refs"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:32:27Z"
+    thoughts: null
+    evidence: "evidence/04-git-and-gh-for-ship"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q63"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q51"
+    replaces: null
+    asked: "2026-12-16T08:32:28Z"
+    question: "How does the ship tool read the checks of the host?"
+    options:
+      a: "It asks gh pr view for the head of the pull request, its merge state and the count of its checks, and gh pr checks with JSON for the bucket of each check. It asks every 15 seconds, leaves at the first failed check, counts a cancelled check as still running, and says none when the host lists no check for 120 seconds"
+      b: "It runs gh pr checks with --watch and reads its exit code"
+    cons:
+      b: "No check reads as a red check, and a hanging check holds the session with no end"
+    recommended: "a"
+    reason: "Only the count tells no check from a red one, and --watch has no time limit."
+    predicted_answer: null
+    predicted_outcome: "The tool makes two calls of gh on each round of its wait"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:32:28Z"
+    thoughts: null
+    evidence: "evidence/04-git-and-gh-for-ship"
+    leads_to: "none"
+    doubt: "A host that lists its checks later than 120 seconds after a push reads as having none, and Ship archives before they ran."
+    observed: null
+  - id: "q64"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q47"
+    replaces: null
+    asked: "2026-12-16T08:32:28Z"
+    question: "Which libraries does the change add?"
+    options:
+      a: "None: the ship tool uses the standard library and PyYAML, which the kit has, and calls git and gh as programs"
+    cons: null
+    recommended: "a"
+    reason: "The language and the kit give what the tool needs."
+    predicted_answer: null
+    predicted_outcome: "The Libraries section holds the word none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:32:28Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q65"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q52"
+    replaces: null
+    asked: "2026-12-16T08:32:29Z"
+    question: "How does the record tool take a finding of Ship?"
+    options:
+      a: "Two new checks in a group of their own, host_check and merge: a record of one of them needs no place, and still needs its why and what it cites (the name and the link of the check, or the commit of the default branch)"
+      b: "The check result_gate with a made-up place"
+    cons:
+      b: "A record names a place that holds no fault"
+    recommended: "a"
+    reason: "A made-up place points a writer at the wrong file, and the check of the owner is no check of the host."
+    predicted_answer: null
+    predicted_outcome: "The record tool holds twenty-three checks"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:32:29Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q66"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q56"
+    replaces: null
+    asked: "2026-12-16T08:32:29Z"
+    question: "What does the record of the result gate hold after the change?"
+    options:
+      a: "One more field, commit: the head that the last approved review showed. The source gains the value always, for a review that ran with no criterion. A record with the outcome off or skipped holds no commit, and a record from before the change with no commit still counts as an outcome"
+      b: "A list of every approved commit"
+    cons:
+      b: "A list that no reader uses"
+    recommended: "a"
+    reason: "The tool needs the last approved commit only, and the history of the file holds the earlier ones."
+    predicted_answer: null
+    predicted_outcome: "The owner-gate skill shows the field in its example of the record"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:32:29Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q67"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q47"
+    replaces: null
+    asked: "2026-12-16T08:32:30Z"
+    question: "Where do the new files live, and what are the new names?"
+    options:
+      a: "The command in skills/ship/SKILL.md, alone in its folder; the tool in skills/slice-build/ship.py, beside the record tool that it reads; its tests in maintainer/test_ship_tool.py. The stages are Final review, Push and checks, Archive, and Ready and merge. The round for a conflict is the route merge of the fix round"
+      b: "The tool in the folder of the ship command"
+    cons:
+      b: "The tree check fails on a program in the folder of a step command"
+    recommended: "a"
+    reason: "The tree check lets the folder of a step command hold its SKILL.md and no program, and the tool reads findings.yaml through the record tool beside it."
+    predicted_answer: null
+    predicted_outcome: "The tree check lists the folder of the command with one file"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:32:30Z"
+    thoughts: null
+    evidence: "evidence/05-what-the-change-touches"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q68"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q56"
+    replaces: null
+    asked: "2026-12-16T08:32:30Z"
+    question: "Which skill holds which rule of Ship?"
+    options:
+      a: "The ship skill holds the four stages, their order and what sends a change back. The rules of the gate and its record stay in the owner-gate skill, the push, the text of the pull request and the merge stay in the pull request skill, and the rounds stay in the fix round of the slice-build skill. The ship skill points to each"
+      b: "The ship skill holds every rule of Ship, moved out of the other skills"
+    cons:
+      b: "The rules of the plan gate and of the draft would be split from the rules of the result gate and of the push"
+    recommended: "a"
+    reason: "A rule that stands in one home is changed in one place; the plan gate and the draft use the same skills."
+    predicted_answer: null
+    predicted_outcome: "The ship skill is short and links to three skills"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:32:30Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q69"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q47"
+    replaces: null
+    asked: "2026-12-16T08:32:33Z"
+    question: "How is the change cut into slices?"
+    options:
+      a: "Six slices. S1, the tracer bullet: the ship command takes in a verified change (the command folder, the tree check, the step ship of the ledger, and the command verified of the tool). S2: the final review at Ship and its record (the command unseen, the stages of the runner, the gate in the owner-gate skill, verify in five stages, the autonomy). S3: the roads back from the final review (a finding for verify, a refine for a requirement, a card for later, a review of the new commits after feedback), text only. S4: push and the checks of the host (the command checks, the check host_check, the text of the pull request). S5: a conflict with the default branch (the command merge, the check merge, the merge round, the diff of a scoped pass). S6: archive, ready and merge, text only"
+      b: "By part: every change of the tools first, then every skill text"
+    cons:
+      b: "No slice before the last delivers a behaviour of Ship"
+    recommended: "a"
+    reason: "Each slice makes scenarios of one capability true and leaves the suite green, and a cut by part would leave the command with no behaviour until the last slice."
+    predicted_answer: null
+    predicted_outcome: "The design holds six slice blocks, two of them of text only"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:32:33Z"
+    thoughts: null
+    evidence: "evidence/05-what-the-change-touches"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q70"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q47"
+    replaces: null
+    asked: "2026-12-16T08:32:34Z"
+    question: "What do the four lists of the Docs section hold?"
+    options:
+      a: "New: the phase Ship with its command and four stages in docs/reference/ship.md, its stage map, the ship tool, the two checks of Ship and the field commit of the gate record. Changed: verify in five stages and its stage map, the result gate at Ship, the order push, checks, archive, ready, four step commands in place of three, the word number as an indicator, the end of a run. Retired: Result gate and hand-off, the old stage names of Ship, and the words that no step command starts Ship. Removed: the section of stage 6 in the reference of verify, and the three old stage sections of the reference of Ship"
+      b: "A list of files to edit"
+    cons:
+      b: "A list of files goes stale with the first edit"
+    recommended: "a"
+    reason: "The form of the section asks for what a reader must learn and for the words to search for, and the evidence holds the files."
+    predicted_answer: null
+    predicted_outcome: "The Docs section holds four lists with items"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T08:32:34Z"
+    thoughts: null
+    evidence: "evidence/05-what-the-change-touches"
+    leads_to: "none"
+    doubt: null
+    observed: null
