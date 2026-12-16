@@ -102,9 +102,12 @@ read:
 
 The class AStageOfVerify is slice S1 of verify-passes-and-findings (command-runner, requirement
 The runner takes the stages of verify): `run test --run <run folder> --stage <stage>` takes each
-of the six stages of verify (Intake, Mechanical checks, Reading checks, Report and verdict, Fix
-round, Result gate and hand-off) and logs it on the line of the run, keeps the six stages of Build,
-and still refuses a stage of neither phase, such as the old `Repo checks`.
+of the stages of verify and logs it on the line of the run, keeps the six stages of Build, and
+still refuses a stage of no phase, such as the old `Repo checks`. The change phases-review-ship
+(slice S2) gives verify five stages (Intake, Mechanical checks, Reading checks, Report and
+verdict, Fix round) and Ship four (Final review, Push and checks, Archive, Ready and merge): the
+class AStageOfShip tests that each stage of Ship is taken and logged, and that the retired stage
+`Result gate and hand-off` is refused and runs nothing.
 
 The classes TheBaseReachesThePlantedBugCommand, ALeadToolWithNoBase and TheExamplesOfTheDocs are
 slice S6 of verify-passes-and-findings (command-runner, requirements The runner adds the base to
@@ -2397,21 +2400,23 @@ class ANumbersCallWithABaseThatStartsWithADash(NumbersCase):
 # The runner takes the stages of verify (verify-passes-and-findings, slice S1)
 # ---------------------------------------------------------------------------
 
-# The six stages of verify and the six stages of Build, as `--stage` takes them (design.md of
-# verify-passes-and-findings, interface sheet The runner).
+# The five stages of verify, the four stages of Ship and the six stages of Build, as `--stage`
+# takes them (design.md of phases-review-ship, interface sheet The runner).
 VERIFY_STAGES = ("Intake", "Mechanical checks", "Reading checks", "Report and verdict",
-                 "Fix round", "Result gate and hand-off")
+                 "Fix round")
+SHIP_STAGES = ("Final review", "Push and checks", "Archive", "Ready and merge")
 BUILD_STAGES = ("Intake", "Set-up", "Tests first", "Code", "Whole suite and docs",
                 "Report and hand-off")
-# Stages of neither phase: the old stages of verify that the new six replace.
+# Stages of no phase: the old stages of verify that the stages of verify-passes-and-findings
+# replaced.
 OLD_VERIFY_STAGES = ("Repo checks", "Review")
+# The sixth stage of verify that phases-review-ship retires: the final review of Ship takes its
+# place.
+RETIRED_STAGE = "Result gate and hand-off"
 
 
-class AStageOfVerify(RunnerCase):
-    """The requirement The runner takes the stages of verify: `--stage` takes each stage of the
-    build and each stage of verify, and refuses any other stage. The refusal is not tested for its
-    exit code: the interface sheet gives 2, and the requirement The runner tells its own refusal
-    from a failure of the command gives 125."""
+class StageCase(RunnerCase):
+    """RunnerCase with a probe as the test command, run at a stage of a run of the flow."""
 
     def setUp(self):
         super().setUp()
@@ -2431,6 +2436,13 @@ class AStageOfVerify(RunnerCase):
                 self.assertEqual(len(lines), before + 1, self.where(done))
                 self.assertEqual(json.loads(lines[-1]).get("stage"), stage, lines[-1])
 
+
+class AStageOfVerify(StageCase):
+    """The requirement The runner takes the stages of verify: `--stage` takes each stage of the
+    build and each stage of verify, and refuses any other stage. The refusal is not tested for its
+    exit code: the interface sheet gives 2, and the requirement The runner tells its own refusal
+    from a failure of the command gives 125."""
+
     def test_run_test_at_the_stage_mechanical_checks_logs_that_stage(self):
         # Scenario: A stage of verify
         # Fails when: `run test --run <run folder> --stage "Mechanical checks"` is refused, runs no test command, or logs a line whose stage is not `Mechanical checks`
@@ -2440,8 +2452,12 @@ class AStageOfVerify(RunnerCase):
         self.assertEqual(self.only_line(done).get("stage"), "Mechanical checks")
 
     def test_each_stage_of_verify_is_taken_and_logged_as_given(self):
-        # Scenario: A stage of verify
-        # Fails when: the runner refuses one of the six stages of verify, Intake, Mechanical checks, Reading checks, Report and verdict, Fix round or Result gate and hand-off, or logs it under another name
+        """Scenario: A stage of verify
+        The five stages of verify of phases-review-ship.
+
+        Fails when: the runner refuses one of the five stages of verify, Intake, Mechanical
+        checks, Reading checks, Report and verdict or Fix round, or logs it under another name
+        """
         self.assertEachStageIsLogged(VERIFY_STAGES)
 
     def test_guard_each_stage_of_the_build_is_still_taken(self):
@@ -2460,6 +2476,58 @@ class AStageOfVerify(RunnerCase):
                 self.assertNotEqual(done.returncode, 0, self.where(done))
                 self.assertEqual(self.ran("test"), [], self.where(done))
                 self.assertEqual(self.log_lines(), [], self.where(done))
+
+
+class AStageOfShip(StageCase):
+    """The requirement The runner takes the stages of verify, as phases-review-ship changes it:
+    `--stage` takes each of the four stages of Ship and logs it on the line of the run, and
+    refuses the stage `Result gate and hand-off`, which is no stage of verify any more, as it
+    refuses any unknown stage: it runs nothing and writes no line."""
+
+    def test_run_test_at_the_stage_push_and_checks_logs_that_stage(self):
+        """Scenario: A stage of Ship
+
+        Fails when: `run test --run <run folder> --stage "Push and checks"` is refused, runs no
+        test command, or logs a line whose stage is not `Push and checks`
+        """
+        done = self.run_at("Push and checks")
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertEqual(len(self.ran("test")), 1, self.where(done))
+        self.assertEqual(self.only_line(done).get("stage"), "Push and checks")
+
+    def test_run_test_at_the_stage_final_review_logs_that_stage(self):
+        """Scenario: A stage of Ship
+        The Done when line of S2: the runner takes the stage `Final review`.
+
+        Fails when: `run test --run <run folder> --stage "Final review"`, the stage at which Ship
+        records the commit of the gate, is refused or logs a line whose stage is not
+        `Final review`
+        """
+        done = self.run_at("Final review")
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertEqual(len(self.ran("test")), 1, self.where(done))
+        self.assertEqual(self.only_line(done).get("stage"), "Final review")
+
+    def test_each_stage_of_ship_is_taken_and_logged_as_given(self):
+        """Scenario: A stage of Ship
+        The edge: each of the four stages of Ship, the first and the last included.
+
+        Fails when: the runner refuses one of the four stages of Ship, Final review, Push and
+        checks, Archive or Ready and merge, or logs it under another name
+        """
+        self.assertEachStageIsLogged(SHIP_STAGES)
+
+    def test_the_retired_stage_result_gate_and_hand_off_is_refused_and_runs_nothing(self):
+        """Scenario: The retired stage is refused
+        The Done when line of S2: the runner refuses `Result gate and hand-off`.
+
+        Fails when: the runner still takes the stage `Result gate and hand-off`, so it runs the
+        test command or writes a line of the log for it
+        """
+        done = self.run_at(RETIRED_STAGE)
+        self.assertNotEqual(done.returncode, 0, self.where(done))
+        self.assertEqual(self.ran("test"), [], self.where(done))
+        self.assertEqual(self.log_lines(), [], self.where(done))
 
 
 # ---------------------------------------------------------------------------
