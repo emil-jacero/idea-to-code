@@ -207,7 +207,7 @@ Done when: In a temporary repo with a bare remote, `ship.py merge --base <branch
 Evidence: evidence/04-git-and-gh-for-ship/README.md (the merge test with no write, and the diff of a pass after a merge; outside tool); evidence/03-outside-tools/README.md (the merges of the default branch that two earlier changes needed after their result gate)
 
 ### S6: Archive, ready and merge
-Delivers: The stages run in their order; The archive follows the checks; Something is unseen before the archive; A red check after the archive; The draft is marked ready; The owner merges; The head moved after the archive; The merge rule says that the owner merges; The archive commit is pushed
+Delivers: The stages run in their order; The archive follows the checks; Something is unseen before the archive; A red check after the archive; The draft is marked ready; The owner merges; The head moved after the archive; The merge rule says that the owner merges; The archive commit is pushed; A conflict after the archive
 Seam: The skill texts
 May affect: none
 Depends on: S4, S5

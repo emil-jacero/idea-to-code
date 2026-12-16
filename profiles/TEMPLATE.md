@@ -155,7 +155,7 @@ The commands that start each phase and check each repo, and how the skills reach
 
 ### Commands
 
-**Which commands of its own does the project keep beside the plugin's step commands (`/idea-to-code:idea`, `/idea-to-code:build`, `/idea-to-code:verify`), such as a root command that picks the repo: what are they called, and where do they live?**
+**Which commands of its own does the project keep beside the plugin's step commands (`/idea-to-code:idea`, `/idea-to-code:build`, `/idea-to-code:verify`, `/idea-to-code:ship`), such as a root command that picks the repo: what are they called, and where do they live?**
 Configures [What a repo needs](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/setup.md#what-a-repo-needs-before-its-first-change).
 
 Answer:

@@ -14,7 +14,10 @@ gate ([Stage 8: Checks and gate of idea](idea.md#stage-8-checks-and-gate)). The 
 
 Before its first stage, the command makes the three checks of the start of every step command: no old
 place in the repo, an `i2c.yaml` at its root, and a check script that exits 0. It selects the change,
-starts the run with the event `started` of the step `ship`, and names the autonomy of the run.
+starts the run with the event `started` of the step `ship`, and names the autonomy of the run. Before
+it appends its own `started`, it reads the last event of the step `ship` in `run.yaml`. When that event
+is `stopped` with a note that starts with `final review at `, a final review waits, and the session keeps
+the commit of the note ([Stage 1: Final review](#stage-1-final-review)).
 
 A verified change goes in. The change squash-merged to main comes out, with its requirements folded
 into the main specs and its change folder archived. A run at `run` ends when the draft is marked
@@ -28,6 +31,8 @@ merge rule says who merges.
 > - the final review waits for the owner, also for a change that needed no fix round;
 > - a commit that the owner has not seen stands on the branch;
 > - a check of the host is still running after four waits, or the checks of the archive push are red;
+> - the push did not arrive: `ship.py checks` exits 2 with `not pushed`, after the push of the branch or
+>   after the push of the archive commit;
 > - the pull request is breaking ([Stage 4: Ready and merge](#stage-4-ready-and-merge));
 > - the merge rule makes the merge wait for the owner;
 > - a review finding on the pull request is still open.
@@ -53,9 +58,9 @@ review starts again after the next passed verdict.
 | Runs | Always |
 | Goes in | A change that verify passed on the head of the working branch, and the report of the last pass. |
 | Who acts | The session applies the result gate itself, with the `idea-to-code:owner-gate` skill; a fresh sub-agent writes the guide of a review in the Inbox; the owner reviews. |
-| Checks | `ship.py verified`: a pass, no open finding and no code commit after it. `ship.py unseen`: what the owner has not seen since the approved commit. |
+| Checks | `ship.py verified`: a pass, no open finding and no code commit after it. `ship.py unseen`: what the owner has not seen since the approved commit, or since the head that a waiting review showed; a restarted Ship asks that before it applies the gate. |
 | Comes out | `gates.json` with the outcome of the result gate, committed on the working branch. |
-| Stops for the owner | The review waits for the owner; each comment of the owner sends the change on one of three roads. |
+| Stops for the owner | The review waits for the owner, also after a restart of Ship with nothing unseen; each comment of the owner sends the change on one of three roads. |
 
 1. The session asks whether verify passed on the head, with `ship.py verified --change <name>`
    ([The ship tool](#the-ship-tool)). On exit 1 it shows the line of the tool, names
@@ -68,16 +73,24 @@ review starts again after the next passed verdict.
    to Push and checks with no second review. On exit 1 the owner gets a review of the commits after the
    approved commit only, with the patch of `ship.py unseen --patch` as its diff, and nothing is pushed
    before the owner approves.
-4. When the record holds no outcome, the session loads the `idea-to-code:owner-gate` skill and applies the
-   result gate ([Owner gates](optional-parts.md#owner-gates)). The owner sees the review for every
+4. When a final review waits (the start of the command kept its commit), the session runs
+   `ship.py unseen --base <Base> --since <commit>` from the root of the repo, before any gate: while the review
+   waits, the record holds no outcome, and item 5 would send a review at once. On exit 0 nothing is unseen: the
+   session sends no second review, appends `stopped` again with the same note, `final review at <commit>`,
+   says that the review waits for the owner and ends its turn. On exit 1 a commit that the review did not
+   show stands on the branch: the owner gets a review of the unseen commits in place of the review that
+   waits, with the patch of `ship.py unseen --since <commit> --patch` as its diff. On exit 2 the session shows
+   the line of the tool, appends `stopped` and stops.
+5. When the record holds no outcome and no final review waits, or item 3 or item 4 asks for a review of the
+   unseen commits, the session loads the `idea-to-code:owner-gate` skill and applies the result gate
+   ([Owner gates](optional-parts.md#owner-gates)). The owner sees the review for every
    change while the gate is on: the criteria of the gate decide what its overview puts first, and never
    whether the owner looks. Nothing but the plan commits is pushed before the gate ends, and the draft
    pull request stays a draft.
-5. While the review waits, the session appends `stopped` with the full hash of the head that the review
-   showed. A session that starts Ship again reads that hash and runs `ship.py unseen --base <Base> --since <commit>`:
-   on exit 0 the review waits as before, and on exit 1 the review of the unseen commits is sent in its
-   place.
-6. Each comment of the owner takes one of three roads
+6. While the review waits, the session appends `stopped` with a note `final review at <commit>`, with the full
+   hash of the head that the review showed, before it ends its turn. A session that starts Ship again finds
+   that note at its start and takes item 4.
+7. Each comment of the owner takes one of three roads
    ([Owner gates](optional-parts.md#owner-gates)), and the session makes no change to code, a test or a doc
    by itself:
    - a change to code, a test or a doc is a finding of the check `result_gate`: the fix round runs, then
@@ -87,7 +100,7 @@ review starts again after the next passed verdict.
      plan gate shows the changed plan, and the build, verify and Ship follow it;
    - a requirement that the owner puts off with the word "later" goes to a card on the Board, or to a line
      in the last report of Ship, and the change ships without it.
-7. When the gate has its outcome, the session commits `gates.json` with the `commit` skill. That commit
+8. When the gate has its outcome, the session commits `gates.json` with the `commit` skill. That commit
    holds only `gates.json`, and `ship.py unseen` leaves it out, so it needs no review.
 
 > [!IMPORTANT]
@@ -103,7 +116,7 @@ review starts again after the next passed verdict.
 | Who acts | The agent. |
 | Checks | `ship.py merge`: the branch merges with the default branch. `pr` counts the prose words of the body, searches it for a bare `@`, and checks the breaking footer on a `!` title and that the body of a run's pull request starts with the box of `ledger.py block` with nothing above it. The push check of the owner gate. `ship.py checks`: the checks of the host. |
 | Comes out | The pushed working branch, whose pull request has green checks or none, or a finding and a way back to verify. |
-| Stops for the owner | Checks that still run after four waits; a host that the tool cannot ask and an owner who does not say the checks are green. |
+| Stops for the owner | Checks that still run after four waits; a push that did not arrive (`ship.py checks` exits 2 with `not pushed`: the session appends `stopped` and stops); a host that the tool cannot ask and an owner who does not say the checks are green. |
 
 1. The session tests the merge with the default branch before any push, with `ship.py merge --base <Base>`.
    The tool writes nothing to the working tree, the index or a branch. On `merge: clean` the stage goes on,
@@ -157,7 +170,7 @@ review starts again after the next passed verdict.
 
 > [!IMPORTANT]
 > **Owner:** Checks that still run after four waits go to the owner, and so does a host that the tool cannot
-> ask.
+> ask. A push that did not arrive (`not pushed`) stops Ship.
 
 > [!NOTE]
 > `pr` states defaults such as its word number. The word number of a body is an indicator, no hard rule: when
@@ -174,7 +187,7 @@ review starts again after the next passed verdict.
 | Who acts | The agent, with OpenSpec's archive skill. |
 | Checks | `ship.py merge`, once more. `ship.py unseen`, once more. `ship.py checks` for the push of the archive commit. |
 | Comes out | The change folder in the archive, its delta specs folded into the repo's main specs, in one archive commit on the change's own branch, pushed. The body of the pull request links the archived folder. The checks of the push are green or none. |
-| Stops for the owner | A commit that the owner has not seen; no archived folder to link, or a failed edit of the body; red checks of the archive push, which verify cannot take back. |
+| Stops for the owner | A commit that the owner has not seen; a push of the archive commit that did not arrive (`not pushed`); no archived folder to link, or a failed edit of the body; red checks of the archive push, which verify cannot take back. |
 
 1. The session tests the merge again with `ship.py merge --base <Base>`. On `merge: conflict` it archives
    nothing and takes the road of the stage Push and checks for a conflict.

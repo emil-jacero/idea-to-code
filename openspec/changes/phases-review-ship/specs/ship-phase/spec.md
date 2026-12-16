@@ -236,7 +236,7 @@ After the push, Ship SHALL wait for every check that the host reports for the pu
 - **THEN** Ship says that the host reported no check, and goes on to the archive
 
 ### Requirement: Ship stops when the checks do not finish or cannot be read
-While the ship tool answers that checks still run, Ship SHALL ask again, four times in all, and SHALL then append `stopped`, tell the owner and stop. In a repo whose host the tool cannot ask, Ship SHALL say so and ask the owner one question: whether the checks of the pull request are green. A conflict that the host reports SHALL be treated as a conflict with the default branch.
+While the ship tool answers that checks still run, Ship SHALL ask again, four times in all, and SHALL then append `stopped`, tell the owner and stop. In a repo whose host the tool cannot ask, Ship SHALL say so and ask the owner one question: whether the checks of the pull request are green. Before the archive, a conflict that the host reports SHALL be treated as a conflict with the default branch.
 
 #### Scenario: The checks still run after four waits
 - **WHEN** `checks` exits 3 four times in a row
@@ -247,7 +247,7 @@ While the ship tool answers that checks still run, Ship SHALL ask again, four ti
 - **THEN** Ship says that it cannot read the checks and asks the owner whether they are green, as one question
 
 #### Scenario: Ship meets a conflict on the host
-- **WHEN** `checks` exits 1 with `checks: conflict`
+- **WHEN** `checks` exits 1 with `checks: conflict` before the archive
 - **THEN** Ship writes one finding of the check `merge`, as for a conflict that its own merge test finds
 
 ### Requirement: Ship stops when the pushed branch does not reach the host
@@ -322,7 +322,7 @@ The last line SHALL be `checks: green` when every check passed or was skipped, `
 
 #### Scenario: The host says that the pull request does not merge
 - **WHEN** the host reports a conflict for the pull request
-- **THEN** `checks` prints `checks: conflict` and exits 1, and Ship treats it as a conflict with the default branch
+- **THEN** `checks` prints `checks: conflict` and exits 1, and before the archive Ship treats it as a conflict with the default branch
 
 ### Requirement: The wait bounds the settle time
 When the wait is over before the settle time and the host has listed no check, the command `checks` SHALL print `checks: running` and exit 3. It SHALL print `checks: none` only when the host listed no check for the whole settle time.
@@ -345,6 +345,13 @@ Ship SHALL archive the change only after the checks of the pushed branch are gre
 #### Scenario: A red check after the archive
 - **WHEN** a check of the push of the archive commit is red
 - **THEN** Ship marks nothing ready, appends `stopped`, and shows the owner the failed check with its link
+
+### Requirement: A conflict after the archive stops for the owner
+When the host reports after the archive that the pull request does not merge with the default branch, Ship SHALL mark nothing ready, append `stopped` and tell the owner, as for a red check of the archive push. It SHALL write no finding of the check `merge` and start no merge round, because the change is archived.
+
+#### Scenario: A conflict after the archive
+- **WHEN** `checks` exits 1 with `checks: conflict` for the push of the archive commit
+- **THEN** Ship marks nothing ready, appends `stopped`, tells the owner and stops, and writes no finding
 
 ### Requirement: The push of the archive commit needs no push check
 Ship SHALL push the archive commit with no push check of the owner gate. The merge test and the question whether anything is unseen, which Ship asks before the archive, SHALL stand in its place: the archive moves the change folder that the push check reads, and the archive commit needs no new review.
