@@ -1,0 +1,330 @@
+# Build report: phases-review-ship
+
+The build of the Ship change: six slices of the plan and two fix slices that the build added (S7 and S8), built on 2026-12-16 in one session. Every commit is on the working branch `phases-review-ship`.
+
+Base: main
+
+## Slices and commits
+
+### S1: The ship command takes in a verified change
+
+- `f8c8631` test(ship): cover the verified answer, the step ship and its folder (tests commit, `Tests-For: S1`)
+
+- `a6a1fe5` feat(ship): add the ship command and its check that verify passed (code commit; closes S1; tasks 8/34)
+
+### S2: The final review at Ship and its record
+
+- `3597740` test(ship): cover what is unseen since a commit and the ship stages (tests commit, `Tests-For: S2`)
+
+- `0eb93ae` feat(ship): move the result gate to ship and bind it to one commit (code commit; closes S2; tasks 16/34)
+
+### S3: The roads back from the final review
+
+- `b4f3c51` feat(ship): send each comment of the final review on its road (the one commit of a slice of text only, `Text-Only: S3`; closes S3; tasks 20/34)
+
+### S4: Push and the checks of the host
+
+- `916134f` test(ship): cover the checks of the host and the two checks of ship (tests commit, `Tests-For: S4`)
+
+- `fd1aea7` feat(ship): wait for the checks of the host after the push (code commit; closes S4; tasks 27/34)
+
+### S5: A conflict with the default branch
+
+- `5e45578` test(ship): cover the merge test with the default branch (tests commit, `Tests-For: S5`)
+
+- `3b1ea21` test(ship): cover a merge test whose remote cannot be reached (a further tests commit, `Tests-For: S5`; one test)
+
+- `c1fc2fe` feat(ship): test the merge with the default branch before the push (code commit; closes S5; tasks 32/34 of the plan)
+
+### S7: The record tool takes the route merge (fix slice, added by the build)
+
+- Block and tasks added to `design.md` and `tasks.md` after the code commit of S5; the tests commit of S7 carries them. Tasks 32/36 with them.
+
+- `d88c7bd` test(ship): cover the route merge of the record tool (tests commit, `Tests-For: S7`; carries the block of S7 in `design.md` and its section in `tasks.md`)
+
+- `8114d76` fix(ship): take the route merge in the record tool (code commit; closes S7; tasks 34/36)
+
+### S6: Archive, ready and merge (text only)
+
+- `6ec9fa1` feat(ship): archive after the checks and mark the draft ready (one commit, `Text-Only: S6`; closes S6; tasks 36/36)
+
+### S8: The body links the archived change (fix slice, added by the build; text only)
+
+- Block and tasks added to `design.md` and `tasks.md` after the commit of S6, during the docs pass; the one commit of S8 carries them. Tasks 36/37 with them.
+
+- `c5da8d0` fix(ship): point the body link to the archived change (one commit, `Text-Only: S8`; closes S8; carries its block and its tasks section; tasks 37/37)
+
+## Assumptions
+
+Each assumption of a writer, with the question that it answered. The breaks of the break check stand under the code writer of their slice.
+
+### S1, test writer (round 1)
+
+1. Where does the line of `verified` go? To standard output, as its one line, for exit 0 and for exit 1.
+2. Which commits count as "after the last pass"? `<to of the last pass>..HEAD`, from `findings.yaml`.
+3. How is the commit named in the line? By its full hash or a short hash of at least 7 characters. The file is named by its path from the repo root.
+4. What makes a finding open? Kind `finding` with an empty outcome or `open`, as the report of `findings.py` reads it. `fixed`, `kept` and `answered` close it. A lead, an outside item or an answered record never stops the change.
+5. Is an open finding of an earlier pass open? Yes: the interface sheet says that no record of the kind `finding` is open, not only those of the last pass.
+6. What wording shows that a change has no pass? The words `no pass`, in any case. A file with `passes: []` and a missing `findings.yaml` both count as no pass.
+7. Does an uncommitted `findings.yaml` count as a change outside the folder? No: only commits are read.
+8. What does a refusal look like? Exactly one stderr line that starts with `ship:`, empty stdout, exit 2. A path separator means `/`; the backslash is not tested.
+9. How do the tests build passes and records? With the real `findings.py`; the tests make the session's commits of the change folder themselves.
+10. How must a fault of the ship folder be named? A FAIL line whose place or text holds the path of the fault.
+11. What is the note of a final review that waits? `final review at <full hash>`, kept as given.
+12. Does `ask --phase ship` need predictions? The tests always give a complete question with predictions, so they do not decide this.
+
+Points where the spec was too vague to test (S1): `verified` on a plain name with no change folder (no exit code given); `verified` when the `to` commit of the last pass is no ancestor of HEAD; "reads no file outside the change folders" is proven only through the answer; "names the id of the finding" for more than one open finding (assumed: every open id in the one line); "The repo tree as it stands" says the check finds the commands and the folders, but the check prints no such list.
+
+### S1, test writer (round 2)
+
+- Which scenario does a test of the stopped-without-a-note rule name? "A step stops without a note", with the step `ship` as the edge.
+- Does a guard keep its value outside the values? Yes: each guard tries `explore` and `propose`, and `shipping` beside them.
+- Does the deleted test (a `name:` that differs from its folder) need a replacement? No: a test of the passing side would not be red before the code, and the test of the repo tree covers that side.
+
+Tests of S1 that check a rule that no scenario names (each took the nearest scenario of its requirement): the argument hint of the ship command (The repo tree as it stands); `check` on a ledger with the phase `ship` (An old ledger with the phase explore); `choice --phase ship` (A question in Ship); the tool run from a folder below the root; which outcomes close a finding, and whether an open finding of an earlier pass counts; the words `no pass`; how the line names a commit (a full hash or at least seven characters).
+
+### S1, code writer
+
+- Which commit does the line of `verified` name? The first commit, oldest first, after the `to` of the last pass that changes a file outside `openspec/changes/<name>/`, with its full hash and the first such file.
+- Is a missing change folder a refusal or "no pass"? A refusal: exit 2 with `ship: no change folder ...`. A folder with no `findings.yaml` gives exit 1 and "no pass".
+- What does the line of a change with no pass say? `not verified: the change <name> has no pass`.
+- What is a last pass with no `to`? A refusal (exit 2), because the range of commits cannot be found.
+- Which answer comes first, an open finding or a code commit after the pass? The open findings.
+- Does `ship.py` import the helpers of `findings.py`? No: it holds its own `plain_change`, `git` and `repo_root`, in the style of `findings.py`, and adds no library (it uses `yaml`, as `findings.py` does).
+- `skills/CREDITS.md`: the list of the step commands holds an entry for `/idea-to-code:ship` that says it loads the slice-build, owner-gate and pr skills, which the later slices make true.
+
+Breaks of S1 (critical scenario A change name that is no plain name): (1) `plain_change` refused every name with a dot: `test_a_plain_name_with_a_dot_is_taken` failed with `2 != 0`. (2) the call of `plain_change` removed: `test_a_name_that_climbs_out_of_the_change_folders_is_refused`, `test_each_name_that_is_no_plain_name_is_refused` and `test_a_refusal_writes_nothing` each failed on `standard error does not start with ship:`. No listed test was green under its break. The file was restored from its copy and compared with `cmp`.
+
+### S2, test writer
+
+1. Where does the tool read `gates.json`? From the working tree, as `verified` reads `findings.yaml`: the record is written and not committed yet when the head is the approved commit.
+2. In what form are paths printed? From the root of the repo, one on a line, in any order, each once.
+3. What does "says on standard error that the record names no commit" look like? One line that holds the word `commit`. It need not start with `ship:`, because the exit is 0.
+4. Is a missing `gates.json`, or a result record with no `outcome`, "no outcome of the gate"? Yes for both: exit 2.
+5. Is the patch of a scoped pass the same as `git diff <since> HEAD` when the range holds no merge? Yes, as Risks of the design says; `git diff` is the oracle of the test.
+6. How does a test see that no git command ran with a value that starts with a dash? A stand-in `git` first on the path logs each call and then runs the real git.
+7. Does "runs no git command" forbid every git call before the refusal? No: only a call that carries the value is checked, and the call that finds the root of the repo is allowed.
+8. Is `--patch` alone, with neither `--change` nor `--since`, a refusal? Yes, as the interface sheet reads.
+9. How is "The local default branch is behind its remote" built? `origin/main` moves through a temporary branch that is pushed and deleted, the working branch merges `origin/main`, and the local `main` stays older.
+
+Points where the spec was too vague to test (S2, no test written): whether `--since` leaves out `gates.json` of a change; `--change` and `--since` given together; a commit that changes a file and a later commit that restores it; `unseen` in a repo with no remote, or with an approved commit that the repo does not hold; "The tool leaves the repo as it was" for `unseen` (not in the Delivers of S2).
+
+### S2, code writer
+
+- Which commit does `unseen` merge the approved commit with? The newest commit of the default branch that HEAD holds, over the local branch and `origin/<base>` (the one that descends from the other).
+- What if `--change` and `--since` are both given? Refused with exit 2.
+- Which list of leads does the review show? `debt.py list --change <change>`.
+- What is the `commit` of the result record when the review is sent? The full `git rev-parse HEAD`; the note of the event `stopped` holds the same hash.
+- Where does the sentence on a lead that the owner names go? Beside the list of the leads in step 3 of the owner-gate skill; step 4 and the three roads are left for S3.
+- Which diff does a review of unseen commits show? The patch of `ship.py unseen --base <Base> --change <name> --patch`.
+- Outside the task list: `skills/slice-build/SKILL.md` said "the six stages of Build and the six of verify"; the writer brought it in line (six, five and four), because the runner changed.
+
+Breaks of S2 (critical scenarios A commit follows the approved commit, A refusal, A base or a commit that starts with a dash), all in `skills/slice-build/ship.py`, each restored from a copy and compared with `cmp`: (1) count from the first commit that touched `gates.json`: the listed test failed with `'docs/guide.md\n' != ''`; (2) the refusal with neither `--change` nor `--since` disabled: both tests of A refusal failed on `standard error does not start with ship:`; (3) the dash check on `--since` removed: the test failed because git ran with the value; (4) the dash check on `--base` removed: the same; (5) any dash refused in place of a dash at the start: `test_a_base_with_a_dash_inside_its_name_is_taken` failed with `2 != 0`. No listed test was green under its break.
+
+### S3, code writer (text only)
+
+- Where do the roads of a comment live, so that each rule has one home? In step 4 of Apply a gate of the owner-gate skill; the ship skill and the Idea skill point to it.
+- Where does the event `stopped` go? On the road of a finding and on the road of a requirement; a requirement that the owner puts off appends no event, and Ship goes on.
+- How does the commit of the review before reach the review after feedback? The owner-gate skill names `--since <H1>`; the note of the event `stopped` of Ship holds that commit.
+- Where does the Idea skill state the refine of a built change for a requirement of the final review? In a new bullet right after The road of A written change.
+
+How the writer showed the Done when line (S3): a search of the owner-gate skill for `then go on`, `make a change` and `make each change` finds only lines of the plan gate; the block The roads of a comment at the result gate says that the session makes no change to code, a test or a doc by itself; the route Docs of the fix round takes a finding of the check `result_gate` on a doc; the Idea skill holds the bullet A requirement of the final review. Check command: 0 failures; `run_tests.py test_skill_links test_idea_skill test_tree_check test_finding_routes`: 6 files passed.
+
+### S4, test writer
+
+1. Which calls of `gh` does the stand-in take? `gh pr view` and `gh pr checks`, each with `--json`, and the number of `--pr` as the one argument, as the choice of the agent in `decisions.md` says.
+2. What exit code does `gh pr checks --json` give when checks exist? 0, whatever the buckets are (the writer's reading of gh; the evidence records the pass case and the no-check case). The tool reads the buckets from standard output.
+3. Do `--wait`, `--every` and `--settle` take whole seconds? Yes.
+4. Which lines of checks are printed? Those of the last answer of the host: one line for each check, each once, in any order, before the last line.
+5. Is `checks: none` the only line of standard output? Yes.
+6. What does the line say when the pull request is behind the branch? It holds "not pushed" (asserted for a local head that is ahead of the host; for a head on the host that the local branch does not hold, only exit 2 and one `ship:` line).
+7. Is `mergeable` `UNKNOWN`, or the merge state `BEHIND`, a conflict? No.
+8. When do `none` and `red` come? `none` at the end of the settle time, `red` at the first failure, neither at the end of `--wait`.
+9. Is a pull request whose every check was skipped green? Yes.
+10. Which values of `--pr` are no whole number? `-7`, `7.5`, `seven`, the empty value, `7 8`, `0x7` and `7_0`.
+11. What does a record with no place hold? An empty or absent `where`; its line in the report names no place, no `None` and no `null`.
+12. Does a finding of `host_check` or `merge` with no place still need `--why` and `--cites`? Yes (filed under the scenarios A finding with no why and A finding with no citation).
+13. What does "A host that the tool cannot ask" ask of the tool? With no `gh` on the path, exit 2 with gh named in the line; the rest is skill text.
+14. Which records do the tests use? Built ones, in the forms of the design.
+
+Points where the spec was too vague to test (S4, no test written): the defaults of 480, 15 and 120 seconds; which lines `checks` prints before `checks: red` for the checks that still run; whether `checks: conflict` prints lines of checks; a `--where` given to `host_check` or `merge`, and a lead or an item outside the change of those two checks with no place; when exactly "running" is decided against `--wait`.
+
+### S4, code writer
+
+- What does `checks: none` wait for when `--settle` is longer than `--wait`? The shorter of the two.
+- Is every error of `gh pr checks` an error? No: the text `no checks reported` is read as no check; any other error gives exit 2.
+- What makes a conflict? `mergeable` `CONFLICTING`, or the merge state `DIRTY`. `UNKNOWN` and `BEHIND` are no conflict.
+- Is the conflict read when the host reports no check? Yes: `gh pr view` is asked first, so the conflict comes before `none`.
+- What is `--every 0`? A refusal (exit 2). `--wait 0` gives one ask and then the answer.
+- Does a lead or an item outside the change of the two new checks still need a place? Yes: it is refused with no `--where`, because its debt entry needs the place.
+- What does the ship skill do at `checks: conflict`, at `checks: red` and when the waits run out? Each appends the event `stopped`. At a conflict it tells the owner; S5 adds the merge round.
+- What does Ship do at exit 2? It asks the owner one question; on the answer green the stage is done, and on any other answer it appends `stopped` and stops.
+
+Breaks of S4 (critical scenarios The host program fails and A pull request that is no number), all in `skills/slice-build/ship.py`, each restored from a copy and compared with `cmp`: (1) an error of `gh pr view` read as a check that still runs: the three tests of The host program fails each failed on `standard error does not start with ship:`; (2) the check of `--pr` removed: `test_pr_web_is_refused_and_runs_no_gh` failed because gh ran with `--web`, and `test_each_value_of_pr_that_is_no_whole_number_is_refused_and_runs_no_gh` failed on `-7` and `7.5`; (3) an error of `gh pr view` for an unknown pull request read as no check: `test_a_pull_request_number_that_the_host_does_not_know_gives_exit_2` failed on `standard error does not start with ship:`.
+
+### S5, test writer
+
+- What does exit 0 print? The line `merge: clean, behind <n>` is the one line of standard output.
+- In what order are the conflicted paths printed? After the first line `merge: conflict`, each from the root of the repo, each once, in any order; a file of the default branch that merges cleanly is not printed.
+- Where is `<n>` counted? Against the remote branch as fetched, so a commit that only the remote holds counts.
+- Is the merge tested against the branch of the repo when the fetch cannot give the branch? Yes: in a repo with no `origin`, and for a branch that the repo holds and the remote does not. Exit 2 is for a branch that neither holds.
+- What does "no branch changed" cover? `refs/heads`, the head and its branch. The remote-tracking refs and the object store, which the fetch and `merge-tree` write, are not checked.
+- Does the stash belong to what stays as it was? Yes, and so does "no merge in progress".
+- Is a push a write that the rule forbids? Yes: the branches of the bare remote stay as they were.
+
+Scenarios of S5 that tests of S2 already cover (no new test, because a new one would pass and guard nothing): A scoped pass with no merge in its range (`SinceANamedCommit.test_with_no_merge_the_patch_of_since_is_the_diff_of_git`) and A scoped pass after a merge of the default branch (the two tests of `AMergeWithAResolutionFollows`, `SinceANamedCommit.test_with_since_a_clean_merge_of_the_default_branch_is_not_unseen`, and `ACleanMergeOfTheDefaultBranchFollows.test_a_source_commit_before_a_clean_merge_is_still_unseen_and_alone`). The case of a resolution with `--patch` is covered through `--change`; with `--since` only for a clean merge.
+
+Points where the spec was too vague to test (S5, no test written): a local default branch that is ahead of its remote (whether its commits count in `behind <n>`); the object store, which `git merge-tree --write-tree` writes although "the fetch is its only write"; the check of task 5.5 that a search of the readers' brief finds nothing (a code task on skill text).
+
+### S5, code writer
+
+- Which ref does `merge` test where the repo has a remote `origin`? It asks the remote with `git ls-remote --exit-code --heads origin refs/heads/<base>`. Exit 0: the remote holds the branch, the tool fetches it with an explicit refspec into the remote-tracking branch and tests that. Exit 2: the remote holds no such branch, which is no failure, and the branch of the repo is tested. Any other exit, and a failed fetch, is exit 2 of the tool with the first line of git's message.
+- How are the two cases of a failed fetch told apart? By the exit code of git and never by its message: in a scratch repo the message came in the language of the user, and the exit codes were the same.
+- Which branch is tested when the remote does not hold the branch and the repo holds a remote-tracking branch of it from an earlier fetch? The branch of the repo; the stale remote-tracking branch is never tested, and a repo that holds only that one is refused.
+- How does the session start the merge of the merge round? `git merge --no-ff --no-commit origin/<default branch>`, or the branch of the repo where it has no `origin`.
+- Which pass does the finding of the check `merge` belong to? Ship writes it with the number of the last pass and cites the default branch and its commit, as the design says.
+- The route `merge` is written with `findings.py set --route merge`; the tool takes it after S7.
+
+Breaks of S5 (scenarios A branch that the repo does not hold, The tool leaves the repo as it was, and A base or a commit that starts with a dash for `merge`), all in `skills/slice-build/ship.py`, each restored from a copy and compared with `cmp`: (1) the refusal of a branch that neither holds replaced by `HEAD`: failed on `standard error does not start with 'ship:'`; (2) no fetch: `test_a_branch_that_only_the_remote_holds_is_taken` failed on `[] != ['merge: clean, behind 2']`; (3) a failed fetch raises: `test_a_branch_that_only_the_repo_holds_is_taken` failed on `[] != ['merge: clean, behind 1']`; (4) `git add -A` before the clean answer: `test_a_clean_merge_leaves_the_repo_as_it_was` failed on `the tool changed git status`; (5) see Failed checks; (6) `no_dash` removed from `merge`: failed on `git ran with --output=x`; (7) each dash in `--base` refused: failed on `[] != ['merge: clean, behind 1']`; (8) the failed fetch and the failed `ls-remote` ignored again: the test of `3b1ea21` failed on `'merge: clean, behind 1\n' != ''`.
+
+### S7, test writer
+
+- Does the tool bind the route `merge` to a finding of the check `merge`? No, and no test asks it: the requirement binds the session, not the tool.
+- Which value stands for a route that the tool does not take? `Merge`, the value next to `merge`, so the refusal test also holds the edge of the new route.
+- How does the refusal name the routes? Order and separator are open; the test asks only that each of the six stands as a word of its own on the one line of standard error.
+
+One changed test stays green and is no new test: `TheRoutesOfARound.test_a_route_outside_the_six_is_refused_and_writes_nothing`. Its body is as before; its name and its `Fails when:` line say six in place of five.
+
+### S7, code writer
+
+- None. The change is the list of the routes and the usage line of the module docstring; the help of `--route` and the refusal are built from the list. No break check: no scenario of the slice belongs to a requirement with a critical mark.
+
+### S6, code writer (text only)
+
+- How does Ship check the head after the archive, when `ship.py verified` and `ship.py unseen --change` cannot read the moved folder? It keeps the hash of the archive commit, compares it with `git rev-parse HEAD`, and lists later commits with `git log`.
+- Which push check does the push of the archive commit get? None of the owner-gate skill: the merge test and `ship.py unseen --change` of the two items before the archive are its check, because the tool cannot read the archived folder.
+- Where does an unseen commit before the archive send the session? Back to the stage Final review at item 3, which shows a review of those commits only.
+- Where does a conflict before the archive send the session? The road of the stage Push and checks: a finding of the check `merge`, the merge round, the next pass, and Final review again.
+- What does `checks: conflict` after the archive do? It stops for the owner, as a red check does: the change is archived, so no finding and no round.
+
+### S8, code writer (text only)
+
+- How does the session find the archived folder? `ls -d openspec/changes/archive/????-??-??-<name>`: an archived folder is named with a date of ten characters, a dash and the whole name of the change. Where two folders match (a name archived twice), it takes the one that the archive commit made, read from `git show --name-only` of that commit.
+- How does the session keep the box first and the rest of the body? It reads the live body with `gh pr view`, changes only the path of the link, and writes it back with `gh pr edit --body-file`.
+- What follows when no folder is found or the edit fails? The event `stopped` with a note, a message to the owner, and a stop; nothing is marked ready.
+
+## Bugs, fix slices and leads
+
+No writer listed a bug under Bugs left, and the build names no lead. The build added two fix slices.
+
+- Fix slice S7, added by the session after S5: the record tool does not take the route `merge`. The test writer of S5 found it: the requirement "A finding of the check merge takes the route merge" gives the finding that route, the requirement "Each record of a round gets its route and its outcome" has the session write the route into the record, and `findings.py` refuses `--route merge`. The plan missed it: the block The record tool of the interface sheet adds the two checks and no route, and no task names it. No main spec lists the routes, so no requirement changes. S7 adds the route to the record tool, tests first, at the seam of the record tool.
+
+- Fix slice S8, added by the session during the docs pass: after the archive commit, no item of the ship skill points the link of the pull request body to the archived folder. The cause is an error of the session. The code writer of S6 had written that item, and the session had it taken out before the commit of S6, on the claim that no rule of the pull request skill asks for the link. The claim was wrong: The body of `skills/pr/SKILL.md` says "Link the OpenSpec change (after the archive commit, its folder under `openspec/changes/archive/`)". The session had searched the file with a command that cut each line at 360 characters, and the sentence stands later in a long line. The docs writer found the rule. The plan also missed it: Ship writes the body before the archive now, and the plan held no task that points the link to the archived folder afterwards. S8 puts the edit of the body into the stage Archive, after the push of the archive commit and before the wait for its checks (a choice of the session: a check that the host starts on a change of the body is then part of that wait).
+
+## Disputed tests
+
+None.
+
+## Guard tests
+
+- S1, `maintainer/test_ledger.py`, `TestEventsOfTheStepShip.test_an_old_step_and_a_step_outside_the_values_are_still_refused`: guards the scenario An old step is refused for a new event.
+- S1, `maintainer/test_ledger.py`, `TestWritesOfThePhaseShip.test_ask_with_an_old_phase_or_a_phase_outside_the_values_is_still_refused`: guards the scenario An old phase for a new write.
+
+- S2, `maintainer/test_runner.py`, `AStageOfVerify.test_each_stage_of_verify_is_taken_and_logged_as_given` (an existing test, brought from six stages to five): guards the scenario A stage of verify.
+
+## Base failures and checkout failures
+
+None.
+
+## Failed checks
+
+- Red check, S1, round 1 (set-up commit `8c030ff`, whole suite: 44 files passed, the 5 test files of the slice failed, no error): one new test passed and guarded no scenario (`test_tree_check_ship.py`, the test of a `name:` that differs from its folder, which check d of the tree check already fails); two guard tests of `test_ledger.py` named no scenario; and 24 tests held a `Requirement:` line in place of the `Scenario:` line. A fresh test writer (round 2) got the evidence. Nothing was committed, so nothing was restored.
+
+- Red check, S1, round 2: passed (44 files passed, the 5 test files of the slice failed; 44 failing tests and subtests, each on an assertion, none with an error; the two guard tests passed). The test `test_a_missing_fixed_phrase_passes` of `test_tree_check_rules.py` is red through its fixture, which looks for the sentence of `docs/reference/setup.md` that task 1.6 changes; the session took that as red for the right reason, because the sentence is what the slice delivers.
+
+- Red check, S2: passed at the first test writer (47 files passed, `test_ship_tool.py` and `test_runner.py` failed; 39 failing tests and subtests, each on an assertion, none with an error; the one guard test passed).
+
+- Before the code commit of S2 the session read the new skill text and found two code spans in `skills/owner-gate/SKILL.md` with a backtick inside the span. The code writer of S2 corrected both on the session's word, before the commit; the test lock and the whole suite ran again on the corrected tree and passed (49 files).
+
+- Before the commit of S3 the session read the new text and found that item 6 of the stage Final review of the ship skill appended the event `stopped` on all three roads, also on the road of a requirement that the owner puts off, where Ship goes on. The writer of S3 corrected it on the session's word, before the commit.
+
+- Red check, S4: passed at the first test writer (47 files passed, `test_ship_tool.py` and `test_finding_records.py` failed; 48 failing tests and subtests, each on an assertion, none with an error; no guard test).
+
+- Break check, S4: the code writer's first break for `TheHostProgramFails.test_a_pull_request_number_that_the_host_does_not_know_gives_exit_2` changed how an error of `gh pr checks` is read, and the test stayed green under it, because the test never reaches that call: `gh pr view` fails first for the unknown pull request. That break did not give the wrong behaviour of the test's `Fails when:` line on the path of the test. On the session's word the code writer made the break at `gh pr view` (the error read as no check, so `checks: none` and exit 0), and the test failed on its assertion. The session took the test as red under its break, and started no test writer.
+
+- Red check, S5: passed (48 files passed, `test_ship_tool.py` failed; 18 failing tests, each on an assertion, none with an error; no guard test). Before it, on the session's word, the test writer added two tests of the scenario A base or a commit that starts with a dash for the new command `merge`, because the rule carries a critical mark and held tests for `unseen` only.
+
+- The session's read of the code, S5, before the code commit: `merge` ignored each failure of its fetch. With a remote `origin` that cannot be reached it answered `merge: clean, behind <n>` with exit 0 from the remote-tracking branch of an earlier fetch, also when the default branch of the remote held a conflicting commit. The requirement "The ship tool answers by its exit code" says exit 2 for a failure of git, and no test of `5e45578` was red on it. The session made no code commit. The test writer of the slice added one test (`TheDefaultBranchMovedOnTheRemote.test_a_remote_that_cannot_be_reached_exits_2_and_answers_nothing`), red on `AssertionError: 'merge: clean, behind 1\n' != ''`; the red check passed (48 files passed, `test_ship_tool.py` failed with this one test, no error); it is the tests commit `3b1ea21`. The code writer then corrected the code. The session resumed the two writers of the slice for this, and started no fresh ones.
+- Break check, S5: `TheToolLeavesTheRepoAsItWas.test_a_conflict_leaves_the_repo_as_it_was` stayed green under the code writer's first break, a trial `git merge --no-commit` before the conflict answer. Git refuses that merge in the tree of the test, which holds a change of a file that the default branch also changed, so the repo stayed as it was and the tool's behaviour was not wrong there. Under a second break (`git add -A` in the path of the conflict) the test failed on `the tool changed git status`. On the session's word the writer made the trial merge once more and ran the test of the clean repo: `TheBranchHasAConflict.test_a_conflict_leaves_the_working_tree_and_the_index_as_they_were` failed on `the tool changed the files of the working tree`. So a trial merge that git takes is caught by the test of the clean repo, and a write that git takes in a tree with changes by the test of the rule. The session took the test as red under its break, and started no test writer.
+- The session's read of the skill text, S5, before the code commit: step 3 of the merge round checked the writer with `git status --porcelain`, which also lists each file that the merge staged, so the check could never pass. The code writer reworded steps 1 and 3 (three lists kept before the writer starts, compared after it) and ran each command in a scratch repo.
+
+- Red check, S7: passed (48 files passed, `test_finding_routes.py` failed; three tests red on an assertion, one of them also in its sub-test of the route `merge`; no error).
+
+- The session's read of the skill text, S6, before the commit, three corrections by the same writer. The first was wrong: an item that edited the body of the pull request to link the archived folder was taken out, on the session's claim that no rule of the pull request skill asks for that link; the rule exists, and fix slice S8 put the edit back (see Bugs, fix slices and leads). The other two stand: a sentence that kept the approved commit as a value that no later item used was taken out; and exit 2 of `ship.py unseen --change` before the archive now stops with the event `stopped`, where it had sent the session back to an item of the stage Final review that runs the same command again.
+
+- The session's read of the skill text, S8, before the commit: the first listing of the archived folder, `*-<name>`, also matched the folder of another change whose name ends the same way. The same writer made it exact (the date form, then the whole name) and checked both forms in the repo.
+
+## Stops
+
+- 2026-12-16: the build started at S1, with no earlier build on the branch. It ran to its end with no stop and no resume.
+
+- One question went to the owner after the last slice, in the thread of the run, and held up nothing of the build: which flow ships this change after verify, the Ship command that it builds (the session's recommendation: the only real try-out of the stage texts and of `ship.py checks` against the real host) or the flow of main. Asked 2026-12-16; it was open when this report was written, and its answer goes into the report of the step that it decides.
+
+## Added to the test list
+
+### S1
+
+- `maintainer/test_ledger_skill.py`, `maintainer/test_check_config.py`, `maintainer/test_skill_links.py`, `maintainer/test_release_checks.py`, `maintainer/test_reference_docs.py`, `maintainer/test_no_old_key.py` (test writer, round 1). The repo has no `repo.commands.test_scope`, so every run of the test list is the whole suite and holds them already.
+
+### S2
+
+- `maintainer/test_tree_check_ship.py`, `maintainer/test_idea_skill.py` (test writer): both run the tree check on the repo tree, which the skill texts of tasks 2.5 to 2.8 can break. The whole suite holds them.
+
+### S4
+
+- `maintainer/test_tree_check_ship.py`, `maintainer/test_reference_docs.py`, `maintainer/test_skill_links.py` (test writer): they run the tree check over the skill texts that tasks 4.5 to 4.7 change. The whole suite holds them.
+
+### S5
+
+- `maintainer/test_skill_links.py`, `maintainer/test_tree_check_ship.py` (test writer). The whole suite holds them.
+
+## Departures
+
+None: each test writer and each code writer of S1 to S8 reported no departure from a choice of the agent in `decisions.md`.
+
+## Project rules
+
+Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules
+
+## Check command
+
+Check command: `python3 -I -B maintainer/check_tree.py`, through the runner, before each commit that is no tests commit; exit 0 at each of them.
+
+## Docs
+
+- Whole suite after the last slice (stage Whole suite and docs), before the docs writer: 49 files passed, 0 failed, 0 errored.
+- One docs writer (size medium) started after it, with the four lists of the Docs section of the design and three things that the build added beyond the plan: the sixth route `merge` of the record tool, exit 2 of `ship.py merge` for a remote that cannot be asked, and the body of the pull request written before the archive.
+
+- The docs writer reported: each line of the four lists done; no test stood in the way; the whole suite passed (49 files) and the check command passed on its work. It corrected, beyond the lists: the sixth route in `docs/reference/verify.md`, the remote asked first in `docs/reference/ship.md`, the refine paragraph of `docs/reference/idea.md`, the scoped pass in `docs/reference/verify.md` and `GLOSSARY.md`, and the route Docs of a `result_gate` finding on a doc.
+- It named one skill text that disagreed with what the session had told it: The body of the pull request skill asks for the link to the archived folder. That is the source of fix slice S8; the sentence on the link in `docs/reference/ship.md` is corrected after S8 by the same docs writer.
+- Its assumptions: the section of the ship tool stands after Stage 4 of `docs/reference/ship.md`; a section The end of verify takes the place of Stage 6 in `docs/reference/verify.md` and is no stage; the loop of the stage map of Ship leaves from Push and checks and stands for each way back; `docs/reference/ship.md` names the three checks of the start in one paragraph before Stage 1.
+- The same docs writer brought the docs in line with S8 (`docs/reference/ship.md`, the stage Push and checks and the stage Archive, and the Ship screen of `workflow.html`).
+- Docs commit: `284ce8d` docs(ship): describe the ship command, its stages and its tool. It holds `README.md`, `GLOSSARY.md`, `workflow.html`, `profiles/TEMPLATE.md`, seven documents under `docs/reference/` and three diagrams.
+- After the docs commit, in the stage Whole suite and docs: the test command passed (49 files passed, 0 failed, 0 errored) and the check command passed (10 checks, 0 failures).
+- Left for verify to judge, named by the docs writer: the list Changed of the design says that a finding record can have no place and names the search `result_gate`; in the code only a record of the checks `host_check` and `merge` needs no place, as the interface sheet says, and a finding of the check `result_gate` still needs one. The docs say what the code does.
+
+## Numbers
+
+| Slice | Scenarios | Tests | Seconds of its test list |
+| --- | --- | --- | --- |
+| S1 | 17 | 37 | 127.2, 128.1, 130.7 |
+| S2 | 15 | 35 | 129.3, 131.6, 131.6 |
+| S4 | 20 | 44 | 131.3, 132.5 |
+| S5 | 7 | 19 | 131.9, 133.3, 133.1, 132.3, 133.7 |
+| S7 | 2 | 4 | 134, 136.6 |
+
+| Stage | Seconds of the whole suite |
+| --- | --- |
+| Set-up | 126.9 |
+| Whole suite and docs | 144.3 |
+| Whole suite and docs | 134.8 |
