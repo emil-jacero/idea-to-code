@@ -23,7 +23,7 @@ the record. The thread is the thread of the run in the Inbox; it goes to the deb
 `findings.py done --change <name> --pass <n> --check <check> [--note <line>]` marks a check as run
 on the pass; a note is printed at the end of the report.
 
-`findings.py set --change <name> --id <F<n>> [--route <fix|test-first|owner|past-commit|docs>]
+`findings.py set --change <name> --id <F<n>> [--route <fix|test-first|owner|past-commit|docs|merge>]
 [--outcome <fixed|kept|answered|open>] [--type <security|code|test|docs>] [--thread-id <id>]
 [--thread-name <name>]` writes the route or the outcome of the record that `--id` names, as given,
 and no other field but `debt`. The outcome
@@ -85,7 +85,7 @@ try:
 except ImportError:  # no lock on a system without fcntl
     fcntl = None
 
-ROUTES = ("fix", "test-first", "owner", "past-commit", "docs")
+ROUTES = ("fix", "test-first", "owner", "past-commit", "docs", "merge")
 OUTCOMES = ("fixed", "kept", "answered", "open")
 KINDS = ("finding", "lead", "outside", "answered")
 MECHANICAL = ("test", "check", "slice_check", "test_lock", "doc_examples", "retired_name",

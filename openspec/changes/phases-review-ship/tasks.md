@@ -68,5 +68,5 @@ A writer that edits a skill loads the `writing-for-agents` skill first.
 
 A fix slice that the build added. The plan gave a finding of the check `merge` the route `merge` and held no task that adds the route to the record tool.
 
-- [ ] 7.1 Add tests at the command line of `findings.py`, with a change folder in a temporary repo, for `set --route merge` on a finding of the check `merge` and for a route that the tool does not take, and bring the test of the routes in `maintainer/test_finding_routes.py` in line with six routes (scenarios A conflict is resolved and The routes of a round).
-- [ ] 7.2 Add the route `merge` to `skills/slice-build/findings.py`: `set --route merge` writes it into the record, the refusal of an unknown route names it among the routes, and the docstring and the help of `--route` name it.
+- [x] 7.1 Add tests at the command line of `findings.py`, with a change folder in a temporary repo, for `set --route merge` on a finding of the check `merge` and for a route that the tool does not take, and bring the test of the routes in `maintainer/test_finding_routes.py` in line with six routes (scenarios A conflict is resolved and The routes of a round).
+- [x] 7.2 Add the route `merge` to `skills/slice-build/findings.py`: `set --route merge` writes it into the record, the refusal of an unknown route names it among the routes, and the docstring and the help of `--route` name it.
