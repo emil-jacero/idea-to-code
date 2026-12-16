@@ -434,3 +434,44 @@ No past commit, no test-lock finding and no base failure came up, so no record l
 Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules
 
 Check command: `python3 -I -B maintainer/check_tree.py`, through the runner, passed at `8e2288c` and `c9930cd` (10 checks, 0 failed)
+
+### Round 3, after pass 3
+
+Pass 3, full, `3e2ec9f..24de079`: 9 findings of the change, 5 leads (debt entries D138 to D142) and 1 item outside the change (D137). No finding needed a test first, so the round has no tests commit. It is the third round, the last that verify runs by itself.
+
+| Finding | Route | Outcome | Where it is done |
+| --- | --- | --- | --- |
+| F55: after an approval with comments, a restarted Ship read the record of the gate before it looked for a review that waits, and sent that review a second time | fix | fixed | `3f2aeb2`: in the stage Final review of the ship skill, the check on a review that waits is item 3 and applies whether the record holds an outcome or not; the item that reads the record is item 4 and applies only when no review waits. `d2d37a1` brought `docs/reference/ship.md` in line |
+| F57: three lists of stops in the Ship document left out the conflict after the archive, and one left out checks of the archive push that do not finish | docs | fixed | `d2d37a1` (`docs/reference/ship.md`) |
+| F59: one sentence sent a red check and a conflict back to verify with no limit, also after the archive | docs | fixed | `d2d37a1` (`docs/reference/ship.md`, the text of the `<desc>` of `diagrams/ship-stages.svg`, one list entry of `workflow.html`) |
+| F60, F61, F62, F63: the word "lands" in the con of an option of four ledger entries of the plan, a word that the glossary avoids for Ship | owner | answered | The owner keeps them: the ledger records each question as it was asked |
+| F64: the choice `q76` named the id of another entry, so `decisions.md` held an id and the lint of the ledger tool exited 1 | owner | fixed | `3f2aeb2`: the owner had both entries taken out, and the lint exits 0 |
+| F65: `q75` replaced a decision that the owner's answer on F41 did not overrule | owner | fixed | `3f2aeb2`: the three ledger files are restored to their state at `8e2288c`, so the decision on the checks of the archive push stands as the plan settled it. The answer on F41 stays in this report, under Round 2, and in the delta spec |
+
+**Questions to the owner**, both answered in the thread of the run on 2026-12-16:
+- F60 to F63, whether the four option lines stay: "Keep them: the ledger records each question as it was asked".
+- F64 and F65, how to repair the two entries: "Take both entries out: restore the three ledger files to their state before them".
+
+No past commit, no test-lock finding and no base failure came up, so no record line goes under Answers.
+
+**The ledger after the round:** `questions.yaml`, its hash file and `decisions.md` stand as the fix commit of round 2 (`8e2288c`) left them. The entries `q75` and `q76`, which the docs commit of round 2 (`c9930cd`) carried, are gone from the files and stay in that commit. The sentences on them under Round 2 of this report tell what was written then. The check, the settled check and the lint of the ledger tool pass.
+
+**Two leads fixed with F55** (a choice of the session, told to the owner in the thread): F56 and F58 name the Exit 2 bullet of the item that reads the record of the gate, which gave no road for a failure of the tool. The fix of F55 had to rewrite that sentence, so it now says what every other Exit 2 of the skill says: show the line of the tool, append `stopped`, stop. The debt entries D141 and D142 are closed as fixed.
+
+**What caused F57 and F59:** the owner's answer on F41 came after the docs writer of round 2 had finished, and the session wrote the new requirement into the spec with no second docs writer.
+
+**Commits of the round:**
+- `3f2aeb2` fix(ship): look for a waiting review before the record of the gate. It carries the ship skill and the three restored ledger files. The test lock held against `24de079`, and the whole suite passed, 49 of 49.
+- `d2d37a1` docs(ship): name the stops after the archive and the new item order. The test command (49 of 49) and the check command passed after it.
+
+**Assumptions of the writers:**
+- Code writer: the sentence that `<waiting commit>` holds for the start of the session only stands in item 3 itself, beside the check that it limits. The code writer took the requirement and the interface sheet from its brief and did not read them in the change folder; the session read the diff against both before the commit.
+- Docs writer: checks of the archive push that still run after four waits belong in the list of stops at the top of the Ship document too, because the stage Archive of the skill stops for the owner on them. Item 7 of Stage 3 of the document is item 6 of the stage Archive of the skill: the two number their items apart there, and the round changed neither.
+
+**Bugs left:** none.
+
+**Leads:** the 5 of pass 3 (D138 to D142), of which D141 and D142 are closed as fixed; the other 3 start no fix. One item outside the change (D137): the verify rules file of the repo still holds its user-story check inside comment marks.
+
+Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records
+
+Check command: `python3 -I -B maintainer/check_tree.py`, through the runner, passed at `3f2aeb2` and `d2d37a1` (10 checks, 0 failed)

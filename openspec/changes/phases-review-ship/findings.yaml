@@ -91,6 +91,53 @@ passes:
   - 'docs: read the whole diff, the fix round''s doc changes and the docs that name
     Ship, the step commands, the result gate, the checks of Ship and the place of
     a record; six stale sentences recorded'
+- number: 3
+  kind: full
+  base: main
+  rules: openspec/verify.md
+  from: 3e2ec9f820aa46b233695fe30bbbfad2c93e00be
+  to: 24de0792f7ac47712941d19fadf10331244fdfc3
+  at: '2026-12-16T18:49:49Z'
+  ran:
+  - verify_rules
+  - smell
+  - openspec
+  - unasked
+  - docs
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  - code_review
+  - decisions
+  notes:
+  - 'openspec/verify.md holds only its template (unchanged by the change): the user-story
+    check and the rules section stand inside comments, so no rule or check is in force'
+  - 'smell: F53 names introduced-by 0eb93ae, but the check_tree.py edit came in a6a1fe5;
+    the leads F1-F7, F9-F12 and F29-F35 stand unchanged by fix round 2 and are not
+    recorded again'
+  - 'openspec: 37/37 tasks; 16 deltas compared with skills, tools and design; round
+    2 restart order still lets item 3 send a second review (F55)'
+  - 'unasked: no behaviour without a requirement, scenario, task or Done when line;
+    the stop with the note archive link (Archive item 5) is read as asked by the Done
+    when line of S8'
+  - 'docs: read the whole diff of the docs, docs/reference/ship.md in full against
+    skills/ship/SKILL.md at HEAD sentence by sentence (the start, the eight items
+    of Final review, the new requirement on a conflict after the archive), the diagrams,
+    workflow.html, and ran the searches of the four lists; two stale sentences recorded'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - 'decisions: held ship.py, findings.py, runner.py, the ship, owner-gate, pr, verify,
+    idea, autonomy, fix-round and briefs texts and the delta specs to every row of
+    decisions.md and to each owner answer of build-report.md (F14, F15, F17, F18,
+    F22, F41); q71-q74 match the code and the ship skill; q75 and q76 match the stage
+    Archive; ledger check and settled pass, lint exits 1 on q22 (F64); q74 keeps the
+    substance of q65, only its words ''a group of their own'' and its rejected option
+    left decisions.md, while the spec and the tool still hold the group'
 findings:
 - id: F1
   pass: 1
@@ -898,5 +945,263 @@ findings:
   introduced_by: fd1aea7
   type: null
   route: fix
+  outcome: fixed
+  debt: null
+- id: F51
+  pass: 3
+  check: verify_rules
+  kind: outside
+  cites: 'openspec/verify.md: Keep this check only when the proposals of the project
+    hold a User stories list: remove the comment marks. Delete it otherwise.'
+  why: openspec/verify.md is still the unedited copy of examples/verify.md, and its
+    template says to keep the user-story check when the proposals hold a User stories
+    list, which this change and ten archived proposals do, yet the check stays inside
+    comment marks, so no verify run applies it.
+  where: openspec/verify.md:9
+  introduced_by: null
+  type: docs
+  route: null
+  outcome: null
+  debt: D137
+- id: F52
+  pass: 3
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Mysterious Name with a Comments smell, made by fix round 2: `NO_PLACE
+    = SHIP  # a finding of these checks needs no place; a lead or an outside item
+    still does` keeps a name that says the two checks need no place while the rule
+    now holds for a finding only, so the comment carries what the name no longer says,
+    and the rule of the place lives in two checks of add_record (line 299 and the
+    makes_debt refusal at lines 304-306).'
+  where: skills/slice-build/findings.py:98
+  introduced_by: 8e2288c
+  type: code
+  route: null
+  outcome: null
+  debt: D138
+- id: F53
+  pass: 3
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Shotgun Surgery, the shape of lead F7 at a place F7 does not name:
+    check_tree.py spells the count of the skill folders in words ("twenty-four" in
+    the docstring at line 17 and in the FAIL message at line 536, "The four step commands"
+    at line 100) instead of deriving it from len(SKILLS) and len(COMMANDS), so the
+    change edited three lines of prose to add one folder.'
+  where: maintainer/check_tree.py:536
+  introduced_by: 0eb93ae
+  type: code
+  route: null
+  outcome: null
+  debt: D139
+- id: F54
+  pass: 3
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Lazy Test with Test Code Duplication: test_run_test_at_the_stage_push_and_checks_logs_that_stage
+    and test_run_test_at_the_stage_final_review_logs_that_stage repeat the same three
+    asserts (`returncode, 0`, `len(self.ran("test")), 1`, `only_line(done).get("stage")`)
+    for one stage each, while test_each_stage_of_ship_is_taken_and_logged_as_given
+    already checks both stages through assertEachStageIsLogged(SHIP_STAGES), which
+    could take the ran-once assert itself.'
+  where: maintainer/test_runner.py:2487-2508
+  introduced_by: '3597740'
+  type: test
+  route: null
+  outcome: null
+  debt: D140
+- id: F55
+  pass: 3
+  check: openspec
+  kind: finding
+  cites: 'ship-phase, Requirement: A session that starts Ship again finds the review
+    that waits (Scenario: Ship starts again and nothing is unseen); design.md Interface
+    sheet, The skill texts: the commit of the note goes to ship.py unseen --since
+    before the session applies the gate'
+  why: A restarted Ship whose waiting review follows an approval with comments (the
+    result record holds the outcome reviewed at the first commit) takes item 3 first,
+    where unseen --change exits 1 and item 5 sends a second review at once, so the
+    check of item 4 on the waiting commit never runs before the gate, though the requirement
+    asks for it whenever the last event of the step holds the note of a waiting review.
+  where: skills/ship/SKILL.md:37-41
+  introduced_by: 8e2288c
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F56
+  pass: 3
+  check: openspec
+  kind: lead
+  cites: null
+  why: Item 3 of Final review runs unseen --change only when the result record holds
+    an outcome, yet its exit 2 branch acts only when the record holds no outcome,
+    so a failure of git or a refusal with an outcome present gets no instruction,
+    where every other exit 2 of the skill shows the line, appends stopped and stops.
+  where: skills/ship/SKILL.md:40
+  introduced_by: null
+  type: code
+  route: null
+  outcome: null
+  debt: D141
+- id: F57
+  pass: 3
+  check: docs
+  kind: finding
+  cites: 'ship-phase delta spec, Requirement: A conflict after the archive stops for
+    the owner (added in c9930cd: Ship marks nothing ready, appends stopped and tells
+    the owner); skills/ship/SKILL.md:82-83 (checks: red or checks: conflict, and checks:
+    running four times, after the archive push: mark nothing ready, append stopped,
+    tell the owner)'
+  why: The lists of stops for the owner name only red checks of the archive push (the
+    list at line 33, the Stops for the owner row of Archive at line 190 and the Owner
+    box at lines 223-224) and leave out a conflict that the host reports after the
+    archive, which the round made a stop for the owner; the row at line 190 also leaves
+    out checks of the archive push that still run after four waits, which item 7 of
+    the same stage names.
+  where: docs/reference/ship.md:33
+  introduced_by: c9930cd
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F58
+  pass: 3
+  check: unasked
+  kind: lead
+  cites: null
+  why: 'Item 3 of Final review runs ship.py unseen --change only when the result record
+    holds an outcome, but its Exit 2 bullet gives a road only for a record with no
+    outcome (go to item 4, which round 2 turned from the gate into the check of a
+    waiting review), so an exit 2 with an outcome (a failure of git, a base that neither
+    the repo nor its remote holds, an approved commit that no longer exists) has no
+    road: the skill says neither stop nor go on, where item 2 of Archive stops on
+    the same exit.'
+  where: skills/ship/SKILL.md:40
+  introduced_by: null
+  type: code
+  route: null
+  outcome: null
+  debt: D142
+- id: F59
+  pass: 3
+  check: docs
+  kind: finding
+  cites: 'ship-phase delta spec, Requirement: Ship stops when the checks do not finish
+    or cannot be read (changed in c9930cd: before the archive, a conflict that the
+    host reports SHALL be treated as a conflict with the default branch) and Requirement:
+    A conflict after the archive stops for the owner; skills/ship/SKILL.md:80-82 (the
+    change is archived, so no answer writes a finding or starts a round)'
+  why: 'The frame of the stages says with no limit that a red check of the host or
+    a conflict with the default branch sends the session back to verify and to the
+    stage Final review, but after the archive neither does: Ship marks nothing ready,
+    appends stopped and tells the owner; the same sentence stands in the desc of diagrams/ship-stages.svg:3
+    and in the What if list of workflow.html:415.'
+  where: docs/reference/ship.md:50-52
+  introduced_by: 284ce8d
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F60
+  pass: 3
+  check: code_review
+  kind: finding
+  cites: 'GLOSSARY.md, Ship: _Avoid_: Publish, land'
+  why: The con of option a of q29 in the ledger says "Until the Guided Review change
+    lands", naming the merge of a change with "land", a word the glossary tells writers
+    to avoid for Ship, as F39 and F40 found in the proposal and the design; the ledger
+    is written only by its tool and this text is the question the owner was shown,
+    so a fix needs a ledger step or the owner's answer.
+  where: openspec/changes/phases-review-ship/questions.yaml:1507
+  introduced_by: f740b02
+  type: docs
+  route: owner
+  outcome: answered
+  debt: null
+- id: F61
+  pass: 3
+  check: code_review
+  kind: finding
+  cites: 'GLOSSARY.md, Ship: _Avoid_: Publish, land'
+  why: The con of option a of q30 in the ledger says "Until that change lands" of
+    the Guided Review change, naming the merge of a change with "land", a word the
+    glossary tells writers to avoid for Ship; the ledger is written only by its tool,
+    so a fix needs a ledger step or the owner's answer.
+  where: openspec/changes/phases-review-ship/questions.yaml:1552
+  introduced_by: f740b02
+  type: docs
+  route: owner
+  outcome: answered
+  debt: null
+- id: F62
+  pass: 3
+  check: code_review
+  kind: finding
+  cites: 'GLOSSARY.md, Ship: _Avoid_: Publish, land'
+  why: The con of option a of q31 in the ledger says "Until that change lands" of
+    the Guided Review change, naming the merge of a change with "land", a word the
+    glossary tells writers to avoid for Ship; the ledger is written only by its tool,
+    so a fix needs a ledger step or the owner's answer.
+  where: openspec/changes/phases-review-ship/questions.yaml:1595
+  introduced_by: f740b02
+  type: docs
+  route: owner
+  outcome: answered
+  debt: null
+- id: F63
+  pass: 3
+  check: code_review
+  kind: finding
+  cites: 'GLOSSARY.md, Ship: _Avoid_: Publish, land'
+  why: The con of option a of q34 in the ledger (the entry that replaces q29) says
+    "Until the Guided Review change lands", naming the merge of a change with "land",
+    a word the glossary tells writers to avoid for Ship; the ledger is written only
+    by its tool, so a fix needs a ledger step or the owner's answer.
+  where: openspec/changes/phases-review-ship/questions.yaml:1729
+  introduced_by: f740b02
+  type: docs
+  route: owner
+  outcome: answered
+  debt: null
+- id: F64
+  pass: 3
+  check: decisions
+  kind: finding
+  cites: 'skills/ledger/SKILL.md, lint: it lists each entry id that stands in the
+    change files or decisions.md, and ''Exit 1 lists hits: correct each one''; skills/grilling/LEDGER.md,
+    The decisions file: decisions.md names no id'
+  why: The choice q76 of fix round 2 words its option as 'Yes, as q22 settled', so
+    decisions.md names the ledger id q22 at lines 111 and 579, an id that the replaced
+    entry no longer shows there, and ledger.py lint on the change folder exits 1 with
+    decisions.md:111 q22 and decisions.md:579 q22.
+  where: openspec/changes/phases-review-ship/decisions.md:111
+  introduced_by: c9930cd
+  type: null
+  route: owner
+  outcome: fixed
+  debt: null
+- id: F65
+  pass: 3
+  check: decisions
+  kind: finding
+  cites: 'skills/grilling/LEDGER.md, After the plan: the build writes the ledger in
+    three cases, and an answer of the owner gets a replace only when it changes what
+    an entry settled (the owner picks another option or overrules a choice); every
+    other answer of the fix round stays in build-report.md'
+  why: q75 replaces q22 though the owner's answer on F41 only added a conflict after
+    the archive to the stop and overruled nothing that q22 settled (build-report.md
+    says so itself), so decisions.md shows the wait for the checks of the archive
+    push under Changed in the build as a Product design decision that was replaced,
+    the criterion changed-decision of the result gate holds for a decision that did
+    not change, and q76, a one-option choice with no Not chosen, has to state q22
+    again.
+  where: openspec/changes/phases-review-ship/questions.yaml:3006
+  introduced_by: c9930cd
+  type: null
+  route: owner
   outcome: fixed
   debt: null
