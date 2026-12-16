@@ -1,119 +1,237 @@
 # Phase 4: Ship
 
-The last phase takes a verified change to main. Ship archives the change first, then pushes the
-branch, then marks the draft pull request ready for review. Ship opens no pull request: the draft
-was opened after the plan gate ([Stage 8: Checks and gate of idea](idea.md#stage-8-checks-and-gate)).
-No step command starts Ship: after a passed verify and its result gate
-([Stage 6: Result gate and hand-off](verify.md#stage-6-result-gate-and-hand-off)), the session
-ships, by itself at `run` ([`AUTONOMY.md`](../../skills/grilling/AUTONOMY.md)), and the `pr` skill
-([`skills/pr/SKILL.md`](../../skills/pr/SKILL.md)) writes the body. A verified
-change goes in. The change squash-merged to main comes out, with its requirements folded into the
-main specs and its change folder archived. A run at `run` ends when the draft is marked ready.
+The last phase takes a verified change to main. The Ship command, `/idea-to-code:ship <change>`
+([`skills/ship/SKILL.md`](../../skills/ship/SKILL.md)), starts it. After a passed verify, the
+session names the command: at `step` the owner starts it in a fresh session, and at `run` the
+session starts it itself, in the same session, with no word of the owner
+([`AUTONOMY.md`](../../skills/grilling/AUTONOMY.md)). Ship runs in four stages, in this order:
+final review, push and checks, archive, and ready and merge. The owner sees the result of verify at
+the final review first ([Stage 1: Final review](#stage-1-final-review)); the branch is pushed, and
+its checks on the host are read, before the change is archived; and the draft pull request is
+marked ready only after the archive. Ship opens no pull request: the draft was opened after the plan
+gate ([Stage 8: Checks and gate of idea](idea.md#stage-8-checks-and-gate)). The `pr` skill
+([`skills/pr/SKILL.md`](../../skills/pr/SKILL.md)) writes the body.
 
-Both act: the agent archives, pushes and marks ready; the merge rule says who merges.
+Before its first stage, the command makes the three checks of the start of every step command: no old
+place in the repo, an `i2c.yaml` at its root, and a check script that exits 0. It selects the change,
+starts the run with the event `started` of the step `ship`, and names the autonomy of the run.
+
+A verified change goes in. The change squash-merged to main comes out, with its requirements folded
+into the main specs and its change folder archived. A run at `run` ends when the draft is marked
+ready.
+
+Both act: the agent reviews, pushes, archives and marks ready; the owner reviews the result, and the
+merge rule says who merges.
 
 > [!IMPORTANT]
 > **Stops for the owner when:**
-> - the pull request is breaking ([Stage 3: Merge](#stage-3-merge));
+> - the final review waits for the owner, also for a change that needed no fix round;
+> - a commit that the owner has not seen stands on the branch;
+> - a check of the host is still running after four waits, or the checks of the archive push are red;
+> - the pull request is breaking ([Stage 4: Ready and merge](#stage-4-ready-and-merge));
 > - the merge rule makes the merge wait for the owner;
 > - a review finding on the pull request is still open.
 
 The stages follow; the overview lists all phases
 ([The phases and their stages](README.md#the-phases-and-their-stages)).
 
-1. [Stage 1: Archive](#stage-1-archive)
-2. [Stage 2: Pull request](#stage-2-pull-request)
-3. [Stage 3: Merge](#stage-3-merge)
+1. [Stage 1: Final review](#stage-1-final-review)
+2. [Stage 2: Push and checks](#stage-2-push-and-checks)
+3. [Stage 3: Archive](#stage-3-archive)
+4. [Stage 4: Ready and merge](#stage-4-ready-and-merge)
 
 ![Ship stages](../../diagrams/ship-stages.svg)
 
-## Stage 1: Archive
+A stage starts only when the stage before it is done. A finding of the final review, a red check of
+the host or a conflict with the default branch sends the session back to verify, and the stage Final
+review starts again after the next passed verdict.
+
+## Stage 1: Final review
 
 | | |
 | --- | --- |
 | Runs | Always |
-| Goes in | The verified change folder on the working branch. |
-| Who acts | The agent, with OpenSpec's archive skill. |
-| Checks | No script check. |
-| Comes out | The change folder in the archive, its delta specs folded into the repo's main specs, in an archive commit on the change's own branch. |
-| Stops for the owner | None. |
+| Goes in | A change that verify passed on the head of the working branch, and the report of the last pass. |
+| Who acts | The session applies the result gate itself, with the `idea-to-code:owner-gate` skill; a fresh sub-agent writes the guide of a review in the Inbox; the owner reviews. |
+| Checks | `ship.py verified`: a pass, no open finding and no code commit after it. `ship.py unseen`: what the owner has not seen since the approved commit. |
+| Comes out | `gates.json` with the outcome of the result gate, committed on the working branch. |
+| Stops for the owner | The review waits for the owner; each comment of the owner sends the change on one of three roads. |
 
-1. OpenSpec's `openspec-archive-change` skill moves the change folder into the archive and folds
-   its delta specs into the repo's main specs.
-2. The archive commit rides the change's own pull request, and comes before the push.
-3. If the repo has no specs: the archive only moves the change folder
-   ([A repo without specs](optional-parts.md#a-repo-without-specs)).
+1. The session asks whether verify passed on the head, with `ship.py verified --change <name>`
+   ([The ship tool](#the-ship-tool)). On exit 1 it shows the line of the tool, names
+   `/idea-to-code:verify <name>`, appends the event `stopped` and stops: no gate is applied and
+   nothing is pushed.
+2. The session shows the report of the last pass, `findings.py report --change <name> --pass <n>`, to the
+   owner as text, word for word. The result gate starts only after that report is shown.
+3. When `gates.json` already holds an outcome of the result gate, the session runs
+   `ship.py unseen --base <Base> --change <name>`. On exit 0 nothing is unseen, and the stage goes on
+   to Push and checks with no second review. On exit 1 the owner gets a review of the commits after the
+   approved commit only, with the patch of `ship.py unseen --patch` as its diff, and nothing is pushed
+   before the owner approves.
+4. When the record holds no outcome, the session loads the `idea-to-code:owner-gate` skill and applies the
+   result gate ([Owner gates](optional-parts.md#owner-gates)). The owner sees the review for every
+   change while the gate is on: the criteria of the gate decide what its overview puts first, and never
+   whether the owner looks. Nothing but the plan commits is pushed before the gate ends, and the draft
+   pull request stays a draft.
+5. While the review waits, the session appends `stopped` with the full hash of the head that the review
+   showed. A session that starts Ship again reads that hash and runs `ship.py unseen --since <commit>`:
+   on exit 0 the review waits as before, and on exit 1 the review of the unseen commits is sent in its
+   place.
+6. Each comment of the owner takes one of three roads
+   ([Owner gates](optional-parts.md#owner-gates)), and the session makes no change to code, a test or a doc
+   by itself:
+   - a change to code, a test or a doc is a finding of the check `result_gate`: the fix round runs, then
+     the next pass of verify, and after a passed verdict this stage starts again with a review of the new
+     commits;
+   - a new or a changed requirement is a refine of the built change with `/idea-to-code:idea <name>`; the
+     plan gate shows the changed plan, and the build, verify and Ship follow it;
+   - a requirement that the owner puts off with the word "later" goes to a card on the Board, or to a line
+     in the last report of Ship, and the change ships without it.
+7. When the gate has its outcome, the session commits `gates.json` with the `commit` skill. That commit
+   holds only `gates.json`, and `ship.py unseen` leaves it out, so it needs no review.
 
-## Stage 2: Pull request
+> [!IMPORTANT]
+> **Owner:** The final review waits for the owner. An approval covers the commit that the review showed
+> and no more.
+
+## Stage 2: Push and checks
 
 | | |
 | --- | --- |
 | Runs | Always |
-| Goes in | A passed verify, the archive commit, the working branch and its draft pull request. |
+| Goes in | The change with an approved final review, the working branch and its draft pull request. |
 | Who acts | The agent. |
-| Checks | `pr` checks the word cap, no bare `@`, the breaking footer on a `!` title, and that the body of a run's pull request starts with the box of `ledger.py block` with nothing above it. |
-| Comes out | The pushed working branch, the draft marked ready for review, and its link in the owner's hands. |
-| Stops for the owner | None; a push of anything not built through the flow needs the owner's ask. |
+| Checks | `ship.py merge`: the branch merges with the default branch. `pr` counts the prose words of the body, searches it for a bare `@`, and checks the breaking footer on a `!` title and that the body of a run's pull request starts with the box of `ledger.py block` with nothing above it. The push check of the owner gate. `ship.py checks`: the checks of the host. |
+| Comes out | The pushed working branch, whose pull request has green checks or none, or a finding and a way back to verify. |
+| Stops for the owner | Checks that still run after four waits; a host that the tool cannot ask and an owner who does not say the checks are green. |
 
-1. Nothing but the plan commits is pushed while verify has not passed and its result gate has no
-   outcome. So a finding still open after the pass that follows the third fix round
-   ([The rounds](verify.md#the-rounds)) blocks the push, and the draft stays a draft. For the
-   plan gate of a part-built refine, see
-   [Push and draft](../../skills/owner-gate/SKILL.md#push-and-draft) of the `idea-to-code:owner-gate`
-   skill.
-2. Optional: With owner gates ([Owner gates](optional-parts.md#owner-gates)), nothing built is
-   pushed before the result gate ends.
-3. After a passed verify and the archive, the agent pushes the working branch on its own with a
-   lease push (`--force-with-lease`, never `--force` or `-f`, never to main). This holds only for a
-   change built through the flow; any other push needs the owner's ask.
-4. The agent updates the draft: `pr` updates the body for the built result under the project's
-   text rules. The body of a run's pull request starts with a note box that `ledger.py block`
-   prints, as at the draft: `> [!NOTE]` and a line `**Thread:** <thread name>`, or `**Run:** <run
-   name>` when Plannotator is off. For a run that was cut into several changes the line also
-   names the part, as `**Part:** 4 of 6, after #58`. Nothing stands above the box, and its words
-   do not count against the word cap. With Plannotator on, the first message after the draft
-   opens passes the pull request to the thread, so the thread lists it. The rest of the body says only what the diff and the title cannot, and links the archived
-   change folder. The title uses the repo's commit-title form.
-5. If the title has `!` (a *breaking pull request*): `pr` ends the body with a fenced
-   *breaking-change footer* that states what broke and how consumers migrate
+1. The session tests the merge with the default branch before any push, with `ship.py merge --base <Base>`.
+   The tool writes nothing to the working tree, the index or a branch. On `merge: clean` the stage goes on,
+   also when the branch is only behind the default branch, and the session merges nothing. On
+   `merge: conflict` nothing is pushed: the session writes one finding of the check `merge` with
+   `findings.py add`, appends `stopped`, runs the merge round and the next pass of verify
+   ([The rounds](verify.md#the-rounds)), and the stage Final review starts again, so the final review
+   comes before the next push.
+2. The agent writes the title and the body of the pull request, before the push, and updates the
+   pull request with them (`gh pr edit`). The body comes from the built diff, the build report and the verify
+   report, and says only what the diff and the title cannot. It links the OpenSpec change instead of restating it; the
+   stage Archive points that link to the archived folder after the archive commit. The title uses the repo's commit-title form.
+   The body of a run's pull request starts with a note box that `ledger.py block` prints, as at the draft:
+   `> [!NOTE]` and a line `**Thread:** <thread name>`, or `**Run:** <run name>` when Plannotator is off. For a
+   run that was cut into several changes the line also names the part, as `**Part:** 4 of 6, after #58`.
+   Nothing stands above the box, and its words are not counted. With Plannotator on, the first message after
+   the draft opens passes the pull request to the thread, so the thread lists it.
+3. If the title has `!` (a *breaking pull request*): `pr` ends the body with a fenced *breaking-change footer*
+   that states what broke and how consumers migrate
    ([`skills/pr/SKILL.md#squash-footer`](../../skills/pr/SKILL.md#squash-footer)).
-6. Optional: With a tracking item
+4. Optional: With a tracking item
    ([While the changes run](optional-parts.md#while-the-changes-run)), the body has a
    `Part of <item URL>` line as its last line, before a squash footer. With an enhancement store
-   ([From draft to delivered](optional-parts.md#from-draft-to-delivered)), the body names the entry
-   line that the change delivers.
-7. The agent marks the draft ready for review, and gives the owner the link to the pull request.
-   Under the default merge rule, the owner merges.
+   ([From draft to delivered](optional-parts.md#from-draft-to-delivered)), the body names the entry line that
+   the change delivers.
+5. The agent runs the push check of the `idea-to-code:owner-gate` skill, then pushes the working branch on
+   its own with a lease push (`--force-with-lease`, never `--force` or `-f`, never to main). This holds only for
+   a change built through the flow; any other push needs the owner's ask. Nothing but the plan commits is
+   pushed while the result gate has no outcome, so a finding still open after the pass that follows the third
+   fix round ([The rounds](verify.md#the-rounds)) blocks the push, and the draft stays a draft. For the plan
+   gate of a part-built refine, see
+   [Push and draft](../../skills/owner-gate/SKILL.md#push-and-draft) of the `idea-to-code:owner-gate` skill.
+6. The agent asks the host for the checks of the pushed branch, with `ship.py checks`, which waits for them
+   itself. While it exits 3 (a check has not finished), the session runs it again, up to four times in all.
+   What follows each answer:
+   - all checks passed, or the host reports none (`checks: green`, `checks: none`): the stage is done, and on
+     `none` the session says that the host reported no check;
+   - a check failed (`checks: red`): the session writes one finding of the check `host_check` for each failed
+     check, with no place, archives nothing, appends `stopped`, and runs the fix round, which is a round of its
+     own, and the next pass of verify; the stage Final review starts again;
+   - the host says that the pull request does not merge (`checks: conflict`): the session treats it as a
+     `merge: conflict` of item 1, with one finding of the check `merge`;
+   - the checks still run after four waits: the session appends `stopped`, tells the owner which checks still
+     run, archives nothing and stops;
+   - the tool cannot ask the host (no `gh` program, a repo on another host than GitHub, or `gh` fails): the
+     session shows the line of the tool and asks the owner whether the checks are green. On green the stage is
+     done; on any other answer the session appends `stopped` and stops.
+
+> [!IMPORTANT]
+> **Owner:** Checks that still run after four waits go to the owner, and so does a host that the tool cannot
+> ask.
 
 > [!NOTE]
-> `pr` states defaults such as its word cap. A key of `repo.rules.pull_request` in `i2c.yaml`, or a
-> labeled point in `## Text rules`, replaces its own default, an added rule overrides an unlabeled
-> default, and universal flow rules (such as no bare `@name`) always win.
+> `pr` states defaults such as its word number. The word number of a body is an indicator, no hard rule: when
+> the count is over it, the session says so in its report, with the count, and goes on. A key of
+> `repo.rules.pull_request` in `i2c.yaml`, or a labeled point in `## Text rules`, replaces its own default, an
+> added rule overrides an unlabeled default, and universal flow rules (such as no bare `@name`) always win.
 
-## Stage 3: Merge
+## Stage 3: Archive
 
 | | |
 | --- | --- |
 | Runs | Always |
-| Goes in | The pull request marked ready for review. |
-| Who acts | By the merge rule: by default the owner; the agent where `repo.rules.merge` allows it. |
-| Checks | An agent merge checks green CI, a passed verify, closed reviews and the text rules. |
-| Comes out | The change squash-merged to main. |
-| Stops for the owner | A breaking pull request; a pull request that the merge rule makes wait for the owner; an open review finding. |
+| Goes in | A pushed branch whose checks are green or absent, or that the owner said are green. |
+| Who acts | The agent, with OpenSpec's archive skill. |
+| Checks | `ship.py merge`, once more. `ship.py unseen`, once more. `ship.py checks` for the push of the archive commit. |
+| Comes out | The change folder in the archive, its delta specs folded into the repo's main specs, in one archive commit on the change's own branch, pushed. The body of the pull request links the archived folder. The checks of the push are green or none. |
+| Stops for the owner | A commit that the owner has not seen; no archived folder to link, or a failed edit of the body; red checks of the archive push, which verify cannot take back. |
 
-1. The project's *merge rule* (`repo.rules.merge` in `i2c.yaml`) says who merges. By default, the owner
-   merges and the agent merges nothing.
-2. If the merge rule allows an agent merge
-   ([`skills/pr/SKILL.md`](../../skills/pr/SKILL.md)): the agent merges only a pull
-   request it opened, after every required check is green, verify has passed, every review finding
-   is closed, and the text rules hold. It uses a plain squash merge that respects branch
-   protection.
-3. If the pull request is breaking: by default, whoever merges it passes the breaking-change footer
-   text (without the fence lines) as the squash commit message; `repo.rules.release` may name
-   another way.
-4. Optional: With release rules
+1. The session tests the merge again with `ship.py merge --base <Base>`. On `merge: conflict` it archives
+   nothing and takes the road of the stage Push and checks for a conflict.
+2. The session asks again whether anything is unseen, with `ship.py unseen --base <Base> --change <name>`. On
+   exit 1 it archives nothing: a commit that the owner has not seen stands on the branch, and the stage Final
+   review shows the owner a review of those commits only.
+3. OpenSpec's `openspec-archive-change` skill moves the change folder into the archive and folds its delta
+   specs into the repo's main specs. The session makes one archive commit with the `commit` skill, which holds
+   the archive and nothing else, and keeps its hash. After the archive `ship.py verified` and `ship.py unseen
+   --change` find no change folder and answer with exit 2.
+4. Optional: If the repo has no specs, the archive only moves the change folder
+   ([A repo without specs](optional-parts.md#a-repo-without-specs)).
+5. The agent pushes the archive commit with a lease push. It makes no push check of the owner gate for this push:
+   the two tests of items 1 and 2 are its check, and the tool cannot read the archived folder.
+6. The agent points the link of the pull request body to the archived folder, before the wait for the checks, so
+   that a draft that Ship marks ready links no folder that the branch no longer holds. It finds the folder with
+   `ls -d openspec/changes/archive/????-??-??-<name>` (when the listing prints two paths, the change name was
+   archived twice, and the agent takes the folder that the archive commit made), reads the body with
+   `gh pr view`, writes it to a file outside the repo with that path in place of the link to
+   `openspec/changes/<name>/`, keeps the box first and every other line as it is, and runs `gh pr edit --body-file`.
+   When the listing prints no path, or `gh pr edit` fails, the session appends `stopped` with a note that holds
+   `archive link`, tells the owner, marks nothing ready and stops.
+7. The agent asks the host for the checks of that push, with `ship.py checks`, as in the stage Push and
+   checks. The change is archived, so no answer writes a finding or starts a round. On `checks: red` or
+   `checks: conflict` the session marks nothing ready, appends `stopped`, and tells the owner, who decides what
+   the failed check means. Checks that still run after four waits go to the owner in the same way.
+
+> [!IMPORTANT]
+> **Owner:** A red check of the archive push goes to the owner, because the change is archived and verify cannot
+> take it back. So does an archived folder that the agent cannot find, or a body that it cannot edit.
+
+## Stage 4: Ready and merge
+
+| | |
+| --- | --- |
+| Runs | Always |
+| Goes in | The archive commit, pushed, with green checks or none, and the draft pull request. |
+| Who acts | By the merge rule: by default the owner; the agent where `repo.rules.merge` allows it. |
+| Checks | The head of the branch is the archive commit. An agent merge checks green CI, a passed verify, closed reviews, nothing unseen since the approved commit and the text rules. |
+| Comes out | The draft marked ready for review, its link in the owner's hands, and the change squash-merged to main. |
+| Stops for the owner | A head that is not the archive commit; a breaking pull request; a pull request that the merge rule makes wait for the owner; an open review finding. |
+
+1. The session checks the head. When it is the archive commit, the stage goes on. When it is another commit,
+   nothing is marked ready: the session shows the owner each commit after the archive commit, appends `stopped`
+   and stops.
+2. The agent marks the draft ready for review with `gh pr ready`, the last act before the merge. Under the
+   default merge rule, it gives the owner the link to the pull request, and the owner merges.
+3. The project's *merge rule* (`repo.rules.merge` in `i2c.yaml`) says who merges. By default, the owner merges
+   and the agent merges nothing, at every value of the autonomy.
+4. If the merge rule allows an agent merge
+   ([`skills/pr/SKILL.md`](../../skills/pr/SKILL.md)): the agent merges only a pull request it opened, whose head
+   is the archive commit that Ship made, with nothing unseen since the approved commit of the final review, after
+   every required check is green, verify has passed, every review finding is closed, and the text rules hold. It
+   uses a plain squash merge that respects branch protection.
+5. If the pull request is breaking: by default, whoever merges it passes the breaking-change footer text (without
+   the fence lines) as the squash commit message; `repo.rules.release` may name another way.
+6. Optional: With release rules
    ([Release rules tied to commit types](optional-parts.md#release-rules-tied-to-commit-types)),
    the merge rule may let the type in the title decide who merges.
+7. The session appends `ended` for the step `ship`, and reports with the link of the pull request.
 
 Squash merging ensures that commits with failing tests never reach main.
 
@@ -122,11 +240,36 @@ Squash merging ensures that commits with failing tests never reach main.
 > for the owner when the merge rule says so.
 
 > [!NOTE]
-> **Example:** At Ship, `openspec-archive-change` moves the change folder and folds the requirement
-> into `openspec/specs/upload/spec.md`. The agent lease-pushes `refuse-empty-file-name`, updates the
-> body of the draft `feat(upload): refuse an upload with an empty file name` to link the archive,
-> marks it ready for review and hands the link to the owner, who squash-merges it under the default
-> merge rule.
+> **Example:** At Ship, the owner approves the final review of `refuse-empty-file-name` at commit `9f2c1d7`.
+> `ship.py merge` says `merge: clean, behind 2`; the agent updates the body of the draft
+> `feat(upload): refuse an upload with an empty file name` and lease-pushes the branch; `ship.py checks` says
+> `checks: green`. `openspec-archive-change` moves the change folder and folds the requirement into
+> `openspec/specs/upload/spec.md`, one archive commit is pushed, the body of the draft now links the archived folder,
+> and the checks of the push are green. The agent marks the
+> draft ready for review and hands the link to the owner, who squash-merges it under the default merge rule.
+
+## The ship tool
+
+The *ship tool*
+([`skills/slice-build/ship.py`](../../skills/slice-build/ship.py)) answers the questions of Ship that rest on
+git and on the host. It changes no file, nothing of the index and no branch; the fetch of `merge` is its only
+write. The change folder is `openspec/changes/<name>/`, and the tool reads it from the root of the repo, so it
+runs from any folder of the repo. It has four commands:
+
+| Command | What it says | Exit codes |
+| --- | --- | --- |
+| `verified --change <name>` | Whether verify passed on what the working branch holds. | 0 and `verified: pass <n>`: the change holds a pass, no record of the kind `finding` is open, and no commit after the last pass changes a file outside the change folder. 1 and one line that starts with `not verified:`: no pass, open findings (named by their ids), or such a commit (named with the file). |
+| `unseen --base <branch> (--change <name> \| --since <commit>) [--patch]` | What the owner has not seen since a commit. With `--change` the commit is the `commit` of the result record in `gates.json`, and that file is left out. What the default branch brought in a merge is never unseen. | 0 and no output: nothing is unseen (also for a record with an outcome and no commit, with one line on standard error that says so). 1 and the path of each file that holds something unseen, or with `--patch` the patch in the form of `git diff`. |
+| `checks [--pr <number>] [--wait <seconds>] [--every <seconds>] [--settle <seconds>]` | What the checks of the host say for the head of the pull request. It asks through `gh`, prints one line for each check (`<bucket>  <name>  <link>`, with the bucket `pass`, `fail`, `pending`, `skipping` or `cancel`) and a last line. | 0 and `checks: green` (every check passed or was skipped) or `checks: none` (the host listed no check for the settle time). 1 and `checks: red` (a check failed; the tool leaves at the first failure) or `checks: conflict` (the pull request does not merge). 3 and `checks: running` (a check has not finished after the wait; a cancelled check counts as running). |
+| `merge --base <branch>` | Whether the working branch merges with the default branch. It asks the remote `origin` first and fetches the branch from it, and tests the merge against what it fetched; where there is no remote `origin`, or the remote does not hold the branch and the repo does, it tests against the branch of the repo. It writes nothing to the working tree, the index or a branch. | 0 and `merge: clean, behind <n>`, with the count of the commits of the default branch that the head does not hold. 1 and `merge: conflict`, then the path of each conflicted file. |
+
+Exit 2 is a refusal or a failure of git or of `gh`, with one line on standard error that starts with `ship:` and
+nothing on standard output. For `checks`, it is a head of the pull request that is not the head of the local
+branch, a missing `gh`, or an error of `gh`. For `merge`, it is a remote that cannot be asked, or a fetch that
+fails: the tool then gives no answer from what the repo held before the call, and a branch that neither the repo
+nor its remote holds is refused. The tool also refuses a change name that is no plain name, a value of `--base` or
+`--since` that starts with a dash, a value of `--pr` that is no whole number, and a call of `unseen` with no
+outcome of the result gate or with neither `--change` nor `--since`.
 
 ## After main
 

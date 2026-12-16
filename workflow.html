@@ -175,7 +175,7 @@ details li + li { margin-top: 6px; }
     <li><p><a href="#idea">Idea</a> <span>settles the idea with you, by asking, then writes the plan in thin slices.</span></p></li>
     <li><p><a href="#build">Build</a> <span>writes the tests first, then the code, one slice at a time.</span></p></li>
     <li><p><a href="#verify">Verify</a> <span>checks the whole change in a fresh session.</span></p></li>
-    <li><p><a href="#ship">Ship</a> <span>marks the draft pull request ready and merges it into main.</span></p></li>
+    <li><p><a href="#ship">Ship</a> <span>reviews the result with you, pushes, archives, marks the draft pull request ready and merges it into main.</span></p></li>
   </ol>
   <p>The walkthrough follows one made-up change in a small upload service: refuse an upload with an empty file name.</p>
   <p><a class="go" href="#idea">Walk through a change</a></p>
@@ -351,7 +351,7 @@ details li + li { margin-top: 6px; }
     <div class="repo-nav" hidden><button type="button">Back</button><button type="button">Next</button></div>
   </div>
   <div class="more">
-    <p data-owner><strong>What you do:</strong> start it with <code>/idea-to-code:verify</code> in a fresh session, read the report, and answer the questions of the fix round. Where owner gates are on (the <code>repo.gates</code> keys of <code>i2c.yaml</code> turn one off), you look at the result gate when its criteria hold.</p>
+    <p data-owner><strong>What you do:</strong> start it with <code>/idea-to-code:verify</code> in a fresh session, read the report, and answer the questions of the fix round. Verify applies no owner gate: it ends at its verdict and names <code>/idea-to-code:ship</code>.</p>
     <details data-what-if><summary>What if verify finds something?</summary>
       <ul>
         <li>A finding needs a change of the spec, or keeps behaviour nobody asked for: it goes to you as one question.</li>
@@ -374,9 +374,7 @@ details li + li { margin-top: 6px; }
         <path class="lp-flow" d="M224 82V112" marker-end="url(#arrow-verify)"/><text class="lp-label" x="238" y="102">yes</text>
         <rect class="lp-box lp-may" x="174" y="114" width="100" height="36" rx="6"/><text x="224" y="137" text-anchor="middle">Fix round</text>
         <path class="lp-flow" d="M174 132H66V84" marker-end="url(#arrow-verify)"/><text class="lp-label" x="120" y="126" text-anchor="middle">up to 3</text>
-        <path class="lp-flow" d="M246 60H306" marker-end="url(#arrow-verify)"/><text class="lp-label" x="276" y="52" text-anchor="middle">no</text>
-        <path class="lp-owner lp-may" d="M330 38L352 60L330 82L308 60Z"/><text class="lp-label" x="330" y="20" text-anchor="middle">result gate</text>
-        <path class="lp-flow" d="M352 60H398" marker-end="url(#arrow-verify)"/>
+        <path class="lp-flow" d="M246 60H398" marker-end="url(#arrow-verify)"/><text class="lp-label" x="320" y="52" text-anchor="middle">no</text>
         <circle class="lp-end" cx="412" cy="60" r="11"/><text class="lp-label" x="412" y="100" text-anchor="middle">verified</text>
       </svg>
       <p class="legend">Dot: the start. Box: an agent writes. Diamond: a check. Ring: the end. Plum: you. Dashed: only when needed.</p>
@@ -390,48 +388,52 @@ details li + li { margin-top: 6px; }
   <div class="story">
     <p class="kicker">Phase 4 of 4</p>
     <h2 id="h-ship">Ship: merge it</h2>
-    <p class="promise">The change folder goes to the archive, the agent pushes the branch and marks the draft pull request ready, and a squash merge puts it on main.</p>
+    <p class="promise">You review the result, the agent pushes the branch and reads its checks, the change folder goes to the archive, the draft pull request is marked ready, and a squash merge puts it on main.</p>
     <div class="io"><div>Goes in<strong>A verified change, and its draft pull request</strong></div><span aria-hidden="true">&rarr;</span><div>Comes out<strong>One squash commit on main, and the spec updated</strong></div></div>
   </div>
   <div class="repo" aria-label="The repo in the example">
-    <div class="repo-bar"><span>branch <code>refuse-empty-file-name</code></span><span class="repo-count">4 steps</span></div>
+    <div class="repo-bar"><span>branch <code>refuse-empty-file-name</code></span><span class="repo-count">5 steps</span></div>
     <ol data-panel>
-      <li data-step id="ship-1"><p class="cap"><b>No command starts this phase.</b> It follows a passed verify.</p>
-        <div class="state"><code class="carry">from verify: 7 commits, verify passed, the draft pull request still a draft</code></div></li>
-      <li data-step id="ship-2"><p class="cap"><b>Archive.</b> The change folder moves to the archive, and its requirement joins the main specs.</p>
-        <div class="state"><code>openspec-archive-change</code><code>~ openspec/specs/upload/spec.md   + Refuse an empty file name</code><code>&rarr; the change folder moves to the archive</code><code class="commit">the archive commit, on the same branch</code></div></li>
-      <li data-step id="ship-3"><p class="cap"><b>Push and mark ready.</b> The agent pushes the branch, writes the body of the draft, and marks it ready for review. It opens no new pull request.</p>
-        <div class="state"><code>$ git push --force-with-lease origin refuse-empty-file-name</code><code>body: what the diff cannot say, and a link to the archived change</code><code class="ok">pull request: marked ready for review</code></div></li>
-      <li data-step id="ship-4"><p class="cap"><b>Merge.</b> You squash-merge it. Main gets one commit, and no commit with a failing test.</p>
-        <div class="state"><code class="you">you: squash merge</code><code class="commit">main: feat(upload): refuse an upload with an empty file name</code></div></li>
+      <li data-step id="ship-1"><p class="cap"><b>You start Ship</b> after a passed verify.</p>
+        <div class="state"><code class="carry">from verify: 7 commits, verify passed, the draft pull request still a draft</code><code>$ /idea-to-code:ship refuse-empty-file-name</code></div></li>
+      <li data-step id="ship-2"><p class="cap"><b>Final review.</b> You review the result of the build. Your approval covers the commit that the review showed.</p>
+        <div class="state"><code class="you">you: approve</code><code class="commit">gates.json, alone</code></div></li>
+      <li data-step id="ship-3"><p class="cap"><b>Push and checks.</b> The agent pushes the branch, then reads the checks of the host.</p>
+        <div class="state"><code class="ok">merge: clean</code><code>$ git push --force-with-lease origin refuse-empty-file-name</code><code class="ok">checks: green</code></div></li>
+      <li data-step id="ship-4"><p class="cap"><b>Archive.</b> The change folder moves to the archive, and its requirement joins the main specs.</p>
+        <div class="state"><code>~ openspec/specs/upload/spec.md   + Refuse an empty file name</code><code class="commit">the archive commit, pushed</code><code>body: the link points to the archived change</code><code class="ok">checks: green</code></div></li>
+      <li data-step id="ship-5"><p class="cap"><b>Ready and merge.</b> The agent marks the draft ready for review. You squash-merge it. Main gets one commit.</p>
+        <div class="state"><code class="ok">pull request: marked ready for review</code><code class="you">you: squash merge</code><code class="commit">main: feat(upload): refuse an upload with an empty file name</code></div></li>
     </ol>
     <div class="repo-nav" hidden><button type="button">Back</button><button type="button">Next</button></div>
   </div>
   <div class="more">
-    <p data-owner><strong>What you do:</strong> review the pull request and merge it. By default you merge, and the agent merges nothing.</p>
-    <details data-what-if><summary>What if the merge must wait?</summary>
+    <p data-owner><strong>What you do:</strong> review the result, then merge the pull request. By default you merge, and the agent merges nothing.</p>
+    <details data-what-if><summary>What if Ship must wait?</summary>
       <ul>
+        <li>You comment on the review: a change goes back to verify, and a new requirement goes back to the Idea phase.</li>
+        <li>A check of the host is red, or the branch conflicts with main: it goes back to verify.</li>
         <li>The pull request is breaking (a <code>!</code> in its title): it waits for your approval, and its body says what broke and how to migrate.</li>
-        <li>A review finding on the pull request is open: the merge waits, and the draft stays a draft.</li>
-        <li>The project's merge rule allows it: the agent merges a pull request that it opened, once every check is green and every review finding is closed.</li>
-        <li>Who starts the archive, and when, is still open: the project's profile says.</li>
+        <li>The project's merge rule allows it: the agent merges a pull request that it opened, once every check is green and nothing is unseen since your approval.</li>
       </ul>
     </details>
     <details data-loop class="loop"><summary>How it loops</summary>
-      <svg viewBox="0 0 440 130" role="img" aria-labelledby="loop-ship-title"><title id="loop-ship-title">Ship: archive, mark the draft ready, and a merge that waits for open findings</title>
+      <svg viewBox="0 0 440 130" role="img" aria-labelledby="loop-ship-title"><title id="loop-ship-title">Ship: final review, push and checks, archive, mark the draft ready, and a way back to verify</title>
         <defs><marker id="arrow-ship" viewBox="0 0 8 6" refX="7" refY="3" markerWidth="8" markerHeight="6" orient="auto"><path class="lp-head" d="M0 0L8 3L0 6z"/></marker></defs>
         <circle class="lp-start" cx="12" cy="70" r="6"/>
-        <path class="lp-flow" d="M18 70H40" marker-end="url(#arrow-ship)"/>
-        <rect class="lp-box" x="42" y="50" width="96" height="40" rx="6"/><text x="90" y="75" text-anchor="middle">Archive</text>
-        <path class="lp-flow" d="M138 70H162" marker-end="url(#arrow-ship)"/>
-        <rect class="lp-box" x="164" y="50" width="110" height="40" rx="6"/><text x="219" y="75" text-anchor="middle">Mark ready</text>
-        <path class="lp-flow" d="M274 70H302" marker-end="url(#arrow-ship)"/>
-        <path class="lp-owner" d="M326 48L348 70L326 92L304 70Z"/><text class="lp-label" x="326" y="112" text-anchor="middle">merge</text>
-        <path class="lp-flow" d="M326 48V24H219V48" marker-end="url(#arrow-ship)"/><text class="lp-label" x="272" y="18" text-anchor="middle">finding open: wait</text>
-        <path class="lp-flow" d="M348 70H390" marker-end="url(#arrow-ship)"/>
-        <circle class="lp-end" cx="404" cy="70" r="11"/><text class="lp-label" x="404" y="100" text-anchor="middle">main</text>
+        <path class="lp-flow" d="M18 70H30" marker-end="url(#arrow-ship)"/>
+        <path class="lp-owner" d="M52 48L74 70L52 92L30 70Z"/><text class="lp-label" x="52" y="112" text-anchor="middle">review</text>
+        <path class="lp-flow" d="M74 70H96" marker-end="url(#arrow-ship)"/>
+        <rect class="lp-box" x="98" y="50" width="86" height="40" rx="6"/><text x="141" y="75" text-anchor="middle">Push, checks</text>
+        <path class="lp-flow" d="M184 70H206" marker-end="url(#arrow-ship)"/>
+        <rect class="lp-box" x="208" y="50" width="70" height="40" rx="6"/><text x="243" y="75" text-anchor="middle">Archive</text>
+        <path class="lp-flow" d="M278 70H300" marker-end="url(#arrow-ship)"/>
+        <rect class="lp-box" x="302" y="50" width="52" height="40" rx="6"/><text x="328" y="75" text-anchor="middle">Ready</text>
+        <path class="lp-flow" d="M354 70H378" marker-end="url(#arrow-ship)"/>
+        <circle class="lp-end" cx="392" cy="70" r="11"/><text class="lp-label" x="392" y="100" text-anchor="middle">main</text>
+        <path class="lp-flow" d="M141 50V24H52V48" marker-end="url(#arrow-ship)"/><text class="lp-label" x="96" y="18" text-anchor="middle">finding: back to verify</text>
       </svg>
-      <p class="legend">Dot: the start. Box: an agent writes. Diamond: a check. Ring: the end. Plum: you, by the default merge rule.</p>
+      <p class="legend">Dot: the start. Box: an agent writes. Diamond: a check. Ring: the end. Plum: you, at the review and by the default merge rule.</p>
     </details>
     <p class="ref">Every rule of this phase: <a href="docs/reference/ship.md">docs/reference/ship.md</a></p>
   </div>

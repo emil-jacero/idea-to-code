@@ -86,18 +86,22 @@ profile](setup.md#the-projects-profile)).
    2. Mechanical checks
    3. Reading checks
    4. Report and verdict
-   5. Fix round (only when a finding is open, as [Stage 4](verify.md#stage-4-report-and-verdict) says, or the owner
-      asks for a round at the result gate)
-   6. Result gate and hand-off
-4. Ship: the verified change goes in; the draft pull request comes out marked ready, to be
-   squash-merged to main.
-   1. Archive
-   2. Pull request
-   3. Merge
+   5. Fix round (only when a finding is open, as [Stage 4](verify.md#stage-4-report-and-verdict) says)
+4. Ship, started by `/idea-to-code:ship <change>`: the verified change goes in; the draft pull
+   request comes out marked ready, to be squash-merged to main. The order is final review, push,
+   checks, archive, ready.
+   1. Final review
+   2. Push and checks
+   3. Archive
+   4. Ready and merge
+
+Each phase has a step command, so the plugin has four step commands: `/idea-to-code:idea`,
+`/idea-to-code:build`, `/idea-to-code:verify` and `/idea-to-code:ship`.
 
 Every other stage always runs. The Idea phase may run side work, which settles an open
 assumption. Side work is a branch from a level, no stage and no fifth phase. The build loops while slices are left. Verify
-loops for the fix round: up to three rounds, each followed by a new pass.
+loops for the fix round: up to three rounds, each followed by a new pass. Ship loops back to verify
+when the final review, a check of the host or a merge with the default branch finds something to fix.
 
 ## Who does what
 
@@ -150,7 +154,7 @@ hands back too.](../../diagrams/owner-decision.svg)
 A sub-agent commits nothing, ticks no task box and starts no other agent.
 
 At `run`, apart from the moments that stop for the owner, the agent works alone: it writes the
-change folder, pushes the plan, builds, verifies, ships (archives, pushes the working branch and marks the draft ready), and merges when
+change folder, pushes the plan, builds, verifies, ships (final review, push and checks, archive, and the draft marked ready), and merges when
 the merge rule lets it.
 
 ## How the agent asks a question
@@ -218,7 +222,7 @@ These rules hold in every phase:
   a repo, it reads the repo guide, the files that it names and the repo's OpenSpec config, and it
   applies the strictest combination of their rules. It checks the branch before it edits.
 - **Defaults.** A rule that these documents call a default holds until the owner sets another.
-- **The ledger and the run folder.** Every phase from Idea to verify keeps its working files
+- **The ledger and the run folder.** Every phase from Idea to Ship keeps its working files
   in the run folder, and the Idea phase writes each question to the ledger
   ([The ledger](#the-ledger), [The run folder](#the-run-folder)).
 
@@ -259,7 +263,7 @@ replaces an earlier settlement.
   [--id "<id>"]` writes the block `thread` into `run.yaml`, and `part --number <n> --of <total>
   [--after <change>]` the block `part`; a second call replaces the block, and a bad value exits 1
   and writes nothing. `block [--after-pr <number>]` prints the note box of the pull request
-  ([Stage 2: Pull request](ship.md#stage-2-pull-request)).
+  ([Stage 2: Push and checks](ship.md#stage-2-push-and-checks)).
 - **An answer that became a rule:** an entry whose answer the owner kept as a rule of the repo
   takes `--leads-to rule` ([Keep an answer](idea.md#keep-an-answer)).
 
@@ -269,7 +273,7 @@ schema and field rules, and the [ledger skill](../../skills/ledger/SKILL.md) wri
 
 ### The run folder
 
-A *run* is one piece of work on its way from the idea to verify. Each run has a *run folder*,
+A *run* is one piece of work on its way from the idea to Ship. Each run has a *run folder*,
 `<home>/.i2c/runs/<project>/<name>/`. It holds the working files of the run that no commit
 carries, and `run.yaml`, the state of the run. No other run writes into it, so several runs can go
 on in one repo side by side, and a run can stop after a phase and go on in a new session.
@@ -292,8 +296,8 @@ on in one repo side by side, and a run can stop after a phase and go on in a new
 - **Its thread and its part:** when Plannotator is on, `run.yaml` also holds the block `thread`
   (the name and the id of the Inbox thread of the run), and for a change that is one part of a cut
   run the block `part` (its number, the total and the change before it). A later session reads
-  them to write the box of the pull request ([Stage 2: Pull request](ship.md#stage-2-pull-request)).
-- **Who removes it:** no step command, also not after verify. The owner removes a run folder by
+  them to write the box of the pull request ([Stage 2: Push and checks](ship.md#stage-2-push-and-checks)).
+- **Who removes it:** no step command, also not after Ship. The owner removes a run folder by
   hand.
 
 The `grilling` skill holds the command that finds the folder, the layout, the form of
@@ -308,8 +312,8 @@ The reference has eight documents, all in this folder:
 | `README.md` | This overview: what the flow is, the three levels, the phases and their stages, who does what, how the agent asks, and the rules of every phase |
 | [`idea.md`](idea.md) | Phase 1, Idea, in eight stages |
 | [`build.md`](build.md) | Phase 2, Build, in six stages |
-| [`verify.md`](verify.md) | Phase 3, Verify, in six stages |
-| [`ship.md`](ship.md) | Phase 4, Ship, in three stages, then what happens after main |
+| [`verify.md`](verify.md) | Phase 3, Verify, in five stages |
+| [`ship.md`](ship.md) | Phase 4, Ship, in four stages, then what happens after main |
 | [`other-roads.md`](other-roads.md) | The roads that change the path: a small change, a bug, work outside a change, the debt log |
 | [`optional-parts.md`](optional-parts.md) | The eight optional parts |
 | [`setup.md`](setup.md) | Setting up a project: what a repo needs, the skills, the project's profile |

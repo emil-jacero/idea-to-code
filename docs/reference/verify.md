@@ -5,16 +5,18 @@ The verify command, `/idea-to-code:verify`
 ([`skills/verify/SKILL.md`](../../skills/verify/SKILL.md)), starts it, in a fresh session at `step`. Every slice closed
 on the working branch goes in, with nothing pushed but the plan commits and `build-report.md` committed. A verified
 change comes out, or an open finding put to the owner
-([Stage 5: Fix round](#stage-5-fix-round)).
+([Stage 5: Fix round](#stage-5-fix-round)). Verify ends at its verdict: it applies no owner gate, pushes nothing and marks no
+pull request ready. The result gate is the first stage of Ship
+([Stage 1: Final review](ship.md#stage-1-final-review)).
 
 The agent runs verify. The session that runs the command runs no check of a pass itself, in a fresh session and in one that built
 alike, a worker included: it starts the sub-agents of a *pass*, one *mechanical sub-agent* and one *reader* for each
 reading check, and each records what it finds. Their briefs name the change, the working branch, the pass and its
 commits, and nothing of the build. The mechanical sub-agent runs at the size `medium` and each reader at the size
 `large` ([`MODELS.md`](../../skills/grilling/MODELS.md)). In the fix round the session runs the red check, the test-file check, the whole suite and the test and check commands itself, and the round adds fresh writers. The owner acts
-only on a condition: starts verify in a fresh session at `step`; reviews
-the default-on result gate when its criteria hold ([Owner gates](optional-parts.md#owner-gates));
-and answers any fix-round question or stop of a stage below.
+only on a condition: starts verify in a fresh session at `step`, and answers any fix-round question or stop of a stage below.
+Verify has five stages and no gate of the owner: the result gate waits at Ship
+([Owner gates](optional-parts.md#owner-gates)).
 
 The stages follow, and the overview lists the stages of every phase
 ([The phases and their stages](README.md#the-phases-and-their-stages)).
@@ -24,7 +26,6 @@ The stages follow, and the overview lists the stages of every phase
 3. [Stage 3: Reading checks](#stage-3-reading-checks)
 4. [Stage 4: Report and verdict](#stage-4-report-and-verdict)
 5. [Stage 5: Fix round](#stage-5-fix-round)
-6. [Stage 6: Result gate and hand-off](#stage-6-result-gate-and-hand-off)
 
 ![Verify stages](../../diagrams/verify-stages.svg)
 
@@ -42,8 +43,10 @@ kind and the range of commits that its readers read. The tool decides the kind, 
 - A *full pass* reads the whole diff of the change, from the merge base of the default branch to `HEAD`. The first
   pass of a change is full. A later pass is full when the last full pass recorded at least `repo.verify.full_pass_at`
   findings of the change (3 when the key is absent). A lead and an item outside the change do not count.
-- A *scoped pass* reads only the commits after the last commit of the pass before. The mechanical checks still run on
-  the whole change on every pass, a scoped pass too.
+- A *scoped pass* reads only the commits after the last commit of the pass before, as `ship.py unseen --since <from>
+  --patch` prints them ([`skills/slice-build/ship.py`](../../skills/slice-build/ship.py)), so it reads nothing that the
+  default branch brought in a merge. The mechanical checks still run on the whole change on every pass, a scoped pass
+  too.
 
 Each sub-agent writes what it finds as a *finding record* with `findings.py add`, and marks its check as run with
 `findings.py done`, also when it found nothing. The records of a change stand in `findings.yaml` in the change folder.
@@ -57,7 +60,7 @@ A record has one of four kinds:
 - **Answered:** an item that the owner answered before, such as a past commit or a base failure, listed and no
   finding.
 
-Each record names its place as a file and a line, except a record of the kind answered, which needs no place, and the commit at which it was written. The type of a lead and of an
+Each record names its place as a file and a line, except a record of the kind answered, and a record of the check `host_check` or `merge`, which need no place, and the commit at which it was written. The type of a lead and of an
 outside item is `security`, `code`, `test` or `docs`. The records are the source of the report: no sub-agent writes the
 report, and the session prints it with `findings.py report`
 ([Stage 4: Report and verdict](#stage-4-report-and-verdict)).
@@ -165,7 +168,8 @@ into the entry, and `debt.py picked` prints each picked entry with the state of 
 
 The session starts one reader for each check below, each with the common brief and the brief of its check
 ([`READERS.md`](../../skills/slice-build/READERS.md)). Each reads the diff of the pass: the whole diff on a full pass,
-the commits of the range on a scoped pass.
+the output of `ship.py unseen --base <Base> --since <from> --patch` on a scoped pass, which holds the commits of the
+range and nothing that the default branch brought in a merge.
 
 1. **The code review** (`code_review`): the diff against the repo's *written standards* (the repo guide, the standards
    files and `repo.rules.written_standards` of `i2c.yaml`). `idea-to-code:code-review`
@@ -221,7 +225,7 @@ adds, and skips a check that it names and that another reader runs.
    finding of an earlier pass that is still open, with its pass and the full `to` commit of that pass on its line, or
    `None.`), `## Leads`, `## Outside the change` and `## Answered`,
    and the notes of the checks. The session shows it on every pass, also on a pass of the fix round,
-   before starting a fix round or the result gate.
+   before starting a fix round.
 2. If no finding of the change is open, one of this pass or one of an earlier pass (a record of the kind `finding`
    whose outcome is empty or `open`; the section `## Open from earlier passes` lists those of earlier passes): verify
    passes. A finding that the owner kept after the third round has the outcome `kept` and is no longer open.
@@ -238,7 +242,7 @@ adds, and skips a check that it names and that another reader runs.
 
 | | |
 | --- | --- |
-| Runs | Only when a finding is open ([Stage 4](#stage-4-report-and-verdict)), or the owner asks for a round at the result gate |
+| Runs | Only when a finding is open ([Stage 4](#stage-4-report-and-verdict)), or when Ship writes a finding: a comment of the owner at the final review, a red check of the host, a conflict with the default branch |
 | Goes in | The findings of the report. |
 | Who acts | The agent: the session sorts and commits, fresh writers do the work; the owner answers each question of the round. |
 | Checks | The red check; the test-lock check; the test command; the check command, which `commit` runs; the next pass. |
@@ -247,7 +251,7 @@ adds, and skips a check that it names and that another reader runs.
 
 1. The verify session loads `slice-build`
    ([`skills/slice-build/FIX-ROUND.md`](../../skills/slice-build/FIX-ROUND.md)), sorts each
-   finding into one of five routes and writes the route into its record
+   finding into one of six routes and writes the route into its record
    ([The fix round](#the-fix-round)).
 2. The session puts each Owner finding and each Past commit finding to the owner.
 3. The round runs its parts in order, for the Fix, Test first and Docs findings.
@@ -274,7 +278,7 @@ writers do the work, the session commits, the retry defaults of
 [When a part fails](build.md#when-a-part-fails) apply, and no bug becomes a fix slice. The test writer runs at the size
 `large`, and the code writer and the docs writer at the size `medium`.
 
-The session sorts each *finding* into one of five routes, and writes the route into its record with
+The session sorts each *finding* into one of six routes, and writes the route into its record with
 `findings.py set --route`:
 
 - **Fix:** a finding of code or tests that cites something written (unticked task, unmet requirement/scenario,
@@ -282,13 +286,16 @@ The session sorts each *finding* into one of five routes, and writes the route i
   happens only as a Fix finding citing a written standard.
 - **Test first:** a Fix finding needing a test added or changed before production code.
 - **Docs:** a finding of the check `docs`, `retired_name` or `removed_link`: a doc that names what the change made
-  false, a retired name, a link to a removed doc. A fresh docs writer corrects it, and no code writer changes a doc in
-  the round.
+  false, a retired name, a link to a removed doc. A finding of the check `result_gate` whose place is a doc takes this
+  route too. A fresh docs writer corrects it, and no code writer changes a doc in the round.
 - **Owner:** needs a spec change, is unasked behaviour worth keeping, is an unanswered base
   failure, or is a verify test-lock offence (restoring a test adds a `Tests-For: verify` tests
   commit; keeping records the answer in `build-report.md`).
 - **Past commit:** a commit-message rule breach in history (never amended; owner chooses keep,
   recorded in `build-report.md`, or stop, leaving it open).
+- **Merge:** a finding of the check `merge`: the working branch conflicts with the default branch. It takes the merge
+  round ([The rounds](#the-rounds)), which the other routes do not join. The session writes the route with
+  `findings.py set --route merge` before the round starts.
 
 A *lead* is no finding and has no route: it is listed in the report only, with its entry in the debt log.
 
@@ -331,8 +338,24 @@ delta spec and closes it; changing the spec updates the delta spec and routes to
 
 A verify run runs up to three rounds, one after each pass whose report holds an open finding, one of the pass or one
 from an earlier pass ([Stage 4](#stage-4-report-and-verdict)). A later verify run counts from one
-again, with a `## Fix round` section of its own in `build-report.md`. A round that the owner starts at the result gate
-([Owner gates](optional-parts.md#owner-gates)) is a round of its own, outside the count of three. It starts with the session writing each change to code or tests that the owner asks for as a record of the kind `finding` of the last pass, with the check `result_gate` that cites the owner's comment. A change to a doc that the owner asks for is made at once and gets no record. The round then sorts and routes the record as any finding and writes its outcome, and while the record is open, the report of the next pass lists it under `## Open from earlier passes`.
+again, with a `## Fix round` section of its own in `build-report.md`. Three kinds of round are rounds of their own,
+outside the count of three. Ship starts each of them, and the next pass of verify follows each:
+
+- **The round of the final review.** A comment of the owner at the result gate of Ship
+  ([Owner gates](optional-parts.md#owner-gates)) that asks for a change to code, a test or a doc starts it. The session
+  writes each such change as a record of the kind `finding` of the last pass, with the check `result_gate` that cites the
+  owner's comment and the line of the comment as its place. A record whose place is a doc takes the Docs route. The round
+  then sorts and routes the record as any finding and writes its outcome, and while the record is open, the report of
+  the next pass lists it under `## Open from earlier passes`. After a passed verdict, the owner gets a review of the new
+  commits, so a change never goes on with no second review.
+- **The round of a check of the host.** A check of the host that failed for the pull request starts it. Ship writes
+  one record of the check `host_check` for each failed check, with no place, and the round sorts it as a Fix finding.
+- **The merge round.** A finding of the check `merge` starts it, also after the third round. The session starts the
+  merge of the default branch in the working tree without a commit and keeps the lists of the conflicted, the staged
+  and the untracked files. One fresh merge writer, at the size `medium`, resolves the conflicted files and no other
+  file. The session restores each other file that the writer changed, runs the whole suite (a failure goes back to a
+  fresh merge writer once, then to the owner as one question), stages the resolved files and makes the one merge commit
+  of the round. The next pass of verify follows.
 
 A bug that a code writer of a round listed under Bugs left goes to the owner as one question after that round, not
 after the third; the verdict of the next pass does not wait for the answer. After the pass that follows the third round, each finding
@@ -349,8 +372,8 @@ session starts no fourth round before the answers, and verify has not passed. Ea
 > - each Owner finding other than a test-lock offence or past-commit finding (those are asked as
 >   the frame of this stage says), before the code writer starts;
 > - every bug on a `Bugs left` line, after the round whose code writer listed it;
-> - any finding still open after the pass that follows the third round ([Stage 2: Pull
->   request](ship.md#stage-2-pull-request) says what this blocks);
+> - any finding still open after the pass that follows the third round ([Stage 1: Final
+>   review](ship.md#stage-1-final-review) says what this blocks);
 > - any stop from [When a part fails](build.md#when-a-part-fails), a failed check command on
 >   `build-report.md`, or a handed-back owner decision.
 
@@ -366,18 +389,12 @@ session starts no fourth round before the answers, and verify has not passed. Ea
 > locked; test lock and `pytest` pass; commit 6 lands the refactor and commit 7 appends the fix
 > round to `build-report.md`. The next pass is scoped: it reads commits 6 and 7, records no finding, and verify passes.
 
-## Stage 6: Result gate and hand-off
+## The end of verify
 
-| | |
-| --- | --- |
-| Runs | Always |
-| Goes in | A passed verify. |
-| Who acts | The agent; the owner at the result gate when its criteria hold. |
-| Checks | No script check. |
-| Comes out | A verified change, ready for the last phase. |
-| Stops for the owner | Optional: at the result gate, when its criteria hold. |
+This section is no stage. Verify applies no owner gate, pushes nothing and marks no pull request ready.
 
-1. Optional: With owner gates ([Owner gates](optional-parts.md#owner-gates)), the result gate
-   follows a passed verify, and may stop for the owner.
-2. The session appends `ended` to `run.yaml` and names the next phase, Ship
-   ([`ship.md`](ship.md)). No step command starts Ship; at `run` the session ships by itself.
+1. When verify has passed, with the report of the pass that passed shown, the session appends `ended` to `run.yaml`
+   and names `/idea-to-code:ship <change>`. At `run`, the session then starts Ship itself, in the same session, with no
+   word of the owner. At `step`, it starts no Ship: the owner starts it in a fresh session.
+2. When a finding of the change is still open after the third round and waits for the owner's answer, the session
+   appends `stopped`, with a note that names that finding, and names no Ship.

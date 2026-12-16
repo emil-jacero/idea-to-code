@@ -109,7 +109,11 @@ the flow counts that grill as the grill of this phase.
 change that waits, parked or not, or on a part-built change after a build stopped on a design flaw.
 It keeps each closed slice, rewrites the open ones, and puts the trailer `Refine-Of: S<n>` on its
 plan commit; the resumed build treats the tests commits of open slices below it as void. A finding
-of verify is no refine: the fix round is its road ([The fix round](verify.md#the-fix-round)).
+of verify is no refine: the fix round is its road ([The fix round](verify.md#the-fix-round)), and so is a red
+check of the host or a conflict with the default branch at Ship. A new or a changed requirement that the owner adds in a
+comment at the final review of Ship ([Stage 1: Final review](ship.md#stage-1-final-review)) is a refine of the built
+change: it keeps each closed slice, adds the requirement with its scenario and a slice at the next free number, applies
+the plan gate again, which shows the changed plan, and pushes nothing.
 The refine appends `started` to the run folder named after the change, reads the ledger in the
 change folder, and checks each claim again ([The ledger](README.md#the-ledger)). It reopens the grill
 only for the owner's new input, each open entry and each entry that waits for a second look. It

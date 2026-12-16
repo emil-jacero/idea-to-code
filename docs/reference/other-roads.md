@@ -58,7 +58,7 @@ agent may write the test and the fix; the two-writer split and the test lock app
 (one seam, one red test, one minimal fix). Refactoring outside a change belongs to `code-review`
 ([`skills/code-review/SKILL.md`](../../skills/code-review/SKILL.md)). The commit rules
 ([The rules of every phase](README.md#the-rules-of-every-phase)) still hold, and a push needs the
-owner's ask ([Stage 2: Pull request](ship.md#stage-2-pull-request)).
+owner's ask ([Stage 2: Push and checks](ship.md#stage-2-push-and-checks)).
 
 > [!IMPORTANT]
 > **Owner:** The agent proposes the seams and asks one question per seam, stating what each option
