@@ -1,0 +1,14 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "assumption",
+      "contract"
+    ],
+    "reason": "The plan rests on choices of the agent that no answer of the owner settles: the fixed wait for the checks of the host, the reach of an approval with comments, and the merge round outside the test lock. The change also adds a step command, a tool that answers by its exit code and a field of the gate record, which are a contract.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-16T14:10:41Z"
+  }
+}
