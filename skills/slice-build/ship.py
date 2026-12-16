@@ -10,15 +10,28 @@ outside the change folder (named with the commit and the file). A record is open
 is empty or `open`; a lead, an item outside the change and an answered record never stop the
 change.
 
+`ship.py unseen --base <branch> (--change <name> | --since <commit>) [--patch]` says what the
+owner has not seen since a commit. With `--change` the commit is the `commit` of the result record
+in `gates.json` of the change, and that `gates.json` is left out; with `--since` the commit is as
+given. It looks at the local branch `--base` and at its remote-tracking branch, so a local branch
+that is behind its remote changes no answer. What the default branch brought in a merge is never
+unseen. Exit 0 and no output: nothing is unseen. Exit 1: the path of each file that holds something
+unseen, one on a line, or with `--patch` the patch in the form of `git diff`. A result record that
+holds an outcome and no commit gives exit 0, no output and one line on standard error that says so.
+A change with no outcome of the result gate, and a call with neither `--change` nor `--since`, are
+refused.
+
 The change folder is `openspec/changes/<name>/`, and the tool reads it from the root of the repo,
 so it runs from any folder of the repo. It changes no file, nothing of the index and no branch.
 
 Exit 2 is a refusal or a failure of git, with one line on standard error that starts with `ship:`
 and nothing on standard output. The tool refuses, before it runs git, a change name that is no
-plain name (an empty value, `.`, `..`, a path separator, an absolute path).
+plain name (an empty value, `.`, `..`, a path separator, an absolute path) and a value of `--base`
+or `--since` that starts with a dash.
 """
 
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -44,7 +57,18 @@ def build_parser():
     sub.required = True
     verified = sub.add_parser("verified", help="whether verify passed on the working branch")
     verified.add_argument("--change", required=True, help="the name of the change")
+    unseen = sub.add_parser("unseen", help="what the owner has not seen since a commit")
+    unseen.add_argument("--base", required=True, help="the default branch")
+    unseen.add_argument("--change", help="the name of the change; its result record names the commit")
+    unseen.add_argument("--since", help="the commit that the owner has seen")
+    unseen.add_argument("--patch", action="store_true", help="print the patch in place of the paths")
     return parser
+
+
+def no_dash(option, value):
+    """Refuse a value that git could read as an option."""
+    if value.startswith("-"):
+        raise Refusal("%s %r starts with a dash" % (option, value))
 
 
 def plain_change(change):
@@ -122,9 +146,91 @@ def verified(change):
     return 0
 
 
+def result_commit(root, change):
+    """The `commit` of the result record of the change; None when the record names none."""
+    path = root / "openspec" / "changes" / change / "gates.json"
+    if not path.is_file():
+        raise Refusal("the change %s holds no gates.json, so the result gate has no outcome" % change)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as err:
+        raise Refusal("cannot read gates.json: %s" % err)
+    record = data.get("result") if isinstance(data, dict) else None
+    if not isinstance(record, dict) or not record.get("outcome"):
+        raise Refusal("the result gate of the change %s has no outcome" % change)
+    commit = record.get("commit")
+    return str(commit) if commit else None
+
+
+def is_ancestor(root, old, new):
+    done = subprocess.run(["git", "merge-base", "--is-ancestor", old, new], cwd=root,
+                          capture_output=True, text=True)
+    return done.returncode == 0
+
+
+def base_commit_held(root, base):
+    """The newest commit of the default branch that the head holds, looking at the local branch
+    and at its remote-tracking branch."""
+    found = []
+    for ref in (base, "origin/%s" % base):
+        done = subprocess.run(["git", "merge-base", "HEAD", "--end-of-options", ref], cwd=root,
+                              capture_output=True, text=True)
+        if done.returncode == 0 and done.stdout.split():
+            found.append(done.stdout.split()[0])
+    if not found:
+        raise Refusal("neither the repo nor its remote holds the branch %s" % base)
+    best = found[0]
+    for other in found[1:]:
+        if is_ancestor(root, best, other):
+            best = other
+    return best
+
+
+def commit_of(root, name):
+    return git(root, "rev-parse", "--verify", "--end-of-options", "%s^{commit}" % name).strip()
+
+
+def unseen(base, change, since, patch):
+    if bool(change) == bool(since):
+        raise Refusal("unseen takes one of --change and --since")
+    no_dash("--base", base)
+    if since is not None:
+        no_dash("--since", since)
+    if change:
+        plain_change(change)
+    root = repo_root()
+    left = []
+    if change:
+        since = result_commit(root, change)
+        if since is None:
+            print("ship: the result record of %s names no commit, so nothing is counted unseen"
+                  % change, file=sys.stderr)
+            return 0
+        left = [":(exclude)openspec/changes/%s/gates.json" % change]
+    approved = commit_of(root, since)
+    held = base_commit_held(root, base)
+    # The automatic merge of what the owner saw with what the head holds of the default branch:
+    # the exit 1 of a conflict still prints its tree.
+    done = subprocess.run(["git", "merge-tree", "--write-tree", approved, held], cwd=root,
+                          capture_output=True, text=True)
+    out = done.stdout.split()
+    if done.returncode not in (0, 1) or not out:
+        raise Refusal("git merge-tree failed: %s" % done.stderr.strip())
+    command = ["diff", "--no-color", "--no-ext-diff", "--no-renames"]
+    if not patch:
+        command.append("--name-only")
+    text = git(root, *command, out[0], "HEAD", "--", ".", *left)
+    if not text.strip():
+        return 0
+    sys.stdout.write(text if text.endswith("\n") else text + "\n")
+    return 1
+
+
 def cli(argv=None):
     try:
         args = build_parser().parse_args(sys.argv[1:] if argv is None else argv)
+        if args.command == "unseen":
+            return unseen(args.base, args.change, args.since, args.patch)
         return verified(args.change)
     except Refusal as err:
         print("ship: %s" % err, file=sys.stderr)
