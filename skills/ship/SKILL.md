@@ -47,3 +47,17 @@ Ship runs in four stages, in this order: Final review, Push and checks, Archive,
 7. When the gate has its outcome, load the `idea-to-code:commit` skill and commit `gates.json`, with `--stage "Final review"` for the runner that runs the check command. That commit holds only `gates.json`, and `ship.py unseen` leaves it out, so it needs no review.
 
 Done when the `result` record holds an outcome, `gates.json` is committed, and `ship.py unseen --base <Base> --change <name>` exits 0.
+
+## Push and checks
+
+1. Load the `idea-to-code:pr` skill. Write the title and the body of the pull request as its Draft and Ship section says for Ship: the body comes from the built diff, the build report and the verify report, and it starts with the same box. Update the pull request with them (`gh pr edit`).
+2. Run the push check of the `idea-to-code:owner-gate` skill, then push the working branch with the lease push of the `idea-to-code:pr` skill.
+3. Ask the host for the checks: run `python3 <folder of the slice-build skill>/ship.py checks`, from the repo root. It waits for the checks itself and prints one line for each check and a last line. While it exits 3, run it again, up to four times in all. What follows each answer:
+   - **`checks: green` (exit 0):** the stage is done.
+   - **`checks: none` (exit 0):** say that the host reported no check. The stage is done, and Ship goes on to the archive.
+   - **`checks: red` (exit 1):** run `python3 <folder of the slice-build skill>/findings.py add --change <name> --pass <n> --check host_check --kind finding --why <one sentence> --cites <the name and the link of the check>` once for each line with the bucket `fail`, with the `<n>` of the last pass. Archive nothing. Run `ledger.py event` with `--step ship --event stopped` and a note that holds `host_check`, then run the fix round of the `idea-to-code:slice-build` skill, which is a round of its own, and the next pass of verify. The stage Final review starts again at item 1, so the final review comes before the next push.
+   - **`checks: conflict` (exit 1):** the pull request does not merge with the default branch. Archive nothing. Run `ledger.py event` with `--step ship --event stopped` and a note that holds `conflict`, and tell the owner.
+   - **`checks: running` (exit 3) four times in a row:** run `ledger.py event` with `--step ship --event stopped` and a note that holds the names of the checks that still run. Tell the owner which checks still run, as a message in the form of the `idea-to-code:inbox` skill. Archive nothing, and stop.
+   - **Exit 2:** the tool cannot ask the host: the session has no `gh` program, the repo is on another host than GitHub, or `gh` fails. Show the line of the tool and say that Ship cannot read the checks. Ask the owner whether they are green, as one question in the form of the `idea-to-code:grilling` skill. On the answer green, the stage is done. On any other answer, run `ledger.py event` with `--step ship --event stopped` and stop.
+
+Done when `ship.py checks` answered `checks: green` or `checks: none`, or the owner answered that the checks are green, and the pull request is at the pushed head of the branch.

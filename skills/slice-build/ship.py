@@ -21,20 +21,35 @@ holds an outcome and no commit gives exit 0, no output and one line on standard 
 A change with no outcome of the result gate, and a call with neither `--change` nor `--since`, are
 refused.
 
+`ship.py checks [--pr <number>] [--wait <seconds>] [--every <seconds>] [--settle <seconds>]` says
+what the checks of the host say for the head of the pull request (without `--pr`, the pull request
+of the current branch). It asks through `gh`, with a list of arguments and no shell, every
+`--every` seconds (15 when not given), for at most `--wait` seconds (480 when not given). It prints
+one line for each check of the last answer, `<bucket>  <name>  <link>`, where the bucket is `pass`,
+`fail`, `pending`, `skipping` or `cancel`, and then one last line:
+exit 0 with `checks: green` (every check passed or was skipped) or `checks: none` (the host listed
+no check for `--settle` seconds, 120 when not given); exit 1 with `checks: red` (a check failed;
+the tool leaves at the first failure) or `checks: conflict` (the host says that the pull request
+does not merge); exit 3 with `checks: running` (a check has not finished after the wait; a
+cancelled check counts as running). A head of the pull request that is not the head of the local
+branch, a missing `gh` and an error of `gh` give exit 2 with the error in the line.
+
 The change folder is `openspec/changes/<name>/`, and the tool reads it from the root of the repo,
 so it runs from any folder of the repo. It changes no file, nothing of the index and no branch.
 
 Exit 2 is a refusal or a failure of git, with one line on standard error that starts with `ship:`
 and nothing on standard output. The tool refuses, before it runs git, a change name that is no
-plain name (an empty value, `.`, `..`, a path separator, an absolute path) and a value of `--base`
-or `--since` that starts with a dash.
+plain name (an empty value, `.`, `..`, a path separator, an absolute path), a value of `--base`
+or `--since` that starts with a dash, and a value of `--pr` that is no whole number.
 """
 
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import yaml
@@ -62,7 +77,21 @@ def build_parser():
     unseen.add_argument("--change", help="the name of the change; its result record names the commit")
     unseen.add_argument("--since", help="the commit that the owner has seen")
     unseen.add_argument("--patch", action="store_true", help="print the patch in place of the paths")
+    checks = sub.add_parser("checks", help="what the checks of the host say for the pull request")
+    checks.add_argument("--pr", help="the number of the pull request; default: that of the branch")
+    checks.add_argument("--wait", type=whole_seconds, default=480,
+                        help="the seconds to wait for the checks to finish (480)")
+    checks.add_argument("--every", type=whole_seconds, default=15,
+                        help="the seconds between two asks of the host (15)")
+    checks.add_argument("--settle", type=whole_seconds, default=120,
+                        help="the seconds that the host may list no check before `checks: none` (120)")
     return parser
+
+
+def whole_seconds(text):
+    if not re.fullmatch(r"[0-9]+", text):
+        raise argparse.ArgumentTypeError("%r is no whole number of seconds" % text)
+    return int(text)
 
 
 def no_dash(option, value):
@@ -226,11 +255,92 @@ def unseen(base, change, since, patch):
     return 1
 
 
+def ask_host(*args):
+    """Run `gh` with a list of arguments and no shell: (exit code, standard output, standard error)."""
+    try:
+        done = subprocess.run(["gh", *args], capture_output=True, text=True)
+    except OSError as err:
+        raise Refusal("cannot run gh: %s" % err)
+    return done.returncode, done.stdout, done.stderr.strip()
+
+
+def ask_json(pr, command, fields):
+    """The JSON that `gh pr <command> --json <fields>` prints for the pull request; the exit code
+    and the error line when `gh` leaves with an error."""
+    code, out, err = ask_host("pr", command, "--json", fields, *([pr] if pr else []))
+    if code != 0:
+        return code, None, err
+    try:
+        return 0, json.loads(out), ""
+    except ValueError as err:
+        raise Refusal("gh pr %s printed no JSON: %s" % (command, err))
+
+
+def answer_of(pr, head):
+    """One ask of the host: ("conflict", []) or ("checks", <the checks listed now>)."""
+    code, view, err = ask_json(pr, "view", "headRefOid,mergeable,mergeStateStatus")
+    if code != 0:
+        raise Refusal("gh pr view failed: %s" % err)
+    if not isinstance(view, dict):
+        raise Refusal("gh pr view printed no mapping")
+    if view.get("headRefOid") != head:
+        raise Refusal("the pull request is at %s and the local branch is at %s: "
+                      "the branch is not pushed" % (view.get("headRefOid"), head))
+    if view.get("mergeable") == "CONFLICTING" or view.get("mergeStateStatus") == "DIRTY":
+        return "conflict", []
+    code, items, err = ask_json(pr, "checks", "bucket,name,link,state")
+    if code != 0:
+        if "no checks reported" in err:
+            return "checks", []
+        raise Refusal("gh pr checks failed: %s" % err)
+    if not isinstance(items, list):
+        raise Refusal("gh pr checks printed no list")
+    return "checks", [item for item in items if isinstance(item, dict)]
+
+
+def checks(pr, wait, every, settle):
+    if pr is not None and not re.fullmatch(r"[0-9]+", pr):
+        raise Refusal("--pr %r is no whole number" % pr)
+    if every < 1:
+        raise Refusal("--every takes at least one second")
+    head = git(repo_root(), "rev-parse", "HEAD").strip()
+    began = time.monotonic()
+    while True:
+        # Ask first, decide, and only then sleep: a slow ask never skips the last look.
+        kind, items = answer_of(pr, head)
+        elapsed = time.monotonic() - began
+        buckets = [str(item.get("bucket")) for item in items]
+        lines = ["%s  %s  %s" % (item.get("bucket"), item.get("name"), item.get("link"))
+                 for item in items]
+        if kind == "conflict":
+            answer, code = "checks: conflict", 1
+        elif "fail" in buckets:
+            answer, code = "checks: red", 1
+        elif not items:
+            if elapsed >= min(settle, wait):
+                answer, code = "checks: none", 0
+            else:
+                answer = None
+        elif all(bucket in ("pass", "skipping") for bucket in buckets):
+            answer, code = "checks: green", 0
+        elif elapsed >= wait:
+            answer, code = "checks: running", 3
+        else:
+            answer = None
+        if answer:
+            print("\n".join(lines + [answer]))
+            return code
+        limit = min(settle, wait) if not items else wait
+        time.sleep(max(0.0, min(every, limit - elapsed)))
+
+
 def cli(argv=None):
     try:
         args = build_parser().parse_args(sys.argv[1:] if argv is None else argv)
         if args.command == "unseen":
             return unseen(args.base, args.change, args.since, args.patch)
+        if args.command == "checks":
+            return checks(args.pr, args.wait, args.every, args.settle)
         return verified(args.change)
     except Refusal as err:
         print("ship: %s" % err, file=sys.stderr)

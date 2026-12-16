@@ -46,6 +46,8 @@ Each answer is applied in turn:
 
 A round that the owner's answer at the result gate starts (`idea-to-code:owner-gate`) is the round of the final review: a round of its own, outside the count of three. It starts with each change to code or tests that the owner asks for, first written as one record: `python3 <folder of the slice-build skill>/findings.py add --change <name> --pass <the last pass> --check result_gate --kind finding --why <one sentence> --where <path>:<line> --cites <the owner's comment>`. The place is the line of the comment, and for a comment with no line, the place where the change goes. The round then sorts and routes the record as any finding, and the next pass and its verdict see it.
 
+A finding of the check `host_check` starts a round of its own too, outside the count of three: a check of the host failed for the pull request at Ship. Ship writes one record for each failed check: `python3 <folder of the slice-build skill>/findings.py add --change <name> --pass <the last pass> --check host_check --kind finding --why <one sentence> --cites <the name and the link of the failed check>`. The record holds no place, so the call takes no `--where`. The round sorts it as a Fix finding, and the next pass and its verdict see it.
+
 Report to the owner: each finding with its route and outcome, each offending commit and each past commit with the owner's answer, the round's commits, every question put to the owner, every lead, and the `Project rules:` line and the `Check command:` line that the `idea-to-code:commit` skill gave at the commit of step 5.
 
 Done when the verdict of the next pass is passed ([Report and verdict](../verify/SKILL.md) of the verify skill), or every finding still open is with the owner after the third round.

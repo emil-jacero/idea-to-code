@@ -13,7 +13,8 @@ before. Leads, items outside the change and answered records do not count.
 [--cites <text>] [--introduced-by <commit>] [--type <security|code|test|docs>]
 [--thread-id <id>] [--thread-name <name>]` writes one record and prints its id, `F<n>`. A finding
 needs `--cites`: the rule, the requirement, the scenario, the CWE id or the answer that it breaks.
-Each kind but `answered` needs `--where`. A lead and an
+Each kind but `answered` needs `--where`, except a record of the check `host_check` or
+`merge`, which needs none. A lead and an
 outside item need `--type`, and the call also adds a debt entry with `debt.py add`, at the `to`
 commit of the pass, with the thread that the call gave, and prints its id, `D<n>`, after the id of
 the record. The thread is the thread of the run in the Inbox; it goes to the debt entry only, and
@@ -47,8 +48,10 @@ each top-level spec that a delta of the change names and each file that matches 
 `repo.commands.test_files` in `i2c.yaml` (matched as `runner.py` matches the test files of a tests
 commit; a repo with no such key leaves no file out as a test file).
 
-The checks that `--check` takes are the twenty-one of CHECKS below. The last, `result_gate`, is the
-check of the owner. Which changes that the owner asks for at the result gate become such a record,
+The checks that `--check` takes are the twenty-three of CHECKS below. `result_gate` is the
+check of the owner. The last two, `host_check` (a red check of the host) and `merge` (a conflict
+with the default branch), are the checks of Ship, a group of their own: a record of them needs no
+place. Which changes that the owner asks for at the result gate become such a record,
 and how the session writes it, are in The rounds of `skills/slice-build/FIX-ROUND.md`.
 
 The file is `openspec/changes/<name>/findings.yaml`. The tool runs inside the repo, from any folder
@@ -90,7 +93,9 @@ MECHANICAL = ("test", "check", "slice_check", "test_lock", "doc_examples", "reti
 READING = ("code_review", "smell", "unasked", "docs", "adr", "decisions", "verify_rules",
            "openspec", "leads")
 OWNER = ("result_gate",)
-CHECKS = MECHANICAL + READING + OWNER
+SHIP = ("host_check", "merge")
+CHECKS = MECHANICAL + READING + OWNER + SHIP
+NO_PLACE = SHIP
 RULES = ("openspec/verify.md", "none")
 PLACE = re.compile(r"^[^:\s][^:]*:\d+(-\d+)?$")
 FILE_NAME = "findings.yaml"
@@ -121,7 +126,7 @@ def build_parser():
     add = sub.add_parser("add", help="write one record and print its id")
     add.add_argument("--change", required=True)
     add.add_argument("--pass", dest="pass_number", required=True, type=int)
-    add.add_argument("--check", required=True, help="one of the twenty-one checks")
+    add.add_argument("--check", required=True, help="one of the twenty-three checks")
     add.add_argument("--kind", required=True, help="|".join(KINDS))
     add.add_argument("--why", required=True, help="one sentence")
     add.add_argument("--where", help="<path>:<line>[-<line>]")
@@ -133,7 +138,7 @@ def build_parser():
     done = sub.add_parser("done", help="mark a check as run on a pass")
     done.add_argument("--change", required=True)
     done.add_argument("--pass", dest="pass_number", required=True, type=int)
-    done.add_argument("--check", required=True, help="one of the twenty-one checks")
+    done.add_argument("--check", required=True, help="one of the twenty-three checks")
     done.add_argument("--note", help="a line for the end of the report")
     setter = sub.add_parser("set", help="write the route or the outcome of a record")
     setter.add_argument("--change", required=True)
@@ -291,11 +296,14 @@ def add_record(root, args):
         raise Refusal("a record needs a why")
     if args.kind == "finding" and not (args.cites or "").strip():
         raise Refusal("a finding needs --cites: the rule or requirement that it breaks")
-    if args.kind != "answered" and not args.where:
+    if args.kind != "answered" and not args.where and args.check not in NO_PLACE:
         raise Refusal("a record needs --where <path>:<line>[-<line>]")
     if args.where is not None and not PLACE.match(args.where):
         raise Refusal("a place needs a line: --where <path>:<line>[-<line>]")
     makes_debt = args.kind in ("lead", "outside")
+    if makes_debt and not args.where:
+        raise Refusal("a %s needs --where <path>:<line>[-<line>]: its debt entry holds the place"
+                      % args.kind)
     if makes_debt and args.debt_type not in debt.TYPES:
         raise Refusal("a %s needs --type, one of %s" % (args.kind, ", ".join(debt.TYPES)))
     if args.debt_type is not None and args.debt_type not in debt.TYPES:
