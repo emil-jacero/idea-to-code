@@ -1214,7 +1214,7 @@ entries:
     phase: "idea"
     scope: "product"
     kind: "choice"
-    status: "replaced"
+    status: "settled"
     opened_by: "q13"
     replaces: null
     asked: "2026-12-16T06:47:43Z"
@@ -3003,75 +3003,3 @@ entries:
       via: "chat"
       message: null
       key: null
-  - id: "q75"
-    type: "decision"
-    phase: "verify"
-    scope: "product"
-    kind: "question"
-    status: "settled"
-    opened_by: "q13"
-    replaces: "q22"
-    asked: "2026-12-16T18:44:14Z"
-    question: "After the archive, GitHub says that the pull request no longer merges with main. What does Ship do?"
-    background: "Finding F41 of pass 2 of verify: after the archive, the ship skill answers a conflict that the host reports as it answers a red check of the archive push, with a stop for the owner and no finding, and no requirement asked for that. The earlier entry settled that Ship waits for the checks of the archive push and that a red one stops for the owner; it named no conflict. Before the archive, a conflict becomes a finding of the check merge and a merge round."
-    options:
-      a: "Keep the stop: Ship marks nothing ready and tells you, and you decide (written into the spec)"
-      b: "Ship must resolve it by itself after the archive too (the record tool then has to read an archived change; a wider change)"
-    pros:
-      a: "The case is rare, and a stop is safe"
-      b: "No stop for the owner in that window"
-    cons:
-      a: "The owner must act on a conflict that a merge round could resolve"
-      b: "The record tool and the merge round would have to read an archived change"
-    recommended: "a"
-    reason: "The case can only come up in the minutes between the last merge test and the archive push, and reading archived changes is a change to the record tool of its own."
-    stakes: null
-    stopped: null
-    holds_up: null
-    predicted_answer: null
-    predicted_outcome: null
-    answer:
-      choice: "a"
-      text: null
-      why: "recommendation: The case can only come up in the minutes between the last merge test and the archive push, and reading archived changes is a change to the record tool of its own."
-      by: "owner"
-      rule: null
-      at: "2026-12-16T18:44:14Z"
-    thoughts: "The earlier entry rested on a red check as the only bad answer of the checks after the archive. What proved it too narrow: the tool has a second answer with exit 1, checks: conflict, and the ship skill gave it the same stop with no requirement behind it (finding F41 of pass 2)."
-    evidence: null
-    leads_to: "none"
-    doubt: null
-    observed: null
-    asked_in:
-      via: "chat"
-      message: null
-      key: null
-  - id: "q76"
-    type: "decision"
-    phase: "verify"
-    scope: "product"
-    kind: "choice"
-    status: "settled"
-    opened_by: "q75"
-    replaces: null
-    asked: "2026-12-16T18:44:43Z"
-    question: "Does Ship still wait for the checks of the archive push before it marks the draft ready?"
-    options:
-      a: "Yes, as q22 settled: Ship marks the draft ready only when the checks of the archive push are green or absent; a red check and a conflict that the host reports stop for the owner"
-    cons: null
-    recommended: "a"
-    reason: "The owner's answer on F41 widened the stop and left the wait for the checks of the archive push as it was."
-    predicted_answer: null
-    predicted_outcome: "none"
-    answer:
-      choice: "a"
-      text: null
-      why: null
-      by: "agent"
-      rule: null
-      at: "2026-12-16T18:44:43Z"
-    thoughts: null
-    evidence: null
-    leads_to: "none"
-    doubt: null
-    observed: null

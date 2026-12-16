@@ -60,12 +60,6 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 - **Now:** Only a finding of these two kinds goes without a file and line; a hint still needs one (the tool stays as it is, one sentence of the spec changes)
 - **Decided by:** owner
 
-### After the archive, GitHub says that the pull request no longer merges with main. What does Ship do?
-
-- **Before:** Does Ship wait for the checks again after it pushed the archive commit?: Yes: Ship marks the draft ready only when the checks of the archive push are green, and a red one stops for the owner
-- **Now:** Keep the stop: Ship marks nothing ready and tells you, and you decide (written into the spec)
-- **Decided by:** owner
-
 ## Product design
 
 | Decision | Decided | By |
@@ -85,6 +79,7 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | What does Ship do with a change whose result gate already has an outcome? | It shows no final review and goes on to the push, the checks and the archive | agent |
 | What does the final review look like with Plannotator off, or in a session with no Inbox tool? | The session shows the report of the overview in the chat and asks the one question of the gate there, as the result gate does today | agent |
 | Which checks of the host does Ship wait for? | Every check that the host reports for the pull request | agent |
+| Does Ship wait for the checks again after it pushed the archive commit? | Yes: Ship marks the draft ready only when the checks of the archive push are green, and a red one stops for the owner | agent |
 | Who starts Ship? | At run the session starts Ship by itself after a passed verify. At step verify ends by naming /idea-to-code:ship <change> | agent |
 | When does a run end? | When the draft pull request is marked ready for review, as today | agent |
 | Does a requirement that you add in the final review pass the plan gate again? | The plan gate, as for every plan: you approve the new requirement, its scenario and its slice before the build starts | owner |
@@ -107,8 +102,6 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | How does verify end, with the result gate gone? | At the verdict: a passed verify records itself, writes its last event and names Ship, and at run the session starts Ship. Verify has five stages | agent |
 | What does Ship ask of a change before the final review? | That verify passed on what the branch holds: the last pass has no open finding, and no commit after it changes a file outside the change folder. Else Ship names the verify command and stops | agent |
 | What does Ship do when ship.py checks says that the branch is not pushed? | It shows the line of the tool, appends stopped with a note and stops | agent |
-| After the archive, GitHub says that the pull request no longer merges with main. What does Ship do? | Keep the stop: Ship marks nothing ready and tells you, and you decide (written into the spec) | owner |
-| Does Ship still wait for the checks of the archive push before it marks the draft ready? | Yes, as q22 settled: Ship marks the draft ready only when the checks of the archive push are green or absent; a red check and a conflict that the host reports stop for the owner | agent |
 
 ### Where does the owner review the result of a change?
 
@@ -290,6 +283,18 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 **Not chosen:**
 
 - Only the checks that the repo marks as required: In a repo with no required check, Ship would wait for nothing
+
+---
+
+### Does Ship wait for the checks again after it pushed the archive commit?
+
+> Yes: Ship marks the draft ready only when the checks of the archive push are green, and a red one stops for the owner
+
+**Why:** A draft marked ready reads as done. An archived change cannot go back to Verify, so the owner decides what a red check means there.
+
+**Not chosen:**
+
+- No: Ship marks the draft ready right after the archive push: A pull request can stand ready with a red check, and the owner finds it at the merge
 
 ---
 
@@ -559,26 +564,6 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 - It asks the owner whether the checks are green, as for a host that it cannot ask: The checks that the owner could see are those of another head than the one that Ship pushed
 - It pushes again and asks the tool once more: The push ran with no error, so a second push hides what went wrong
-
----
-
-### After the archive, GitHub says that the pull request no longer merges with main. What does Ship do?
-
-> Keep the stop: Ship marks nothing ready and tells you, and you decide (written into the spec)
-
-**Why:** recommendation: The case can only come up in the minutes between the last merge test and the archive push, and reading archived changes is a change to the record tool of its own.
-
-**Not chosen:**
-
-- Ship must resolve it by itself after the archive too (the record tool then has to read an archived change; a wider change): The record tool and the merge round would have to read an archived change
-
----
-
-### Does Ship still wait for the checks of the archive push before it marks the draft ready?
-
-> Yes, as q22 settled: Ship marks the draft ready only when the checks of the archive push are green or absent; a red check and a conflict that the host reports stop for the owner
-
-**Why:** The owner's answer on F41 widened the stop and left the wait for the checks of the archive push as it was.
 
 ---
 
