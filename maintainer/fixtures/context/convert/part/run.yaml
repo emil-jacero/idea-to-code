@@ -1,9 +1,9 @@
 name: "part"
 created: 2026-11-02T09:00:00Z
 part:
-  number: 2
-  of: 3
-  after: "heron-count-first"
+  number: 4
+  of: 6
+  after: "context-artifacts"
 events:
   - at: 2026-11-02T09:00:00Z
     step: idea

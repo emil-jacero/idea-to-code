@@ -26,8 +26,16 @@ Its assumptions:
 - A choice of the agent is a `decision` and no `question` (the map: "An entry of kind `choice`:
   A `decision`").
 - The `thread` block of `run.yaml` becomes an `event` of the kind `thread` with `name` and the
-  old `id` as `thread`, and a block of `run.yaml` that no record type holds (`part`) is refused by
-  name (requirement: "The converter keeps every entry of an old ledger").
+  old `id` as `thread`, and a block of `run.yaml` that no record type holds is refused by name
+  (requirement: "The converter keeps every entry of an old ledger").
+
+Slice S14 turns the `part` block of `run.yaml` into an `event` of the kind `part` (requirement
+"The part of a cut run becomes an event"): the fixture `part` holds the number 4, the total 6 and
+`after` `context-artifacts` of the scenario, and the fixture `unknown-block` holds the made-up
+block `pond_weather` that no record type holds. Its assumptions:
+- The `source.ref` that names the `part` block is `run.yaml#part`, so the source is
+  `tool:run.yaml#part` (task 14.2), and its `at` is the oldest time of the run (task 14.5).
+- `number` and `of` are whole numbers in the record, as the context-log delta gives them.
 
 The class EveryRealFormTest holds a test for each form that the dry run on copies of the ledgers of
 the runs at work found (task 2.3); its expected values are the session's ruling on each map. Its
@@ -357,16 +365,38 @@ class EveryEntryTest(FixtureCase):
         self.assertIn("Threads:", lines)
         self.assertIn("- msg_000000heron0000000000009 Heron count", lines)
 
-    def test_a_block_that_no_type_holds_is_refused_by_name(self):
-        """Scenario: Every old entry has its record (a block of run.yaml that no type holds)
-        Fails when: the `part` block of run.yaml, which no record type holds, is dropped in
-        silence (exit 0, or a log is written), or the refusal does not name `part`.
+    def test_a_part_of_a_cut_run(self):
+        """Scenario: A part of a cut run
+        Fails when: the `part` block of run.yaml (number 4, total 6, after `context-artifacts`) is
+        refused or dropped, gives other than one `event` of the kind `part` with those three values,
+        its source is not `tool:run.yaml#part`, its `at` is not the oldest time of the run, or
+        `context-record check` refuses the log.
         """
         run_dir = self.fixture("part")
+        records = self.converted(run_dir)
+        parts = [r for r in of_type(records, "event") if r["body"].get("kind") == "part"]
+        self.assertEqual([(r["body"].get("number"), r["body"].get("of"), r["body"].get("after")) for r in parts],
+                         [(4, 6, "context-artifacts")], parts)
+        self.assertEqual(parts[0].get("source"), "tool:run.yaml#part")
+        self.assertEqual(parts[0].get("at"), "2026-11-02T09:00:00Z")
+        check = self.command(RECORD, "check", run_dir=run_dir)
+        self.assertEqual((check.returncode, check.stdout), (0, ""), message(check))
+
+    def test_a_block_that_no_type_holds(self):
+        """Scenario: A block that no type holds
+        Guard, delivered early by S2 and S3 (they refused every block of run.yaml that no type
+        holds by its name, `part` among them).
+        Fails when: the made-up block `pond_weather` of run.yaml is dropped in silence (exit 0, or
+        a log is written), the refusal does not name `pond_weather` on standard error, or a file of
+        the run folder is written or changed.
+        """
+        run_dir = self.fixture("unknown-block")
+        before = snapshot(run_dir)
         done = self.convert(run_dir)
         self.assertEqual(done.returncode, 1, message(done))
-        self.assertRegex(done.stderr, r"\bpart\b")
-        self.assertFalse((run_dir / "log.jsonl").exists())
+        self.assertRegex(done.stderr, r"\bpond_weather\b")
+        self.assertFalse((run_dir / "log.jsonl").exists(), message(done))
+        self.assertEqual(snapshot(run_dir), before, "the run folder changed\n" + message(done))
 
 
 class OldFormTest(FixtureCase):
@@ -819,11 +849,13 @@ class DoneWhenS2Test(FixtureCase):
     def test_done_when_each_fixture_converts_and_passes_the_check(self):
         """Scenario: Done when
         Fails when: a fixture folder of an old form (every folder under
-        maintainer/fixtures/context/convert/ but `part`, which holds a block no type holds) is
-        refused by the converter, or its log is refused by `context-record check`.
+        maintainer/fixtures/context/convert/ but `unknown-block`, which holds a block no type
+        holds; since S14 the `part` block converts) is refused by the converter, or its log is
+        refused by `context-record check`.
         """
-        names = sorted(p.name for p in FIXTURES.iterdir() if p.is_dir() and p.name != "part")
-        self.assertGreaterEqual(len(names), 21, names)
+        names = sorted(p.name for p in FIXTURES.iterdir() if p.is_dir() and p.name != "unknown-block")
+        self.assertIn("part", names)
+        self.assertGreaterEqual(len(names), 22, names)
         for name in names:
             with self.subTest(fixture=name):
                 run_dir = self.fixture(name)
