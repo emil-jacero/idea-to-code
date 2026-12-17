@@ -12,6 +12,13 @@ See `proposal.md` for why. The facts this design rests on were read on 2026-12-1
 - The owner's approval of that sample left the other open question of the thread open, and the reply said so. A question that no longer counts therefore keeps a thread among the waiting ones after a verdict.
 - A `Stopped:` line on the build-or-park question alone would not hold: the thread would leave "Stopped on you" when the owner answers that question, also while the review still waits.
 
+The facts were read again on 2026-12-17, with `main` at aee3266 and Plannotator 0.29.30, after the verify change and the Ship change had merged:
+
+- The lines that send the two reviews stand in step 3 of Apply a gate as before. Ship applies the result gate at its stage Final review.
+- The result gate sends two more reviews: the review after feedback, and the review of the commits after an approved commit. The same fresh sub-agent writes each, and each asks a verdict, so the rule of the item covers them as it stands (`skills/owner-gate/SKILL.md`, step 3 and Review after feedback).
+- Ship sends a review of the unseen commits in place of a review that still waits (`skills/ship/SKILL.md`, the stage Final review). No verdict arrives for the first review, so a rule that closes the item only at the verdict leaves its item open.
+- An action item takes a `Replaces:` line that names an open action item of the same thread. The replaced item reads "Replaced" and is no longer open. This was read in the program and the guide of Plannotator and was not sent. See `evidence/03-replaced-action-item/README.md`.
+
 ## Goals / Non-Goals
 
 **Goals:**
@@ -38,7 +45,7 @@ See `decisions.md`.
 - [The sub-agent of the result gate leaves the item out or does not report the message id] → The session reads the thread after the report of the sub-agent: an open action item shows there with its message. The owner-gate skill says what the brief holds.
 - [Between the verdict and the close the item is still open] → The thread stays under "Stopped on you" for the time the session needs to handle the reply.
 - [Plannotator later counts a waiting review by itself] → The item is then redundant and still correct. The report for Plannotator's maker asks for that, and a later change can remove the item.
-- [The verify change in work edits the same skill] → It edits the gate table and steps 2, 3 and 5 of the owner-gate skill and leaves the lines that send the review. Whichever change merges second resolves the conflict in step 3.
+- [The `Replaces:` line of an item in the note of a review was read in the program and never sent] → The first review that takes the place of a waiting review shows it. Should the Inbox refuse the line there, the `supersedes` field of the same call withdraws the old item, as `evidence/03-replaced-action-item/README.md` says, and the rule sits in one section of one skill.
 - [Rollback] → The change is text. Reverting the squash commit restores the old gate.
 
 ## Seam map
@@ -63,10 +70,11 @@ No row of the seam map is an interface, so the sheet holds no block. What the sk
   - When the verdict arrives, the session closes the item with `done` in its next message to the thread, by the id of the message of the review. A session that does not hold that id reads the thread first.
   - In that message the session also withdraws, with `supersedes`, a build-or-park question that is still open.
   - A new review after Send feedback carries a new item.
+  - A review that takes the place of a review that still waits carries its item with a `Replaces:` line after the `Watching:` line: the id of the open item of the review that waits, as `<message id>/<key>`, which the session reads from the thread. With no open item of that review in the thread, the item has no such line.
   - A Done, a Can't do it or a Skip on the item is no verdict: the gate has no outcome, the session says once in the thread that the verdict is still owed, and sends no new item.
   - At the result gate the sub-agent that writes the guide writes the item, and reports the id of the message.
   - A gate in the chat has no item.
-- `skills/owner-gate/SKILL.md`, step 3 of Apply a gate: the review of each gate carries the item of A gate that waits of the `inbox` skill; the brief of the sub-agent that writes the guide of the result gate holds the words of the item and asks for the id of the message in its report. Step 4: when the verdict arrives, the session closes what the gate left open in the thread, as that section says. The skill holds no form of the item and no `Stopped:` line of its own.
+- `skills/owner-gate/SKILL.md`, step 3 of Apply a gate: the review of each gate carries the item of A gate that waits of the `inbox` skill; the brief of the sub-agent that writes the guide of the result gate holds the words of the item, with the id of the open item of a review that the new review replaces, and asks for the id of the message in its report. This holds for each review of the result gate. Step 4: when the verdict arrives, the session closes what the gate left open in the thread, as that section says. The skill holds no form of the item and no `Stopped:` line of its own.
 
 The form of the item, as the live check sent it:
 
@@ -78,6 +86,12 @@ Give your verdict on the plan of <change>
 Stopped: the run waits at the plan gate
 Watching: your verdict on the review; I close this item when it arrives
 :::
+```
+
+The item of a review that takes the place of a review that waits holds one more line, after the `Watching:` line:
+
+```text
+Replaces: <id of the message of the review that waits>/<key of its open item>
 ```
 
 ## Libraries
@@ -98,6 +112,7 @@ Settled at Slices and tests.
 
 - The gate with Plannotator on: search for `guided review` and `the agent waits`.
 - The build-or-park question after a verdict: search for `unanswered` and `counts as build now`.
+- The review that Ship sends in place of a review that waits: search for `in place of the review that waits` in `docs/reference/ship.md`.
 
 ### Retired
 
@@ -111,9 +126,9 @@ none
 
 ### S1: A waiting gate stands under Stopped on you
 
-Delivers: plannotator-inbox "A gate that waits stands under Stopped on you", "The guide writer of the result gate writes the item", "The session closes the item of a gate when the verdict arrives", "A marked item of a gate is no verdict".
+Delivers: plannotator-inbox "A gate that waits stands under Stopped on you", "The item of a new review replaces the item of a review that waits", "The guide writer of the result gate writes the item", "The session closes the item of a gate when the verdict arrives", "A marked item of a gate is no verdict".
 Seam: The rule of a waiting gate
 May affect: none
 Depends on: none
 Done when: `skills/inbox/SKILL.md` holds the section A gate that waits with the form of the item and its close at the verdict, `skills/owner-gate/SKILL.md` points at that section in step 3 and in step 4 and holds no `Stopped:` line of its own, and the check command passes.
-Evidence: evidence/01-inbox-section-rule/README.md, how the Inbox sorts a thread and why a waiting review does not stand under Stopped on you (outside tool); evidence/02-marker-in-a-review/README.md, the live check of the item in the note of a review and of its close (outside tool)
+Evidence: evidence/01-inbox-section-rule/README.md, how the Inbox sorts a thread and why a waiting review does not stand under Stopped on you (outside tool); evidence/02-marker-in-a-review/README.md, the live check of the item in the note of a review and of its close (outside tool); evidence/03-replaced-action-item/README.md, how the item of a new review replaces the item of a review that waits (outside tool)

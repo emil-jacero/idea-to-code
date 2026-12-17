@@ -9,8 +9,8 @@ claims:
   - id: "c2"
     claim: "Guess: the flow asks for a guided review at the result gate of the owner-gate skill, with submit_guide and review: true, and sends no block with a Stopped: line beside it"
     mark: true
-    source: "skills/owner-gate/SKILL.md:41"
-    read_at: "013faa9"
+    source: "skills/owner-gate/SKILL.md:43"
+    read_at: "b20de36"
   - id: "c3"
     claim: "Guess: the body of submit_guide takes a question block or an action item with a Stopped: line, and the Inbox then shows the thread as Stopped on you"
     mark: true
@@ -24,8 +24,8 @@ claims:
   - id: "c5"
     claim: "Guess: a change in work on another branch (the verify change, draft 68) moves or rewrites the step that sends the guided review"
     mark: false
-    source: "skills/owner-gate/SKILL.md:41"
-    read_at: "013faa9"
+    source: "skills/owner-gate/SKILL.md:43"
+    read_at: "b20de36"
   - id: "c6"
     claim: "Guess: the plan gate, which sends the plan for approval, has the same gap: it waits for the owner and the thread does not show as Stopped on you"
     mark: true
@@ -44,18 +44,33 @@ claims:
   - id: "c9"
     claim: "The plan gate at run carries the build-or-park question, the plan gate at step and the result gate carry no question block"
     mark: true
-    source: "skills/owner-gate/SKILL.md:27"
-    read_at: "013faa9"
+    source: "skills/owner-gate/SKILL.md:42"
+    read_at: "b20de36"
   - id: "c10"
     claim: "No requirement of the specs asks for a Stopped: line at a gate; the spec asks only that the card of the run stands in In review with a You: line while a gate waits"
     mark: true
-    source: "openspec/specs/plannotator-inbox/spec.md:60"
-    read_at: "013faa9"
+    source: "openspec/specs/plannotator-inbox/spec.md:59"
+    read_at: "b20de36"
   - id: "c11"
     claim: "The verify change in work (local branch verify-passes-and-findings) edits steps 2, 3 and 5 of the owner-gate skill and its gate table, and leaves the lines that send the guided review as they are"
     mark: true
     source: "skills/owner-gate/SKILL.md:42"
-    read_at: "013faa9"
+    read_at: "b20de36"
+  - id: "c12"
+    claim: "The result gate sends two more reviews since the Ship change: the review after feedback and the review of the commits after an approved commit. Both are guided reviews with a verdict that the same fresh sub-agent writes"
+    mark: true
+    source: "skills/owner-gate/SKILL.md:43"
+    read_at: "b20de36"
+  - id: "c13"
+    claim: "Ship sends a review of the unseen commits in place of a review that still waits, so no verdict ever arrives for the first review and its action item stays open"
+    mark: true
+    source: "skills/ship/SKILL.md:41"
+    read_at: "b20de36"
+  - id: "c14"
+    claim: "An action item takes a Replaces: line that names an open action item of the same thread; the replaced one reads Replaced and is no longer open. Read in the program text and the guide of Plannotator 0.29.30, not sent"
+    mark: true
+    source: "evidence/03-replaced-action-item"
+    read_at: "b20de36"
 critical: []
 entries:
   - id: "q1"
@@ -483,4 +498,68 @@ entries:
     evidence: null
     leads_to: "none"
     doubt: null
+    observed: null
+  - id: "q14"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-17T12:26:28Z"
+    question: "What happens to the to-do of a review that another review replaces before its verdict?"
+    options:
+      a: "The to-do of the new review takes the place of the old one, which then reads Replaced and no longer counts"
+      b: "The old to-do stays open until the owner presses Done"
+      c: "The session marks the old to-do done when it sends the new review"
+    cons:
+      b: "The thread stays under Stopped on you after the approval, which is the fault this change removes, and a gate costs the owner a second act"
+      c: "Plannotator's guide says never to mark done what the agent did not see happen, and no verdict on the first review happened"
+    recommended: "a"
+    reason: "One open to-do for the one review that waits keeps the list true, and the owner still does one thing: give the verdict."
+    predicted_answer: null
+    predicted_outcome: "One more scenario in the plannotator-inbox delta and one more point in the new section of the inbox skill; no new slice"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T12:26:28Z"
+    thoughts: null
+    evidence: "evidence/03-replaced-action-item"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q15"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-17T12:26:28Z"
+    question: "How does the to-do of a new review take the place of the to-do of the review it replaces?"
+    options:
+      a: "A Replaces: line in the to-do of the new review, with the id of the open to-do of the review that waits"
+      b: "The supersedes field of the call that sends the new review"
+    cons:
+      b: "It is one more field for the sub-agent to set beside the note, and a send through the command line would have to carry it too"
+    recommended: "a"
+    reason: "The sub-agent of the result gate already writes the to-do from the words in its brief, so a line in those words needs no second instruction."
+    predicted_answer: null
+    predicted_outcome: "The form of the to-do in the inbox skill gains one optional line; the session reads the thread for the id before it sends"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T12:26:28Z"
+    thoughts: null
+    evidence: "evidence/03-replaced-action-item"
+    leads_to: "none"
+    doubt: "The Replaces: line of an action item was read in the program text of Plannotator and never sent in the note of a guided review; if the Inbox refuses it there, the send of the new review fails and the rule needs the supersedes field instead."
     observed: null

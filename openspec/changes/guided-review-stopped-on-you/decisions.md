@@ -28,6 +28,12 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 **Doubt:** A session that ended before the verdict never closes the item, and the thread then stays under Stopped on you until the owner presses Done.
 
+### How does the to-do of a new review take the place of the to-do of the review it replaces?
+
+> A Replaces: line in the to-do of the new review, with the id of the open to-do of the review that waits
+
+**Doubt:** The Replaces: line of an action item was read in the program text of Plannotator and never sent in the note of a guided review; if the Inbox refuses it there, the send of the new review fails and the rule needs the supersedes field instead.
+
 ## Product design
 
 | Decision | Decided | By |
@@ -37,6 +43,7 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | Which messages of a run carry the to-do with a Stopped: line? | Each guided review that asks a verdict at a gate: the plan gate, the plan gate of a refine and the result gate | agent |
 | What does the session do when the owner marks the to-do Done, Can't do it or Skip and gives no verdict? | It reads no verdict from it: the gate keeps waiting, the session says so once in the thread and sends no new to-do | agent |
 | What happens to a build-or-park question that is still open when the verdict of the plan gate arrives? | The session withdraws it in the message that closes the to-do, and it counts as approve and build, as today | agent |
+| What happens to the to-do of a review that another review replaces before its verdict? | The to-do of the new review takes the place of the old one, which then reads Replaced and no longer counts | agent |
 
 ### Where does the thread of a run stand in the Inbox list while a gate waits for the owner's verdict?
 
@@ -99,6 +106,19 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 ---
 
+### What happens to the to-do of a review that another review replaces before its verdict?
+
+> The to-do of the new review takes the place of the old one, which then reads Replaced and no longer counts
+
+**Why:** One open to-do for the one review that waits keeps the list true, and the owner still does one thing: give the verdict.
+
+**Not chosen:**
+
+- The old to-do stays open until the owner presses Done: The thread stays under Stopped on you after the approval, which is the fault this change removes, and a gate costs the owner a second act
+- The session marks the old to-do done when it sends the new review: Plannotator's guide says never to mark done what the agent did not see happen, and no verdict on the first review happened
+
+---
+
 ### Critical behaviours
 
 No behaviour of this change is marked as critical.
@@ -157,6 +177,7 @@ No behaviour of this change is marked as critical.
 | What does the to-do of a waiting gate hold? | An action item in the note of the review: an order to give the verdict on the plan or the result of the change by name, one or two sentences on what waits and that the session closes the item, a Stopped: line that names the gate, and a Watching: line that names the verdict | agent |
 | How does the session close the to-do when the verdict arrives? | With done in its next message to the thread, by the id of the message of the review, which closes each open action item of that message; a session that does not hold the id reads the thread first | agent |
 | Where does the rule stand in the inbox skill and in the owner-gate skill? | A new section A gate that waits in skills/inbox/SKILL.md, after The question block; in skills/owner-gate/SKILL.md, pointers to it in step 3 (the review and the brief of the guide writer) and in step 4 (the verdict) | agent |
+| How does the to-do of a new review take the place of the to-do of the review it replaces? | A Replaces: line in the to-do of the new review, with the id of the open to-do of the review that waits | agent |
 
 ### What does the to-do of a waiting gate hold?
 
@@ -191,6 +212,18 @@ No behaviour of this change is marked as critical.
 **Not chosen:**
 
 - Bullets under The Board in skills/inbox/SKILL.md: The Board section is about cards, and the to-do is a block of a message
+
+---
+
+### How does the to-do of a new review take the place of the to-do of the review it replaces?
+
+> A Replaces: line in the to-do of the new review, with the id of the open to-do of the review that waits
+
+**Why:** The sub-agent of the result gate already writes the to-do from the words in its brief, so a line in those words needs no second instruction.
+
+**Not chosen:**
+
+- The supersedes field of the call that sends the new review: It is one more field for the sub-agent to set beside the note, and a send through the command line would have to carry it too
 
 ## Slices and tests
 

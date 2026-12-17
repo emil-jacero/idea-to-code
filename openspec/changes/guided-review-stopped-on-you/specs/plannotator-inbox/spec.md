@@ -18,13 +18,29 @@ With Plannotator on, each guided review that asks a verdict at an owner gate SHA
 - **WHEN** the plan gate shows the plan in a repo with `global.plannotator: off`
 - **THEN** the session asks the one question of the gate in the chat and sends no action item
 
+### Requirement: The item of a new review replaces the item of a review that waits
+A guided review that takes the place of a review that still waits for its verdict SHALL carry its action item with a `Replaces:` line that names the open action item of that review, so that the thread holds one open action item of the gate. With no open action item of that review in the thread, the action item SHALL hold no `Replaces:` line.
+
+#### Scenario: A review takes the place of a review that waits
+- **WHEN** Ship sends a review of the unseen commits in place of a final review that still waits, and the action item of that review is open
+- **THEN** the action item of the new review holds a `Replaces:` line with the id of the open action item of the review that waits
+- **AND** the thread holds one open action item of the gate
+
+#### Scenario: The item of the review that waits is closed already
+- **WHEN** Ship sends a review in place of a review that still waits, and the owner has marked the action item of that review Done
+- **THEN** the action item of the new review holds no `Replaces:` line
+
 ### Requirement: The guide writer of the result gate writes the item
-At the result gate, the sub-agent that writes the guide SHALL write the action item into the note of its review, with the words that the session gives in its brief, and SHALL report the id of the message of the review to the session.
+At the result gate, the sub-agent that writes the guide SHALL write the action item into the note of its review, with the words that the session gives in its brief, and SHALL report the id of the message of the review to the session. This SHALL hold for each review of the result gate: the first review, the review after feedback and the review of the commits after an approved commit.
 
 #### Scenario: The result gate waits
 - **WHEN** a fresh sub-agent sends the guided review of the result gate
 - **THEN** the note of that review holds the action item with the order to give the verdict on the result of the change
 - **AND** the report of the sub-agent to the session names the id of the message of the review
+
+#### Scenario: A later review of the result gate waits
+- **WHEN** a fresh sub-agent sends the review after feedback, or the review of the commits after an approved commit
+- **THEN** the note of that review holds a new action item, as at the first review of the result gate
 
 ### Requirement: The session closes the item of a gate when the verdict arrives
 When the verdict of a guided review at a gate arrives, the session SHALL close the action item of that review itself, in its next message to the thread of the run, whatever the verdict is. A new guided review that follows Send feedback SHALL carry a new action item. When the verdict of the plan gate arrives and the build-or-park question of that gate is still open, the session SHALL withdraw that question in the same message.
