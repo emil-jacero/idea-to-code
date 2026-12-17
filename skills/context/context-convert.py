@@ -36,6 +36,9 @@ writes nothing.
 It keeps every old item or refuses the run and writes nothing: a key of the old files that no record
 type holds (the `part` block, a field this map does not know) is refused by name, never dropped in silence.
 
+It builds every record before it writes any and names each cause of a refusal on a line of its own,
+so a run that is refused leaves no log.
+
 Exit 0 done. 1 the run folder already holds a `log.jsonl`, the old ledger does not parse, an old record
 maps to no type, an old event names a step it cannot map (standard error lists the steps found), or the
 core refused a record. 2 a wrong call, no run folder, no ledger.
@@ -401,9 +404,11 @@ def plan_run(run_dir, ledger_path):
     events = run_file.get("events") or []
     steps = sorted({str(e.get("step")) for e in events if isinstance(e, dict)})
     bad = [s for s in steps if OLD_STEPS.get(s, s) not in ("idea", "build", "verify", "ship", "None")]
+    # Every cause is collected, so that one run names each of them; the records are built before any is written.
+    problems = []
     if bad:
-        raise Stop(1, "%s: an event names a step that maps to no step: %s" % (RUN_FILE, ", ".join(bad)),
-                   "steps found: %s" % ", ".join(steps))
+        problems += ["%s: an event names a step that maps to no step: %s" % (RUN_FILE, ", ".join(bad)),
+                     "steps found: %s" % ", ".join(steps)]
     plan = Plan()
     idea = text_of(ledger.get("idea"))
     if idea is None:
@@ -423,14 +428,15 @@ def plan_run(run_dir, ledger_path):
             raise Stop(1, "%s: an older wording of the idea holds no words" % LEDGER)
         plan.add("want", {"text": older}, "tool", idea_at, "tool:%s#idea-history-%d" % (LEDGER, number), "idea")
     for number, claim in enumerate(ledger.get("claims") or [], 1):
-        plan_claim(plan, claim, number, idea_at)
+        collect(problems, plan_claim, plan, claim, number, idea_at)
     for number, mark in enumerate(ledger.get("critical") or [], 1):
-        plan_critical(plan, mark, number, idea_at)
+        collect(problems, plan_critical, plan, mark, number, idea_at)
     ids = {}
     for entry in entries:
         if not isinstance(entry, dict) or not text_of(entry.get("id")):
-            raise Stop(1, "%s: an entry with no id maps to no record" % LEDGER)
-        plan_entry(plan, entry, idea_index, ids)
+            problems.append("%s: an entry with no id maps to no record" % LEDGER)
+            continue
+        collect(problems, plan_entry, plan, entry, idea_index, ids)
     thread = run_file.get("thread")
     if thread:
         if not isinstance(thread, dict) or set(thread) - {"name", "id"}:
@@ -451,24 +457,42 @@ def plan_run(run_dir, ledger_path):
         plan.add("event", body, "tool", idea_at, "tool:%s#autonomy" % RUN_FILE, "none")
     for number, event in enumerate(events, 1):
         what = "%s#event-%d" % (RUN_FILE, number)
-        if not isinstance(event, dict):
-            raise Stop(1, "%s: an event that is no mapping" % RUN_FILE)
-        only_keys(event, EVENT_KEYS, what)
-        kind = event.get("event")
-        if kind not in ("started", "ended", "stopped"):
-            raise Stop(1, "%s: the event %r maps to no record" % (what, kind))
-        step = OLD_STEPS.get(event.get("step"), event.get("step"))
-        body = {"kind": kind}
-        if step is not None:
-            body["step"] = step
-        if text_of(event.get("note")):
-            body["note"] = event["note"]
-        if text_of(event.get("session")):
-            body["session"] = str(event["session"])
-        plan.add("event", body, "tool", clock(event.get("at"), what), "tool:" + what, phase_of(step, what))
+        try:
+            plan_event(plan, event, what, idea_at)
+        except Stop as stop:
+            problems += stop.causes
+    if problems:
+        raise Stop(1, *problems)
     # Old time order; the order of the plan keeps a later record of one time after the earlier one.
     order = sorted(range(len(plan.items)), key=lambda n: (plan.items[n]["at"], n))
     return [plan.items[n] for n in order], plan.items
+
+
+def collect(problems, function, *args):
+    """Run one planning function; add the causes of a Stop to `problems` and go on to the next item."""
+    try:
+        function(*args)
+    except Stop as stop:
+        problems += stop.causes
+
+
+def plan_event(plan, event, what, idea_at):
+    """The record of one old event of the run file, or a Stop."""
+    if not isinstance(event, dict):
+        raise Stop(1, "%s: an event that is no mapping" % RUN_FILE)
+    only_keys(event, EVENT_KEYS, what)
+    kind = event.get("event")
+    if kind not in ("started", "ended", "stopped"):
+        raise Stop(1, "%s: the event %r maps to no record" % (what, kind))
+    step = OLD_STEPS.get(event.get("step"), event.get("step"))
+    body = {"kind": kind}
+    if step is not None:
+        body["step"] = step
+    if text_of(event.get("note")):
+        body["note"] = event["note"]
+    if text_of(event.get("session")):
+        body["session"] = str(event["session"])
+    plan.add("event", body, "tool", clock(event.get("at"), what), "tool:" + what, phase_of(step, what))
 
 
 def resolve(value, made):
