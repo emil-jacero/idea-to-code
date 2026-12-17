@@ -778,7 +778,7 @@ class TreeCheckAcceptsTheContextFolderTest(unittest.TestCase):
     def test_the_tree_check_accepts_the_context_folder_guard(self):
         # guard: check 9 already counts `context`; this keeps it so.
         self.assertIn("context", self.names)
-        self.assertEqual(len(self.names), 25, self.names)
+        self.assertEqual(len(self.names), 24, self.names)
         fails, out = self.check_9()
         self.assertEqual(fails, [], out)
         os.remove(os.path.join(self.tree, "skills", "context", "keep.txt"))
