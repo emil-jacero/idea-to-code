@@ -718,7 +718,7 @@ nothing else. The slice's code commit ticks its boxes
    part-built refine, see [Push and draft](../../skills/owner-gate/SKILL.md#push-and-draft) of the
    `idea-to-code:owner-gate` skill.
 7. At `run`, the gate carries one question beside its review: build now, or park. An unanswered
-   question counts as build now. A *parked change* stays on its pushed branch with its draft pull
+   question counts as build now, and the agent withdraws it when the verdict arrives. A *parked change* stays on its pushed branch with its draft pull
    request, starts no build, and waits for any session to pick it up
    ([`AUTONOMY.md`](../../skills/grilling/AUTONOMY.md)). At `step`, the phase ends by naming
    `/idea-to-code:build <change>` and starts nothing.

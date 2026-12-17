@@ -378,8 +378,17 @@ in the Inbox and the agent waits; with it off, the agent shows a summary with on
 > the change ships without it. An approval covers the commit that the review showed and no more. The agent never
 > approves for the owner; while the owner is away, the work waits.
 
+With Plannotator on, each guided review that asks a verdict carries one to-do in its note: the plan gate, the plan
+gate of a refine and each review of the result gate. The to-do names the gate in a `Stopped:` line, so the thread
+of the run stands under "Stopped on you" in the Inbox while the gate waits, and the owner sees first what the
+run waits for. The to-do is no second question: the agent closes it itself when the verdict arrives, so a gate
+still costs the owner one act. A Done, a Can't do it or a Skip on the to-do is no verdict, and the gate keeps
+waiting. A review sent after feedback carries a new to-do, and a review that takes the place of a review that
+still waits replaces the to-do of that review, so the thread holds one open to-do of the gate. A gate shown in the
+chat has no to-do. The form of the to-do is in [`skills/inbox/SKILL.md`](../../skills/inbox/SKILL.md#a-gate-that-waits).
+
 At `run`, the plan gate carries one question beside its review: build now, or park. An unanswered
-question counts as build now. A parked change waits on its pushed branch with its draft pull
+question counts as build now, and when the verdict arrives with the question still open, the agent withdraws it. A parked change waits on its pushed branch with its draft pull
 request ([Stage 8: Checks and gate](idea.md#stage-8-checks-and-gate)).
 
 The agent records each gate's outcome in `gates.json` inside the change folder (accepted by
