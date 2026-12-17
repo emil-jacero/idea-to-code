@@ -33,7 +33,7 @@ PHASES = ("idea", "build", "verify", "ship")  # the phase or step of a new write
 OLD_PHASES = ("explore", "propose")
 READ_PHASES = OLD_PHASES + PHASES
 SCOPES = ("product", "architecture", "program-design", "flow", "slices")
-KINDS = ("question", "choice")
+KINDS = ("question", "choice", "multi")
 STATUSES = ("open", "settled", "dropped", "replaced")
 TYPES = ("decision",)
 LEADS_TO = ("adr", "glossary", "guide", "idea", "rule", "none")
@@ -41,6 +41,9 @@ CRITERIA = ("money", "lost-data", "security", "public-contract")  # why a behavi
 MARK_BYS = ("agent", "owner")  # who marks a behaviour as critical
 IDEA_PARENT = "idea"  # the parent of an entry that the idea itself opened
 BYS = ("owner", "delegated", "agent", "rule")
+CARD_BYS = ("owner", "delegated")  # who may answer a multi-choice card
+NONE_BOX = "None of these"  # the last box of every card; no option of an entry holds it
+DETAIL_DASH = " — "  # the dash with a space on each side: the Inbox reads what follows as the detail
 
 # The key order of the form (skills/grilling/LEDGER.md), with `type` after `id` and `why`
 # in the answer. A key that the form does not know goes last, in its own order.
@@ -49,7 +52,7 @@ CLAIM_ORDER = ("id", "claim", "mark", "source", "read_at")
 CRITICAL_ORDER = ("behaviour", "criterion", "criterion_from", "why", "by", "at", "dropped_by", "dropped_why", "dropped_at")
 ENTRY_ORDER = (
     "id", "type", "phase", "scope", "kind", "status", "opened_by", "replaces", "asked",
-    "question", "background", "options", "pros", "cons", "recommended", "reason", "stakes", "stopped",
+    "question", "background", "options", "details", "pros", "cons", "recommended", "reason", "stakes", "stopped",
     "holds_up", "predicted_answer", "predicted_outcome",
     "answer", "thoughts", "evidence", "leads_to", "doubt", "second_look", "kept", "observed",
 )
@@ -534,6 +537,8 @@ def new_entry(data, args, kind):
 
 def render_chat(entry):
     """The question in the form of skills/grilling/SKILL.md, from the entry."""
+    if entry.get("kind") == "multi":
+        return render_card_chat(entry)
     lines = ["### %s: %s" % (entry["id"], entry["question"]), ""]
     if entry.get("background"):
         lines += [entry["background"], ""]
@@ -559,6 +564,8 @@ def render_chat(entry):
 
 def render_inbox(entry):
     """The question as a `:::question` block of the Plannotator Inbox, from the entry."""
+    if entry.get("kind") == "multi":
+        return render_card_inbox(entry)
     lines = [":::question", entry["question"], ""]
     if entry.get("background"):
         lines += [entry["background"], ""]
@@ -568,6 +575,103 @@ def render_inbox(entry):
             if (entry.get(key) or {}).get(letter):
                 lines.append("  %s: %s" % (label, entry[key][letter]))
     lines += ["", "Recommended: %s" % entry["options"][entry["recommended"]]]
+    if entry.get("reason"):
+        lines.append("Why: %s" % entry["reason"])
+    for label, key in (("Stakes", "stakes"), ("Stopped", "stopped"), ("Holds up", "holds_up")):
+        if entry.get(key):
+            lines.append("%s: %s" % (label, entry[key]))
+    lines.append(":::")
+    return "\n".join(lines)
+
+
+def parse_letters(text, options, what):
+    """Letters with commas between them, or the word `none`, as a list of letters of `options`."""
+    words = [w.strip() for w in str(text or "").split(",")]
+    if words == ["none"]:
+        return []
+    letters = []
+    for word in words:
+        if word == "none":
+            raise Refusal("%s %r holds none together with a letter: give letters, or none alone" % (what, text))
+        if not word:
+            raise Refusal("%s %r holds an empty letter: give letters with commas between them, or none" % (what, text))
+        need_letter(options, word, what)
+        if word not in letters:
+            letters.append(word)
+    return letters
+
+
+def parse_details(items, options):
+    """`--detail <letter>=<text>` as {letter: text or None}, one for each box, in the order of `options`."""
+    found = {}
+    for item in items or []:
+        letter, sep, text = item.partition("=")
+        if not sep or letter not in options or not text.strip() or "\n" in text.strip():
+            raise Refusal("detail %r is not <letter>=<text> with a letter of the boxes (%s) and a one-line text"
+                          % (item, ", ".join(options)))
+        if letter in found:
+            raise Refusal("detail %s is given twice" % letter)
+        found[letter] = text.strip()
+    return {k: found.get(k) for k in options}
+
+
+def check_labels(options):
+    """The labels of the boxes of a card: no box for none, no dash of the detail, no label twice."""
+    seen = set()
+    for label in options.values():
+        if label.strip().lower() == NONE_BOX.lower():
+            raise Refusal("the label %r is taken: the tool prints the box %s itself" % (label, NONE_BOX))
+        if DETAIL_DASH in label:
+            raise Refusal("the label %r holds a dash with a space on each side: the Inbox reads what follows as the detail" % label)
+        if label in seen:
+            raise Refusal("two boxes hold the label %r" % label)
+        seen.add(label)
+
+
+def names_of(entry, letters):
+    return [entry["options"][letter] for letter in letters]
+
+
+def join_names(names):
+    """`A`, `A and B`, `A, B and C`."""
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def render_card_chat(entry):
+    """The card in the chat form: each box with its letter, the box for none last, and the line that asks."""
+    lines = ["### %s: %s" % (entry["id"], entry["question"]), ""]
+    if entry.get("background"):
+        lines += [entry["background"], ""]
+    lines += ["**Boxes:**", ""]
+    recommended = entry.get("recommended") or []
+    for letter, label in entry["options"].items():
+        mark = " (recommended)" if letter in recommended else ""
+        lines += ["**%s. %s%s**" % (letter.upper(), label, mark), ""]
+        if (entry.get("details") or {}).get(letter):
+            lines += [entry["details"][letter], ""]
+    lines += ["**%s**" % NONE_BOX, ""]
+    named = join_names([k.upper() for k in recommended]) if recommended else "none"
+    lines += ["**Recommendation: %s.** %s" % (named, entry["reason"]), ""]
+    for label, key in (("Stakes", "stakes"), ("Stopped", "stopped"), ("Holds up", "holds_up")):
+        if entry.get(key):
+            lines.append("%s: %s" % (label, entry[key]))
+    if entry.get("stakes"):
+        lines.append("")
+    lines.append("Next: answer with the letters of the boxes to tick, with commas between them, or with none.")
+    return "\n".join(lines)
+
+
+def render_card_inbox(entry):
+    """The card as a `:::question-multi` block of the Plannotator Inbox: plain labels, the box for none last."""
+    lines = [":::question-multi", entry["question"], ""]
+    if entry.get("background"):
+        lines += [entry["background"], ""]
+    for letter, label in entry["options"].items():
+        detail = (entry.get("details") or {}).get(letter)
+        lines.append("- [ ] %s%s" % (label, DETAIL_DASH + detail if detail else ""))
+    lines.append("- [ ] %s" % NONE_BOX)
+    recommended = entry.get("recommended") or []
+    lines += ["", "Recommended: %s" % (join_names(names_of(entry, recommended)) if recommended else NONE_BOX)]
     if entry.get("reason"):
         lines.append("Why: %s" % entry["reason"])
     for label, key in (("Stakes", "stakes"), ("Stopped", "stopped"), ("Holds up", "holds_up")):
@@ -633,14 +737,47 @@ def make_question(data, args, replaces):
     return entry
 
 
+def make_card(data, args, replaces):
+    """The new open entry of `ask --multi`, checked against the ledger; nothing is written."""
+    if args.pro:
+        raise Refusal("ask --multi takes no --pro: a box holds a label and a detail only")
+    if args.con:
+        raise Refusal("ask --multi takes no --con: a box holds a label and a detail only")
+    entry = new_entry(data, args, "multi")
+    options = entry["options"]
+    check_labels(options)
+    entry["details"] = parse_details(args.detail, options)
+    recommended = parse_letters(args.recommended, options, "recommended")
+    predicted = parse_letters(args.predicted_answer, options, "predicted answer")
+    known = {e.get("id") for e in data.get("entries") or [] if isinstance(e, dict)}
+    if replaces is not None and replaces not in known:
+        raise Refusal("--replaces names %s, which is no entry" % replaces)
+    parent = parent_of(data, args.opened_by, replaces)
+    background, stakes = (args.background or "").strip(), (args.stakes or "").strip()
+    stopped, holds_up = (args.stopped or "").strip(), (args.holds_up or "").strip()
+    if not background:
+        raise Refusal("ask needs the --background: one to three sentences for a reader who has seen nothing")
+    if (stopped or holds_up) and not stakes:
+        raise Refusal("--stopped and --holds-up need --stakes: say what hangs on the question")
+    entry["background"] = background
+    entry["stakes"], entry["stopped"], entry["holds_up"] = stakes or None, stopped or None, holds_up or None
+    entry["recommended"] = recommended
+    entry["replaces"] = replaces
+    entry["opened_by"] = parent
+    entry["predicted_answer"] = predicted
+    entry["predicted_outcome"] = (args.predicted_outcome or "").strip() or None
+    entry["asked_in"] = {"via": "chat", "message": None, "key": None}
+    return entry
+
+
 def cmd_ask(args):
-    if args.multi:
-        raise NotImplementedError("not implemented")
+    if args.detail and not args.multi:
+        raise Refusal("--detail belongs to a card: add --multi")
     refuse_archive(args.run)
     need_predictions(args, args.phase in ("build", "verify") and args.replaces is not None)
     with Locked(args.run):
         data = load(args.run)
-        entry = make_question(data, args, args.replaces)
+        entry = (make_card if args.multi else make_question)(data, args, args.replaces)
         data["entries"] = list(data.get("entries") or []) + [entry]
         write_ledger(args.run, data)
     # The entry is in the ledger: only now is the question shown or sent.
@@ -916,6 +1053,8 @@ def settle(entry, args, at=None):
     """Record the answer of `answer` or `replace` on an open entry; raises before it changes it."""
     if entry.get("status") != "open":
         raise Refusal("entry %s is %s: only an open entry is answered" % (entry.get("id"), entry.get("status")))
+    if entry.get("kind") == "multi":
+        return settle_card(entry, args, at)
     if args.choice != "other":
         need_letter(entry.get("options") or {}, args.choice, "choice")
     why = args.why if (args.why or "").strip() else None
@@ -934,6 +1073,20 @@ def settle(entry, args, at=None):
     }
 
 
+def settle_card(entry, args, at=None):
+    """Record the answer of `answer` on an open card: the letters of the picked boxes, or `other`.
+    The note is the why and may be missing."""
+    if args.by not in CARD_BYS:
+        raise Refusal("a card is answered by the owner or as delegated, not --by %s" % args.by)
+    choice = "other" if args.choice == "other" else parse_letters(args.choice, entry.get("options") or {}, "choice")
+    why = args.why if (args.why or "").strip() else None
+    entry["status"] = "settled"
+    entry["answer"] = {
+        "choice": choice, "text": args.text if choice == "other" else None,
+        "why": why, "by": args.by, "rule": None, "at": at or now(),
+    }
+
+
 def replaced_entry(data, entry):
     """The entry that `entry` replaces, or None when it replaces none."""
     replaces = entry.get("replaces")
@@ -947,6 +1100,8 @@ def answer_words(entry):
     The words are the text of the picked option, or the text of the owner for `other`."""
     answer = entry["answer"]
     choice = answer.get("choice")
+    if isinstance(choice, list):
+        return tuple(choice), " ".join(" ".join(names_of(entry, choice)).split())
     source = answer.get("text") if choice == "other" else (entry.get("options") or {}).get(choice)
     return choice, " ".join(str(source or "").split())
 
@@ -1136,8 +1291,20 @@ def cmd_check(args):
                 failures.append("entry %s: answer by %r is not one of %s" % (eid, answer.get("by"), ", ".join(BYS)))
             if answer.get("by") == "rule" and not answer.get("rule"):
                 failures.append("entry %s: answer by rule holds no rule" % eid)
-            if answer.get("by") == "owner" and not answer.get("why"):
+            if answer.get("by") == "owner" and not answer.get("why") and entry.get("kind") != "multi":
                 warnings.append("entry %s: the owner answer holds no why" % eid)
+        if entry.get("kind") == "multi":
+            boxes = entry.get("options") if isinstance(entry.get("options"), dict) else {}
+            lists = [("recommended", entry.get("recommended")), ("predicted answer", entry.get("predicted_answer"))]
+            if isinstance(answer, dict) and answer.get("choice") != "other":
+                lists.append(("picked", answer.get("choice")))
+            for name, letters in lists:
+                if not isinstance(letters, list):
+                    failures.append("entry %s: the %s letters are not a list" % (eid, name))
+                    continue
+                for letter in letters:
+                    if letter not in boxes:
+                        failures.append("entry %s: the %s letter %s is no box of the card" % (eid, name, letter))
         if entry.get("kind") == "question":
             replacing_late = entry.get("phase") in ("build", "verify") and entry.get("replaces") is not None
             if not replacing_late and (entry.get("predicted_answer") is None or entry.get("predicted_outcome") is None):
@@ -1381,6 +1548,8 @@ def decided_text(entry):
     answer = entry.get("answer") or {}
     if answer.get("choice") == "other":
         return one_line(answer.get("text"))
+    if isinstance(answer.get("choice"), list):
+        return one_line("; ".join(names_of(entry, answer["choice"])) or NONE_BOX)
     return one_line((entry.get("options") or {}).get(answer.get("choice")))
 
 
@@ -1999,11 +2168,13 @@ def build_parser():
         sub.add_argument("--stopped", help="what the question stops")
         sub.add_argument("--holds-up", help="what the question holds up")
 
-    sub = commands.add_parser("ask", help="write an open question, then print it or send it to the Inbox")
+    sub = commands.add_parser("ask", help="write an open question, or with --multi a card of several boxes, then print it or send it to the Inbox")
     run_option(sub)
     entry_options(sub)
-    sub.add_argument("--recommended", required=True, help="the letter of the recommended option")
-    sub.add_argument("--predicted-answer", help="the letter that the owner is predicted to pick")
+    sub.add_argument("--recommended", required=True,
+                     help="the letter of the recommended option; with --multi, letters with commas between them, or none")
+    sub.add_argument("--predicted-answer",
+                     help="the letter that the owner is predicted to pick; with --multi, letters with commas between them, or none")
     sub.add_argument("--predicted-outcome", help="what the predicted answer causes, or none")
     sub.add_argument("--replaces", help="the entry that this one replaces")
     sub.add_argument("--opened-by", help="the entry whose answer opened this one, or idea; needed unless --replaces is given")
@@ -2047,7 +2218,7 @@ def build_parser():
     sub = commands.add_parser("answer", help="settle an open entry with an answer")
     run_option(sub)
     sub.add_argument("--id", required=True, help="the id of the entry")
-    sub.add_argument("--choice", required=True, help="a letter of the options, or other")
+    sub.add_argument("--choice", required=True, help="a letter of the options, or other; on a card, letters with commas between them, none, or other")
     sub.add_argument("--text", help="the words of the owner, for the choice other")
     sub.add_argument("--why", help="why the answer was given")
     sub.add_argument("--by", required=True, choices=BYS,

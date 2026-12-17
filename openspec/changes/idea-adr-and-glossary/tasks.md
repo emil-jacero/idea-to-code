@@ -4,12 +4,12 @@
 
 A writer that edits a skill loads the `writing-for-agents` skill first.
 
-- [ ] 1.1 Add tests in a new file `maintainer/test_ledger_card.py`, at the command line of `ledger.py` on a temporary run folder, for the scenarios A card with three boxes, A card that recommends no box, A card with no background, A card with a pro, A box named None of these, Two boxes with one label, A label that holds the dash of the detail and A recommended letter that names no box.
-- [ ] 1.2 Add tests in the same file for the scenarios A card that recommends none names the box for none, The Inbox form of a card and The chat form of a card.
-- [ ] 1.3 Add tests in the same file for the scenarios Two boxes are picked, No box is picked, A pick with no why, A picked letter that names no box, A card answered by the agent, The owner answers a card in words and A sound card passes the check.
-- [ ] 1.4 Add `--multi` and `--detail` to `ask` in `skills/ledger/ledger.py`, the kind `multi` with its fields, the lists of `--recommended` and `--predicted-answer`, the refusals, and the Inbox form and the chat form with the box `None of these`, as the block The multi-choice entry of the ledger tool of the interface sheet says; the tests of 1.1 and 1.2 pass.
-- [ ] 1.5 Let `answer` settle an entry of the kind `multi` with a list of letters, `none` or `other`, with no why needed, and let `check` accept such an entry with no warning on a missing why; the tests of 1.3 pass.
-- [ ] 1.6 Describe `ask --multi` and the answer of a card in `skills/ledger/SKILL.md`, with one example line for each at the end of its block of example lines, so that the ids of the lines before them stay, and describe the entry of the kind `multi` in `skills/grilling/LEDGER.md`.
+- [x] 1.1 Add tests in a new file `maintainer/test_ledger_card.py`, at the command line of `ledger.py` on a temporary run folder, for the scenarios A card with three boxes, A card that recommends no box, A card with no background, A card with a pro, A box named None of these, Two boxes with one label, A label that holds the dash of the detail and A recommended letter that names no box.
+- [x] 1.2 Add tests in the same file for the scenarios A card that recommends none names the box for none, The Inbox form of a card and The chat form of a card.
+- [x] 1.3 Add tests in the same file for the scenarios Two boxes are picked, No box is picked, A pick with no why, A picked letter that names no box, A card answered by the agent, The owner answers a card in words and A sound card passes the check.
+- [x] 1.4 Add `--multi` and `--detail` to `ask` in `skills/ledger/ledger.py`, the kind `multi` with its fields, the lists of `--recommended` and `--predicted-answer`, the refusals, and the Inbox form and the chat form with the box `None of these`, as the block The multi-choice entry of the ledger tool of the interface sheet says; the tests of 1.1 and 1.2 pass.
+- [x] 1.5 Let `answer` settle an entry of the kind `multi` with a list of letters, `none` or `other`, with no why needed, and let `check` accept such an entry with no warning on a missing why; the tests of 1.3 pass.
+- [x] 1.6 Describe `ask --multi` and the answer of a card in `skills/ledger/SKILL.md`, with one example line for each at the end of its block of example lines, so that the ids of the lines before them stay, and describe the entry of the kind `multi` in `skills/grilling/LEDGER.md`.
 
 ## 2. A card goes through the Inbox round
 

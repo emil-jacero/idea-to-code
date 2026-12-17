@@ -31,7 +31,7 @@ entries:
   - id: q3
     phase: idea                 # idea | build | verify | ship
     scope: program-design       # product | architecture | program-design | flow | slices
-    kind: question              # question (put to the owner) | choice (your own)
+    kind: question              # question (put to the owner) | choice (your own) | multi (a card of several boxes)
     status: settled             # open | settled | dropped | replaced
     opened_by: q1               # the entry whose answer opened this one, or the word idea; null only in an entry from before
     replaces: null              # the entry that this one replaces, or null
@@ -70,6 +70,23 @@ entries:
 ```
 
 `critical add` writes a mark to `critical` and creates the list when it is missing. `init` writes an empty list. Each mark holds one requirement of the change, one criterion and one sentence why, with `by: agent`, or `by: owner` when the call passes `--by owner`. `critical drop --behaviour <name> --why <text> [--by agent|owner]` sets `dropped_by`, `dropped_why` and `dropped_at` on the mark that stands, and the record stays: the owner's correction of a mark at the plan gate is a drop or an add with `--by owner`. A ledger with no list prints no block of marks, and a dropped mark has no row in the block. `lint` lists each mark that stands on a name that is no requirement of the change folder.
+
+An entry of the kind `multi` is a card: a question that the owner answers by ticking none, one or several boxes. `ask --multi` writes it as an open entry with the fields of a question, with these differences:
+
+- `options` holds the boxes, `letter: label`, in the order to show. No option holds the label `None of these`: the tool prints that box last on every card.
+- `details` maps each letter to the one-line detail of its box, or to `null`.
+- `recommended` and `predicted_answer` are lists of letters, empty when no box is recommended or predicted.
+- The entry holds no `pros` and no `cons`.
+- `answer.choice` is a list of the picked letters, empty for none, or the word `other` with `text`. `answer.why` is the note of the owner, or `null`: an owner answer on a card needs no why. Only `by: owner` and `by: delegated` settle a card.
+
+```yaml
+    kind: multi
+    options: {a: "Retries live in the config", b: "One queue per tenant", c: "Uploads go through the gateway"}
+    details: {a: "passes all five tests", b: null, c: null}
+    recommended: [a, c]
+    predicted_answer: [a, c]
+    answer: {choice: [a, c], text: null, why: null, by: owner, rule: null, at: 2026-11-27T10:00:00Z}
+```
 
 `ask` writes `background`, `pros`, `cons`, `stakes`, `stopped` and `holds_up` from `--background`, `--pro`, `--con`, `--stakes`, `--stopped` and `--holds-up`, and refuses a question with no background or an option with no pro or no con. An entry from before these fields holds none of them. The tool takes each time from its clock, quotes each text value, and parses the file after each write. It writes `type: decision` on each entry, and `why` in each answer: the reason that the answer was given. `answer`, `choice` and `replace` write `thoughts`, `evidence` and `leads_to` from `--thoughts`, `--evidence` and `--leads-to`; with none of them the entry holds `null`, `null` and `none`. `--evidence` takes a path relative to the folder that holds the ledger. The tool leaves `observed` at `null`. It writes `questions.yaml.sha256` beside the ledger, and `check` fails when the ledger no longer matches it. The write stage moves the two files together.
 
