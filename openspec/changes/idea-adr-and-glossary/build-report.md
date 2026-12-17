@@ -233,6 +233,45 @@ Checks of the round: the test lock against `27c1cd7` passed, by hand. The whole 
 
 Leads that stay with the owner, each with a debt entry: F1 and F2 (the wording of the decision record), F3 to F8 (smells of code and of tests), F13 (`ask --multi` takes an entry as its parent) and F17 (a replacing card in build or verify is refused with no predicted answer; the flow asks a card only in the Idea phase).
 
+### Round 2, after pass 2
+
+Pass 2, full, `9099c47..c373339`: 5 findings of the change, 6 leads (F30 to F33, F35 and F40, debt entries D174 to D178 and D180) and 1 item outside the change (F37, debt entry D179). This round corrected the leads F35 and F40 and the item F37. The tests, the check command and the test lock passed. Every finding of pass 1 stayed closed.
+
+| Finding | Route | Outcome | Where it is done |
+| --- | --- | --- | --- |
+| F29: the decision record says the ledger file gains a second kind of entry, and `multi` is the third | fix | fixed | `57c000d`: "a third kind of entry, beside `question` and `choice`" in `docs/adr/001-ledger-records-multi-choice-cards.md` |
+| F34: `pull` refuses a `--leads-to` item with no `=` and two items for one id, which no requirement asked for | owner | answered | The owner kept both refusals. `c0153e1` holds the requirement A malformed leads-to of a pull is refused, one sentence of the interface sheet, and three tests of it |
+| F36: the title of commit `e98b922` is a noun phrase, and the commit rule asks for the imperative mood | past commit | answered | The owner kept the commit as it is. The record line stands under Answers below |
+| F38: `skills/ledger/SKILL.md` says `--replaces` asks a settled card again with new boxes | docs | fixed | `30bdcfc`: the bullet says that it asks a whole card again, that the new card takes the place of the old one in the decisions file, and that it is not for one decision of a card |
+| F39: the row of the grilling skill in `skills/CREDITS.md` leaves out most of what the change did to that skill | docs | fixed | `30bdcfc`: the row records the entry of the kind `multi`, the `**Not picked:**` list, the form of `--leads-to` for `pull`, and the rule of the Idea phase |
+
+Two of the findings are slips of the session in round 1. For F34, the session told the code writer of round 1 to refuse the two inputs and did not write them into the spec. For F36, the session wrote the title.
+
+The owner's answers, 2026-12-17, in the thread of the run, each the recommended option:
+
+- F34: keep them and write them into the spec.
+- F36: keep it as it is.
+
+Commits of the round, in the order of its writers:
+
+- `c0153e1` test(ledger): cover the malformed leads-to that pull refuses (tests commit, `Tests-For: verify`). It carries the spec edit of the answer on F34.
+- `57c000d` fix(idea): count the kinds of entry and name the batch of two cards (fix commit).
+- `30bdcfc` docs(ledger): say what replaces asks and credit the grilling changes (docs commit).
+
+The test writer of the round (size large): three tests in the new class `TestAMalformedLeadsToOfAPullIsRefused` of `maintainer/test_ledger_card.py`, 82 tests in the file. All three are guard tests of the requirement A malformed leads-to of a pull is refused: they pass before any code, because the code of round 1 holds the behaviour. Each failed on its assertion of the exit code under a break of `skills/ledger/ledger.py`, and all three failed on the assertion that no thread is read under a fourth break. The file was restored from a copy and compared after each break. Its assumptions: the output names the item as it was given (`q1`, `q1=`); a refused pull shows as a ledger and a hash file that are the same byte for byte, with the answered card still open.
+
+The first text of the new requirement also refused an empty id. No scenario covers it, and no test can single it out, because the tool refuses such an item as an id that names no entry all the same. The session brought the text in line with its two scenarios before the tests commit.
+
+The code writer of the round (size small): F29, and the lead F40. For F40, `skills/grilling/SKILL.md` and `skills/idea/LEVELS.md` now name the two cards of one level as the second batch that the rule of one question per message allows, beside the gap questions. Its assumption: the count in the decision record names the two kinds that stood before. No disputed test, no departure, no bug left.
+
+The docs writer of the round (size small): F38, F39 and the item F37, the word reviewer in the row of the domain-modeling skill in `skills/CREDITS.md`, which now reads the readers of verify. To keep `skills/ledger/SKILL.md` under its size limit it shortened the wording of its own bullet. The session read the text and found that one cut took out the words that say what a card is, which no other line of that file says. A second writer put them back before the docs commit; the body of the file is 23,986 bytes against a limit of 24,000.
+
+Checks of the round: the test lock against `c0153e1` passed, by hand. The whole suite passed before the fix commit and after the docs commit (50 files passed, 0 failed, 0 errored), and the check command passed before each commit that is no tests commit (10 checks, 0 failures).
+
+Leads that stay with the owner, each with a debt entry: those of round 1, and F30 to F33 (the `<key>=<value>` parse and the set of known ids repeated in `skills/ledger/ledger.py`, and two repeats in the test file). The lead F35 names the same text as F38, and the docs commit closed it. The debt entries D178, D179 and D180 still stand in the debt log, and the owner closes them there.
+
 ### Answers
 
-No record line: the round holds no answer on an offending commit, on a past commit or on a base failure.
+- Answer: past | e98b92223bca92e93f8751ea4f71538032ab562b | keep | the title is a noun phrase and not in the imperative mood | 2026-12-17T15:16Z
+
+Round 1 holds no answer on an offending commit, on a past commit or on a base failure.

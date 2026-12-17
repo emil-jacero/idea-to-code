@@ -52,6 +52,66 @@ passes:
   - docs tool exited 0 with no line
   - docs tool exited 0 with no line
   - no past records
+- number: 2
+  kind: full
+  base: origin/main
+  rules: openspec/verify.md
+  from: 9099c470f6e3b9bd871a7cf264364e8229b424ee
+  to: c373339a9c87c70208d700671c6686444cefe098
+  at: '2026-12-17T14:28:06Z'
+  ran:
+  - verify_rules
+  - adr
+  - smell
+  - decisions
+  - unasked
+  - openspec
+  - code_review
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  - docs
+  notes:
+  - 'openspec/verify.md is the unedited template: no active check and no repo rule,
+    so nothing to apply'
+  - 'ADR-001 reviewed: Q1 passes (ticked on the ADR card in decisions.md), Q2-Q4 and
+    Q6 pass, Q5 fails on a wrong count of entry kinds, Q7 n/a (not on main); pass-1
+    leads F1 and F2 already in debt, not repeated'
+  - 'Pass 1 leads F3 to F8 still stand and were not recorded again; no CWE Top 25
+    weakness: plannotator and git run from argument lists, save_thread checks the
+    thread id.'
+  - 'decisions.md holds no Changed in the build section; each of its decisions read
+    against the whole diff, the fix round included: F11 and F12 of pass 1 are fixed,
+    and the lead F13 (ask --multi takes an entry as its parent, debt D170) stands
+    as logged'
+  - Read the whole diff from 9099c47 against the six delta specs, tasks.md, the interface
+    sheet and the Done when lines; F15 and F16 behaviours are now asked by the requirement
+    A malformed detail or list of letters is refused; the delegated answer left off
+    the ADR card is read as in pass 1.
+  - 19/19 tasks; every ADDED and MODIFIED requirement of the six delta specs maps
+    to ledger.py or the skill text (LEVELS.md The cards and the pointing skills);
+    each ledger-tool scenario, the fix-round ones included, has a named test; design
+    interface sheet and the rules of the two cards followed; no CRITICAL or WARNING.
+  - 'Project rules: i2c.yaml repo.rules.written_standards, i2c.yaml repo.rules.decision_records'
+  - no finding
+  - no finding
+  - no finding
+  - no finding
+  - no finding
+  - no finding
+  - no finding
+  - no finding
+  - no finding
+  - 'Read the touched docs and skill texts, and searched the repo for the phrases
+    of the Changed list, the kind multi, ask --multi --replaces, the readers of repo.glossary
+    and decision_home, and the CREDITS rows. Correction to F39 cites: the LEDGER.md
+    lines are 34, 74-90, 123, 160-172.'
 findings:
 - id: F1
   pass: 1
@@ -490,3 +550,195 @@ findings:
   route: null
   outcome: null
   debt: D173
+- id: F29
+  pass: 2
+  check: adr
+  kind: finding
+  cites: 'ADR-FORMAT.md, Review question 5: Are the good and the bad consequences
+    stated as facts, with at least one bad consequence?'
+  why: The first bad consequence says the ledger file gains a second kind of entry,
+    but before the change the ledger already held two kinds (question and choice,
+    KINDS in skills/ledger/ledger.py at the merge-base), so multi is a third kind
+    and the consequence is not stated as a fact.
+  where: docs/adr/001-ledger-records-multi-choice-cards.md:31
+  introduced_by: b238957
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F30
+  pass: 2
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code: parse_details and parse_pull_leads_to copy the shape
+    of parse_options, parse_per_option and parse_cons_not_picked (item.partition("="),
+    the check of the key, the refusal of a key given twice), so the <key>=<value>
+    parse now stands five times.'
+  where: skills/ledger/ledger.py:604
+  introduced_by: e98b922
+  type: code
+  route: null
+  outcome: null
+  debt: D174
+- id: F31
+  pass: 2
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code: make_card and parse_pull_leads_to each build known
+    = {e.get("id") for e in data.get("entries") or [] if isinstance(e, dict)}, which
+    now stands four times in ledger.py, and cmd_pull loads the ledger twice before
+    its lock (once for the leads-to, once for the loop).'
+  where: skills/ledger/ledger.py:974
+  introduced_by: e98b922
+  type: code
+  route: null
+  outcome: null
+  debt: D175
+- id: F32
+  pass: 2
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: MalformedDetailCase.card_with_details repeats
+    the whole defaults dict of CardCase.card (phase, scope, question, reason, predicted
+    outcome, background, opened_by, multi), so a new required option of ask --multi
+    must be added in both helpers.'
+  where: maintainer/test_ledger_card.py:1079
+  introduced_by: 27c1cd7
+  type: test
+  route: null
+  outcome: null
+  debt: D176
+- id: F33
+  pass: 2
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: test_the_inbox_form_holds_four_plain_choice_lines_with_the_detail_after_the_label
+    spells out the four choice lines that the module constant CARD_CHOICE_LINES already
+    holds, which the Inbox round tests use.'
+  where: maintainer/test_ledger_card.py:318
+  introduced_by: '9805960'
+  type: test
+  route: null
+  outcome: null
+  debt: D177
+- id: F34
+  pass: 2
+  check: unasked
+  kind: finding
+  cites: 'Searched the ledger-tool requirement A pull writes what an answer led to
+    and its six scenarios, the pull --leads-to line of the interface sheet in design.md,
+    tasks 1.1 to 4.6 and the Done when lines of S1 to S4: they ask exit 1 only for
+    an id that names no entry and a value that check refuses for leads_to, and none
+    names an id given twice or a malformed item.'
+  why: pull refuses a --leads-to that names one id twice, and a --leads-to item that
+    is not <id>=<value>, each with exit 1 before any read or write; nothing in the
+    change asks for either refusal, and the build report lists them as assumptions
+    of the code writer that the spec does not name.
+  where: skills/ledger/ledger.py:979
+  introduced_by: e98b922
+  type: null
+  route: owner
+  outcome: answered
+  debt: null
+- id: F35
+  pass: 2
+  check: unasked
+  kind: lead
+  cites: null
+  why: skills/ledger/SKILL.md says ask --multi --replaces asks a settled card again
+    with new boxes, while LEVELS.md:157 (e98b922) says to use it only to ask the same
+    card again as a whole, with the same boxes, so a session that reads one file uses
+    the option against the other.
+  where: skills/ledger/SKILL.md:68
+  introduced_by: b10d062
+  type: docs
+  route: null
+  outcome: null
+  debt: D178
+- id: F36
+  pass: 2
+  check: code_review
+  kind: finding
+  cites: 'skills/commit/SKILL.md, Commit rules Subject: (default: the description
+    must be lowercase, imperative mood, no period at the end)'
+  why: 'Past commit e98b922 ''fix(ledger): plain chat labels, pull leads-to and the
+    replaced card'' has a description that is a noun phrase, not the imperative mood
+    that the commit rules ask for.'
+  where: skills/ledger/ledger.py:645
+  introduced_by: e98b922
+  type: code
+  route: past-commit
+  outcome: answered
+  debt: null
+- id: F37
+  pass: 2
+  check: code_review
+  kind: outside
+  cites: 'GLOSSARY.md, Reader: _Avoid_: Reviewer, checker'
+  why: The domain-modeling row of the Local changes table, which the change rewrote,
+    keeps the older words 'the test writer, the code writer and the reviewer must
+    read a term or an ADR', a word the glossary says to avoid for a reader; the words
+    predate the change, and the fix round corrected the same words only in skills/domain-modeling/SKILL.md.
+  where: skills/CREDITS.md:79
+  introduced_by: 361b04a
+  type: docs
+  route: null
+  outcome: null
+  debt: D179
+- id: F38
+  pass: 2
+  check: docs
+  kind: finding
+  cites: 'skills/idea/LEVELS.md:157 (e98b922, fix of F11): Use ask --multi --replaces
+    only to ask the same card again as a whole, with the same boxes; docs/reference/README.md:255
+    (7a3aa4b): ask --multi --replaces asks the same card again as a whole'
+  why: The bullet of ask --multi says --replaces asks a settled card again with new
+    boxes, but the one home of the card rules now allows ask --multi --replaces only
+    for the same card with the same boxes and sends a replacing decision on a card
+    of its own with no --replaces, so an agent that follows the ledger skill hides
+    the ticks of the old card in decisions.md.
+  where: skills/ledger/SKILL.md:68
+  introduced_by: e98b922
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F39
+  pass: 2
+  check: docs
+  kind: finding
+  cites: 'skills/CREDITS.md:9: record every later change to an upstream skill in that
+    table; skills/grilling/LEDGER.md:89,106-121,131,160-172 (5172e95, b10d062, e98b922);
+    skills/grilling/SKILL.md:41,106 (a80bdaf)'
+  why: 'The Local changes row of the adapted grilling skill now records only the cards
+    as a fourth exception, and still leaves out the other changes of this change to
+    that skill: the entry kind multi with its fields, a settled card in the decisions
+    file with its Not picked list and the pull form of --leads-to in LEDGER.md, and
+    in SKILL.md the Idea-phase rule that a term or a decision waits for its card and
+    no capture question is put.'
+  where: skills/CREDITS.md:80
+  introduced_by: a80bdaf
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F40
+  pass: 2
+  check: docs
+  kind: lead
+  cites: null
+  why: The template says one question per message, never a batch, apart from the gap
+    questions, and LEVELS.md:75 calls the gap questions the exception to it, while
+    LEVELS.md:152 and docs/reference/idea.md:343 send both cards of a level in one
+    message, in the chat too as worded; naming the two cards there, or saying that
+    in the chat each card is a message of its own, would leave one reading.
+  where: skills/grilling/SKILL.md:39
+  introduced_by: a80bdaf
+  type: docs
+  route: null
+  outcome: null
+  debt: D180
