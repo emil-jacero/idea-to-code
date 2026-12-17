@@ -1,6 +1,6 @@
 ---
 name: grilling
-description: Grill the owner, one lettered question per message. Use when the user wants to stress-test a plan, a decision or an idea, or uses any 'grill' trigger phrase, and whenever any command or skill puts a question to the owner.
+description: Grill the owner, one lettered question per message in the chat. Use when the user wants to stress-test a plan, a decision or an idea, or uses any 'grill' trigger phrase, and whenever any command or skill puts a question to the owner.
 ---
 
 # Grilling

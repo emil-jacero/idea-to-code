@@ -28,6 +28,14 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 **Doubt:** The proposal that the owner saw listed the runnable check under Run and compare and design-it-twice under Design, so the owner may read the new sorting as a change of the answer on the five types.
 
+## Changed in the build
+
+### Does the description line of the grilling skill get the chat scope too?
+
+- **Before:** How is the rule one question per message worded?: In the chat, one question per message, never a batch, apart from the two batches that the skill names today. With Plannotator on, the questions of a round that can be asked now go in one Inbox message, as The question block of the inbox skill says
+- **Now:** Scope the line: the sentence of the rule inside the skill stays as worded (In the chat, one question per message, never a batch, apart from the two batches that the skill names today; with Plannotator on, the questions of a round that can be asked now go in one Inbox message, as The question block of the inbox skill says), the description line of the grilling skill ends 'per message in the chat', and the sentence of the domain-modeling skill that sums up the form gets the same words
+- **Decided by:** owner
+
 ## Product design
 
 | Decision | Decided | By |
@@ -323,7 +331,7 @@ No behaviour of this change is marked as critical.
 | Where does the section on saving fixtures of the library check go? | Into the maintainer guide, maintainer/README.md, as a section of its own | agent |
 | How does the pr skill count the prose words of a body? | With one shell line on the body file: the lines of the note box and the fenced code blocks are cut with sed, and wc -w counts the rest | agent |
 | Which columns does the table of sizes hold? | Type of task, What the sub-agent does, Size, Default model, Roles: one row for each of the five types | agent |
-| How is the rule one question per message worded? | In the chat, one question per message, never a batch, apart from the two batches that the skill names today. With Plannotator on, the questions of a round that can be asked now go in one Inbox message, as The question block of the inbox skill says | agent |
+| Does the description line of the grilling skill get the chat scope too? | Scope the line: the sentence of the rule inside the skill stays as worded (In the chat, one question per message, never a batch, apart from the two batches that the skill names today; with Plannotator on, the questions of a round that can be asked now go in one Inbox message, as The question block of the inbox skill says), the description line of the grilling skill ends 'per message in the chat', and the sentence of the domain-modeling skill that sums up the form gets the same words | owner |
 
 ### Where does the definition of the owner kind scope stand?
 
@@ -373,11 +381,15 @@ No behaviour of this change is marked as critical.
 
 ---
 
-### How is the rule one question per message worded?
+### Does the description line of the grilling skill get the chat scope too?
 
-> In the chat, one question per message, never a batch, apart from the two batches that the skill names today. With Plannotator on, the questions of a round that can be asked now go in one Inbox message, as The question block of the inbox skill says
+> Scope the line: the sentence of the rule inside the skill stays as worded (In the chat, one question per message, never a batch, apart from the two batches that the skill names today; with Plannotator on, the questions of a round that can be asked now go in one Inbox message, as The question block of the inbox skill says), the description line of the grilling skill ends 'per message in the chat', and the sentence of the domain-modeling skill that sums up the form gets the same words
 
-**Why:** It is the sentence that the audit proposed, joined with the two exceptions that the last merge added. It changes no rule on how a message to the owner is written, which the work Improve reporting owns.
+**Why:** recommendation: It is three words, and it is the owner's answer on the rule
+
+**Not chosen:**
+
+- Leave the line: only the sentence of the rule inside the skill carries the scope: Every session still sees the rule with no scope before it loads the skill
 
 ## Slices and tests
 

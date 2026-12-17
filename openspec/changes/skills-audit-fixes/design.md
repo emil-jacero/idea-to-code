@@ -22,7 +22,7 @@ The line numbers below are those of the commit that the working branch starts fr
 **Non-Goals:**
 
 - No rewording of a skill beyond the places that this design names.
-- No change to how a message to the owner is written, beyond the scope sentence of the question rule.
+- No change to how a message to the owner is written, beyond the scope sentence of the question rule and the two sentences that sum that rule up (the description line of the grilling skill and one sentence of the domain-modeling skill).
 - No new script, test or library.
 
 ## Decisions
@@ -41,9 +41,9 @@ The decisions of this change stand in `decisions.md`.
 | Run and compare | Runs commands and compares their output with what is expected. It judges no code. | `small` | Haiku | the mechanical sub-agent of verify |
 | Write to a plan | Writes what a plan or a brief describes: code, docs, a guide, a check or a draft. | `medium` | Sonnet | the code writer, the docs writer, the merge writer, the writer of the result-gate guide, a runnable check, each sub-agent of design-it-twice |
 | Design | Decides what correct looks like before the code exists. | `large` | Opus | the test writer |
-| Judge | Reads finished work and decides whether it is right. | `large` | Opus | the code review, each reader of verify, the check of a research note, the reader that tidies the debt log |
+| Judge | Reads finished work and decides whether it is right. | `large` | Opus | the code review, each reader of verify, the check of a research note, the reader that tidies the debt log. Exception: the reader of a library check runs at `medium`, because it judges facts about a library and not the work of a writer. |
 
-Below the table, one sentence names the exception: the reader of a library check stands under Judge and runs at `medium`, because it judges facts about a library and not the work of a writer. One more sentence gives the reason of the row Judge: a more capable model judges the work of the model that wrote it.
+The cell Roles of the row Judge names the exception, as the requirement on the table says: the reader of a library check runs at `medium`, because it judges facts about a library and not the work of a writer. Below the table, one sentence gives the reason of the row Judge: a more capable model judges the work of the model that wrote it. The exception stands in the table only, so no sentence below the table repeats it. (Changed in the fix round of verify: the first form of this design put the exception in a sentence below the table, against the requirement.)
 
 The other files:
 
@@ -66,14 +66,22 @@ The other files:
 - The glossary lookup, in seven places: `skills/tdd/SKILL.md`, `skills/diagnosing-bugs/SKILL.md`, `skills/codebase-design/SKILL.md`, `skills/codebase-design/DESIGN-IT-TWICE.md`, `skills/pr/SKILL.md`, `skills/code-review/SKILL.md` and `skills/slice-build/SKILL.md`. In each, the words in brackets "(`GLOSSARY.md`, or the glossary file the repo guide names)" become "(the file of `repo.glossary` in `i2c.yaml`, else `GLOSSARY.md` or the glossary file the repo guide names)".
 - `skills/setup/CONFIG.md`, the row `repo.glossary`: the cell Read by lists also `idea-to-code:tdd`, `idea-to-code:diagnosing-bugs`, `idea-to-code:codebase-design`, `idea-to-code:pr`, `idea-to-code:code-review` and `idea-to-code:slice-build`.
 - `skills/grilling/SKILL.md`, the sentence "A decision is the owner's: scope, a public contract, a breaking change, a security trade-off, a new dependency.": it is followed by "A choice of scope is a need to drop, narrow or defer a task or a specified behaviour of the work; a choice that drops, narrows or defers none is no choice of scope." The other places that list the five kinds stay as they are, and the briefs of the writers keep their own sentence.
+- `skills/grilling/SKILL.md`, the description line: "Grill the owner, one lettered question per message." becomes "Grill the owner, one lettered question per message in the chat." The rest of the line stays. The owner asked for it in the fix round of verify.
+- `skills/domain-modeling/SKILL.md`, the sentence that puts every question in the form of the grilling skill: "one lettered question per message" becomes "one lettered question per message in the chat". The rest of the sentence stays.
+- `skills/slice-build/SKILL.md`, a cut for the size limit of a skill file (below): in the sentence that names the commands of the build, the words "in `i2c.yaml`" go away after `repo.commands.test`, after `repo.commands.check` and after `repo.commands.test_files`. The sentence before it names the file.
+
+### The size limit of a skill file
+
+The check command refuses a `SKILL.md` whose body is over 24,000 bytes, a limit of the Antigravity harness. Two edits of this design push a file over it: the glossary lookup in `skills/slice-build/SKILL.md` (by 33 bytes) and the two references in `skills/ledger/SKILL.md` (by 35 bytes). Each file comes back under the limit by a cut of words that changes no rule, no command, no option and no file name. The owner kept both cuts in the fix round of verify. The cut of the slice-build skill stands in the list above, and the cuts of the ledger skill in The small edits.
 
 ### The small edits
 
 - **The booster line.** `skills/diagnosing-bugs/SKILL.md`: remove "**Be aggressive. Be creative. Refuse to give up.**". The sentence "Spend disproportionate effort here." stays.
 - **The story of the trial.** `skills/slice-build/CHECKS.md`: the words in brackets that tell of a nested trial go away, and the sentence reads: "Claude Code's permission check may ask the owner before it runs the block, or refuse it with "Contains brace with quote character (expansion obfuscation)"." A writer keeps the rest of the paragraph.
 - **The size notes in two briefs.** `skills/slice-build/BRIEFS.md`: remove "The size and the model are the ones that [SKILL.md](SKILL.md) names for the docs pass." from the brief of the docs writer and "The size is `medium`, as that of the code writer." from the brief of the merge writer. The size sentence at the top of the file, which the session reads, names all four writers: "The test writer runs at the size `large`, and the code writer, the docs writer and the merge writer at the size `medium`".
-- **The word count of a body.** `skills/pr/SKILL.md`: the sentence "count the prose words" names the command, on the file that holds the body: `sed -e '/^```/,/^```/d' -e '/^>/d' <body file> | wc -w`. It cuts the fenced code blocks and the lines of the note box, and counts the rest.
+- **The word count of a body.** `skills/pr/SKILL.md`: the sentence "count the prose words" names the command, on the file that holds the body: `sed -e '/^```/,/^```/d' -e '/^>/d' <body file> | wc -w`. It cuts the fenced code blocks and the lines of the note box, and counts the rest. The skill says that the session takes the count from this command and never counts by reading, and that its report names the number that the command printed, at every count and not only over the `Word cap:`.
 - **References to a file of another skill.** Fourteen references in ten files name a file as `skills/<skill>/<file>`. Each becomes "the `<file>` of the `idea-to-code:<skill>` skill", and where the sentence already names the file in that form, the path in brackets goes away. The places: `skills/inbox/SKILL.md` (`skills/idea/LEVELS.md`), `skills/domain-modeling/SKILL.md` (`skills/idea/LEVELS.md`), `skills/idea/LEVELS.md` (`skills/ledger/SKILL.md`), `skills/idea/SKILL.md` (`skills/tracking/ITEM.md`), `skills/ledger/SKILL.md` (`skills/idea/LEVELS.md` and `skills/grilling/LEDGER.md`), `skills/pr/SKILL.md` (`skills/tracking/ITEM.md`), `skills/owner-gate/SKILL.md` (`skills/ledger/SKILL.md`), `skills/grilling/WORKSPACE.md` (`skills/inbox/SKILL.md`), `skills/worker/SKILL.md` (`skills/grilling/AUTONOMY.md`) and four cells of `skills/setup/CONFIG.md` (`skills/grilling/WORKSPACE.md`). A reference to the `SKILL.md` of a skill names the skill alone: "the `idea-to-code:ledger` skill".
+- **The cuts of the ledger skill for the size limit.** `skills/ledger/SKILL.md`, in the bullet on `decisions`, five cuts of words: "the form of the file" becomes "the form", "says that no choice" becomes "says no choice", "start the file" becomes "start it", "says that the owner gave no note" becomes "says the owner gave none", and "each box that was not picked" becomes "each box not picked".
 - **The grouping of changes.** `skills/commit/SKILL.md`, step 3: "If the grouping is unclear, ask the owner one question ..., or group related changes as best you can." becomes "If the grouping of your own changes is unclear, group the related changes yourself and say in your report how you grouped them." The sentences on files that the owner staged stay.
 - **The fixture section.** The section "Save new answers for the fixtures" moves word for word from `skills/library-check/SKILL.md` to `maintainer/README.md`, as a section "Save new answers for the fixtures of the library check". The skill keeps no pointer to it.
 - **The testing knowledge.**
@@ -167,7 +175,7 @@ Delivers: A grill in the chat; A grill in the Inbox; A glossary at another path;
 Seam: The question rule; The glossary lookup; The definition of scope
 May affect: none
 Depends on: none
-Done when: the grilling skill names the chat in its question rule and defines scope, each of the seven skill files names `repo.glossary` before `GLOSSARY.md`, and the row `repo.glossary` of the config reference lists the six more skills.
+Done when: the grilling skill names the chat in its question rule and in its description line and defines scope, the domain-modeling skill names the chat where it sums the rule up, each of the seven skill files names `repo.glossary` before `GLOSSARY.md`, and the row `repo.glossary` of the config reference lists the six more skills.
 Evidence: none
 
 ### S4: The small edits
@@ -175,5 +183,5 @@ Delivers: A count before the pull request is created; Unclear grouping of the se
 Seam: The small edits
 May affect: none
 Depends on: S2; S3
-Done when: each of the eight edits stands as The small edits above words it, no file under `skills/` names a file of another skill as `skills/<skill>/<file>`, and the check command passes.
+Done when: each of the eight edits and the cuts of the ledger skill stand as The small edits above words them, the pr skill has its report name the counted number at every count, no file under `skills/` names a file of another skill as `skills/<skill>/<file>`, and the check command passes.
 Evidence: none

@@ -55,7 +55,7 @@ Create files lazily: only when you have something to write. Write every term int
 
 ## During the session
 
-Put every question and every capture offer to the owner in the form of the `idea-to-code:grilling` skill: one lettered question per message. The quoted lines below show what to ask, not how to ask it. In the grill of the Idea phase a term or a decision record is offered on a card only, as The cards in the `LEVELS.md` of the `idea-to-code:idea` command says: that section holds when a card comes, what stands on it and what a tick does. The rules below on a capture question hold in build, in verify and outside a run.
+Put every question and every capture offer to the owner in the form of the `idea-to-code:grilling` skill: one lettered question per message in the chat. The quoted lines below show what to ask, not how to ask it. In the grill of the Idea phase a term or a decision record is offered on a card only, as The cards in the `LEVELS.md` of the `idea-to-code:idea` command says: that section holds when a card comes, what stands on it and what a tick does. The rules below on a capture question hold in build, in verify and outside a run.
 
 ### Challenge against the glossary
 
