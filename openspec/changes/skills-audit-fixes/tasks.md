@@ -17,10 +17,10 @@ Each slice is a slice of text only. The wording of each edit stands in `design.m
 
 ## 3. The question rule, the glossary lookup and the definition of scope
 
-- [ ] 3.1 Reword the question rule in `skills/grilling/SKILL.md`; verify that the sentence names the chat and the `idea-to-code:inbox` skill, and keeps both batches that it named before.
-- [ ] 3.2 Reword the glossary lookup in the seven skill files; verify with a search of `skills/` for "glossary file the repo guide names" that each hit outside `skills/domain-modeling/`, `skills/setup/` and `skills/CREDITS.md` names `repo.glossary` first.
-- [ ] 3.3 Add the six skills to the cell Read by of the row `repo.glossary` in `skills/setup/CONFIG.md`; verify that the cell lists eight skills.
-- [ ] 3.4 Add the definition of scope to `skills/grilling/SKILL.md`; verify that the words equal the scope hand-back of the code-writer brief in `skills/slice-build/BRIEFS.md`: a need to drop, narrow or defer a task or a specified behaviour.
+- [x] 3.1 Reword the question rule in `skills/grilling/SKILL.md`; verify that the sentence names the chat and the `idea-to-code:inbox` skill, and keeps both batches that it named before.
+- [x] 3.2 Reword the glossary lookup in the seven skill files; verify with a search of `skills/` for "glossary file the repo guide names" that each hit outside `skills/domain-modeling/`, `skills/setup/` and `skills/CREDITS.md` names `repo.glossary` first.
+- [x] 3.3 Add the six skills to the cell Read by of the row `repo.glossary` in `skills/setup/CONFIG.md`; verify that the cell lists eight skills.
+- [x] 3.4 Add the definition of scope to `skills/grilling/SKILL.md`; verify that the words equal the scope hand-back of the code-writer brief in `skills/slice-build/BRIEFS.md`: a need to drop, narrow or defer a task or a specified behaviour.
 
 ## 4. The small edits
 

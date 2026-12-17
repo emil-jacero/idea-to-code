@@ -35,7 +35,7 @@ Before going further, confirm the fixed point resolves (`git rev-parse <fixed-po
 
 ### 3. Identify the standards sources
 
-Search the repo for every file that documents how code should be written. When the repo guide (`AGENTS.md`, else `CLAUDE.md`), `openspec/config.yaml`, `CODING_STANDARDS.md` or `CONTRIBUTING.md` exists in the repo, it must be on the list, and so must the repo's glossary (`GLOSSARY.md`, or the glossary file the repo guide names) and the ADRs in the repo's ADR folder (`repo.adr_folder` in `i2c.yaml`) that cover the area the diff touches, where they exist. Every file that the repo's `## Written standards` section lists must be on the list too: that section adds to this default list and never shortens it. Read only files inside the repo.
+Search the repo for every file that documents how code should be written. When the repo guide (`AGENTS.md`, else `CLAUDE.md`), `openspec/config.yaml`, `CODING_STANDARDS.md` or `CONTRIBUTING.md` exists in the repo, it must be on the list, and so must the repo's glossary (the file of `repo.glossary` in `i2c.yaml`, else `GLOSSARY.md` or the glossary file the repo guide names) and the ADRs in the repo's ADR folder (`repo.adr_folder` in `i2c.yaml`) that cover the area the diff touches, where they exist. Every file that the repo's `## Written standards` section lists must be on the list too: that section adds to this default list and never shortens it. Read only files inside the repo.
 
 ## The two briefs
 

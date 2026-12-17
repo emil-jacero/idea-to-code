@@ -67,7 +67,7 @@ Use this template. Every section is optional, except the squash footer under a `
 
 ## Sections
 
-Use the user's domain language from the repo's glossary (`GLOSSARY.md`, or the glossary file the repo guide names).
+Use the user's domain language from the repo's glossary (the file of `repo.glossary` in `i2c.yaml`, else `GLOSSARY.md` or the glossary file the repo guide names).
 
 The title of the pull request takes the title form of the repo's `## Commit rules`. The `idea-to-code:commit` skill holds that form: load it, and write the title by its rules for the title of a commit. Load that skill before you write the title or the body. A stop that the `idea-to-code:commit` skill puts on the repo's rules (the value `none` on a ban label, or a path that is missing) stops this skill too, before you write the title and the body.
 

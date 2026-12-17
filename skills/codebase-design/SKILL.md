@@ -13,7 +13,7 @@ This skill is a reference, not a session. Invoked alone, give the vocabulary and
 
 Use these terms exactly: don't substitute "component," "service," "API," or "boundary." Consistent language is the whole point.
 
-Where the repo's glossary (`GLOSSARY.md`, or the glossary file the repo guide names) defines one of these words as a domain term, the glossary meaning wins. The repo guide is `AGENTS.md`, else `CLAUDE.md`. For the design sense, say "code module" or name the package, and say "test adapter" or "production adapter".
+Where the repo's glossary (the file of `repo.glossary` in `i2c.yaml`, else `GLOSSARY.md` or the glossary file the repo guide names) defines one of these words as a domain term, the glossary meaning wins. The repo guide is `AGENTS.md`, else `CLAUDE.md`. For the design sense, say "code module" or name the package, and say "test adapter" or "production adapter".
 
 **Module**: anything with an interface and an implementation. Deliberately scale-agnostic: a function, class, package, or tier-spanning slice. _Avoid_: unit, component, service.
 

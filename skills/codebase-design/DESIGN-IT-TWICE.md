@@ -29,7 +29,7 @@ Prompt each sub-agent with a separate technical brief (file paths, coupling deta
 - Agent 3: "Optimise for the most common caller: make the default case trivial."
 - Agent 4 (if applicable): "Design around ports & adapters for cross-seam dependencies."
 
-Include both [SKILL.md](SKILL.md) vocabulary and the vocabulary of the repo's glossary (`GLOSSARY.md`, or the glossary file the repo guide names) in the brief so each sub-agent names things consistently with the architecture language and the project's domain language. The repo guide is `AGENTS.md`, else `CLAUDE.md`.
+Include both [SKILL.md](SKILL.md) vocabulary and the vocabulary of the repo's glossary (the file of `repo.glossary` in `i2c.yaml`, else `GLOSSARY.md` or the glossary file the repo guide names) in the brief so each sub-agent names things consistently with the architecture language and the project's domain language. The repo guide is `AGENTS.md`, else `CLAUDE.md`.
 
 Each sub-agent outputs:
 

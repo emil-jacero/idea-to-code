@@ -38,7 +38,7 @@ The choices of one repo. A key that names a place or a command is the switch of 
 | Key | Value | Read by |
 |---|---|---|
 | `repo.specs` | `on` or `off`, required | `idea-to-code:slice-build`, `idea-to-code:verify` |
-| `repo.glossary` | path of the glossary file, inside the repo | `idea-to-code:domain-modeling`, `idea-to-code:idea` |
+| `repo.glossary` | path of the glossary file, inside the repo | `idea-to-code:domain-modeling`, `idea-to-code:idea`, `idea-to-code:tdd`, `idea-to-code:diagnosing-bugs`, `idea-to-code:codebase-design`, `idea-to-code:pr`, `idea-to-code:code-review`, `idea-to-code:slice-build` |
 | `repo.adr_folder` | path of the folder of the decision records, inside the repo | `idea-to-code:domain-modeling`, `idea-to-code:code-review`, `idea-to-code:tdd`, `idea-to-code:diagnosing-bugs`, `idea-to-code:slice-build`, `idea-to-code:idea`, `idea-to-code:verify` |
 | `repo.openspec_store` | text, the id of the OpenSpec store | `idea-to-code:idea` |
 | `repo.tracker` | the block of the two keys below | `idea-to-code:idea`, `idea-to-code:setup`, `idea-to-code:tracking` |
