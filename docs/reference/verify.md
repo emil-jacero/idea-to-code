@@ -183,7 +183,10 @@ range and nothing that the default branch brought in a merge.
 4. **The docs** (`docs`): each doc that the diff touched or that names a thing that it changed, and each sentence that
    the change made false, is a finding of type `docs`.
 5. Only when the diff adds or changes a file in the repo's ADR folder: **the ADRs** (`adr`), each reviewed as
-   [Glossary and decision records](idea.md#glossary-and-decision-records) says.
+   [Glossary and decision records](idea.md#glossary-and-decision-records) says. The first question of
+   that review, whether the record passes the five tests, passes for a record that `decisions.md` of
+   the change shows as ticked by the owner on an ADR card: the owner chose to record it, whatever the
+   card recommended. The other questions hold for such a record.
 6. **The decisions** (`decisions`): the code is held to each answer of the owner in `decisions.md`, and to each
    choice of the agent that no later entry replaces.
 7. Only when `openspec/verify.md` exists: **the verify rules** (`verify_rules`), each rule of the file

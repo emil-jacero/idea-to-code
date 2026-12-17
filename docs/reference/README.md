@@ -160,7 +160,7 @@ the merge rule lets it.
 ## How the agent asks a question
 
 Every question to the owner uses the *question form*: one question per message in chat, or, with Plannotator on, one Inbox
-message per round ([inbox skill](../../skills/inbox/SKILL.md)). Three exceptions: a quiz or exercise question of a teaching skill keeps that skill's own form; the question of tidy in the debt skill has one box for each proposed close and takes several picks; and the questions on the gaps of the test strategy
+message per round ([inbox skill](../../skills/inbox/SKILL.md)). Four exceptions: a quiz or exercise question of a teaching skill keeps that skill's own form; the question of tidy in the debt skill has one box for each proposed close and takes several picks; the two cards of the Idea phase, the ADR card and the glossary card ([Glossary and decision records](idea.md#glossary-and-decision-records)), are multi-choice questions with one box for each term or decision and a last box `None of these`; and the questions on the gaps of the test strategy
 document go together in one message, in the chat too ([The gaps of the test strategy document](idea.md#the-gaps-of-the-test-strategy-document)). The question form holds a numbered heading, plain-English background (naming decisions in words, never by
 id), two to four lettered options with concrete examples and pros/cons, a sourced recommendation,
 and a `Next:` prompt. Offers to write files and picks among findings use it too; a
@@ -241,6 +241,15 @@ replaces an earlier settlement.
   time if untracked by git. A changed mark opens one grill entry in the Idea phase; in the build
   it sends the change to a refine ([Refine a written change](idea.md#refine-a-written-change)).
 - **Evidence:** an entry that a side step settled names that side step's folder.
+- **Cards:** an entry of the kind `multi` is a *card*, a question that the owner answers with none,
+  one or several picks ([Glossary and decision records](idea.md#glossary-and-decision-records)).
+  `ledger.py ask --multi` writes it, with one `--option` and one `--detail` for each box and a
+  `--recommended` list of letters or `none`; the tool adds the last box `None of these`, and a
+  label holds no mark of the recommendation. `answer --choice a,c` settles it with the picked
+  letters, or `--choice none`, and the note of the owner is its why, though a card needs none.
+  `pull` settles a card that went to the Inbox from its ticked labels. `decisions.md` lists the
+  picked labels and the boxes under `**Not picked:**`. `replace` refuses a card: `ask --multi
+  --replaces` asks it again.
 - **Before and after asking:** the agent writes the entry first (options, recommendation,
   predicted answer and observable predicted outcome) and asks from it so the two never drift;
   after the answer, it records what was decided, what it learned, and any newly opened questions.

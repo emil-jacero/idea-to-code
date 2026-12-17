@@ -176,7 +176,7 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
    with a critical mark: it makes the break that the `Fails when:` line names and shows that the
    test fails.
 4. **(d) Tests commit.** The session commits only the test files, stubs, and uncommitted
-   change-folder files (a term or decision record that the write stage wrote, on the owner's yes,
+   change-folder files (a term or decision record that the write stage wrote, from a ticked box or on the owner's yes,
    and for a fix slice its new slice block and task section). The commit uses the repo's tests commit title form
    (default `test(<scope>): <what the tests cover>`) and ends with `Tests-For: <slice name>` (for
    example, `Tests-For: S1`), written and verified via git trailers. If the trailer block is wrong

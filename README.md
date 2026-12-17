@@ -298,7 +298,7 @@ on Claude Code 2.1.331), so those short names load Claude Code's skill in the sa
 | `idea-to-code:grilling` | Runs the grill; holds the question form. |
 | `idea-to-code:research` | Settles a fact from primary sources, in a cited note. |
 | `idea-to-code:prototype` | Settles a design question with throwaway code. |
-| `idea-to-code:domain-modeling` | Writes a term or a decision record, on the owner's yes. |
+| `idea-to-code:domain-modeling` | Writes a term or a decision record, from a ticked box of a card in the Idea phase and on the owner's yes elsewhere. |
 | `idea-to-code:codebase-design` | A reference: the words for deep modules and seams. |
 | `idea-to-code:slice-build` | Builds a change slice by slice, tests first; runs the fix round, which Ship also runs for a finding of the host checks, and the merge round; holds the ship tool. |
 | `idea-to-code:tdd` | The rules for good tests and the red-green loop. |
