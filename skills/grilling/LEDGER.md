@@ -157,6 +157,20 @@ For a ledger that holds the list `critical`, `## Product design` ends with the b
 
 The `**Why:**` line holds the why of the answer, or the reason of a choice of the agent. A decision kept after a second look holds a `**Kept:**` line with the reason of the newest keep.
 
+A settled multi-choice card stands as a decision too. The cell Decided holds the picked labels with a semicolon between two, or `None of these`. The quoted line holds the same labels. The `**Why:**` line holds the note of the owner, or says that the owner gave no note. A `**Not picked:**` list takes the place of `**Not chosen:**` and holds each box that was not picked, with no con:
+
+```markdown
+> Retries live in the config; Uploads go through the gateway
+
+**Why:** The queue is an operations choice, not a record.
+
+**Not picked:**
+
+- One queue per tenant
+```
+
+A card is asked again with `ask --multi --replaces <id>`: the old card stays in the ledger and `decisions.md` shows the new card alone. `replace` refuses a card.
+
 ## Nothing is deleted
 
 No entry is deleted, and no answer is overwritten. When an answer replaces an earlier one, run `replace`: it writes a new entry with `replaces`, and sets `status: replaced` on the old entry. A question that is asked again with a new option is a new entry too. Every new entry of `ask` and `choice` names its parent with `--opened-by`: the id of the entry whose answer opened it, or the word `idea`, which stands for an entry that the idea itself opened. An entry written before `--opened-by` was needed holds none (`null`), and `check` accepts it. `drop` retires an open entry.

@@ -24,9 +24,9 @@ A writer that edits a skill loads the `writing-for-agents` skill first.
 
 A writer that edits a skill loads the `writing-for-agents` skill first.
 
-- [ ] 3.1 Add tests in `maintainer/test_ledger_card.py` for the scenarios A picked letter outside the boxes fails the check, A card with two picks in the decisions file, A card with no pick in the decisions file, A card is asked again and The command replace on a card.
-- [ ] 3.2 Let `decisions` print a settled card with its picked labels, its why and its `**Not picked:**` list, let `check` fail on a letter of a card that is no box, let `ask --multi --replaces` replace a settled card, and let `replace` refuse an entry of the kind `multi`; the tests of 3.1 pass.
-- [ ] 3.3 Describe the card in the decisions file and `ask --multi --replaces` in `skills/ledger/SKILL.md` and in The decisions file of `skills/grilling/LEDGER.md`.
+- [x] 3.1 Add tests in `maintainer/test_ledger_card.py` for the scenarios A picked letter outside the boxes fails the check, A card with two picks in the decisions file, A card with no pick in the decisions file, A card is asked again and The command replace on a card.
+- [x] 3.2 Let `decisions` print a settled card with its picked labels, its why and its `**Not picked:**` list, let `check` fail on a letter of a card that is no box, let `ask --multi --replaces` replace a settled card, and let `replace` refuse an entry of the kind `multi`; the tests of 3.1 pass.
+- [x] 3.3 Describe the card in the decisions file and `ask --multi --replaces` in `skills/ledger/SKILL.md` and in The decisions file of `skills/grilling/LEDGER.md`.
 
 ## 4. The rules of the two cards
 

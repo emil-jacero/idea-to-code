@@ -1201,6 +1201,9 @@ def cmd_replace(args):
         old = find_entry(data, args.id)
         if old.get("status") != "settled":
             raise Refusal("entry %s is %s: only a settled entry is replaced" % (args.id, old.get("status")))
+        if old.get("kind") == "multi":
+            raise Refusal("entry %s is a card: replace takes no card, ask it again with ask --multi --replaces %s"
+                          % (args.id, args.id))
         entry = make_question(data, args, args.id)
         if args.choice is not None:
             check_owner_replacement(data, entry, args)
@@ -1581,8 +1584,12 @@ def decided_text(entry):
 
 
 def why_text(entry):
-    """The why of an answer; a choice of the agent has none of its own: its reason is the why."""
+    """The why of an answer; a choice of the agent has none of its own: its reason is the why.
+
+    A card has the note of the owner only: with no note, the line says that the owner gave none."""
     answer = entry.get("answer") or {}
+    if entry.get("kind") == "multi":
+        return one_line(answer.get("why")) or "The owner gave no note."
     return one_line(answer.get("why") or entry.get("reason"))
 
 
@@ -1646,15 +1653,23 @@ def changed_section(data, printed):
     return ["## Changed in the build", ""] + lines[:-1] if lines else []
 
 
+def not_picked(entry):
+    """One line for each box of a card that the answer did not pick."""
+    picked = (entry.get("answer") or {}).get("choice")
+    picked = picked if isinstance(picked, list) else []
+    return ["- %s" % one_line(text) for letter, text in (entry.get("options") or {}).items() if letter not in picked]
+
+
 def decision_block(entry):
     lines = ["### %s" % one_line(entry["question"]), "", "> %s" % decided_text(entry), "",
              "**Why:** %s" % why_text(entry)]
     kept = entry.get("kept")
     if isinstance(kept, list) and kept and isinstance(kept[-1], dict) and one_line(kept[-1].get("why")):
         lines += ["", "**Kept:** %s" % one_line(kept[-1]["why"])]
-    items = not_chosen(entry)
+    card = entry.get("kind") == "multi"
+    items = not_picked(entry) if card else not_chosen(entry)
     if items:
-        lines += ["", "**Not chosen:**", ""] + items
+        lines += ["", "**Not picked:**" if card else "**Not chosen:**", ""] + items
     return lines
 
 
