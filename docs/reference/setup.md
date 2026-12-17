@@ -297,7 +297,7 @@ installed from
 | `grilling` | Runs the grill; holds the question form. | idea, every stop | adapted |
 | `research` | Settles a fact from primary sources, in a cited note. | idea, side step | adapted |
 | `prototype` | Settles a design question with throwaway code. | idea, side step | adapted |
-| `domain-modeling` | Writes a term or a decision record, on the owner's yes. | idea | adapted |
+| `domain-modeling` | Writes a term or a decision record, from a ticked box of a card in the Idea phase and on the owner's yes elsewhere. | idea | adapted |
 | `codebase-design` | A reference: the words for deep modules and seams; loaded before the first block of the interface sheet. | idea, build | adapted |
 | `slice-build` | Builds a change slice by slice, tests first; runs the fix round, which Ship also runs for a finding of the check `host_check`, and the merge round for a finding of the check `merge`; holds the ship tool. | build, verify, ship | own |
 | `tdd` | The rules for good tests and the red-green loop. | build, outside a change | adapted |

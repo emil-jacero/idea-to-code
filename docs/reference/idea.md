@@ -172,7 +172,7 @@ there. It rewrites the change files, commits them on the change's own branch and
 | Who acts | Both: the agent asks; the owner decides. |
 | Checks | No script check. The grill's stop rule ends the questions ([The grill](#the-grill)). |
 | Comes out | Entries of the scope `product` in the question ledger: what the change does for its user, and what it leaves out; and a mark on each critical behaviour of the change. |
-| Stops for the owner | Each question of the grill at this level. |
+| Stops for the owner | Each question of the grill at this level, and the glossary card of the level when it brought a new term. |
 
 1. The grill asks the owner one question per message, or one Inbox message per round with
    Plannotator on, in the question form
@@ -228,7 +228,9 @@ change that is decided gets the same grill with no question. The write stage sta
 ledger tool reports the ledger settled ([The ledger](README.md#the-ledger)).
 
 Each entry of a level names the entry whose answer opened it (the word `idea` when none did) and
-takes the scope of its level.
+takes the scope of its level. A level may end with a card, a multi-choice question that offers a
+term or a decision record ([Glossary and decision records](#glossary-and-decision-records)); a card
+is an open entry of its level until the owner answers it.
 
 *A wrong decision of a level above.* A level that finds such a decision wrong replaces it at the
 level of that decision, never where the flaw showed, with the scope of the replaced entry; it asks
@@ -279,7 +281,7 @@ is only one track (one change in one repo), so the agent skips the question.
 ### Side work
 
 Side work is a branch from the level that needs it, and no stage: a side step, a record of a term or
-a decision, or a diagnosis of a bug. The grill pauses at that level, runs it, and goes on there with
+a decision outside the cards, or a diagnosis of a bug. The grill pauses at that level, runs it, and goes on there with
 the finding. With `repo.side_steps` `off`, each open assumption is one question at its level.
 `diagnosing-bugs` ([`skills/diagnosing-bugs/SKILL.md`](../../skills/diagnosing-bugs/SKILL.md)) runs
 apart from the phase, because it writes loop code ([A bug](other-roads.md#a-bug)). The library
@@ -314,21 +316,52 @@ check of Program design is side work too ([The library check](#the-library-check
 ### Glossary and decision records
 
 > [!NOTE]
-> **Optional:** Glossary and decision records. When the grill settles a new term or an
-> architectural decision, `domain-modeling`
-> ([`skills/domain-modeling/SKILL.md`](../../skills/domain-modeling/SKILL.md)) asks the *capture
-> question* and, on the owner's yes, writes a *capture* in `captures/` of the run folder (its
-> first line names the target repo file). The write stage writes each capture into that file and
-> assigns ADR numbers there, so concurrent runs never collide. Terms go into the repo's *glossary*
-> and ship in the same pull request as their backing spec or code.
+> **Optional:** Glossary and decision records. A level of the design ends with a *card* where it
+> brought a term or a decision to write down. A card is one multi-choice question: each box is one
+> term or one decision, and the owner ticks none, one or several. The two cards are the *ADR card*,
+> for decision records, and the *glossary card*, for terms. The grill offers a term or a decision
+> record on a card only, never as a single question after an answer. The one home of the rules of
+> the cards is the section The cards of
+> [`skills/idea/LEVELS.md`](../../skills/idea/LEVELS.md).
+>
+> The ADR card comes once, at the end of Architecture design, after the seam map and its gap check.
+> It holds one box for each answer of the owner at that level, and a choice of the agent or a
+> delegated answer gets no box. The five tests of a decision record (below) give the
+> recommendation: the card recommends each box that passes them, and only those. An answer that
+> fails a test keeps its box, unrecommended, and the detail of the box says which test it fails.
+> With no answer of the owner at the level, no card is sent. A decision that binds more than one
+> repo gets no box; the message names it as an open next step.
+>
+> The glossary card comes at the end of each of the four levels that brought a new term: a term of
+> the project that the level settled or coined, that the glossary of the repo does not hold, and
+> that no earlier card of the run listed. Each box has the term as its label and its definition as
+> its detail, and the card recommends the terms that fit the rules of the glossary format. A level
+> with no new term sends no card, and a repo with no glossary gets none. A question on what a word
+> means, such as a clash with the glossary, stays a single question that the agent asks when it
+> comes up.
+>
+> Every card has a last box, `None of these`, that the ledger tool adds. A level that ends with both
+> cards sends them in one message, and the next level or the write stage waits until each card is
+> answered. The agent writes a card to the ledger before it shows it ([The
+> ledger](README.md#the-ledger)).
+>
+> For each ticked box, `domain-modeling`
+> ([`skills/domain-modeling/SKILL.md`](../../skills/domain-modeling/SKILL.md)) writes a *capture* in
+> `captures/` of the run folder (its first line names the target repo file). An unticked box leaves
+> no capture. The write stage writes each capture into that file and assigns ADR numbers there, so
+> concurrent runs never collide. Terms go into the repo's *glossary* and ship in the same pull
+> request as their backing spec or code. In build, in verify and outside a run, the skill still asks
+> one *capture question* for a term or a decision, and writes on the owner's yes.
 >
 > A *decision record* (an ADR; format in
-> [`skills/domain-modeling/ADR-FORMAT.md`](../../skills/domain-modeling/ADR-FORMAT.md)) is offered
-> only for an owner's answer to an architecture question that changes a named quality attribute,
-> binds the system or a core component, meets a significance criterion, and chose among real
-> options. One ADR holds one decision; a larger change supersedes it with a new ADR. Repos without
-> an ADR folder use the *decision home* named in `repo.rules.decision_records` of `i2c.yaml`; agents
-> never create the ADR folder. Cross-repo decisions belong in the store or tracker, not an ADR.
+> [`skills/domain-modeling/ADR-FORMAT.md`](../../skills/domain-modeling/ADR-FORMAT.md)) fits an
+> owner's answer to an architecture question that changes a named quality attribute, binds the
+> system or a core component, meets a significance criterion, and chose among real options. One ADR
+> holds one decision; a larger change supersedes it with a new ADR. Repos without an ADR folder use
+> the *decision home* named in `repo.rules.decision_records` of `i2c.yaml`; agents never create the
+> ADR folder. Cross-repo decisions belong in the store or tracker, not an ADR. The owner may tick a
+> box that the card did not recommend: the owner chose to record it. Verify's review of that record
+> passes its first question, the five tests ([Stage 3: Reading checks](verify.md#stage-3-reading-checks)).
 >
 > The plan commit holds the files that the write stage wrote from captures, so a parked change
 > keeps them. When the phase ends with no change, captures stay in the run folder.
@@ -342,7 +375,7 @@ check of Program design is side work too ([The library check](#the-library-check
 | Who acts | Both: the agent asks; the owner decides. |
 | Checks | No script check. |
 | Comes out | Entries of the scope `architecture`: the parts, their boundaries and the technology that the change rests on; and the seam map, one row for each part. |
-| Stops for the owner | Each question of the grill at this level, a row of the seam map with a real alternative included. |
+| Stops for the owner | Each question of the grill at this level, a row of the seam map with a real alternative included, the ADR card, and the glossary card when the level brought a new term. |
 
 1. The grill asks the open decisions of this level only when no decision of Product design is open.
    Each entry names its parent and takes the scope `architecture`.
@@ -352,6 +385,8 @@ check of Program design is side work too ([The library check](#the-library-check
 4. When the parts are settled, the agent settles the seam of each part ([The seam
    map](#the-seam-map)).
 5. After the seams are settled, the agent runs the gap check ([The seam map](#the-seam-map)).
+6. The level ends with the ADR card, and with the glossary card when it brought a new term
+   ([Glossary and decision records](#glossary-and-decision-records)).
 
 Where `repo.test_strategy` names a test strategy document, the agent reads it when this stage starts. The seam map takes the kinds of test and the stand-ins of the document where they fit a part, a critical mark may take a criterion of the project from the last section of the document, and the Idea phase proposes an edit of the document when a change brings something that it does not hold. A repo with no test strategy document works as it does without one.
 
@@ -404,7 +439,7 @@ strategy document gets no such question
 | Who acts | Both: the agent decides, and asks only when two real options exist or a library is new to the repo. |
 | Checks | No script check. |
 | Comes out | Entries of the scope `program-design`: the interface sheet, the libraries of the change, the errors, and the files and names inside a part; and a doubt on each of the least sure choices of the agent. |
-| Stops for the owner | A point with two real options that no written rule settles, and a library that is new to the repo. |
+| Stops for the owner | A point with two real options that no written rule settles, a library that is new to the repo, and the glossary card of the level when it brought a new term. |
 
 1. Program design works through four topics: interfaces, libraries, errors, and layout and names.
    Each topic leaves its result in the plan ([The four topics](#the-four-topics-of-program-design)).
@@ -488,7 +523,7 @@ repo, or into `CODING_STANDARDS.md` where that list is empty
 | Who acts | The agent: it cuts the change and takes the seam of each slice from the seam map. |
 | Checks | No script check. |
 | Comes out | The cut, one entry of the scope `slices`; and for each slice the rows of the seam map that its tests go through. |
-| Stops for the owner | None. This stage asks no seam question. |
+| Stops for the owner | The glossary card of the level, when it brought a new term. This stage asks no seam question. |
 
 1. The agent makes the *cut*: slices that each make at least one scenario true and leave the tests
    green ([`skills/grilling/CUT.md`](../../skills/grilling/CUT.md)).

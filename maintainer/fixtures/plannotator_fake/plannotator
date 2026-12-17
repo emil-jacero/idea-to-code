@@ -38,6 +38,27 @@ labels, in the order of the options a, b). The mode names the state of the quest
 Slice S5: an answered question (every mode with an answer, and the decoy and the sibling) has the
 state `sent`, as the real Inbox gives it once the reply is sent; only `picked-unsent` gives `picked`.
 The thread of the reply holds the field `thread_id`, which is the message id of the send.
+
+Change idea-adr-and-glossary, slice S2: a mode that starts with `multi-` makes the question of the
+entry a question of the kind `multi`, shaped after
+openspec/changes/idea-adr-and-glossary/evidence/01-multi-answer-shape/questions.json. Its choices
+are the labels of FAKE_PLANNOTATOR_LABELS (the boxes a, b, c, in order) and then `None of these`,
+the last box that ledger.py prints on every card; no choice is marked as recommended. The answer
+holds `kind: multi`, the ticked labels in `selected`, in the order of the choices, and `note` only
+when the mode has one. The decoy and the sibling stay questions of the kind `single`.
+  multi-two-note         the first and the third label, note `The queue is an operations choice, not a record.`
+  multi-two              the first and the third label, no note
+  multi-one              the second label, no note
+  multi-none             only `None of these`, no note
+  multi-none-and-box     the first label and `None of these`, no note
+  multi-skipped          an empty `selected`, no words and no note
+  multi-other            an empty `selected`, `other` words
+                         `Write one record that holds the retries and the gateway.`, no note
+  multi-unknown          only the label `Retries live in the job`, which is no box, no note
+  multi-box-and-unknown  the first label and the label `Retries live in the job`, no note
+  multi-picked-unsent    the first and the third label with the note of multi-two-note, but the
+                         state `picked`: the owner saved the pick and did not send the reply
+A send whose body holds a `:::question-multi` block gets a reply whose question has the kind `multi`.
 """
 
 import json
@@ -63,11 +84,15 @@ MESSAGE_ID = REPLY["message_id"]
 PICKED_AT = "2026-12-06T12:30:00.000Z"
 OTHER_WORDS = 'Neither: use the "env" var # for now'
 ENTRY_KEY = "q-0f3a9c21"
+NONE_BOX = "None of these"
+MULTI_NOTE = "The queue is an operations choice, not a record."
+MULTI_WORDS = "Write one record that holds the retries and the gateway."
+UNKNOWN_LABEL = "Retries live in the job"
 
 
-def question(key, prompt, labels, answer, picked_at, state="sent"):
+def question(key, prompt, labels, answer, picked_at, state="sent", kind="single"):
     return {
-        "key": key, "position": 0, "kind": "single", "prompt": prompt, "context": None,
+        "key": key, "position": 0, "kind": kind, "prompt": prompt, "context": None,
         "choices": [{"label": label, "description": None, "recommended": i == 0, "settled": False}
                     for i, label in enumerate(labels)],
         "recommendation": labels[0], "suggested_text": None, "stopped": None, "holds_up": [],
@@ -79,11 +104,36 @@ def question(key, prompt, labels, answer, picked_at, state="sent"):
     }
 
 
-def answer_record(prompt, selected, source_line, **more):
-    record = {"v": 1, "key": ENTRY_KEY, "kind": "single", "prompt": prompt, "selected": selected,
+def answer_record(prompt, selected, source_line, kind="single", **more):
+    record = {"v": 1, "key": ENTRY_KEY, "kind": kind, "prompt": prompt, "selected": selected,
               "sourceLine": source_line}
     record.update(more)
     return record
+
+
+def multi_question(mode, prompt, labels):
+    """The question of the entry as a question of the kind multi, answered as the mode says."""
+    first, second, third = labels[0], labels[1], labels[2]
+    picks = {
+        "multi-two-note": ([first, third], {"note": MULTI_NOTE}),
+        "multi-two": ([first, third], {}),
+        "multi-one": ([second], {}),
+        "multi-none": ([NONE_BOX], {}),
+        "multi-none-and-box": ([first, NONE_BOX], {}),
+        "multi-skipped": ([], {}),
+        "multi-other": ([], {"other": MULTI_WORDS}),
+        "multi-unknown": ([UNKNOWN_LABEL], {}),
+        "multi-box-and-unknown": ([first, UNKNOWN_LABEL], {}),
+        "multi-picked-unsent": ([first, third], {"note": MULTI_NOTE}),
+    }
+    selected, more = picks[mode]
+    answer = answer_record(prompt, selected, 6, kind="multi", **more)
+    state = "picked" if mode == "multi-picked-unsent" else "sent"
+    entry_q = question(ENTRY_KEY, prompt, list(labels) + [NONE_BOX], answer, PICKED_AT, state, kind="multi")
+    for choice in entry_q["choices"]:
+        choice["recommended"] = False
+    entry_q["recommendation"] = None
+    return entry_q
 
 
 def read_thread():
@@ -97,6 +147,8 @@ def read_thread():
     prompt = os.environ.get("FAKE_PLANNOTATOR_PROMPT", "fake prompt")
     labels = json.loads(os.environ.get("FAKE_PLANNOTATOR_LABELS", '["first", "second"]'))
     first, second = labels[0], labels[1]
+    if mode.startswith("multi-"):
+        return print_thread(prompt, labels, multi_question(mode, prompt, labels))
     answers = {
         "unanswered": None,
         "pick-a": answer_record(prompt, [first], 2),
@@ -115,6 +167,12 @@ def read_thread():
     if mode == "no-answer-field":
         for field in ("answer", "state", "picked_at"):
             del entry_q[field]
+    return print_thread(prompt, labels, entry_q)
+
+
+def print_thread(prompt, labels, entry_q):
+    """Print the thread: a decoy message, then the message of the send with a sibling and the question of the entry."""
+    first, second = labels[0], labels[1]
     sibling_answer = {"v": 1, "key": "q-5b1117e5", "kind": "single", "prompt": "Another prompt?",
                       "selected": [first], "sourceLine": 2, "note": "sibling note"}
     sibling = question("q-5b1117e5", "Another prompt?", labels, sibling_answer, PICKED_AT)
@@ -164,6 +222,8 @@ def main():
     reply = dict(REPLY)
     if mode == "no-keys":
         reply["questions"] = []
+    elif isinstance(payload, dict) and ":::question-multi" in str(payload.get("body") or ""):
+        reply["questions"] = [dict(reply["questions"][0], kind="multi")]
     print(json.dumps(reply))
     return 0
 

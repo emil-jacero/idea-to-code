@@ -1,0 +1,28 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "assumption",
+      "contract"
+    ],
+    "reason": "The plan rests on choices of the agent that no answer of the owner settled, such as that an answer on a card needs no why and that a decision of several repos gets no box. It adds options to the command line of the ledger tool and a new kind of entry to the ledger file, which is a public contract; it is not breaking.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-17T11:04:31Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "fix-round",
+      "report",
+      "open-finding"
+    ],
+    "reason": "Verify needed two fix rounds. The build report names failed red checks and one stop. Leads of the three passes are still in the reports and in the debt log.",
+    "result": "approve",
+    "comments": [],
+    "commit": "038336c53b0c88fb4dc72d339f3a6e38311381fa",
+    "datetime": "2026-12-17T16:09:05Z"
+  }
+}

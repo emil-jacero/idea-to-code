@@ -401,7 +401,8 @@ class TestQuestionRoundLines(SkillRunCase):
 
     def test_the_ask_line_gives_the_background_and_a_pro_and_a_con_for_each_option(self):
         # Requirement: ask takes the background and a pro and a con per option (the line must run)
-        asks = [l for l, _ in self.lines() if command_of(l) == "ask"]
+        # A line of ask --multi takes no pro and no con (idea-adr-and-glossary S1), so it is left out.
+        asks = [l for l, _ in self.lines() if command_of(l) == "ask" and "--multi" not in l.split()]
         self.assertTrue(asks)
         for line in asks:
             self.assertIn("--background", line)

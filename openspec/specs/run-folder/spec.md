@@ -126,10 +126,10 @@ A `run.yaml` that holds events of the steps `explore` or `propose` SHALL still p
 - **AND** the old events are the same, and the new event of the step `idea` is the last one
 
 ### Requirement: Captures of the Idea phase wait in the run folder
-A glossary term or a decision record that the grill captures on the owner's yes SHALL be written into `<run folder>/captures/`, in the form of its file. A capture of the write stage SHALL wait there too, until the write stage writes the captures. The write stage SHALL write each capture into the repo's own file and remove it from `captures/`. A decision record SHALL get its number at that write.
+A glossary term or a decision record that the owner ticks on a card of the Idea phase SHALL be written into `<run folder>/captures/`, in the form of its file. A capture of the write stage SHALL wait there too, until the write stage writes the captures. The write stage SHALL write each capture into the repo's own file and remove it from `captures/`. A decision record SHALL get its number at that write.
 
 #### Scenario: A term is captured in the grill
-- **WHEN** the owner answers yes to a capture question in the grill
+- **WHEN** the owner ticks a term on a glossary card of the Idea phase
 - **THEN** the term stands in a file under `<run folder>/captures/`
 - **AND** the glossary file of the repo is not changed
 
