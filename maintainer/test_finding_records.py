@@ -35,14 +35,22 @@ interface sheet of design.md, The verify record tool:
   earlier pass whose outcome is empty or `open`, and each line names `pass <n>` and the full `to`
   commit of that pass; then `## Leads`, `## Outside the change` and `## Answered`, each record
   with its debt entry; then the notes.
-- The checks that `--check` takes, twenty-one: the mechanical `test`, `check`, `slice_check`,
+- The checks that `--check` takes, twenty-three: the mechanical `test`, `check`, `slice_check`,
   `test_lock`, `doc_examples`, `retired_name`, `removed_link`, `scenario_line`,
   `fails_when_line`, `libraries` and `past_commits`; the reading `code_review`, `smell`,
-  `unasked`, `docs`, `adr`, `decisions`, `verify_rules`, `openspec` and `leads`; and the check of
+  `unasked`, `docs`, `adr`, `decisions`, `verify_rules`, `openspec` and `leads`; the check of
   the owner, `result_gate`: a change to code or tests that the owner asks for at the result gate,
   a record of the kind `finding` of the last pass that cites the owner's comment. Such a record
   counts like any finding, in the count rule too, with no new kind and no special case
-  (decisions.md, the choice on the result gate).
+  (decisions.md, the choice on the result gate); and the two checks of Ship, in a group of their
+  own, `host_check` (a red check of the host) and `merge` (a conflict with the default branch),
+  slice S4 of phases-review-ship (finding-records delta spec of that change, The record tool
+  takes two checks of Ship; design.md of that change, block The record tool of the interface
+  sheet).
+- A record of the check `host_check` or `merge` needs no `--where`; a record of the kind
+  `finding` of one of the two still needs `--why` and `--cites`. A record of every other check
+  keeps the rule of the place. The report of a pass shows a record with no place without a
+  place, in the section of its check.
 - `findings.yaml` holds `passes`, each with `number`, `kind`, `base`, `rules`, `from`, `to`, `at`,
   `ran` and `notes`, and `findings`, each with `id`, `pass`, `check`, `kind`, `cites`, `why`,
   `where`, `introduced_by`, `type`, `route`, `outcome` and `debt`. It holds no thread of the
@@ -90,6 +98,12 @@ the refusals of the check of the owner in AChangeThatTheOwnerAsksFor and AnUnkno
 under `## Open from earlier passes` in AFindingThatAnEarlierPassLeftOpen, and its count in
 TheCountRule. Its record, its route and its outcome stand in maintainer/test_finding_routes.py.
 
+The tests of the two checks of Ship, slice S4 of phases-review-ship, stand in the classes from
+AFindingOfACheckOfTheHostWithNoPlace on, and the list CHECKS holds the twenty-three. The contract
+that they read beyond the interface sheet: a record that the tool takes with no place holds no
+value or an empty one under `where` in `findings.yaml`, and its line in the report names no
+`<path>:<line>`, no `None` and no `null`.
+
 Each test names its scenario and the wrong behaviour that makes it fail, in a `Scenario:` and a
 `Fails when:` line.
 """
@@ -115,7 +129,8 @@ MECHANICAL = ("test", "check", "slice_check", "test_lock", "doc_examples", "reti
 READING = ("code_review", "smell", "unasked", "docs", "adr", "decisions", "verify_rules",
            "openspec", "leads")
 OWNER = ("result_gate",)
-CHECKS = MECHANICAL + READING + OWNER
+SHIP = ("host_check", "merge")
+CHECKS = MECHANICAL + READING + OWNER + SHIP
 
 NOTE = "Project rules: CODING_STANDARDS.md"
 SMELL_NOTE = "Smell lists: Fowler second edition, test smells, CWE Top 25 of 2025"
@@ -389,32 +404,47 @@ class AnUnknownCheck(ARefusalCase):
         self.assertRefused(self.add("finding", dict(TEST_FINDING, check="review")), self.before)
 
     def test_the_refusal_of_the_check_review_names_each_check_that_add_takes(self):
-        # Scenario: An unknown check
-        # Fails when: the refusal of the check `review` by `add` leaves out of its line on stderr one of the twenty-one checks of the interface sheet, the check of the owner `result_gate` included
+        """Scenario: An unknown check
+
+        Fails when: the refusal of the check `review` by `add` leaves out of its line on stderr
+        one of the twenty-three checks of the interface sheet, the check of the owner
+        `result_gate` and the two checks of Ship, `host_check` and `merge`, included
+        """
         done = self.add("finding", dict(TEST_FINDING, check="review"))
         self.assertEqual(done.returncode, 2, self.where(done))
         self.assertNamesEachCheck(done)
 
-    def test_add_takes_each_of_the_twenty_one_checks_of_the_interface_sheet(self):
-        # Scenario: An unknown check
-        # Fails when: `add` refuses a finding of one of the twenty-one checks that the interface sheet names, mechanical, reading or of the owner
+    def test_add_takes_each_of_the_twenty_three_checks_of_the_interface_sheet(self):
+        """Scenario: An unknown check
+
+        Fails when: `add` refuses a finding of one of the twenty-three checks that the interface
+        sheet names, mechanical, reading, of the owner or of Ship
+        """
         for number, check in enumerate(CHECKS, start=1):
             with self.subTest(check=check):
                 self.assertDone(self.add("finding", dict(TEST_FINDING, check=check,
                                                          where="src/upload.py:%d" % number)))
 
     def test_done_refuses_the_check_review_names_each_check_and_writes_nothing(self):
-        # Scenario: An unknown check
-        # Fails when: `done` takes the check `review`, exits other than 2 for it, changes a file, or names not each check that it takes, while it takes the check `docs`
+        """Scenario: An unknown check
+
+        Fails when: `done` takes the check `review`, exits other than 2 for it, changes a file,
+        or names not each of the twenty-three checks that it takes, `host_check` and `merge`
+        included, while it takes the check `docs`
+        """
         self.marked("docs")
         before = self.files()
         done = self.mark("review")
         self.assertRefused(done, before)
         self.assertNamesEachCheck(done)
 
-    def test_done_takes_each_of_the_twenty_one_checks_of_the_interface_sheet(self):
-        # Scenario: An unknown check
-        # Fails when: `done` refuses to mark one of the twenty-one checks of the interface sheet as run, the check of the owner `result_gate` included
+    def test_done_takes_each_of_the_twenty_three_checks_of_the_interface_sheet(self):
+        """Scenario: An unknown check
+
+        Fails when: `done` refuses to mark one of the twenty-three checks of the interface sheet
+        as run, the check of the owner `result_gate` and the checks of Ship `host_check` and
+        `merge` included
+        """
         for check in CHECKS:
             with self.subTest(check=check):
                 self.assertDone(self.mark(check))
@@ -1500,6 +1530,266 @@ class DoneWhenOfS3(RecordCase):
         self.assertDone(done)
         self.assertEqual(DEBT_ID.findall(done.stdout), [], self.where(done))
         self.assertEqual(self.entries(), [])
+
+
+# ---------------------------------------------------------------------------
+# finding-records: The record tool takes two checks of Ship (slice S4 of phases-review-ship)
+# ---------------------------------------------------------------------------
+
+
+# A red check of the host, as Ship records it: the name and the link of the check, and no place.
+HOST_FINDING = {"check": "host_check",
+                "cites": "Check build: https://ci.example/team/upload/runs/101",
+                "why": "The check build of the host failed for the head of the pull request."}
+# A conflict with the default branch, as Ship records it: the default branch and its commit, and
+# no place.
+MERGE_FINDING = {"check": "merge", "cites": "Default branch main at 3c5e7a9",
+                 "why": "The branch does not merge with main, which changed the upload since."}
+SHIP_FINDINGS = (HOST_FINDING, MERGE_FINDING)
+# A place as the report writes it: a path with a line.
+PLACE_WORD = re.compile(r"[\w./-]+\.\w+:\d+")
+
+
+class ShipRecordCase(ARefusalCase):
+    """ARefusalCase with the two records of Ship: `add_ship` takes one with no place and gives
+    its id."""
+
+    def add_ship(self, record):
+        done = self.add("finding", record)
+        self.assertDone(done)
+        ids = RECORD_ID.findall(done.stdout)
+        self.assertEqual(len(ids), 1, self.where(done))
+        return ids[0]
+
+    def assertHeldWithNoPlace(self, record_id, record):
+        held = self.record(record_id)
+        self.assertEqual({key: held.get(key) for key in ("check", "kind", "why", "cites")},
+                         {"check": record["check"], "kind": "finding", "why": record["why"],
+                          "cites": record["cites"]}, held)
+        self.assertFalse(held.get("where"), held)
+
+
+class AFindingOfACheckOfTheHostWithNoPlace(ShipRecordCase):
+
+    def test_a_finding_of_host_check_with_no_place_is_taken_and_held_with_its_id(self):
+        """Scenario: A finding of a check of the host with no place
+
+        Done when of S4: `findings.py add` takes a finding of the check `host_check` with no
+        place.
+
+        Fails when: `add` of a finding of the check `host_check` with its why, a citation of the
+        name and the link of the failed check and no `--where` is refused, prints not one record
+        id, or leaves in `findings.yaml` no record of that id with the check `host_check`, the
+        kind `finding`, the why, the citation and no place
+        """
+        record_id = self.add_ship(HOST_FINDING)
+        self.assertHeldWithNoPlace(record_id, HOST_FINDING)
+
+    def test_a_finding_of_host_check_with_no_place_adds_no_debt_entry(self):
+        """Scenario: A finding of a check of the host with no place
+        The edge: a record of the kind `finding`, which goes to no debt log, as any finding.
+
+        Fails when: `add` of a finding of the check `host_check` with no place is refused, or
+        prints a debt id or writes an entry into the debt log, as if a record with no place were
+        a lead
+        """
+        before = self.entries()
+        done = self.add("finding", HOST_FINDING)
+        self.assertDone(done)
+        self.assertEqual(DEBT_ID.findall(done.stdout), [], self.where(done))
+        self.assertEqual(self.entries(), before)
+
+
+class AFindingOfTheCheckMergeWithNoPlace(ShipRecordCase):
+
+    def test_a_finding_of_merge_with_no_place_is_taken_and_held_with_its_id(self):
+        """Scenario: A finding of the check merge with no place
+
+        Done when of S4: `findings.py add` takes a finding of the check `merge` with no place.
+
+        Fails when: `add` of a finding of the check `merge` with its why, a citation of the
+        default branch and its commit and no `--where` is refused, prints not one record id, or
+        leaves in `findings.yaml` no record of that id with the check `merge`, the kind
+        `finding`, the why, the citation and no place
+        """
+        record_id = self.add_ship(MERGE_FINDING)
+        self.assertHeldWithNoPlace(record_id, MERGE_FINDING)
+
+    def test_each_other_check_still_needs_a_place_while_the_two_of_ship_do_not(self):
+        """Scenario: A place with no line
+        The edge: the rule of the place is dropped for `host_check` and `merge` alone; each of
+        the twenty-one other checks keeps it.
+
+        Fails when: the tool drops the rule of the place for more checks than `host_check` and
+        `merge`, so a finding of another check, the check of the owner `result_gate` included,
+        is taken with no `--where`, or a finding of one of the two of Ship with no place is
+        refused
+        """
+        for record in SHIP_FINDINGS:
+            with self.subTest(check=record["check"]):
+                self.add_ship(record)
+        for check in MECHANICAL + READING + OWNER:
+            with self.subTest(check=check):
+                before = self.files()
+                self.assertRefused(self.add("finding", dict(TEST_FINDING, check=check,
+                                                            where=None)), before)
+
+    def test_a_check_name_close_to_host_check_or_merge_is_refused(self):
+        """Scenario: An unknown check
+        The edge: names close to the two checks of Ship that the interface sheet does not name.
+
+        Fails when: `add` or `done` takes a check name close to `host_check` or `merge`
+        (`host-check`, `Host_check`, `hostcheck`, `host`, `merges`, `merge_check` or `Merge`),
+        exits other than 2 for it or writes a file, as if the tool matched the checks of Ship
+        loosely, while it takes `host_check` and `merge` with no place
+        """
+        for record in SHIP_FINDINGS:
+            with self.subTest(check=record["check"]):
+                self.add_ship(record)
+        for check in ("host-check", "Host_check", "hostcheck", "host", "merges", "merge_check",
+                      "Merge"):
+            with self.subTest(check=check):
+                before = self.files()
+                self.assertRefused(self.add("finding", dict(HOST_FINDING, check=check)), before)
+                self.assertRefused(self.mark(check), before)
+
+
+class AFindingOfTheCheckMergeWithNoWhy(ShipRecordCase):
+    """Each test first records the same finding with its why, which the tool takes, so the
+    refusal is the one of the missing why and not the one of an unknown check."""
+
+    def test_a_finding_of_merge_with_no_why_is_refused_with_exit_2_and_writes_nothing(self):
+        """Scenario: A finding of the check merge with no why
+
+        Fails when: `add` of a finding of the check `merge` with a citation, no place and no
+        `--why` writes a record, changes `findings.yaml` or the debt log, or exits other than 2
+        with one line `findings:`, while the same finding with its why is taken
+        """
+        self.add_ship(MERGE_FINDING)
+        before = self.files()
+        self.assertRefused(self.add("finding", dict(MERGE_FINDING, why=None)), before)
+
+    def test_a_finding_of_merge_with_an_empty_or_blank_why_is_refused(self):
+        """Scenario: A finding of the check merge with no why
+        The edge: a why that is given and holds nothing, or only spaces.
+
+        Fails when: `add` of a finding of the check `merge` with no place and a `--why` that is
+        empty or only spaces writes a record or exits other than 2, while the same finding with
+        its why is taken
+        """
+        self.add_ship(MERGE_FINDING)
+        for why in ("", "   "):
+            with self.subTest(why=why):
+                before = self.files()
+                self.assertRefused(self.add("finding", dict(MERGE_FINDING, why=why)), before)
+
+    def test_a_finding_of_host_check_with_no_why_is_refused(self):
+        """Scenario: A finding with no why
+        The edge: the other check of Ship, `host_check`, with no place.
+
+        Fails when: `add` of a finding of the check `host_check` with no place and no why, or a
+        blank one, writes a record or exits other than 2, as if the check of the host needed no
+        why, while the same finding with its why is taken
+        """
+        self.add_ship(HOST_FINDING)
+        for why in (None, "  "):
+            with self.subTest(why=why):
+                before = self.files()
+                self.assertRefused(self.add("finding", dict(HOST_FINDING, why=why)), before)
+
+    def test_a_finding_of_a_check_of_ship_with_no_citation_is_refused(self):
+        """Scenario: A finding with no citation
+        The edge: a finding of `host_check` or `merge` with no place still cites the check that
+        failed, or the default branch and its commit.
+
+        Fails when: `add` of a finding of the check `host_check` or `merge` with no place and no
+        `--cites`, or a blank one, writes a record or exits other than 2, as if a record with no
+        place needed no citation, while the same finding with its citation is taken
+        """
+        for record in SHIP_FINDINGS:
+            self.add_ship(record)
+            for cites in (None, "  "):
+                with self.subTest(check=record["check"], cites=cites):
+                    before = self.files()
+                    self.assertRefused(self.add("finding", dict(record, cites=cites)), before)
+
+
+class ARecordWithNoPlaceInTheReport(ShipRecordCase):
+
+    def record_line(self, text, record):
+        """The one line of the report that holds the why of `record`, in the section of its
+        check under `## Findings`."""
+        sections = level_2_sections(text)
+        self.assertIn("Findings", sections, "the report holds no `## Findings`:\n%s" % text)
+        section = check_section(sections["Findings"], record["check"])
+        self.assertIsNotNone(section, "`## Findings` holds no section of the check %s:\n%s"
+                             % (record["check"], text))
+        found = [line for line in section.splitlines() if record["why"] in flat(line)]
+        self.assertEqual(len(found), 1, "the section of %s holds not one line with the why:\n%s"
+                         % (record["check"], text))
+        return found[0]
+
+    def test_a_finding_of_host_check_stands_in_its_section_with_why_and_citation(self):
+        """Scenario: A record with no place in the report
+
+        Fails when: the report of a pass that holds a finding of the check `host_check` with no
+        place shows no section of `host_check` under `## Findings`, or shows the finding there
+        without its why or without what it cites
+        """
+        self.add_ship(HOST_FINDING)
+        line = self.record_line(self.report(), HOST_FINDING)
+        self.assertIn(HOST_FINDING["cites"], line)
+
+    def test_the_line_of_a_record_with_no_place_names_no_place(self):
+        """Scenario: A record with no place in the report
+        The edge: the line names nothing in place of the place, for the record of `host_check`
+        and for the one of `merge`.
+
+        Fails when: the line of a finding of `host_check` or `merge` with no place in the report
+        names a place of a file with a line, or `None` or `null` in place of the place, or the
+        report fails on the record with no place
+        """
+        for record in SHIP_FINDINGS:
+            self.add_ship(record)
+        text = self.report()
+        for record in SHIP_FINDINGS:
+            with self.subTest(check=record["check"]):
+                line = self.record_line(text, record)
+                self.assertIsNone(PLACE_WORD.search(line), line)
+                self.assertFalse(names(line, "None") or names(line, "null"), line)
+
+
+# A lead of the check of the host and an item outside the change of the check merge, as a reader
+# could record them: each with a type, and with no place. Their debt entry would hold the place.
+HOST_LEAD = {"check": "host_check", "type": "test", "where": None,
+             "why": "The check build of the host runs the tests twice, so it takes twice as long."}
+MERGE_OUTSIDE = {"check": "merge", "type": "docs", "where": None,
+                 "why": "The guide of main names a merge rule that the change does not touch."}
+
+
+class ALeadOfACheckOfTheHostWithNoPlace(ShipRecordCase):
+    """Requirement: A lead of a check of Ship keeps its place (the owner's answer of fix round 1:
+    only a finding of `host_check` or `merge` goes without a place)."""
+
+    def test_a_lead_of_host_check_and_an_item_outside_of_merge_with_no_place_are_refused(self):
+        """Scenario: A lead of a check of the host with no place
+        The edges inside the rule, taken first: a finding of `host_check` with no place, and
+        the same lead with a place, which gets its debt entry.
+
+        Fails when: the tool drops the rule of the place for a lead or an item outside the
+        change of a check of Ship, as it does for a finding of those checks, so a lead of
+        `host_check` or an item outside of `merge` with no `--where` is taken, written to
+        `findings.yaml` or to the debt log, ends with another exit than 2 or with a trace,
+        while a finding of `host_check` with no place and the lead with a place are taken
+        """
+        self.add_ship(HOST_FINDING)
+        done = self.add("lead", dict(HOST_LEAD, where="tests/test_upload.py:4"))
+        self.assertDone(done)
+        self.assertEqual(len(DEBT_ID.findall(done.stdout)), 1, self.where(done))
+        for kind, record in (("lead", HOST_LEAD), ("outside", MERGE_OUTSIDE)):
+            with self.subTest(kind=kind, check=record["check"]):
+                before = self.files()
+                self.assertRefused(self.add(kind, record), before)
 
 
 if __name__ == "__main__":

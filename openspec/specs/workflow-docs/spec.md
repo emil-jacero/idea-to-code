@@ -154,7 +154,7 @@ Each of the four phase documents SHALL show its stage map, `diagrams/<phase>-sta
 - **AND** each target file exists
 
 ### Requirement: A stage map draws the stages and loops of its phase
-Each stage map SHALL be valid XML and use the light and dark colour tokens of the other diagrams. It SHALL hold one stage box per stage section of its document, in the order of the document from top to bottom, each with the name of its stage as its label. A stage whose `Runs` row starts with `Only when` SHALL be drawn dashed, and every other stage solid. Each stage map SHALL draw at least one loop of its phase as a back arrow.
+Each stage map SHALL be valid XML and use the light and dark colour tokens of the other diagrams. It SHALL hold one stage box per stage section of its document, in the order of the document from top to bottom, each with the name of its stage as its label. A stage whose `Runs` row starts with `Only when` SHALL be drawn dashed, and every other stage solid. Each stage map SHALL draw at least one loop of its phase as a back arrow. The stage map of Ship SHALL draw the way back to verify as its loop.
 
 #### Scenario: A stage map names every stage in order
 - **WHEN** each stage map is parsed and compared with the stage sections of its document
@@ -171,6 +171,10 @@ Each stage map SHALL be valid XML and use the light and dark colour tokens of th
 #### Scenario: A stage map uses the colour tokens of the diagrams
 - **WHEN** each stage map is parsed
 - **THEN** it is valid XML, and its light and dark colour tokens are those of the other files of `diagrams/`
+
+#### Scenario: The maps of Verify and Ship hold their stages and the way back
+- **WHEN** `diagrams/verify-stages.svg` and `diagrams/ship-stages.svg` are parsed
+- **THEN** the map of Verify holds five stage boxes and no box `Result gate and hand-off`, the map of Ship holds the four boxes Final review, Push and checks, Archive and Ready and merge, and the map of Ship draws a loop back to verify
 
 ### Requirement: The reference documents link to the skills and have no word limit
 The documents under `docs/reference/` SHALL keep the rules of the flow and its optional parts, and SHALL give exact shell check lines, git trailer syntax and JSON fields by a relative link to the owning file under `skills/`. `maintainer/check_tree.py` SHALL check every relative link of every reference document. The reference documents SHALL have no word limit: `maintainer/check_tree.py` SHALL NOT fail on the number of words that they hold.
@@ -213,8 +217,8 @@ Each of the four phase documents SHALL hold one section per stage of its phase, 
 
 #### Scenario: Each phase document holds its stages in order
 - **WHEN** the four phase documents are read by verify's reader
-- **THEN** `idea.md` holds the stages Intake, Facts, Product design, Architecture design, Program design, Slices and tests, Write, Checks and gate, in that order; `build.md` holds Intake, Set-up, Tests first, Code, Whole suite and docs, Report and hand-off; `verify.md` holds Intake, Mechanical checks, Reading checks, Report and verdict, Fix round, Result gate and hand-off; `ship.md` holds Archive, Pull request, Merge
-- **AND** `verify.md` holds no stage `Repo checks` and no stage `Review`
+- **THEN** `idea.md` holds the stages Intake, Facts, Product design, Architecture design, Program design, Slices and tests, Write, Checks and gate, in that order; `build.md` holds Intake, Set-up, Tests first, Code, Whole suite and docs, Report and hand-off; `verify.md` holds Intake, Mechanical checks, Reading checks, Report and verdict, Fix round; `ship.md` holds Final review, Push and checks, Archive, Ready and merge
+- **AND** `verify.md` holds no stage `Repo checks`, no stage `Review` and no stage `Result gate and hand-off`
 
 ### Requirement: Each phase document holds a stage list
 Each phase document SHALL hold a stage list before its first stage section: a numbered list with one link per stage section, in order, each with the text `Stage <n>: <name>` and the heading of that section as its target. Before its first stage section it SHALL also link to `README.md#the-phases-and-their-stages`.
@@ -252,18 +256,22 @@ The repository SHALL hold the workflow reference as eight Markdown documents und
 - **THEN** the check fails, names `docs/reference/verify.md` and exits non-zero
 
 ### Requirement: The four parts are named phases
-`README.md`, `profiles/TEMPLATE.md`, `workflow.html`, the documents under `docs/reference/` and the files under `diagrams/` SHALL call the four large parts of the flow phases, named Idea, Build, Verify and Ship. The names `step command` and `side step` SHALL stay.
+`README.md`, `profiles/TEMPLATE.md`, `workflow.html`, the documents under `docs/reference/` and the files under `diagrams/` SHALL call the four large parts of the flow phases, named Idea, Build, Verify and Ship. The names `step command` and `side step` SHALL stay. The plugin SHALL have four step commands, one for each phase.
 
 #### Scenario: The repo names the four parts as phases
 - **WHEN** those files are read by verify's reader
 - **THEN** each calls the four large parts phases, and `docs/reference/setup.md` still holds the words `step command`
 
 ### Requirement: The Ship document says what Ship does
-`docs/reference/ship.md` SHALL say that Ship archives the change first, then pushes the branch, then marks the draft pull request ready for review, and that Ship opens no pull request, because the draft was opened after the plan gate. It SHALL say that no step command starts Ship.
+`docs/reference/ship.md` SHALL describe the command `/idea-to-code:ship <change>` and four stages: Final review, Push and checks, Archive, and Ready and merge. It SHALL say that Ship archives the change after the checks of the pushed branch, then marks the draft pull request ready for review, and that Ship opens no pull request, because the draft was opened after the plan gate. It SHALL say who starts Ship, and what happens after the change is on the default branch.
 
 #### Scenario: The Ship document names the draft and the ready mark
 - **WHEN** `docs/reference/ship.md` is read by verify's reader
-- **THEN** it names the order archive, push, ready for review, and says that Ship opens no pull request
+- **THEN** it names the command, the four stages in order, the order final review, push, checks, archive, ready for review, and says that Ship opens no pull request
+
+#### Scenario: The Ship document says what comes after the merge
+- **WHEN** `docs/reference/ship.md` is read by verify's reader
+- **THEN** it holds a part on what happens after main, after its four stage sections
 
 ### Requirement: The glossary holds the terms of the flow
 `GLOSSARY.md` SHALL define the terms `Idea`, `Parked change`, `Refine` and `Ship`.
@@ -285,3 +293,14 @@ The repository SHALL hold the workflow reference as eight Markdown documents und
 #### Scenario: Trouble after the stages
 - **WHEN** `docs/reference/build.md` is read by verify's reader
 - **THEN** the document holds the section `## Trouble` after the section of the stage Report and hand-off, and its stage list holds no item for Trouble
+
+### Requirement: The overview and the walkthrough name the Ship command
+`docs/reference/README.md` and `workflow.html` SHALL say that Ship has a step command, `/idea-to-code:ship <change>`, and that the plugin has four step commands. Each SHALL name the order of Ship: final review, push, checks, archive, ready. `workflow.html` MAY simplify this order and SHALL NOT state a rule that `docs/reference/ship.md` contradicts.
+
+#### Scenario: The overview names the command and the order
+- **WHEN** `docs/reference/README.md` is read by verify's reader
+- **THEN** it says that Ship has the command `/idea-to-code:ship <change>`, that the plugin has four step commands, and it names the order final review, push, checks, archive, ready
+
+#### Scenario: The walkthrough names the command and the order
+- **WHEN** the screen `ship` of `workflow.html` is read by verify's reader
+- **THEN** it says that Ship has a command, and it names the order final review, push, checks, archive, ready

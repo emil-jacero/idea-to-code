@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="dg" viewBox="0 0 560 428" width="700" height="535" role="img" aria-labelledby="verify-stages-title verify-stages-desc">
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" viewBox="0 0 560 360" width="700" height="450" role="img" aria-labelledby="verify-stages-title verify-stages-desc">
 <title id="verify-stages-title">The stages of Verify</title>
-<desc id="verify-stages-desc">Six stages of Verify, top to bottom: Intake, Mechanical checks, Reading checks, Report and verdict, Fix round and Result gate and hand-off. Fix round, which runs only when needed, sits between Report and verdict and Result gate and hand-off. After Fix round, the next pass runs, back at Mechanical checks.</desc>
+<desc id="verify-stages-desc">Five stages of Verify, top to bottom: Intake, Mechanical checks, Reading checks, Report and verdict and Fix round. Fix round, which runs only when needed, comes last, after Report and verdict. After Fix round, the next pass runs, back at Mechanical checks.</desc>
 <style>
 :root {
   --bg: #f3f5f7; --surface: #ffffff; --ink: #15202b; --ink-soft: #364250;
@@ -43,13 +43,12 @@
 .d-loop { fill: none; stroke: var(--ink-soft); stroke-width: 1.6; stroke-linejoin: round; }
 </style>
 <defs><marker id="verify-stages-arrow" viewBox="0 0 8 6" refX="5" refY="3" markerWidth="8" markerHeight="6" markerUnits="userSpaceOnUse" orient="auto"><path class="d-arrowhead" d="M0 0L8 3L0 6z"/></marker></defs>
-<rect class="d-bg" x="0" y="0" width="560" height="428" rx="8"/>
+<rect class="d-bg" x="0" y="0" width="560" height="360" rx="8"/>
 
 <path class="d-flow" d="M 270 64 V 89" marker-end="url(#verify-stages-arrow)"/>
 <path class="d-flow" d="M 270 132 V 157" marker-end="url(#verify-stages-arrow)"/>
 <path class="d-flow" d="M 270 200 V 225" marker-end="url(#verify-stages-arrow)"/>
 <path class="d-flow" d="M 270 268 V 293" marker-end="url(#verify-stages-arrow)"/>
-<path class="d-flow" d="M 270 336 V 361" marker-end="url(#verify-stages-arrow)"/>
 <path class="d-loop" d="M 170 316 H 148 Q 142 316 142 310 V 118 Q 142 112 148 112 H 167" marker-end="url(#verify-stages-arrow)"/>
 <text class="d-text" text-anchor="end" x="132" y="218">next pass</text>
 
@@ -58,5 +57,4 @@
 <g class="d-stage"><rect class="d-box" x="170" y="160" width="200" height="40" rx="6"/><text class="d-label" x="270" y="185" text-anchor="middle">Reading checks</text></g>
 <g class="d-stage"><rect class="d-box" x="170" y="228" width="200" height="40" rx="6"/><text class="d-label" x="270" y="253" text-anchor="middle">Report and verdict</text></g>
 <g class="d-stage d-may"><rect class="d-box" x="170" y="296" width="200" height="40" rx="6"/><text class="d-label" x="270" y="321" text-anchor="middle">Fix round</text></g>
-<g class="d-stage"><rect class="d-box" x="170" y="364" width="200" height="40" rx="6"/><text class="d-label" x="270" y="389" text-anchor="middle">Result gate and hand-off</text></g>
 </svg>

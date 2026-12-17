@@ -22,11 +22,11 @@ Done when the repo holds no old place and the check script exits 0.
 
 Select the change first. When the input holds a name, use it. When there is no input, use the change that this conversation names. With none named, run `openspec list --json` and use the only active change. With several active changes, ask the owner which one, as one question in the form of the `idea-to-code:grilling` skill. With no active change, say so and stop: there is nothing to verify. Say which change you use.
 
-Then start the run, with the change name as its `<name>`. Read the `RUN.md` of the `idea-to-code:grilling` skill, and find the run folder with the command it gives. Check A run in work as that file says, and run `ledger.py event` of the `idea-to-code:ledger` skill for the event `started`, with `--step verify`. Verify ends with one more event: `ended` or `stopped` in the last stage, as that stage says, or `stopped` with a note when it ends before it.
+Then start the run, with the change name as its `<name>`. Read the `RUN.md` of the `idea-to-code:grilling` skill, and find the run folder with the command it gives. Check A run in work as that file says, and run `ledger.py event` of the `idea-to-code:ledger` skill for the event `started`, with `--step verify`. Verify ends with one more event: `ended` or `stopped`, as the section The end says, or `stopped` with a note when it ends before it.
 
 Run `ledger.py autonomy show` for the run before your first answer, and name the autonomy of the run and its place in that answer.
 
-Verify runs in six stages, in this order: Intake, Mechanical checks, Reading checks, Report and verdict, Fix round, and Result gate and hand-off. A stage starts only when the stage before it is done, with one exception: the readers of Reading checks start in the same message as the mechanical sub-agent of Mechanical checks. The stage Fix round runs only when a finding of the change is open, one of the pass or one from an earlier pass.
+Verify runs in five stages, in this order: Intake, Mechanical checks, Reading checks, Report and verdict, and Fix round. A stage starts only when the stage before it is done, with one exception: the readers of Reading checks start in the same message as the mechanical sub-agent of Mechanical checks. The stage Fix round runs only when a finding of the change is open, one of the pass or one from an earlier pass.
 
 Verify keeps a clean context. In every session, one that built and one that did not, a worker included, the session runs no check of a pass itself: it starts the sub-agents of a pass, and the sub-agents run the checks and record what they find. In the stage Fix round the session runs the checks of the fix round itself, as that stage says. The session starts the sub-agents with the briefs of [READERS.md](../slice-build/READERS.md), and names the change, the working branch, the pass and its commits, and nothing of the build. No brief names a path under `evidence/`. The mechanical sub-agent runs at the size `medium` and each reader at the size `large`; [MODELS.md](../grilling/MODELS.md) holds the model of each size, and the session names no model.
 
@@ -42,7 +42,7 @@ Done when the repo holds no old place, the check script exits 0, the change is s
 
 ## A pass
 
-Each pass runs the stages Mechanical checks, Reading checks and Report and verdict. The session starts a pass with `python3 <folder of the slice-build skill>/findings.py pass --change <name> --base <Base> --rules <openspec/verify.md, or none>`, from the repo root. It prints `pass <n> <full|scoped> <from>..<to>`: keep `<n>`, the kind and the range. The first pass of a change is full: its readers read the diff from the merge base of `Base` to `HEAD`. A later pass is full when the last full pass recorded at least `repo.verify.full_pass_at` findings of the change (3 when the key is absent), and otherwise scoped: its readers read only the commits after the last commit of the pass before. A lead and an item outside the change do not count. The tool decides, and the session follows its line.
+Each pass runs the stages Mechanical checks, Reading checks and Report and verdict. The session starts a pass with `python3 <folder of the slice-build skill>/findings.py pass --change <name> --base <Base> --rules <openspec/verify.md, or none>`, from the repo root. It prints `pass <n> <full|scoped> <from>..<to>`: keep `<n>`, the kind and the range. The first pass of a change is full: its readers read the diff from the merge base of `Base` to `HEAD`. A later pass is full when the last full pass recorded at least `repo.verify.full_pass_at` findings of the change (3 when the key is absent), and otherwise scoped: its readers read only the commits after the last commit of the pass before, through `ship.py unseen --since`, so they read nothing that `Base` brought in a merge. A lead and an item outside the change do not count. The tool decides, and the session follows its line.
 
 ## Mechanical checks
 
@@ -63,13 +63,13 @@ Start one reader for each reading check of the pass, each with Every brief and i
 - OpenSpec's comparison (`openspec`);
 - the leads (`leads`), on the first pass only, where `i2c.yaml` names `repo.commands.coverage` or `repo.commands.planted_bugs`.
 
-Each reader reads the diff of the pass: the whole diff on a full pass, `<from>..<to>` on a scoped pass. Each records with `findings.py add` and ends with `findings.py done`.
+Each reader reads the diff of the pass: the whole diff on a full pass, the output of `ship.py unseen --base <Base> --since <from> --patch` on a scoped pass. Each records with `findings.py add` and ends with `findings.py done`.
 
 Done when each reader has replied and has marked its check with `findings.py done`.
 
 ## Report and verdict
 
-Run `python3 <folder of the slice-build skill>/findings.py report --change <name> --pass <n>` and show its output to the owner as text, in your reply, word for word. The session changes no word of it and adds none. Its first lines are `Verify rules: <openspec/verify.md, or none>`, `Base: <branch>` and `Pass: <n>, <full|scoped>, <from>..<to>`. Then come `## Findings`, with a section for each check that ran (a check with no finding says `No finding.`), `## Open from earlier passes` (each finding of an earlier pass that is still open, or `None.`), `## Leads`, `## Outside the change` and `## Answered`, and the notes of the checks, such as the `Project rules:` line of the code review. A tool call or a loaded skill is no report. Do this on every pass, on a pass of the fix round too, before the fix round and before the result gate.
+Run `python3 <folder of the slice-build skill>/findings.py report --change <name> --pass <n>` and show its output to the owner as text, in your reply, word for word. The session changes no word of it and adds none. Its first lines are `Verify rules: <openspec/verify.md, or none>`, `Base: <branch>` and `Pass: <n>, <full|scoped>, <from>..<to>`. Then come `## Findings`, with a section for each check that ran (a check with no finding says `No finding.`), `## Open from earlier passes` (each finding of an earlier pass that is still open, or `None.`), `## Leads`, `## Outside the change` and `## Answered`, and the notes of the checks, such as the `Project rules:` line of the code review. A tool call or a loaded skill is no report. Do this on every pass, on a pass of the fix round too, before the fix round.
 
 Give the verdict only after the report of this pass is shown. Verify has passed when no record of the kind `finding` of the change is open, one of this pass or one of an earlier pass (the section `## Open from earlier passes` of the report): a record whose outcome in `findings.yaml` is empty or `open`. A finding that the owner kept after the third round has the outcome `kept` and is no longer open. A lead stays in the report and does not keep verify from passing, unless the repo guide says that a listed lead is an open finding. With findings, go to the stage Fix round.
 
@@ -77,11 +77,11 @@ Give the verdict only after the report of this pass is shown. Verify has passed 
 
 Only when the verdict above is not passed. Load the `idea-to-code:slice-build` skill and run its fix round (After verify). A verify run runs up to three rounds by itself. After each round, start the next pass: run `findings.py pass` again as A pass says, and run the stages Mechanical checks, Reading checks and Report and verdict again, with new sub-agents and a report of its own. A finding of the change that is still open in the pass after the third round goes to the owner as one question, all in one Inbox message, and no fourth round starts before the answers: an answer that asks for a fix starts the next round, and an answer that keeps a finding sets its outcome `kept`, as that skill says.
 
-## Result gate and hand-off
+## The end
 
-1. After a passed verify, and only after the report of the pass that passed is shown, load the `idea-to-code:owner-gate` skill and apply the result gate. The gate starts after the report, never before it. The session applies it itself, and no sub-agent applies it. Nothing but the plan commits is pushed before the gate ends, and the draft pull request stays a draft. While the gate waits for the owner, run `ledger.py event` with `--step verify --event stopped --note "result gate"` before you end your turn.
-2. Report the outcome of verify and of the gate. Then say what follows, and run `ledger.py event` for the last event. This command ends here.
-   - Verify has passed, and the result gate has an outcome in `gates.json`: append `ended`. Name Ship: the archive, with the repo's `openspec-archive-change` skill, then the push and the mark ready of the draft pull request, with the `idea-to-code:pr` skill.
-   - In every other case: append `stopped`, with a note that names what is with the owner. Say that verify has not passed, or that the result gate waits for the owner. List what is with the owner. Name no archive and no mark ready, and push nothing.
+This section is no stage. Verify applies no owner gate, pushes nothing and marks no pull request ready: the result gate is the first stage of Ship.
+
+- Verify has passed (the verdict above, with the report of the pass that passed shown): append `ended` with `ledger.py event --step verify --event ended`, and name `/idea-to-code:ship <change>`. At the autonomy `run`, the session then starts Ship itself, in the same session, with no word of the owner. At `step`, the session starts no Ship: the owner starts it in a fresh session.
+- A finding of the change is still open after the third round and waits for the owner's answer: append `stopped` with a note that names that finding, and name no Ship. List what is with the owner.
 
 End as the `AUTONOMY.md` of the `idea-to-code:grilling` skill says: it says what follows verify.

@@ -74,8 +74,9 @@ SOURCES = ("tests commit", "may affect", "added")
 BUILD_STAGES = ("Intake", "Set-up", "Tests first", "Code", "Whole suite and docs",
                 "Report and hand-off")
 VERIFY_STAGES = ("Intake", "Mechanical checks", "Reading checks", "Report and verdict",
-                 "Fix round", "Result gate and hand-off")
-STAGES = tuple(dict.fromkeys(BUILD_STAGES + VERIFY_STAGES))
+                 "Fix round")
+SHIP_STAGES = ("Final review", "Push and checks", "Archive", "Ready and merge")
+STAGES = tuple(dict.fromkeys(BUILD_STAGES + VERIFY_STAGES + SHIP_STAGES))
 
 
 class Refusal(Exception):

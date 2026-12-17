@@ -1,10 +1,10 @@
 # Work in a workspace
 
-A **workspace** is a folder that holds child repos. A folder is a workspace when the folder that the session starts in holds an `i2c.yaml` with the block `workspace`. Read this file when a step command starts in such a folder: the idea, build and verify commands read it first, because a child repo that runs in `agy` never reads a guide above its git root.
+A **workspace** is a folder that holds child repos. A folder is a workspace when the folder that the session starts in holds an `i2c.yaml` with the block `workspace`. Read this file when a step command starts in such a folder: the idea, build, verify and ship commands read it first, because a child repo that runs in `agy` never reads a guide above its git root.
 
 ## Where the work goes
 
-Name the place of the work before the checks of the start and before any other write. Build and verify name the repo that holds the change; the Idea phase names the repo, the store or the run that the idea belongs to (Sort an idea).
+Name the place of the work before the checks of the start and before any other write. Build, verify and ship name the repo that holds the change; the Idea phase names the repo, the store or the run that the idea belongs to (Sort an idea).
 
 - Run the check script and the other checks of the start at the root of the repo of the work.
 - Run every git and file command in the repo of the work, from its root.

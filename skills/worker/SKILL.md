@@ -28,7 +28,7 @@ This skill is for Claude Code only. In agy, stop with one line as your answer: a
 
 - `skills/grilling/AUTONOMY.md` says what you start when a step command ends.
 - The run of a worker is at `run`, unless the brief names another value.
-- Stop at each gate that is `on`, and at each question for the owner.
+- Stop at each gate that is `on`, the final review of Ship included, and at each question for the owner.
 - Pass no gate for the owner.
 
 ## Tell your starter

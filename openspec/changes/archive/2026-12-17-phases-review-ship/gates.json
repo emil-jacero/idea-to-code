@@ -1,0 +1,29 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "assumption",
+      "contract"
+    ],
+    "reason": "The plan rests on choices of the agent that no answer of the owner settles: the fixed wait for the checks of the host, the reach of an approval with comments, and the merge round outside the test lock. The change also adds a step command, a tool that answers by its exit code and a field of the gate record, which are a contract.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-16T14:10:41Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "fix-round",
+      "report",
+      "open-finding",
+      "changed-decision"
+    ],
+    "reason": "Verify needed six fix rounds over seven passes, and the build report names two fix slices that the build had to add. Five findings that the owner kept and the leads of the passes stand in the debt log, and the owner replaced one decision of the Product design during verify.",
+    "result": "approve",
+    "comments": [],
+    "commit": "7b005e22f921471df18d4f6b8a13597c046040ac",
+    "datetime": "2026-12-17T11:06:46Z"
+  }
+}

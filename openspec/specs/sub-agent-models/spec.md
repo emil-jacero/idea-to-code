@@ -7,7 +7,7 @@ Defines the size of each sub-agent that the flow starts, and the model that a si
 ## Requirements
 
 ### Requirement: Each sub-agent of the flow has a size
-Each sub-agent that a skill of the flow starts SHALL have one of three sizes, and one table of the plugin SHALL give each role its size: `small` for a lookup and a research run; `medium` for the code writer, the docs writer, a runnable check, the reader of a library check and the writer of the result-gate guide; `large` for the test writer, the code review, each reader of verify and the check of a research note. A fix-round writer SHALL have the size of its role in the build.
+Each sub-agent that a skill of the flow starts SHALL have one of three sizes, and one table of the plugin SHALL give each role its size: `small` for a lookup and a research run; `medium` for the code writer, the docs writer, a runnable check, the reader of a library check and the writer of the guide of the result gate; `large` for the test writer, the code review, each reader of verify and the check of a research note. A fix-round writer SHALL have the size of its role in the build.
 
 #### Scenario: The writers of a slice
 - **WHEN** a build starts the test writer and then the code writer of a slice
@@ -18,8 +18,12 @@ Each sub-agent that a skill of the flow starts SHALL have one of three sizes, an
 - **THEN** the research agent is started at the size `small`
 
 #### Scenario: The writer of the result-gate guide
-- **WHEN** the result gate starts the sub-agent that writes its guide
+- **WHEN** the final review of Ship starts the sub-agent that writes its guide
 - **THEN** that sub-agent is started at the size `medium`
+
+#### Scenario: The writer of a merge conflict
+- **WHEN** a merge round of the fix round starts the writer that resolves the conflicted files
+- **THEN** that writer is started at the size `medium`, as the code writer of a fix round
 
 #### Scenario: The reader of a library check
 - **WHEN** the Idea phase starts the reader of a library check

@@ -51,7 +51,7 @@ The one home of the rules on Plannotator. Every other skill points here where it
 
 ## The Board
 
-- One Board card per run, linked to the thread; the run card goes to In review with a "You:" line while a gate waits.
+- One Board card per run, linked to the thread; the run card goes to In review with a "You:" line that names the gate while a gate waits, the result gate at the stage Final review of Ship included.
 - The card of a parked run leaves In review and names its draft pull request.
 - Each background side step gets a card that the session makes when the side step starts and closes when it reports.
 - A side step whose finding needs a decision of the owner puts its card in In review, with a "You:" line.
@@ -62,7 +62,7 @@ The one home of the rules on Plannotator. Every other skill points here where it
 ## Who writes
 
 - Only the session writes to the owner; a sub-agent reports to the session and sends nothing to the owner.
-- The one exception is the sub-agent that writes the guide of the result gate.
+- The one exception is the sub-agent that writes the guide of the result gate, which the stage Final review of Ship starts.
 - The skills say "the session" for the agent that starts sub-agents and side steps.
 
 ## The messages of a run
