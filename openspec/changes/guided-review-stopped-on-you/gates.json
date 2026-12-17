@@ -5,9 +5,9 @@
     "criteria": [
       "assumption"
     ],
-    "reason": "The plan rests on eleven choices of the agent, among them the withdrawal of an open build-or-park question and the rule that a marked item is no verdict. It touches no public contract and is not breaking.",
+    "reason": "The plan gate of the refine before the build; the record of the first plan gate stands in 40af99e. The refine adds two choices of the agent: the item of a new review replaces the item of a review that waits, with a Replaces: line that was read in Plannotator's program and not sent. It touches no public contract and is not breaking.",
     "result": "approve",
     "comments": [],
-    "datetime": "2026-12-14T11:34:24Z"
+    "datetime": "2026-12-17T12:32:57Z"
   }
 }
