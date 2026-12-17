@@ -237,5 +237,29 @@ class TheDoneWhenOfTheSlice(Case):
         self.assertEqual(res.returncode, 0, self.shown(res))
 
 
+
+START_WORKER = "skills/chief-of-staff/start_worker.py"
+
+
+class TheStartScriptIsOffTheAllowList(Case):
+    """Done when of S15 of context-reconcile: check j allows no path for
+    `skills/chief-of-staff/start_worker.py` (task 15.7 takes it off the allow list).
+
+    Assumption: the Done when line is tested at the seam of the tree-check rule, the only seam that
+    reaches the allow list of check j.
+    """
+
+    def test_a_comment_of_the_start_script_that_names_the_old_tool_fails(self):
+        """Scenario: Done when (check j allows no path for `skills/chief-of-staff/start_worker.py`)
+        Fails when: the allow list of check j still holds `skills/chief-of-staff/start_worker.py`
+        (or a folder above it), so a comment of the start script that names `ledger.py` gives no
+        FAIL line of check j at that file and line, or the check exits 0.
+        """
+        copy = TreeCopy(self)
+        number = append_line(copy.path(START_WORKER), "# The name check once ran ledger.py name.")
+        res = run_check_tree(copy.root)
+        self.assertJFailsAt(res, START_WORKER, number, "ledger.py")
+
+
 if __name__ == "__main__":
     unittest.main()

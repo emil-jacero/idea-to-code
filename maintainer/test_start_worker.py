@@ -10,11 +10,19 @@ and names `claude agents` when the output of `claude` holds no id.
 
 A fake `claude` first on PATH records each call or prints an attach line. The tests use a
 temporary HOME and never touch the real home folder.
+
+Slice S15 of context-reconcile moves the name check of the script to `context-print name`, without
+`--new` (chief-of-staff, "The name of a worker session has one form"). The tests of the scenarios
+"The name has the wrong form" and "A short title" run the script from a scratch copy of the kit that
+holds no `skills/ledger/` (class ScratchKitCase), so they fail while the script still calls the old
+tool. Assumption: the copy holds the folder `skills/` of the kit less `skills/ledger/` and the
+`__pycache__` folders; the script finds its commands beside it, under `skills/`.
 """
 
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -51,8 +59,10 @@ class StartWorkerCase(unittest.TestCase):
             "HOME": str(self.home),
         }
 
+    script = START_WORKER
+
     def run_script(self, name, print_flag=True):
-        args = [sys.executable, "-I", "-B", str(START_WORKER)]
+        args = [sys.executable, "-I", "-B", str(self.script)]
         if print_flag:
             args.append("--print")
         args += [
@@ -225,40 +235,81 @@ class TestStarterOption(StartWorkerCase):
         self.assertEqual(len(lines), 1, res.stdout)
 
 
-class TestNameForm(StartWorkerCase):
+class ScratchKitCase(StartWorkerCase):
+    """Runs the start script from a scratch copy of the kit that holds no `skills/ledger/`."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        kit = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(kit.cleanup)
+        skills = Path(kit.name) / "skills"
+        shutil.copytree(REPO_ROOT / "skills", skills,
+                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        if (skills / "ledger").exists():  # S9 of context-reconcile removes the folder from the kit
+            shutil.rmtree(skills / "ledger")
+        cls.script = skills / "chief-of-staff" / "start_worker.py"
+
+
+class TestNameForm(ScratchKitCase):
     """Scenario: The name has the wrong form.
 
-    The name is a run name: at most 3 words and 24 characters, checked by `ledger.py name`
-    without `--new`. The script exits 2, repeats the limit of that check, and starts no session.
+    The name is a run name: at most 3 words and 24 characters, checked by `context-print name`
+    without `--new`. The script exits with a status other than 0, repeats the limit of that check,
+    and starts no session.
     """
 
     def assert_refused(self, name, limit, print_flag=True):
         res = self.run_script(name, print_flag=print_flag)
-        self.assertEqual(res.returncode, 2, res.stdout + res.stderr)
+        self.assertNotEqual(res.returncode, 0, res.stdout + res.stderr)
         self.assertRegex(res.stdout + res.stderr, limit)
         self.assert_no_session()
 
     def test_four_words_are_refused_with_the_limit_of_3_words(self):
+        """Scenario: The name has the wrong form
+        Fails when: from a kit with no `skills/ledger/`, the name `Upload retries with backoff`
+        exits 0, its output does not name the limit of 3 words, or `claude` is called.
+        """
         self.assert_refused("Upload retries with backoff", r"3 words")
 
     def test_over_24_characters_is_refused_with_the_limit_of_24_characters(self):
-        # Three words, 30 characters.
+        """Scenario: The name has the wrong form (the limit of 24 characters)
+        Fails when: from a kit with no `skills/ledger/`, a name of three words and 30 characters
+        exits 0, or its output does not name the limit of 24 characters.
+        """
         self.assert_refused("Verification passes everywhere", r"24 characters")
 
     def test_empty_name_is_refused_as_giving_no_name(self):
+        """Scenario: The name has the wrong form (an empty name)
+        Fails when: from a kit with no `skills/ledger/`, an empty name exits 0, or its output does
+        not say that it gives no name.
+        """
         self.assert_refused("", r"no name")
 
     def test_name_with_no_letter_or_digit_is_refused_as_giving_no_name(self):
+        """Scenario: The name has the wrong form (no letter or digit)
+        Fails when: from a kit with no `skills/ledger/`, the name `!!!` exits 0, or its output does
+        not say that it gives no name.
+        """
         self.assert_refused("!!!", r"no name")
 
     def test_refused_without_print_flag_starts_no_session(self):
+        """Scenario: The name has the wrong form (without the print flag)
+        Fails when: from a kit with no `skills/ledger/` and without `--print`, a name of four words
+        exits 0, does not name the limit of 3 words, or calls `claude`.
+        """
         self.assert_refused("Upload retries with backoff", r"3 words", print_flag=False)
 
 
-class TestShortTitle(StartWorkerCase):
+class TestShortTitle(ScratchKitCase):
     """Scenario: A short title."""
 
     def test_short_title_prints_the_start_line_and_exits_0(self):
+        """Scenario: A short title
+        Fails when: from a kit with no `skills/ledger/`, the print flag and the name `Feat example`
+        do not print one start line with that name as the session name and the name of Remote
+        Control, or exit other than 0, or call `claude`.
+        """
         res = self.run_script("Feat example")
         self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
         lines = [ln for ln in res.stdout.splitlines() if ln.strip()]
@@ -267,6 +318,18 @@ class TestShortTitle(StartWorkerCase):
         self.assertEqual(self.session_name(tokens), "Feat example")
         self.assertEqual(self.rc_name(tokens), "Feat example")
         self.assert_no_session()
+
+    def test_a_name_of_three_words_and_24_characters_passes(self):
+        """Scenario: A short title (the edge of both limits, the side that passes)
+        Fails when: from a kit with no `skills/ledger/`, a name of exactly 3 words and 24
+        characters is refused.
+        """
+        name = "Sighting counter rebuild"
+        self.assertEqual(len(name), 24)
+        res = self.run_script(name)
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        tokens = shlex.split([ln for ln in res.stdout.splitlines() if ln.strip()][0])
+        self.assertEqual(self.session_name(tokens), name)
 
 
 ID = "0a1c3855"
