@@ -412,7 +412,7 @@ details li + li { margin-top: 6px; }
     <details data-what-if><summary>What if Ship must wait?</summary>
       <ul>
         <li>You comment on the review: a change goes back to verify, and a new requirement goes back to the Idea phase.</li>
-        <li>A check of the host is red, or the branch conflicts with main: it goes back to verify. After the archive, it stops for you.</li>
+        <li>A check of the host is red, or the branch conflicts with main: it goes back to verify. After the archive, it stops for you: tell the session to go on, or mark the pull request ready yourself.</li>
         <li>The pull request is breaking (a <code>!</code> in its title): it waits for your approval, and its body says what broke and how to migrate.</li>
         <li>The project's merge rule allows it: the agent merges a pull request that it opened, once every check is green and nothing is unseen since your approval.</li>
       </ul>

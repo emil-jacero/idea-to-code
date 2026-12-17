@@ -15,9 +15,14 @@ gate ([Stage 8: Checks and gate of idea](idea.md#stage-8-checks-and-gate)). The 
 Before its first stage, the command makes the three checks of the start of every step command: no old
 place in the repo, an `i2c.yaml` at its root, and a check script that exits 0. It selects the change,
 starts the run with the event `started` of the step `ship`, and names the autonomy of the run. Before
-it appends its own `started`, it reads the last event of the step `ship` in `run.yaml`. When that event
-is `stopped` with a note that starts with `final review at `, a final review waits, and the session keeps
-the commit of the note ([Stage 1: Final review](#stage-1-final-review)).
+it appends its own `started`, it reads the last event of the step `ship` in `run.yaml` and the `result`
+record of `gates.json`. When that event is `stopped` with a note that starts with `final review at `, the
+commit after those words is the commit of the note. A final review waits only when the `result` record
+holds no outcome, or holds another `commit` than the commit of the note (a missing file or record holds no
+outcome). The session then keeps the commit of the note as the waiting commit
+([Stage 1: Final review](#stage-1-final-review)). When the record holds an outcome and its `commit` is the
+commit of the note, or holds an outcome and no `commit`, the owner has answered that review: no review
+waits, and the session takes the item that reads the record.
 
 A verified change goes in. The change squash-merged to main comes out, with its requirements folded
 into the main specs and its change folder archived. A run at `run` ends when the draft is marked
@@ -28,16 +33,25 @@ merge rule says who merges.
 
 > [!IMPORTANT]
 > **Stops for the owner when:**
-> - the final review waits for the owner, also for a change that needed no fix round;
+> - the final review waits for the owner, also for a change that needed no fix round; every stop while it
+>   waits keeps the note `final review at <commit>`;
 > - a commit that the owner has not seen stands on the branch;
 > - a check of the host is still running after four waits;
 > - the checks of the archive push are red, or the host reports a conflict after the archive, or they still
 >   run after four waits: the change is archived, so verify cannot take it back;
 > - the push did not arrive: `ship.py checks` exits 2 with `not pushed`, after the push of the branch or
 >   after the push of the archive commit;
+> - the head is not the archive commit ([Stage 4: Ready and merge](#stage-4-ready-and-merge));
 > - the pull request is breaking ([Stage 4: Ready and merge](#stage-4-ready-and-merge));
 > - the merge rule makes the merge wait for the owner;
 > - a review finding on the pull request is still open.
+>
+> Every stop writes the event `stopped` with a note: the line of the tool for each exit 2, the answer of the
+> owner where a question on the checks was not answered with green, and a word for the road, such as
+> `result_gate`, `requirement`, `merge`, `host_check`, `not pushed`, `archive link` or `archive checks red`.
+> A stop after the archive commit also names two ways on, because the change folder is archived and a new
+> start of Ship cannot take the change up: the owner tells the same session to go on, or marks the pull
+> request ready by hand ([After the archive commit](#after-the-archive-commit)).
 
 The stages follow; the overview lists all phases
 ([The phases and their stages](README.md#the-phases-and-their-stages)).
@@ -53,7 +67,8 @@ A stage starts only when the stage before it is done. Before the archive, a find
 a red check of the host or a conflict with the default branch sends the session back to verify, and the
 stage Final review starts again after the next passed verdict. After the archive, a red check of the
 archive push or a conflict that the host reports sends nothing back, because the change is archived:
-Ship marks nothing ready, appends `stopped` and tells the owner.
+Ship marks nothing ready, appends `stopped` and tells the owner, who goes on by one of the two ways of
+[After the archive commit](#after-the-archive-commit).
 
 ## Stage 1: Final review
 
@@ -62,34 +77,42 @@ Ship marks nothing ready, appends `stopped` and tells the owner.
 | Runs | Always |
 | Goes in | A change that verify passed on the head of the working branch, and the report of the last pass. |
 | Who acts | The session applies the result gate itself, with the `idea-to-code:owner-gate` skill; a fresh sub-agent writes the guide of a review in the Inbox; the owner reviews. |
-| Checks | `ship.py verified`: a pass, no open finding and no code commit after it. `ship.py unseen`: what the owner has not seen since the approved commit, or since the head that a waiting review showed; a restarted Ship with a review that waits asks that first, before it reads the record of the gate and before it applies the gate. |
+| Checks | `ship.py verified`: a pass, no open finding and no code commit after it. `ship.py unseen`: what the owner has not seen since the approved commit, or since the head that a waiting review showed; a restarted Ship with a review that waits (the record of the gate holds no outcome, or the `commit` of an earlier review) asks that first, before it applies the gate. |
 | Comes out | `gates.json` with the outcome of the result gate, committed on the working branch. |
-| Stops for the owner | The review waits for the owner, also after a restart of Ship with nothing unseen; `ship.py unseen` exits 2 (the session shows the line, appends `stopped` and stops); each comment of the owner sends the change on one of three roads. |
+| Stops for the owner | The review waits for the owner, also after a restart of Ship with nothing unseen; `ship.py verified` or `ship.py unseen` exits 2 (the session shows the line, appends `stopped` with a note and stops); each comment of the owner sends the change on one of three roads. |
 
 1. The session asks whether verify passed on the head, with `ship.py verified --change <name>`
    ([The ship tool](#the-ship-tool)). On exit 1 it shows the line of the tool, names
-   `/idea-to-code:verify <name>`, appends the event `stopped` and stops: no gate is applied and
-   nothing is pushed.
+   `/idea-to-code:verify <name>`, appends the event `stopped` with a note that holds the line, and stops:
+   no gate is applied and nothing is pushed. On exit 2 (the tool refuses, or git fails) it shows the line,
+   appends `stopped` with a note that holds the line, and stops in the same way. When a final review
+   waits, each stop of this item appends `stopped` with the note `final review at <waiting commit>` in
+   place of the note that holds the line, so that the next start finds the review. When the line says
+   that there is no change folder and the change is archived, the session also names the two ways on of
+   [After the archive commit](#after-the-archive-commit).
 2. The session shows the report of the last pass, `findings.py report --change <name> --pass <n>`, to the
    owner as text, word for word. The result gate starts only after that report is shown.
 3. When a final review waits (the start of the command kept its commit), the session runs
-   `ship.py unseen --base <Base> --since <commit>` from the root of the repo, before any gate and whether
-   `gates.json` holds an outcome or not: a review that waits has no answer yet, with or without the outcome of
-   an earlier review in the record, so each later item would send a second review. The commit is set for the
+   `ship.py unseen --base <Base> --since <waiting commit>` from the root of the repo, before any gate and whether
+   `gates.json` holds an outcome or not: a review that waits has no answer yet, and its record holds no
+   outcome or the `commit` of an earlier review, so each later item would send a second review. The commit is set for the
    start of the session only: once this session has sent a review, or the owner's answer to a review has
    reached it, no review of an earlier session waits, and this item does not apply again. In each answer the
    session skips item 4. On exit 0 nothing is unseen: the session sends no second review, appends `stopped`
-   again with the same note, `final review at <commit>`, says that the review waits for the owner and ends its
-   turn. On exit 1 a commit that the review did not show stands on the branch: the owner gets a review of the
-   unseen commits in place of the review that waits, with the patch of `ship.py unseen --since <commit> --patch`
-   as its diff. On exit 2 the session shows the line of the tool, appends `stopped` and stops, and shows no
-   review and pushes nothing.
+   again with the note `final review at <waiting commit>`, so that the next start finds it, says that the review
+   waits for the owner and ends its turn. On exit 1 a commit that the review did not show stands on the branch: the owner gets a review of the
+   unseen commits in place of the review that waits, with the patch of
+   `ship.py unseen --base <Base> --since <waiting commit> --patch` as its diff. On exit 2 the session shows the
+   line of the tool, appends `stopped` with the note `final review at <waiting commit>`, so that the next start
+   finds the review that waits, and stops, and shows no review and pushes nothing.
 4. When no final review waits and `gates.json` already holds an outcome of the result gate, the session runs
    `ship.py unseen --base <Base> --change <name>`. On exit 0 nothing is unseen (or the record names no
-   commit), and the stage goes on to Push and checks with no second review. On exit 1 the owner gets a review
-   of the commits after the approved commit only, with the patch of `ship.py unseen --patch` as its diff, and
-   nothing is pushed before the owner approves. On exit 2 the session shows the line of the tool, appends
-   `stopped` and stops, and shows no review and pushes nothing.
+   commit), and the stage goes on to Push and checks with no second review; when `gates.json` has a change
+   that no commit holds yet (the owner approved in an earlier session that ended before item 8), the stage
+   goes on to item 8 first. On exit 1 the owner gets a review of the commits after the approved commit
+   only, with the patch of `ship.py unseen --base <Base> --change <name> --patch` as its diff, and nothing is pushed before the owner
+   approves. On exit 2 the session shows the line of the tool, appends `stopped` with a note that holds the
+   line, and stops, and shows no review and pushes nothing.
 5. When the record holds no outcome and no final review waits, or item 3 or item 4 asks for a review of the
    unseen commits, the session loads the `idea-to-code:owner-gate` skill and applies the result gate
    ([Owner gates](optional-parts.md#owner-gates)). The owner sees the review for every
@@ -98,15 +121,20 @@ Ship marks nothing ready, appends `stopped` and tells the owner.
    pull request stays a draft.
 6. While the review waits, the session appends `stopped` with a note `final review at <commit>`, with the full
    hash of the head that the review showed, before it ends its turn. A session that starts Ship again finds
-   that note at its start and takes item 3.
+   that note at its start and, while the record holds no outcome or the `commit` of an earlier review, takes
+   item 3. When the owner has answered, the record holds the outcome and the commit of the note, and no review
+   waits.
 7. Each comment of the owner takes one of three roads
    ([Owner gates](optional-parts.md#owner-gates)), and the session makes no change to code, a test or a doc
    by itself:
-   - a change to code, a test or a doc is a finding of the check `result_gate`: the fix round runs, then
-     the next pass of verify, and after a passed verdict this stage starts again with a review of the new
-     commits;
-   - a new or a changed requirement is a refine of the built change with `/idea-to-code:idea <name>`; the
-     plan gate shows the changed plan, and the build, verify and Ship follow it;
+   - a change to code, a test or a doc is a finding of the check `result_gate`: the session appends `stopped`
+     with a note that holds `result_gate`, the fix round runs, then the next pass of verify, and after a
+     passed verdict this stage starts again at item 1, with a review of the new commits;
+   - a new or a changed requirement is a refine of the built change with `/idea-to-code:idea <name>`, after
+     the session appends `stopped` with a note that holds `requirement`; while the plan gate is on, its plan
+     gate shows the changed plan at every value of the autonomy, also when none of its criteria holds (at
+     `step` its record holds the outcome `reviewed` and the source `owner`, never `passed`), and the build,
+     verify and Ship follow it;
    - a requirement that the owner puts off with the word "later" goes to a card on the Board, or to a line
      in the last report of Ship, and the change ships without it.
 8. When the gate has its outcome, the session commits `gates.json` with the `commit` skill. That commit
@@ -131,9 +159,10 @@ Ship marks nothing ready, appends `stopped` and tells the owner.
    The tool writes nothing to the working tree, the index or a branch. On `merge: clean` the stage goes on,
    also when the branch is only behind the default branch, and the session merges nothing. On
    `merge: conflict` nothing is pushed: the session writes one finding of the check `merge` with
-   `findings.py add`, appends `stopped`, runs the merge round and the next pass of verify
-   ([The rounds](verify.md#the-rounds)), and the stage Final review starts again, so the final review
-   comes before the next push.
+   `findings.py add`, appends `stopped` with a note that holds `merge`, runs the merge round and the next
+   pass of verify ([The rounds](verify.md#the-rounds)), and the stage Final review starts again at item 1, so
+   the final review comes before the next push. On exit 2 the session shows the line of the tool, appends
+   `stopped` with a note that holds the line, and stops.
 2. The agent writes the title and the body of the pull request, before the push, and updates the
    pull request with them (`gh pr edit`). The body comes from the built diff, the build report and the verify
    report, and says only what the diff and the title cannot. It links the OpenSpec change instead of restating it; the
@@ -164,18 +193,20 @@ Ship marks nothing ready, appends `stopped` and tells the owner.
    - all checks passed, or the host reports none (`checks: green`, `checks: none`): the stage is done, and on
      `none` the session says that the host reported no check;
    - a check failed (`checks: red`): the session writes one finding of the check `host_check` for each failed
-     check, with no place, archives nothing, appends `stopped`, and runs the fix round, which is a round of its
-     own, and the next pass of verify; the stage Final review starts again;
+     check, with no place, archives nothing, appends `stopped` with a note that holds `host_check`, and runs the
+     fix round, which is a round of its own, and the next pass of verify; the stage Final review starts again
+     at item 1;
    - the host says that the pull request does not merge (`checks: conflict`): the session treats it as a
-     `merge: conflict` of item 1, with one finding of the check `merge`;
-   - the checks still run after four waits: the session appends `stopped`, tells the owner which checks still
-     run, archives nothing and stops;
+     `merge: conflict` of item 1, with one finding of the check `merge` and a note that holds `merge`;
+   - the checks still run after four waits: the session appends `stopped` with a note that holds the names of
+     the checks that still run, tells the owner which checks still run, archives nothing and stops;
    - the tool exits 2 and its line says `not pushed` (the host still shows another head for the pull request
      than the local branch after the wait of the tool, so the push did not arrive): the session shows the line,
      appends `stopped` with a note that holds `not pushed`, asks no question on the checks and stops;
    - the tool exits 2 with any other line (no `gh` program, a repo on another host than GitHub, or `gh` fails): the
      tool cannot ask the host. The session shows the line and asks the owner whether the checks are green. On
-     green the stage is done; on any other answer the session appends `stopped` and stops.
+     green the stage is done; on any other answer the session appends `stopped` with a note that holds the
+     answer, and stops.
 
 > [!IMPORTANT]
 > **Owner:** Checks that still run after four waits go to the owner, and so does a host that the tool cannot
@@ -199,10 +230,16 @@ Ship marks nothing ready, appends `stopped` and tells the owner.
 | Stops for the owner | A commit that the owner has not seen; a push of the archive commit that did not arrive (`not pushed`); no archived folder to link, or a failed edit of the body; red checks of the archive push, a conflict that the host reports after the archive, or checks of that push that still run after four waits, which verify cannot take back. |
 
 1. The session tests the merge again with `ship.py merge --base <Base>`. On `merge: conflict` it archives
-   nothing and takes the road of the stage Push and checks for a conflict.
+   nothing and takes the road of the stage Push and checks for a conflict, which ends at item 1 of the stage
+   Final review. On exit 2 it shows the line of the tool, appends `stopped` with a note that holds the line,
+   and stops.
 2. The session asks again whether anything is unseen, with `ship.py unseen --base <Base> --change <name>`. On
-   exit 1 it archives nothing: a commit that the owner has not seen stands on the branch, and the stage Final
-   review, at item 4 of Stage 1, shows the owner a review of those commits only.
+   exit 1 it archives nothing: a commit that the owner has not seen stands on the branch, and the session goes
+   back to the stage Final review at item 1, which asks whether verify passed on the head. A commit of code
+   stops Ship there and names verify; when the new commits change only files of the change folder, the stage
+   goes on to item 4, which shows the owner a review of those commits only. It appends no event here: item 1
+   appends its own on exit 1, and item 6 appends `stopped` while the review waits. On exit 2 it shows the
+   line of the tool, archives nothing, appends `stopped` with a note that holds the line, and stops.
 3. OpenSpec's `openspec-archive-change` skill moves the change folder into the archive and folds its delta
    specs into the repo's main specs. The session makes one archive commit with the `commit` skill, which holds
    the archive and nothing else, and keeps its hash. After the archive `ship.py verified` and `ship.py unseen
@@ -219,19 +256,37 @@ Ship marks nothing ready, appends `stopped` and tells the owner.
    `gh pr view`, writes it to a file outside the repo with that path in place of the link to
    `openspec/changes/<name>/`, keeps the box first and every other line as it is, and runs `gh pr edit --body-file`.
    When the listing prints no path, or `gh pr edit` fails, the session appends `stopped` with a note that holds
-   `archive link`, tells the owner, marks nothing ready and stops.
+   `archive link`, tells the owner, marks nothing ready and stops. The stop names the two ways on of
+   [After the archive commit](#after-the-archive-commit).
 7. The agent asks the host for the checks of that push, with `ship.py checks`, as in the stage Push and
    checks. The change is archived, so no answer writes a finding or starts a round. On `checks: red` or
-   `checks: conflict` the session marks nothing ready, appends `stopped`, and tells the owner, who decides what
-   the failed check means. Checks that still run after four waits go to the owner in the same way. On exit 2 with a
-   line that says `not pushed` (the host still shows another head than the archive commit), the session appends
+   `checks: conflict` the session marks nothing ready, appends `stopped` with a note that holds
+   `archive checks red`, and tells the owner, who decides what the failed check means. Checks that still run
+   after four waits go to the owner in the same way, with a note that holds the names of the checks that still
+   run. On exit 2 with a line that says `not pushed` (the host still shows another head than the archive commit), the session appends
    `stopped` with a note that holds `not pushed`, marks nothing ready and stops; on any other line of exit 2 it
-   shows the line and asks the owner whether the checks are green, as in the stage Push and checks.
+   shows the line and asks the owner whether the checks are green, as in the stage Push and checks; on any
+   answer but green it appends `stopped` with a note that holds the answer, and stops. Each of these stops
+   tells the owner the two ways on of [After the archive commit](#after-the-archive-commit).
 
 > [!IMPORTANT]
 > **Owner:** A red check of the archive push, a conflict that the host reports after the archive, and checks of
 > that push that still run after four waits go to the owner, because the change is archived and verify cannot
 > take them back. So does an archived folder that the agent cannot find, or a body that it cannot edit.
+
+### After the archive commit
+
+The change folder is archived, so a new start of Ship cannot take the change up. Each stop after the archive
+commit tells the owner so, in a message, and names the two ways on:
+
+1. the owner tells the same session to go on: the session appends the event `started` of the step `ship`, as
+   [`RUN.md`](../../skills/grilling/RUN.md) says, and takes up the item of the stop again;
+2. the owner marks the pull request ready by hand, with `gh pr ready`.
+
+The stops after the archive commit are the link of the body (item 6 of this stage), each stop of the wait for
+the checks of the archive push (item 7), and the moved head (item 1 of
+[Stage 4: Ready and merge](#stage-4-ready-and-merge)). A stop before the archive commit is different: a new
+start of Ship goes on from the wait.
 
 ## Stage 4: Ready and merge
 
@@ -246,7 +301,8 @@ Ship marks nothing ready, appends `stopped` and tells the owner.
 
 1. The session checks the head. When it is the archive commit, the stage goes on. When it is another commit,
    nothing is marked ready: the session shows the owner each commit after the archive commit, appends `stopped`
-   and stops.
+   with a note that names the first of them, and stops. The stop tells the owner the two ways on of
+   [After the archive commit](#after-the-archive-commit).
 2. The agent marks the draft ready for review with `gh pr ready`, the last act before the merge. Under the
    default merge rule, it gives the owner the link to the pull request, and the owner merges.
 3. The project's *merge rule* (`repo.rules.merge` in `i2c.yaml`) says who merges. By default, the owner merges

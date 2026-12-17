@@ -152,7 +152,7 @@ where direnv has loaded it.
 A repo set up before `i2c.yaml` holds its rules, commands and gate lines in the old places: rules
 sections in the repo guide or a rules file, and lines in the `context:` block of
 `openspec/config.yaml`. Setup and idea move each value into `i2c.yaml`, remove the
-old lines and make no commit. Build and verify stop there and name `/idea-to-code:setup`.
+old lines and make no commit. Build, verify and ship stop there and name `/idea-to-code:setup`.
 
 </details>
 
@@ -300,7 +300,7 @@ on Claude Code 2.1.331), so those short names load Claude Code's skill in the sa
 | `idea-to-code:prototype` | Settles a design question with throwaway code. |
 | `idea-to-code:domain-modeling` | Writes a term or a decision record, on the owner's yes. |
 | `idea-to-code:codebase-design` | A reference: the words for deep modules and seams. |
-| `idea-to-code:slice-build` | Builds a change slice by slice, tests first; runs the fix round. |
+| `idea-to-code:slice-build` | Builds a change slice by slice, tests first; runs the fix round, which Ship also runs for a finding of the host checks, and the merge round; holds the ship tool. |
 | `idea-to-code:tdd` | The rules for good tests and the red-green loop. |
 | `idea-to-code:diagnosing-bugs` | A diagnosis loop for hard bugs and performance regressions. |
 | `idea-to-code:commit` | The rules for every commit. |

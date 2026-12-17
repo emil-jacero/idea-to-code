@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" class="dg" viewBox="0 0 560 292" width="700" height="365" role="img" aria-labelledby="ship-stages-title ship-stages-desc">
 <title id="ship-stages-title">The stages of Ship</title>
-<desc id="ship-stages-desc">Four stages of Ship, top to bottom: Final review, Push and checks, Archive and Ready and merge. Before the archive, a finding of the final review, a red check of the host or a conflict with the default branch sends the session back to verify, and then to Final review again. After the archive, a red check or a conflict stops for the owner.</desc>
+<desc id="ship-stages-desc">Four stages of Ship, top to bottom: Final review, Push and checks, Archive and Ready and merge. Before the archive, a finding of the final review, a red check of the host or a conflict with the default branch sends the session back to verify, and then to Final review again. After the archive, a red check or a conflict stops for the owner, who tells the same session to go on or marks the pull request ready by hand.</desc>
 <style>
 :root {
   --bg: #f3f5f7; --surface: #ffffff; --ink: #15202b; --ink-soft: #364250;

@@ -350,7 +350,9 @@ An *owner gate* is a soft check that `owner-gate`
 and `global.plannotator` switches Plannotator. The owner can override either gate for a single change.
 
 When a gate is on, the agent evaluates its criteria. At the plan gate, if none holds, the gate passes and the
-work goes on. At the result gate, the owner sees the review for every change while the gate is on: the criteria
+work goes on; the plan gate of a refine that a requirement of the final review started is the exception: while
+the plan gate is on, it shows the changed plan at every value of the autonomy, also when none of its criteria
+holds, and at `step` its record holds the outcome `reviewed` and the source `owner`, never `passed`. At the result gate, the owner sees the review for every change while the gate is on: the criteria
 decide what its overview puts first, and never whether the owner looks. When none holds, the outcome is
 `reviewed` with the source `always`. The default criteria (the repo guide may add more):
 
@@ -370,7 +372,7 @@ in the Inbox and the agent waits; with it off, the agent shows a summary with on
 > review). At the result gate, each comment takes one of three roads, and the agent changes no code, test or doc
 > by itself: a change to code, a test or a doc is a finding of the check `result_gate`, which runs one more fix
 > round and the next pass of verify ([The rounds](verify.md#the-rounds)), and the owner then gets a review of the new
-> commits; a new or a changed requirement is a refine of the built change with the Idea command; a requirement that
+> commits; a new or a changed requirement is a refine of the built change with the Idea command, whose plan gate shows the changed plan; a requirement that
 > the owner puts off with the word "later" goes to a card on the Board, or to a line in the last report of Ship, and
 > the change ships without it. An approval covers the commit that the review showed and no more. The agent never
 > approves for the owner; while the owner is away, the work waits.

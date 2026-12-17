@@ -299,7 +299,7 @@ installed from
 | `prototype` | Settles a design question with throwaway code. | idea, side step | adapted |
 | `domain-modeling` | Writes a term or a decision record, on the owner's yes. | idea | adapted |
 | `codebase-design` | A reference: the words for deep modules and seams; loaded before the first block of the interface sheet. | idea, build | adapted |
-| `slice-build` | Builds a change slice by slice, tests first; runs the fix round. | build, verify | own |
+| `slice-build` | Builds a change slice by slice, tests first; runs the fix round, which Ship also runs for a finding of the check `host_check`, and the merge round for a finding of the check `merge`; holds the ship tool. | build, verify, ship | own |
 | `tdd` | The rules for good tests and the red-green loop. | build, outside a change | adapted |
 | `diagnosing-bugs` | A diagnosis loop for hard bugs and performance regressions. | build, a bug | adapted |
 | `commit` | The rules for every commit. | every commit | own |
