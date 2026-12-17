@@ -112,6 +112,64 @@ passes:
     of the Changed list, the kind multi, ask --multi --replaces, the readers of repo.glossary
     and decision_home, and the CREDITS rows. Correction to F39 cites: the LEDGER.md
     lines are 34, 74-90, 123, 160-172.'
+- number: 3
+  kind: scoped
+  base: origin/main
+  rules: openspec/verify.md
+  from: c373339a9c87c70208d700671c6686444cefe098
+  to: 17f246cd3311fea834e1b2c4905b0428e17a0760
+  at: '2026-12-17T15:16:20Z'
+  ran:
+  - verify_rules
+  - openspec
+  - decisions
+  - unasked
+  - adr
+  - smell
+  - docs
+  - code_review
+  - test
+  - check
+  - test_lock
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  - retired_name
+  - removed_link
+  notes:
+  - 'openspec/verify.md is the unedited template: the user-story check is commented
+    out and the repo lists no rules, so no rule applies'
+  - 'Scoped c373339..17f246c: 19/19 tasks; the new requirement A malformed leads-to
+    of a pull is refused maps to parse_pull_leads_to in skills/ledger/ledger.py (checked
+    before any read_thread) and its two scenarios to the three tests of TestAMalformedLeadsToOfAPullIsRefused;
+    design.md interface sheet, ledger SKILL.md pull and replaces bullets, LEVELS.md
+    and grilling SKILL.md batch wording agree with the specs; no CRITICAL or WARNING.'
+  - 'decisions.md holds no Changed in the build section; the scoped diff c373339..17f246c
+    read against each decision: the --replaces wording of the ledger skill keeps the
+    agent choices on asking a card again and on a replaced ADR decision, the new tests
+    stand in maintainer/test_ledger_card.py at the command-line seam with the fake
+    plannotator, the ADR count names the kind multi, and the batch wording of the
+    cards keeps one chat question per card'
+  - 'Read the scoped patch c373339..17f246c (no code change in ledger.py): the malformed
+    leads-to refusals are now asked by the requirement A malformed leads-to of a pull
+    is refused and the interface sheet; the two cards of one level as a batch by task
+    4.5, design line 117 and the plannotator-inbox requirement The cards of one level
+    go in one message; the replaces bullet by the ledger-tool replace requirement
+    and the idea-phase requirement A replaced decision goes on a new ADR card; no
+    finding'
+  - ADR-001 changed at line 31 only (the F29 fix, now a third kind beside question
+    and choice, matching KINDS in skills/ledger/ledger.py); review questions 1-6 pass
+    (Q1 by the owner's tick on the ADR card), Q7 does not apply (not on the default
+    branch); leads F1 and F2 stand as before
+  - 'scoped: one test file of code (test_ledger_card.py) plus docs; no CWE weakness'
+  - 'scoped c373339..17f246c: ADR 001 count of kinds, the batch of two cards, the
+    replaces bullet, the CREDITS rows and the refused malformed leads-to match the
+    docs of the repo; no sentence made false'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, i2c.yaml repo.rules.decision_records'
+  - docs check exited 0 with no line
+  - docs check exited 0 with no line
+  - no dependency file changed
 findings:
 - id: F1
   pass: 1
@@ -742,3 +800,45 @@ findings:
   route: null
   outcome: null
   debt: D180
+- id: F41
+  pass: 3
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: the new helper assert_refused_before_any_read
+    ("self.assert_refused_naming(...); self.assertEqual(self.files(), before); self.assert_open(entry_id)")
+    restates the refused, unchanged and still-open triple that the two leads-to tests
+    above it inline at lines 1069-1071 and 1079-1081, so one helper on LeadsToCase
+    (with the reads check) would serve all five refused pulls.'
+  where: maintainer/test_ledger_card.py:1087
+  introduced_by: c0153e1
+  type: test
+  route: null
+  outcome: null
+  debt: D181
+- id: F42
+  pass: 3
+  check: smell
+  kind: outside
+  cites: null
+  why: 'Possible Test Code Duplication: LeadsToCase.lines_naming (line 999) and CardDecisionsCase.lines_naming
+    (line 834) are the same regex filter word for word, and could live once on CardCase.'
+  where: maintainer/test_ledger_card.py:999
+  introduced_by: null
+  type: test
+  route: null
+  outcome: null
+  debt: D182
+- id: F43
+  pass: 3
+  check: past_commits
+  kind: answered
+  cites: null
+  why: 'Commit e98b92223bca92e93f8751ea4f71538032ab562b: the title is a noun phrase
+    and not in the imperative mood; the owner kept it'
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
