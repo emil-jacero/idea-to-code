@@ -9,5 +9,18 @@
     "result": "approve",
     "comments": [],
     "datetime": "2026-12-17T12:32:57Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "fix-round",
+      "open-finding"
+    ],
+    "reason": "Verify needed one fix round over two passes, for three findings that are all fixed. Two leads of pass 1 stand in the debt log, D159 and D160. The build report names no disputed test, no bug and no stop of the build, and the one entry that verify recorded again replaces a choice of Program design with the same decision.",
+    "result": "approve",
+    "comments": [],
+    "commit": "2490ce457c404b8536a6f2c00caeb4cb294f73bc",
+    "datetime": "2026-12-17T13:22:17Z"
   }
 }
