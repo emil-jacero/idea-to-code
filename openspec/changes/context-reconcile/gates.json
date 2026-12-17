@@ -1,13 +1,10 @@
 {
   "plan": {
     "outcome": "reviewed",
-    "source": "criteria",
-    "criteria": [
-      "assumption",
-      "contract"
-    ],
-    "reason": "One plan gate covered the six changes of the context system. The plan rests on 28 assumptions that no answer settled, and it adds commands with exit codes, a record file format and a config key.",
-    "result": "approve-with-changes",
+    "source": "autonomy",
+    "criteria": [],
+    "reason": "The refine after the build stopped at S4 on a design flaw (word tests forbidden by plugin-release; the four commands of the PR rewrite unported) was shown at run autonomy and approved. The first plan gate of 2026-12-12 covered the six changes with the criteria assumption and contract and was approved with the changes below.",
+    "result": "approve",
     "comments": [
       {
         "comment": "Recording everything is the prerequisite for a later skill that analyses and learns, so future runs improve; that is the why.",
@@ -22,6 +19,6 @@
         "change": "Recorded in the ledger; one Board card per change, all worked in this thread."
       }
     ],
-    "datetime": "2026-12-12T12:03:50Z"
+    "datetime": "2026-12-17T16:15:27Z"
   }
 }
