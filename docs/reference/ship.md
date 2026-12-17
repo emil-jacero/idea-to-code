@@ -219,7 +219,7 @@ Ship marks nothing ready, appends `stopped` and tells the owner, who goes on by 
 
 > [!NOTE]
 > `pr` states defaults such as its word number. The word number of a body is an indicator, no hard rule: when
-> the count is over it, the session says so in its report, with the count, and goes on. A key of
+> the count is over it, the session counts the words with a command, names the printed number in its report at every count, says so when it is over, and goes on. A key of
 > `repo.rules.pull_request` in `i2c.yaml`, or a labeled point in `## Text rules`, replaces its own default, an
 > added rule overrides an unlabeled default, and universal flow rules (such as no bare `@name`) always win.
 
