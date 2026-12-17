@@ -932,6 +932,7 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | How does this run write several changes? | This run writes the design once (a design document for the whole system) and one change folder for each of the six changes, each on its own branch stacked on the one before; one plan gate covers all six; the ledger moves into the folder of change 1, and the others name it | agent |
 | How should the scenario 'No GitHub remote' of context-artifacts be split between slices S2 and S4? | Split the scenario into a commit half in S2 and a PR half in S4, keeping the requirement text | owner |
 | In what order does the build run the open slices after the refine? | By the line under ## Slices: S14, S15, S4, S5, S6, S7, S16, S8, S12, S9, S10, S11 | agent |
+| How is the multi-choice card that #73 added to the old ledger tool ported? | A new slice with tests before S9: the context commands record and print a multi-choice question | owner |
 
 ### How is the design cut into changes, and in what order?
 
@@ -979,3 +980,15 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 **Not chosen:**
 
 - By slice number: S4 waits on S14 and S5 on S15, and S9 must end with no allow list, so number order stops at the gate as blocked
+
+---
+
+### How is the multi-choice card that #73 added to the old ledger tool ported?
+
+> A new slice with tests before S9: the context commands record and print a multi-choice question
+
+**Why:** one tool for the run's state
+
+**Not chosen:**
+
+- Keep the old tool alive for this one command until a later change: Two tools for the run's state

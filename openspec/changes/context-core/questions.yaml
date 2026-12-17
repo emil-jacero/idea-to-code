@@ -3822,3 +3822,46 @@ entries:
     leads_to: "none"
     doubt: null
     observed: null
+  - id: "q107"
+    type: "decision"
+    phase: "build"
+    scope: "slices"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-17T18:22:41Z"
+    question: "How is the multi-choice card that #73 added to the old ledger tool ported?"
+    background: "#73 merged after this plan: it added ask --multi, a multi-choice question card, to the old ledger tool, with tests. S9 removes the old tool, and a text slice cannot port code."
+    options:
+      a: "A new slice with tests before S9: the context commands record and print a multi-choice question"
+      b: "Keep the old tool alive for this one command until a later change"
+    pros:
+      a: "One tool for the run's state"
+      b: "Less work now"
+    cons:
+      a: "One more code slice in this change"
+      b: "Two tools for the run's state"
+    recommended: "a"
+    reason: "the owner chose the same for the four commands of the PR rewrite"
+    stakes: "whether the multi-choice card survives S9"
+    stopped: null
+    holds_up: "S9"
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: "one tool for the run's state"
+      by: "owner"
+      rule: null
+      at: "2026-12-17T18:22:50Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
