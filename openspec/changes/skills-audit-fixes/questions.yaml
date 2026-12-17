@@ -1,0 +1,1223 @@
+idea: "Make the changes that the owner's answers on the prompt audit of skills/ ask for: remove the 400-word cap of the two review briefs, give the rule one question per message its chat scope, read repo.glossary first and then the old lookup, define the owner kind scope with the writers' definition, apply the eight small edits, take the commit title length out of what verify finds and asks about, and settle a set of sub-agent sizes, one for each type of task."
+idea_history: []
+claims:
+  - id: "c1"
+    claim: "Guess: a test under maintainer/ or a spec under openspec/specs states the length limit of the commit title, so removing the rule changes a test or a spec"
+    mark: false
+    source: "examples/i2c.yaml:95"
+    read_at: "91cb192"
+  - id: "c2"
+    claim: "Guess: the length limit of the commit title is a default of the commit skill and an example value, and no key that check_config.py requires or that setup writes into a repo, so no version step of i2c.yaml is needed"
+    mark: true
+    source: "skills/setup/check_config.py:99"
+    read_at: "91cb192"
+  - id: "c3"
+    claim: "Guess: no hook and no check of the tree or of the host measures the length of a commit title; only the standards review of verify finds a long title"
+    mark: true
+    source: "maintainer/check_tree.py:1"
+    read_at: "91cb192"
+  - id: "c4"
+    claim: "Guess: a reference that names another skill's file by a path from the plugin root (skills/<skill>/<file>) does not resolve from the working folder of a repo that installed the plugin"
+    mark: true
+    source: "skills/worker/SKILL.md:29"
+    read_at: "91cb192"
+  - id: "c5"
+    claim: "Guess: skills/grilling/MODELS.md maps three sizes to models and lists a size for each role of a sub-agent, and holds no role for the sub-agents of design-it-twice"
+    mark: true
+    source: "skills/grilling/MODELS.md:7"
+    read_at: "91cb192"
+  - id: "c6"
+    claim: "Guess: a test of the kit holds a word limit for each SKILL.md, so an edit that adds words to a skill can fail the suite"
+    mark: false
+    source: "maintainer/check_tree.py:1"
+    read_at: "91cb192"
+  - id: "c7"
+    claim: "Guess: a spec under openspec/specs states the 400-word cap, the one-question rule, the glossary lookup or the owner kinds, so an edit of this run needs a spec delta"
+    mark: true
+    source: "openspec/specs/sub-agent-models/spec.md:10"
+    read_at: "91cb192"
+  - id: "c8"
+    claim: "Both review briefs end with the sentence Under 400 words"
+    mark: true
+    source: "skills/code-review/SKILL.md:46"
+    read_at: "91cb192"
+  - id: "c9"
+    claim: "The grilling skill states one question per message with no word on the chat or the Inbox, and names two batches as exceptions since the change of the ADR and glossary cards"
+    mark: true
+    source: "skills/grilling/SKILL.md:39"
+    read_at: "91cb192"
+  - id: "c10"
+    claim: "The inbox skill sends all questions of a round that can be asked now in one Inbox message"
+    mark: true
+    source: "skills/inbox/SKILL.md:36"
+    read_at: "91cb192"
+  - id: "c11"
+    claim: "Seven skill files find the glossary by the name GLOSSARY.md or through the repo guide and do not read repo.glossary: code-review, codebase-design (two files), tdd, diagnosing-bugs, slice-build and pr"
+    mark: true
+    source: "skills/tdd/SKILL.md:10"
+    read_at: "91cb192"
+  - id: "c12"
+    claim: "The config reference lists only domain-modeling and idea as readers of repo.glossary"
+    mark: true
+    source: "skills/setup/CONFIG.md:41"
+    read_at: "91cb192"
+  - id: "c13"
+    claim: "A writer's brief defines a scope hand-back as a need to drop, narrow or defer a task or a specified behaviour"
+    mark: true
+    source: "skills/slice-build/BRIEFS.md:90"
+    read_at: "91cb192"
+  - id: "c14"
+    claim: "The owner-gate skill defines the public contract and breaking, and holds no definition of scope"
+    mark: true
+    source: "skills/owner-gate/SKILL.md:18"
+    read_at: "91cb192"
+  - id: "c15"
+    claim: "Design-it-twice starts three or more sub-agents and names no size for them"
+    mark: true
+    source: "skills/codebase-design/DESIGN-IT-TWICE.md:21"
+    read_at: "91cb192"
+  - id: "c16"
+    claim: "The debt skill starts a reader at the size large, and the table of sizes holds no such role"
+    mark: true
+    source: "skills/debt/SKILL.md:35"
+    read_at: "91cb192"
+  - id: "c17"
+    claim: "The spec sub-agent-models states the size of each role, so a new or changed size needs a spec delta"
+    mark: true
+    source: "openspec/specs/sub-agent-models/spec.md:10"
+    read_at: "91cb192"
+  - id: "c18"
+    claim: "The commit skill orders a character count of the title before every commit and holds the default Keep the first line under 72 characters"
+    mark: true
+    source: "skills/commit/SKILL.md:31"
+    read_at: "91cb192"
+  - id: "c19"
+    claim: "The standards brief reports each commit message that breaks a commit rule as a Past commit finding, and the fix round then asks the owner one question per commit"
+    mark: true
+    source: "skills/slice-build/FIX-ROUND.md:18"
+    read_at: "91cb192"
+  - id: "c20"
+    claim: "The i2c.yaml of this repo holds no repo.rules.commit, so the defaults of the commit skill are the commit rules of this repo"
+    mark: true
+    source: "i2c.yaml:28"
+    read_at: "91cb192"
+  - id: "c21"
+    claim: "Fourteen references in ten skill files name another skill's file by a path from the plugin root; the audit counted seven references on the commit before"
+    mark: true
+    source: "skills/inbox/SKILL.md:44"
+    read_at: "91cb192"
+  - id: "c22"
+    claim: "The booster line of diagnosing-bugs, the story of the nested trial in CHECKS.md, the two size notes in BRIEFS.md, the word count of the PR body with no command, the grouping sentence of the commit skill and the fixture section of library-check stand as the audit says"
+    mark: true
+    source: "skills/diagnosing-bugs/SKILL.md:24"
+    read_at: "91cb192"
+  - id: "c23"
+    claim: "The run-autonomy spec, the slice-build spec and the idea-phase spec each list the five owner kinds by name"
+    mark: true
+    source: "openspec/specs/run-autonomy/spec.md:71"
+    read_at: "91cb192"
+  - id: "c24"
+    claim: "The reference docs restate the one-question rule with its Inbox scope already"
+    mark: true
+    source: "docs/reference/README.md:162"
+    read_at: "91cb192"
+  - id: "c25"
+    claim: "Open draft pull requests of other runs change files under skills/: the context system (six parts) and the guided review"
+    mark: true
+    source: "the list of open pull requests of the repo, read again at the write stage"
+    read_at: "91cb192"
+  - id: "c26"
+    claim: "The change modifies the requirement Each sub-agent of the flow has a size"
+    mark: true
+    source: "openspec/specs/sub-agent-models/spec.md:9"
+    read_at: "91cb192"
+  - id: "c27"
+    claim: "The change renames and modifies the requirement The mechanical sub-agent of verify is medium"
+    mark: true
+    source: "openspec/specs/sub-agent-models/spec.md:61"
+    read_at: "91cb192"
+critical: []
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-17T18:12:56Z"
+    question: "What happens to the 400-word cap in the two review briefs?"
+    background: "The owner answered this in the Inbox thread Skills prompt audit on 2026-12-17, before the run started. The prompt audit of the skills had raised it. Both briefs of the code review end with a hard limit of 400 words."
+    options:
+      a: "Remove the cap from both briefs"
+      b: "Keep the cap"
+    pros:
+      a: "A large review loses no finding to the cap"
+      b: "Replies stay short"
+    cons:
+      a: "A reply outside verify can grow longer"
+      b: "The cap pulls against the order to list every place and to quote the hunk"
+    recommended: "a"
+    reason: "The audit report proposes it, and the owner picked it."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "Neither review brief holds the sentence Under 400 words"
+    answer:
+      choice: "a"
+      text: null
+      why: "Remove the cap"
+      by: "owner"
+      rule: null
+      at: "2026-12-17T18:12:56Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q2"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-17T18:12:57Z"
+    question: "How does the grilling skill state the rule one question per message?"
+    background: "The owner answered this in the Inbox thread Skills prompt audit on 2026-12-17, before the run started. The prompt audit of the skills had raised it. The grilling skill says one question per message with no scope, and the inbox skill sends a round in one message."
+    options:
+      a: "For the chat only, and the Inbox sends the questions of a round together"
+      b: "Leave the rule with no scope"
+    pros:
+      a: "The rule no longer reads against the inbox skill"
+      b: "No edit"
+    cons:
+      a: "One more sentence in the grilling skill"
+      b: "A model can settle on one Inbox message for each question"
+    recommended: "a"
+    reason: "The audit report proposes it, and the owner picked it."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The rule in the grilling skill names the chat, and names the round of the inbox skill for the Inbox"
+    answer:
+      choice: "a"
+      text: null
+      why: "Chat only, the Inbox sends a round together. Please note that in the thread Improve reporting I am changing the behavior how messages are written altogether. They will go through a tool."
+      by: "owner"
+      rule: null
+      at: "2026-12-17T18:12:57Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q3"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-17T18:12:57Z"
+    question: "Where do the skills find the glossary?"
+    background: "The owner answered this in the Inbox thread Skills prompt audit on 2026-12-17, before the run started. The prompt audit of the skills had raised it. Seven skill files find the glossary by its file name or through the repo guide and never read the key."
+    options:
+      a: "The key repo.glossary first, then the old lookup"
+      b: "The key repo.glossary only"
+    pros:
+      a: "A repo whose key names another path gets readers that find its glossary, and a repo with no key behaves as today"
+      b: "One lookup, as the config reference says"
+    cons:
+      a: "Two lookups to keep in step"
+      b: "A repo with a glossary and no key loses its readers"
+    recommended: "a"
+    reason: "The audit report proposes it, and the owner picked it."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "Each of the seven skill files names repo.glossary before GLOSSARY.md"
+    answer:
+      choice: "a"
+      text: null
+      why: "The key first, then the old lookup"
+      by: "owner"
+      rule: null
+      at: "2026-12-17T18:12:57Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q4"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-17T18:12:57Z"
+    question: "Does the owner kind scope get a definition for the session?"
+    background: "The owner answered this in the Inbox thread Skills prompt audit on 2026-12-17, before the run started. The prompt audit of the skills had raised it. Of the five kinds of decision that stop a run for the owner, scope has no definition for the session; a writer of a build has one."
+    options:
+      a: "Yes, the definition that the writers have"
+      b: "No definition"
+    pros:
+      a: "The session stops for scope on the same test as a writer: a need to drop, narrow or defer a task or a specified behaviour"
+      b: "No edit"
+    cons:
+      a: "One more definition to keep in step with the briefs"
+      b: "The widest of the five kinds can stop a run on a routine choice"
+    recommended: "a"
+    reason: "The audit report proposes it, and the owner picked it."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "One sentence defines scope beside the definitions of public contract and breaking"
+    answer:
+      choice: "a"
+      text: null
+      why: "Use the writers' definition for the session too"
+      by: "owner"
+      rule: null
+      at: "2026-12-17T18:12:57Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q5"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-17T18:12:58Z"
+    question: "Which of the eight small edits of the audit go in?"
+    background: "The owner answered this in the Inbox thread Skills prompt audit on 2026-12-17, before the run started. The prompt audit of the skills had raised it. The audit flagged eight small points: the booster line of diagnosing-bugs, the story of the nested trial, two size notes inside briefs, the word count of the PR body with no command, paths from the plugin root, the commit grouping with no rule, the fixture section of library-check, and general testing knowledge in codebase-design and tdd."
+    options:
+      a: "All eight"
+      b: "None"
+    pros:
+      a: "Each flagged text is corrected in one change"
+      b: "No edit"
+    cons:
+      a: "Eight edits in files that other open pull requests also change"
+      b: "The flags stay"
+    recommended: "a"
+    reason: "The audit report proposes it, and the owner picked it."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "Each of the eight places is changed"
+    answer:
+      choice: "a"
+      text: null
+      why: "All eight: remove the booster line from diagnosing-bugs; drop the story of the nested trial and keep the refusal text; move the two size notes out of the docs and merge briefs; count the PR body words with a command; name other skills' files as the X.md of the skill; group unclear changes yourself and say so, ask only for owner-staged files; move the fixture section of library-check to a maintainer doc; trim the general testing knowledge in codebase-design and tdd."
+      by: "owner"
+      rule: null
+      at: "2026-12-17T18:12:58Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q6"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-17T18:12:58Z"
+    question: "What happens to the length rule of the commit title?"
+    background: "The owner answered this in the Inbox thread Skills prompt audit on 2026-12-17, before the run started. The prompt audit of the skills had raised it. The commit skill limits the title to 72 characters, verify reports each longer title, and the fix round asks the owner one question for each such commit."
+    options:
+      a: "It stops being a rule: verify reports no title length and no question is asked about it"
+      b: "Keep the rule"
+    pros:
+      a: "No fix round stops on the length of a title"
+      b: "Titles stay short"
+    cons:
+      a: "A long title can reach the history"
+      b: "Each long title costs the owner one question, because the flow never amends"
+    recommended: "a"
+    reason: "The audit report proposes it, and the owner picked it."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The standards brief reports no title length, and the fix round asks no question on it"
+    answer:
+      choice: "a"
+      text: null
+      why: "i have noticed that the verify step usually trigger on commit message length. I want to remove that rule. Maybe we can convert it into a guideline, but i don't want questions about it anymore."
+      by: "owner"
+      rule: null
+      at: "2026-12-17T18:12:58Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q7"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-17T18:12:58Z"
+    question: "Which size do the sub-agents of design-it-twice get?"
+    background: "The owner answered this in the Inbox thread Skills prompt audit on 2026-12-17, before the run started. The prompt audit of the skills had raised it. Design-it-twice starts three or more sub-agents and names no size for them."
+    options:
+      a: "A size from the table of sizes"
+      b: "No size, the model of the session"
+    pros:
+      a: "The rule that each sub-agent has a size holds"
+      b: "No edit"
+    cons:
+      a: "A size must be picked"
+      b: "Three or more sub-agents run on the model of the session"
+    recommended: "a"
+    reason: "The audit report proposes it, and the owner picked it."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The table of sizes holds a row for design-it-twice"
+    answer:
+      choice: "other"
+      text: "I want to discuss a set of sizes. One for each type of task where we try and save tokens when possible without loosing quality"
+      why: "I want to discuss a set of sizes. One for each type of task where we try and save tokens when possible without loosing quality"
+      by: "owner"
+      rule: null
+      at: "2026-12-17T18:12:59Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q8"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-17T18:13:32Z"
+    question: "How should one size for each type of task be built?"
+    background: "A sub-agent is a helper agent that a session starts for one task. Today a table gives each role (the code writer, the test writer, each reader of verify and so on) one of three sizes: small runs on Haiku, medium on Sonnet, large on Opus. A project can change the model of a size with the keys global.models.small, medium and large in i2c.yaml. You asked for a set of sizes, one for each type of task."
+    options:
+      a: "Types in the table, the three sizes stay"
+      b: "One config key for each type"
+      c: "Types in the table, and a key for each type on top"
+    pros:
+      a: "No key of i2c.yaml changes, so no repo needs a migration; a new role only needs a type"
+      b: "A project tunes the model of each type alone, for example global.models.judge"
+      c: "The defaults stay simple and a project can still tune one type"
+    cons:
+      a: "A project cannot give one type a model of its own without moving a whole size"
+      b: "The three keys of today go away: a new config version, a migration step for every repo, and a breaking change for a repo that sets global.models"
+      c: "Two ways to set a model, and new keys still mean a new config version and a migration step"
+    recommended: "a"
+    reason: "It gives one size for each type with no change of the config file. A key for each type can follow when a project needs one. My judgement, not researched."
+    stakes: "The form decides whether this change touches the config file of every repo."
+    stopped: "The plan of the change cannot be written before the sizes are settled."
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "No key of i2c.yaml changes and the config version stays 7"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: It gives one size for each type with no change of the config file. A key for each type can follow when a project needs one. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-17T18:18:28Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01MA2KCKA0YWFQYW4GWHQEKG9Y"
+      key: "q-c8aa4dd0"
+  - id: "q9"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-17T18:13:33Z"
+    question: "Which types of task does the table of sizes hold?"
+    background: "Today the table of sizes lists roles under three sizes and names no type of task. The attached proposal sorts every role of today into types. With five types the table can tell work that only runs commands from work that writes, and design work from review work. With three types it is the table of today with a name on each size."
+    options:
+      a: "Five types"
+      b: "Three types, one for each size"
+    pros:
+      a: "Gather facts, Run and compare, Write to a plan, Design, and Judge: a later change can move one type without the others"
+      b: "Gather facts is small, Write is medium, Judge is large: the shortest table"
+    cons:
+      a: "Two pairs of types have the same size today, so the table is longer than the sizes need"
+      b: "A role that only runs commands and a role that writes code share one type, so neither can move alone"
+    recommended: "a"
+    reason: "The moves that can save tokens are inside the pairs that three types would merge. My judgement, not researched."
+    stakes: "The types are the rows that every later choice of a size refers to."
+    stopped: "The plan of the change cannot be written before the sizes are settled."
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The table of sizes holds five rows, one for each type, and each role stands under one type"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The moves that can save tokens are inside the pairs that three types would merge. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-17T18:18:50Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01MA2KCKA0YWFQYW4GWHQEKG9Y"
+      key: "q-af8c4339"
+  - id: "q10"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-17T18:13:33Z"
+    question: "Which size do the sub-agents of design-it-twice get?"
+    background: "Design-it-twice is the step where three or more sub-agents each design a different interface for the same piece of code, each under its own constraint, and the session then compares the designs. It runs only when someone asks for alternative interfaces. Today it names no size, so each of these sub-agents runs on the model of the session, which is the most costly case."
+    options:
+      a: "Medium"
+      b: "Large"
+    pros:
+      a: "Three or more run at once, so the cheaper model saves the most here; the session still compares and combines the designs"
+      b: "Each design is as strong as the flow can make it"
+    cons:
+      a: "A weaker design from one of them can hide the best option"
+      b: "Three or more Opus runs for a step whose result the session judges again"
+    recommended: "a"
+    reason: "Each sub-agent explores one direction under a fixed constraint, and the judging stays with the session. My judgement, not researched."
+    stakes: "This is the one place where sub-agents run with no size today."
+    stopped: "The plan of the change cannot be written before the sizes are settled."
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "Design-it-twice names the size medium and the table of sizes holds the role"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: Each sub-agent explores one direction under a fixed constraint, and the judging stays with the session. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-17T18:19:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01MA2KCKA0YWFQYW4GWHQEKG9Y"
+      key: "q-41652e1a"
+  - id: "q11"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-17T18:13:33Z"
+    question: "Does the sub-agent that runs the commands of verify stay at medium?"
+    background: "In each pass of verify one sub-agent runs the commands (the tests, the check command, the test lock and the like) and compares their output with what the plan expects. It judges no code. It runs once in each pass, and a change has up to four passes. Today it runs at medium, on Sonnet."
+    options:
+      a: "Stay at medium"
+      b: "Move to small"
+    pros:
+      a: "It follows long exact shell blocks and reports each result as it is, which Sonnet does reliably today"
+      b: "One Haiku run in place of one Sonnet run in each pass"
+    cons:
+      a: "No saving"
+      b: "A command that it skips or a result that it misreads lets a failed check pass, and nothing was measured"
+    recommended: "a"
+    reason: "The saving is one run in each pass, and a wrong report here costs more than it saves. My judgement, not researched."
+    stakes: "A wrong report of this sub-agent lets a failed check pass unseen."
+    stopped: "The plan of the change cannot be written before the sizes are settled."
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The spec of the sub-agent sizes keeps the mechanical sub-agent of verify at medium"
+    answer:
+      choice: "b"
+      text: null
+      why: "It seems to be a simple enough tasks that haiku would be good enough."
+      by: "owner"
+      rule: null
+      at: "2026-12-17T18:20:51Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01MA2KCKA0YWFQYW4GWHQEKG9Y"
+      key: "q-ba5448d2"
+  - id: "q12"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-17T18:13:33Z"
+    question: "Do all readers of verify stay at large?"
+    background: "A reader of verify is a sub-agent that reads the diff of a change for one check. A pass starts up to nine: the code review, the smell check, unasked work, the docs, the decision records, the decisions of the plan, the verify rules of the repo, the comparison with the specs, and the leads. All run at large, on Opus, and a change has up to four passes, so the readers are the largest cost of sub-agents in a run."
+    options:
+      a: "All stay at large"
+      b: "The comparing readers move to medium"
+      c: "Measure first, then decide"
+    pros:
+      a: "No risk to what verify finds"
+      b: "Four readers compare the diff with a written list (the docs, the decisions of the plan, the verify rules, the comparison with the specs) and would run on Sonnet; the five that judge stay on Opus"
+      c: "A trial runs the four comparing readers at both sizes on the diff of one merged change and counts what each finds, so the move rests on numbers"
+    cons:
+      a: "The largest cost of a run stays as it is"
+      b: "Nothing shows that Sonnet finds what Opus finds there, and a missed stale sentence reaches the pull request"
+      c: "The trial costs about eight reader runs, and the plan waits for it"
+    recommended: "c"
+    reason: "You asked to save tokens without losing quality, and only a count on a real diff can show that. The readers are where the saving is. My judgement, not researched."
+    stakes: "The readers decide what verify finds, and they are the largest cost of sub-agents."
+    stopped: "The plan of the change cannot be written before the sizes are settled."
+    holds_up: null
+    predicted_answer: "c"
+    predicted_outcome: "A trial folder in the run holds the counts of both sizes for four readers on one merged change"
+    answer:
+      choice: "a"
+      text: null
+      why: "It is important that a more capable model performs the verification of a lesser model. The build is done with sonnet so it should stay at opus"
+      by: "owner"
+      rule: null
+      at: "2026-12-17T18:24:40Z"
+    thoughts: "The owner's rule is that the judge is a more capable model than the writer it judges. It holds for the readers, and it does not touch the sub-agent that only runs commands."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01MA2KCKA0YWFQYW4GWHQEKG9Y"
+      key: "q-9a927a20"
+  - id: "q13"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-17T18:13:33Z"
+    question: "May I install the idea-to-code plugin for this project folder?"
+    background: "Claude Code refused to load the skills of the plugin in this session: the plugin is enabled in the settings of this project, but the list of installed plugins holds no install for this folder. I read the skills from the files of release 0.13.0 on this machine and follow them. The writers and readers that a build starts load their skills by name, so they need the install."
+    options:
+      a: "Yes, install it"
+      b: "No, I install it myself"
+      c: "Go on from the files"
+    pros:
+      a: "I run claude plugin install idea-to-code@idea-to-code --scope project once, and the build can load skills by name"
+      b: "You keep the plugin list in your own hands"
+      c: "Nothing on the machine changes"
+    cons:
+      a: "A session changes the plugin list of your machine"
+      b: "The build waits until you have done it"
+      c: "Each brief of the build must name skill files by path, which the skills do not foresee"
+    recommended: "a"
+    reason: "It is the command that Claude Code itself names for this state, and it installs the release that the other projects on this machine already use."
+    stakes: "Without the install the sub-agents of the build cannot load a skill by its name."
+    stopped: null
+    holds_up: "the build of this run"
+    predicted_answer: "a"
+    predicted_outcome: "claude plugin list shows idea-to-code for this project folder"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: It is the command that Claude Code itself names for this state, and it installs the release that the other projects on this machine already use."
+      by: "owner"
+      rule: null
+      at: "2026-12-17T18:21:06Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01MA2KCKA0YWFQYW4GWHQEKG9Y"
+      key: "q-755c9677"
+  - id: "q14"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q6"
+    replaces: null
+    asked: "2026-12-17T18:23:17Z"
+    question: "Is the length of a commit title removed, or kept as a guideline?"
+    options:
+      a: "A guideline: the commit skill says to aim at a first line of 72 characters or fewer, orders no count, and the review of verify reports no title for its length"
+      b: "Removed: no skill names a length"
+    cons:
+      b: "Titles would grow with nothing that says what a good length is, and the owner named a guideline as a way"
+    recommended: "a"
+    reason: "The owner wants no question about the length, and named a guideline as a way. A guideline that no check reports gives both."
+    predicted_answer: null
+    predicted_outcome: "The standards brief of the code review says that the length of a title is no finding, and the fix round asks no question on a title length"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T18:23:17Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A repo that wants a hard limit on the title loses the report of verify, because the review now reports no title length for any repo."
+    observed: null
+  - id: "q15"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q5"
+    replaces: null
+    asked: "2026-12-17T18:23:17Z"
+    question: "How far is the general testing knowledge in codebase-design and tdd trimmed?"
+    options:
+      a: "Cut the section Designing for testability of codebase-design, and cut the code examples of tests.md and mocking.md of tdd; keep every rule sentence, every list of marks of a good and a bad test, and the notes that are special to Go and Python"
+      b: "Cut the section of codebase-design only"
+      c: "Remove tests.md and mocking.md whole"
+    cons:
+      b: "The two tdd files hold most of the words, so the trim would save little"
+      c: "The files also hold the rules on when a mock is allowed, which the test writer is ordered to read"
+    recommended: "a"
+    reason: "The audit flags the files as knowledge that a current model has. The test writer runs at the size large. The rules stay, and the examples in three languages are the part that restates what the model knows. Not measured."
+    predicted_answer: null
+    predicted_outcome: "tests.md and mocking.md hold no code block, and codebase-design holds no section Designing for testability"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T18:23:17Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "The code examples may be what keeps a test writer from tests that lean on mocks, and nothing measured a test writer with and without them."
+    observed: null
+  - id: "q16"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q9"
+    replaces: null
+    asked: "2026-12-17T18:23:18Z"
+    question: "Which type holds the reader of a library check and the reader that tidies the debt log?"
+    options:
+      a: "Both stand under Judge: the debt reader at large as today, the reader of a library check at medium as a named exception"
+      b: "The reader of a library check moves to large with its type"
+    cons:
+      b: "A move up costs tokens, and nothing shows that the reader needs it"
+    recommended: "a"
+    reason: "The owner asked to save tokens where quality allows, and both roles keep the size that they run at today."
+    predicted_answer: null
+    predicted_outcome: "The table of sizes lists both roles under Judge, and the spec of the sizes names the exception"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T18:23:18Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q17"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-17T18:23:18Z"
+    question: "Test seam: where do the tests of the part The review briefs go?"
+    options:
+      a: "Not proven by a test: the part is text of skills, of a spec and of the docs, and the suite holds no test that searches the prose of a Markdown file"
+    cons: null
+    recommended: "a"
+    reason: "The requirement The suite holds no word test settles it. The tree check still proves that each link of the changed files resolves."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/specs/plugin-release/spec.md"
+      at: "2026-12-17T18:23:18Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q18"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-17T18:23:19Z"
+    question: "Test seam: where do the tests of the part The question rule go?"
+    options:
+      a: "Not proven by a test: the part is text of skills, of a spec and of the docs, and the suite holds no test that searches the prose of a Markdown file"
+    cons: null
+    recommended: "a"
+    reason: "The requirement The suite holds no word test settles it. The tree check still proves that each link of the changed files resolves."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/specs/plugin-release/spec.md"
+      at: "2026-12-17T18:23:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q19"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-17T18:23:19Z"
+    question: "Test seam: where do the tests of the part The glossary lookup go?"
+    options:
+      a: "Not proven by a test: the part is text of skills, of a spec and of the docs, and the suite holds no test that searches the prose of a Markdown file"
+    cons: null
+    recommended: "a"
+    reason: "The requirement The suite holds no word test settles it. The tree check still proves that each link of the changed files resolves."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/specs/plugin-release/spec.md"
+      at: "2026-12-17T18:23:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q20"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-17T18:23:19Z"
+    question: "Test seam: where do the tests of the part The definition of scope go?"
+    options:
+      a: "Not proven by a test: the part is text of skills, of a spec and of the docs, and the suite holds no test that searches the prose of a Markdown file"
+    cons: null
+    recommended: "a"
+    reason: "The requirement The suite holds no word test settles it. The tree check still proves that each link of the changed files resolves."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/specs/plugin-release/spec.md"
+      at: "2026-12-17T18:23:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q21"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-17T18:23:20Z"
+    question: "Test seam: where do the tests of the part The sizes of the sub-agents go?"
+    options:
+      a: "Not proven by a test: the part is text of skills, of a spec and of the docs, and the suite holds no test that searches the prose of a Markdown file"
+    cons: null
+    recommended: "a"
+    reason: "The requirement The suite holds no word test settles it. The tree check still proves that each link of the changed files resolves."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/specs/plugin-release/spec.md"
+      at: "2026-12-17T18:23:20Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q22"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-17T18:23:20Z"
+    question: "Test seam: where do the tests of the part The commit title guideline go?"
+    options:
+      a: "Not proven by a test: the part is text of skills, of a spec and of the docs, and the suite holds no test that searches the prose of a Markdown file"
+    cons: null
+    recommended: "a"
+    reason: "The requirement The suite holds no word test settles it. The tree check still proves that each link of the changed files resolves."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/specs/plugin-release/spec.md"
+      at: "2026-12-17T18:23:20Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q23"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-17T18:23:20Z"
+    question: "Test seam: where do the tests of the part The small edits go?"
+    options:
+      a: "Not proven by a test: the part is text of skills, of a spec and of the docs, and the suite holds no test that searches the prose of a Markdown file"
+    cons: null
+    recommended: "a"
+    reason: "The requirement The suite holds no word test settles it. The tree check still proves that each link of the changed files resolves."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/specs/plugin-release/spec.md"
+      at: "2026-12-17T18:23:20Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q24"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-17T18:24:08Z"
+    question: "Where does the definition of the owner kind scope stand?"
+    options:
+      a: "In the grilling skill, in the sentence that lists the five kinds of decision of the owner"
+      b: "In the owner-gate skill, beside the definitions of public contract and breaking"
+    cons:
+      b: "A session in a grill or in a build has not loaded the owner-gate skill, so the definition would not stand in front of it when it decides whether a choice stops the run"
+    recommended: "a"
+    reason: "Every session that asks the owner loads the grilling skill, and that skill is the home of the five kinds. The briefs of the writers keep their own sentence, because a brief is the whole prompt of a sub-agent."
+    predicted_answer: null
+    predicted_outcome: "The grilling skill holds one sentence that defines scope as a need to drop, narrow or defer a task or a specified behaviour"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T18:24:08Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "The owner was told that the definition would stand beside the two definitions of the owner-gate skill, and may prefer the three in one place."
+    observed: null
+  - id: "q25"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q5"
+    replaces: null
+    asked: "2026-12-17T18:24:08Z"
+    question: "Where does the section on saving fixtures of the library check go?"
+    options:
+      a: "Into the maintainer guide, maintainer/README.md, as a section of its own"
+      b: "Into a README file inside the fixture folder"
+    cons:
+      b: "The tests read the folders of the fixture folder, and a file there that is no case is one more thing for them to skip"
+    recommended: "a"
+    reason: "The maintainer guide is the document that a maintainer of the kit reads, and no session loads it with a skill."
+    predicted_answer: null
+    predicted_outcome: "The library-check skill holds no section on saving fixtures, and maintainer/README.md holds it"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T18:24:08Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q26"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q5"
+    replaces: null
+    asked: "2026-12-17T18:24:08Z"
+    question: "How does the pr skill count the prose words of a body?"
+    options:
+      a: "With one shell line on the body file: the lines of the note box and the fenced code blocks are cut with sed, and wc -w counts the rest"
+      b: "With a new script in the folder of the pr skill"
+    cons:
+      b: "A script needs tests and a spec for a number that is an indicator only"
+    recommended: "a"
+    reason: "The number is an indicator, so one line that any shell runs is enough to make it exact."
+    predicted_answer: null
+    predicted_outcome: "The pr skill names a command for the count, as the commit skill does for a title"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T18:24:08Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q27"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q8"
+    replaces: null
+    asked: "2026-12-17T18:24:09Z"
+    question: "Which columns does the table of sizes hold?"
+    options:
+      a: "Type of task, What the sub-agent does, Size, Default model, Roles: one row for each of the five types"
+      b: "The table of today with a column for the type"
+    cons:
+      b: "The table of today has one row for each size, so two types would share a row and no type would have a row of its own"
+    recommended: "a"
+    reason: "The owner asked for one size for each type of task, so the type is the row."
+    predicted_answer: null
+    predicted_outcome: "The table of sizes holds five rows, and each skill that starts a sub-agent still names a size"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T18:24:09Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q28"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-17T18:24:09Z"
+    question: "How is the rule one question per message worded?"
+    options:
+      a: "In the chat, one question per message, never a batch, apart from the two batches that the skill names today. With Plannotator on, the questions of a round that can be asked now go in one Inbox message, as The question block of the inbox skill says"
+    cons: null
+    recommended: "a"
+    reason: "It is the sentence that the audit proposed, joined with the two exceptions that the last merge added. It changes no rule on how a message to the owner is written, which the work Improve reporting owns."
+    predicted_answer: null
+    predicted_outcome: "The grilling skill names the chat in its rule and points at the inbox skill for a round"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T18:24:09Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q29"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-17T18:24:09Z"
+    question: "How is the change cut into slices?"
+    options:
+      a: "Four slices of text only, one for each group of parts: the sizes of the sub-agents; the review briefs and the commit title guideline; the question rule, the glossary lookup and the definition of scope; the small edits"
+      b: "One slice for the whole change"
+      c: "One slice for each of the seven parts"
+    cons:
+      b: "One commit of some thirty files is hard to review and to revert in part"
+      c: "Seven commits for text edits, three of them of one or two sentences"
+    recommended: "a"
+    reason: "Each slice is one commit that a reader can review alone, and the parts of a slice change the same files or the same rule."
+    predicted_answer: null
+    predicted_outcome: "The branch holds four commits with a Text-Only trailer, S1 to S4, and no tests commit"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T18:24:09Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q30"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q9"
+    replaces: null
+    asked: "2026-12-17T18:26:40Z"
+    question: "Under which type do a runnable check and the sub-agents of design-it-twice stand, now that the owner set their sizes?"
+    options:
+      a: "Both stand under Write to a plan, at medium: each writes what a brief describes, a check or a draft of an interface, and judges nothing"
+      b: "The runnable check stays under Run and compare and design-it-twice under Design, each as an exception to the size of its type"
+    cons:
+      b: "Run and compare is small and Design is large after the owner's answers, so two of the five types would hold a role of another size, and one size for each type would no longer hold"
+    recommended: "a"
+    reason: "The owner asked for one size for each type of task. With this sorting only the reader of a library check differs from its type, and it judges facts about a library, not the work of a writer."
+    predicted_answer: null
+    predicted_outcome: "The table of sizes names one exception, the reader of a library check"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T18:26:40Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "The proposal that the owner saw listed the runnable check under Run and compare and design-it-twice under Design, so the owner may read the new sorting as a change of the answer on the five types."
+    observed: null
