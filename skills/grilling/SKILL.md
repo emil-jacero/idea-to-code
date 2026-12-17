@@ -36,7 +36,7 @@ With `global.plannotator` on, the `idea-to-code:inbox` skill says where the ques
 
 Write the question as a message in the chat, in the form below. A question dialog of the harness (in Claude Code the `AskUserQuestion` tool, in agy `ask_question`) shows a short label for each option and no background, so it cannot hold this form: put no question to the owner through it.
 
-One question per message, never a batch, apart from the gap questions above. Two to four options, lettered, apart from the two cards, which hold one box for each term or decision and a last box `None of these`. Each option has three bullets: what it means with a concrete example, a `Pro:` and a `Con:`. The owner answers by letter, or in words.
+One question per message, never a batch, apart from the gap questions above and the two cards of one level. Two to four options, lettered, apart from the two cards, which hold one box for each term or decision and a last box `None of these`. Each option has three bullets: what it means with a concrete example, a `Pro:` and a `Con:`. The owner answers by letter, or in words.
 
 In the Idea phase the offer to write a term or a decision record is a card. Elsewhere an offer to write files (a "capture" offer) and a pick among review findings are grill questions too, with lettered options. Offer review findings as classes of fixes, each described in words, never by an id.
 

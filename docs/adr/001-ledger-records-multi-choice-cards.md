@@ -28,7 +28,7 @@ Chosen option: "The ledger tool learns a multi-choice entry", because a box that
 
 * Good, because the record of decisions shows each card with its picks and its unticked boxes, so verify's review of a decision record can see that the owner picked it.
 * Good, because a session that resumes a run reads the declined boxes and does not offer them again.
-* Bad, because the ledger file gains a second kind of entry, which every command that reads an entry must know: the print of a card, the answer, the read from the Inbox, the check and the record of decisions.
+* Bad, because the ledger file gains a third kind of entry, beside `question` and `choice`, which every command that reads an entry must know: the print of a card, the answer, the read from the Inbox, the check and the record of decisions.
 * Bad, because the tool now rests on the form in which the Inbox returns several picks, which the project does not control.
 
 ### Confirmation
