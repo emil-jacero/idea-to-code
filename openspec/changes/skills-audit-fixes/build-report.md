@@ -135,3 +135,38 @@ The whole suite passed after the fix commit and after the docs commit (50 test f
 Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules
 
 Check command: python3 -I -B maintainer/check_tree.py, passed at the fix commit (10 checks, 0 failed)
+
+## Fix round
+
+Round 2 of the verify run, after pass 2 (full, two findings, two leads, one item outside the change).
+
+### Findings
+
+- F15, code_review: a Past commit finding. The fix commit `07ea42a` of round 1 ends with the trailer `Text-Only: verify`, which the commit skill gives only to the one commit of a slice of text. The session put it there by mistake. Route: past-commit. Outcome: answered. The owner keeps the commit as it is.
+- F16, docs: the note of `docs/reference/ship.md` tied the count by a command to a body over the word number. Route: docs. Outcome: fixed in `e1f7a79`.
+
+### Questions put to the owner
+
+- Does the fix commit keep its wrong trailer? Answer: Keep it as it is.
+
+### Commits
+
+- `e1f7a79` docs(reference): say that every pull request body is counted. No fix commit: no finding took the route Fix.
+
+### Writers
+
+- Docs writer: it corrected the one sentence and compared each other sentence on the word count of a body with the pr skill. One line of its report named the wrong file for a sentence of `skills/CREDITS.md`; the session searched the page and the reference docs itself and found no other stale sentence.
+
+### Leads and items outside the change
+
+- F13: the word-count rule stands twice in the pr skill. Debt entry D186.
+- F17: the reference doc lists scope as a kind of owner decision and does not give its definition. Debt entry D188.
+- F14, outside the change: the short description of the grilling skill for other harnesses, `skills/grilling/agents/openai.yaml`, says "one lettered question at a time" with no scope. Debt entry D187. The owner was told.
+
+### Checks
+
+The whole suite passed after the docs commit (50 test files), and the check command passed.
+
+### Answers
+
+- Answer: past | 07ea42abc07be52e7e1156969e533e20b4db59dd | keep | the trailer Text-Only: verify on a commit that closes no slice of text | 2026-12-17T20:18Z

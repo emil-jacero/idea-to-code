@@ -46,6 +46,51 @@ passes:
     in the grilling description.
   - 'Read the touched docs and searched the repo for each item of the four lists of
     design.md ## Docs; verify.md, README.md, ship.md and MODELS.md match the change.'
+- number: 2
+  kind: full
+  base: main
+  rules: openspec/verify.md
+  from: 91cb192bda8f0823f963c60c70da0e649bbdd4d9
+  to: 811eaa5bbdc5eb4fed24a6dea7c51bfa05466ceb
+  at: '2026-12-17T20:02:33Z'
+  ran:
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  - verify_rules
+  - smell
+  - unasked
+  - decisions
+  - openspec
+  - code_review
+  - docs
+  notes:
+  - 'openspec/verify.md holds no live rule or check: its one check and the rules section
+    sit in HTML comments'
+  - Diff is Markdown and YAML only; no executable code, no test code, no CWE surface
+    (the removed printf title count was the one shell line built from a value). One
+    new lead from the fix round; the glossary and size duplications stay with F1 and
+    F2.
+  - Every edit of the diff matches a task, a spec, a Done when line or the Docs section;
+    the two byte-limit cuts of pass 1 (F3, F4) are now asked by tasks 3.6 and 4.10
+    and the design
+  - Held the whole diff to 12 owner answers, 1 Changed in the build entry (grilling
+    description scoped, now followed), 9 agent choices and 1 slice choice; all kept.
+    One outside item on an untouched file.
+  - 24/24 tasks done; 10 ADDED/MODIFIED requirements and 1 RENAMED checked by reading
+    the skill text, all implemented; every scenario met in the text; design followed;
+    F5 and F6 of pass 1 fixed
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - Read the touched docs and searched the repo for each item of the four Docs lists;
+    README.md, verify.md, MODELS.md, CONFIG.md, maintainer/README.md, profiles/TEMPLATE.md
+    and the CREDITS rows match; ship.md note on the word count is stale after the
+    pr fix
 findings:
 - id: F1
   pass: 1
@@ -248,3 +293,88 @@ findings:
   route: docs
   outcome: fixed
   debt: null
+- id: F13
+  pass: 2
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code: the word-count rule that the fix round added stands
+    twice in one skill, in The body (''Take the count from the command that Sections
+    names, never from reading. Name the number that the command printed in your report
+    at every count'') and again in Sections with its Done when (''count the prose
+    words with a command, never by reading ... your report names the number that it
+    printed''), so the next change to it needs two edits that can drift; The body
+    could point to the step in Sections alone.'
+  where: skills/pr/SKILL.md:38
+  introduced_by: 07ea42a
+  type: docs
+  route: null
+  outcome: null
+  debt: D186
+- id: F14
+  pass: 2
+  check: decisions
+  kind: outside
+  cites: null
+  why: The short description of the grilling skill for other harnesses still states
+    'one lettered question at a time' with no chat scope, while the owner's answer
+    scoped the rule to the chat and the description line of SKILL.md now ends 'per
+    message in the chat'; the diff does not touch this file.
+  where: skills/grilling/agents/openai.yaml:3
+  introduced_by: null
+  type: docs
+  route: null
+  outcome: null
+  debt: D187
+- id: F15
+  pass: 2
+  check: code_review
+  kind: finding
+  cites: 'idea-to-code:commit SKILL.md, Attribution and text bans: ''A commit message
+    ends with its last line of real content ... The one commit of a text-only slice
+    ends the same way, with the line Text-Only: <slice name> in place of Tests-For.
+    Nothing is appended after that.''; Body default: no body'
+  why: 'Past commit: 07ea42a ''fix(skills): close the findings of verify pass 1''
+    ends with the trailer ''Text-Only: verify'', but the commit skill gives a Text-Only
+    line only to the one commit of a text-only slice, with a slice name S<n>, and
+    otherwise ends a message with its last line of real content and the attribution
+    line.'
+  where: openspec/changes/skills-audit-fixes/build-report.md:117
+  introduced_by: 07ea42a
+  type: null
+  route: past-commit
+  outcome: answered
+  debt: null
+- id: F16
+  pass: 2
+  check: docs
+  kind: finding
+  cites: 'skills/pr/SKILL.md:38 and :78 (07ea42a, fix of F6): take the count from
+    the command, never from reading, and name the printed number in the report at
+    every count; a count over the Word cap is said as over it; pull-request spec,
+    Scenario: A count before the pull request is created'
+  why: The note ties the command count and the printed number to the case 'when the
+    count is over it', so a reader learns that the session counts with a command and
+    names the number only for a body over the word number, while the pr skill counts
+    every body with a command and names the number at every count.
+  where: docs/reference/ship.md:222
+  introduced_by: fab068c
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F17
+  pass: 2
+  check: docs
+  kind: lead
+  cites: null
+  why: The reference doc lists scope as the first of the five kinds of owner decision
+    but not the definition that the grilling skill now gives (a need to drop, narrow
+    or defer a task or a specified behaviour; a choice that does none is no choice
+    of scope), so a reader of the docs cannot tell which choices stop a run for scope.
+  where: docs/reference/README.md:125
+  introduced_by: 78566fa
+  type: docs
+  route: null
+  outcome: null
+  debt: D188
