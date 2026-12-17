@@ -5,7 +5,7 @@ fields:
   kind:
     type: string
     required: true
-    allowed: [started, ended, stopped, autonomy, rename, thread]
+    allowed: [started, ended, stopped, autonomy, rename, thread, part]
   step:
     type: string
     allowed: [idea, build, verify, ship]
@@ -20,6 +20,14 @@ fields:
   name:
     type: string
   thread:
+    type: string
+  number:
+    type: integer
+    required_when: {kind: part}
+  of:
+    type: integer
+    required_when: {kind: part}
+  after:
     type: string
 states: []
 run:

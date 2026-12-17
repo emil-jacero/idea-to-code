@@ -26,15 +26,16 @@ its change folder) and `run.yaml` of the run folder, and writes `<run folder>/lo
   event of run.yaml     an `event`; the steps `explore` and `propose` become `idea`
   thread of run.yaml    an `event` of the kind `thread` with `name` and the old id as `thread`
   autonomy of run.yaml  an `event` of the kind `autonomy` with its value
+  part of run.yaml      an `event` of the kind `part` with `number`, `of` and `after`, at the oldest time of the run
 
 Each record keeps the old time as its `at` and the old id in its `source` (`tool:questions.yaml#<id>`;
 an old item with no id is named `idea`, `idea-history-<n>`, `claim-<n>`, `critical-<n>`;
-`tool:run.yaml#event-<n>`, `#thread`, `#autonomy`). The old files stay as they are. It prints one line
+`tool:run.yaml#event-<n>`, `#thread`, `#autonomy`, `#part`). The old files stay as they are. It prints one line
 for each record type, `<type>: <count>`. With `--dry-run` it checks the whole run the same way and
 writes nothing.
 
 It keeps every old item or refuses the run and writes nothing: a key of the old files that no record
-type holds (the `part` block, a field this map does not know) is refused by name, never dropped in silence.
+type holds (a block of the run file of a made-up name, a field this map does not know) is refused by name, never dropped in silence.
 
 It builds every record before it writes any and names each cause of a refusal on a line of its own,
 so a run that is refused leaves no log.
@@ -68,7 +69,7 @@ ENTRY_KEYS = ("id", "type", "phase", "scope", "kind", "status", "opened_by", "re
               "holds_up", "predicted_answer", "predicted_outcome", "answer", "thoughts", "evidence", "leads_to",
               "doubt", "second_look", "kept", "observed")
 ANSWER_KEYS = ("choice", "text", "why", "by", "rule", "at")
-RUN_KEYS = ("name", "created", "autonomy", "thread", "events")
+RUN_KEYS = ("name", "created", "autonomy", "thread", "part", "events")
 EVENT_KEYS = ("at", "step", "event", "note", "session")
 # A decision holds no field for these (nor for pros, the con of the pick, recommended, predicted):
 # their words follow its reason.
@@ -455,6 +456,14 @@ def plan_run(run_dir, ledger_path):
         if text_of(autonomy.get("source")):
             body["note"] = "source: %s" % autonomy["source"]
         plan.add("event", body, "tool", idea_at, "tool:%s#autonomy" % RUN_FILE, "none")
+    part = run_file.get("part")
+    if part:
+        if not isinstance(part, dict) or set(part) - {"number", "of", "after"}:
+            raise Stop(1, "%s: the part block holds a field that maps to no record" % RUN_FILE)
+        body = {"kind": "part", "number": part.get("number"), "of": part.get("of")}
+        if text_of(part.get("after")):
+            body["after"] = str(part["after"])
+        plan.add("event", body, "tool", idea_at, "tool:%s#part" % RUN_FILE, "none")
     for number, event in enumerate(events, 1):
         what = "%s#event-%d" % (RUN_FILE, number)
         try:
