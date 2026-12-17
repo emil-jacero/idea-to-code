@@ -30,10 +30,11 @@ Assumptions:
 """
 
 import re
+import shutil
 import subprocess
 import unittest
 
-from maintainer.test_reference_docs import TreeCopy, run_check_tree
+from maintainer.test_reference_docs import REPO_ROOT, TreeCopy, run_check_tree
 
 SKILL = "skills/tdd/SKILL.md"
 HOOK = "hooks/compaction.py"
@@ -285,6 +286,195 @@ class TheCardFilesAreOffTheAllowList(Case):
                 number = append_line(copy.path(rel), "Write the card with `ledger.py ask --multi`.")
                 res = run_check_tree(copy.root)
                 self.assertJFailsAt(res, rel, number, "ledger.py")
+
+
+# Slice S9 of context-reconcile: the old ledger is removed. Expected values come from the delta
+# spec context-skills (requirement "The old ledger tool is gone"), the interface sheet (The
+# tree-check rule: "S9 removes the list") and the Done when line of S9.
+#
+# Assumptions:
+# - "Its list of skill folders names `context` and not `ledger`" is read through check 9, the
+#   check that compares the folders of `skills/` with that list: a copy that holds
+#   `skills/ledger/` fails check 9 and names `ledger`, a copy with no `skills/context/` fails
+#   check 9 and names `context`, and the kit with no `skills/ledger/` passes check 9.
+# - "Check j holds no allow list" is tested through its effect: a line that names `ledger.py`,
+#   planted in a file under each path that the allow list of S14 (commit 44c9ea0) held, fails
+#   check j at that file and line. No test reads the source of the check.
+# - "The old tests and fixtures are gone" lists the files of the repo itself: the tree check
+#   reads no file under `maintainer/`, so the seam of the tree-check rule cannot reach them.
+
+LEDGER_SKILL = "skills/ledger/SKILL.md"
+GRILLING_RUN = "skills/grilling/RUN.md"
+
+# One file under each path of the allow list of check j as S14 wrote it (commit 44c9ea0); a
+# folder of that list is stood for by a file in it.
+S14_ALLOWED_FILES = (
+    "docs/reference/README.md",
+    "README.md",
+    "skills/build/SKILL.md",
+    "skills/chief-of-staff/SKILL.md",
+    "skills/chief-of-staff/start_worker.py",
+    "skills/CREDITS.md",
+    "skills/debt/SKILL.md",
+    "skills/grilling/SKILL.md",
+    "skills/idea/SKILL.md",
+    "skills/inbox/SKILL.md",
+    LEDGER_SKILL,
+    "skills/owner-gate/SKILL.md",
+    "skills/pr/SKILL.md",
+    "skills/ship/SKILL.md",
+    "skills/slice-build/SKILL.md",
+    "skills/verify/SKILL.md",
+)
+
+# The old ledger tests and their fixtures that task 9.3 removes, as paths of the repo.
+OLD_TESTS_AND_FIXTURES = (
+    "maintainer/test_ledger.py",
+    "maintainer/test_ledger_inbox.py",
+    "maintainer/test_ledger_skill.py",
+    "maintainer/test_ledger_card.py",
+    "maintainer/fixtures/ledger",
+    "maintainer/fixtures/plannotator_fake",
+    "maintainer/designs/question-ledger.md",
+    "examples/questions.yaml",
+)
+
+
+def check_fails(res: subprocess.CompletedProcess[str], check: str) -> list[str]:
+    """The FAIL lines of one check, such as `check 9`."""
+    return [line for line in res.stdout.splitlines()
+            if re.match(r"FAIL\s+%s\s" % re.escape(check), line)]
+
+
+def remove_folder(copy, rel: str) -> None:
+    """Remove a folder of the copy, when it stands there."""
+    path = copy.path(rel)
+    if path.exists():
+        shutil.rmtree(path)
+
+
+class TheSkillFolderIsGone(Case):
+    """Requirement: The old ledger tool is gone (scenario "The skill folder is gone")."""
+
+    def test_a_copy_that_holds_the_ledger_skill_fails_check_9(self):
+        """Scenario: The skill folder is gone
+        Fails when: the list of skill folders of the tree check still names `ledger`, so a copy of
+        the kit that holds `skills/ledger/SKILL.md` gives no FAIL line of check 9 that names
+        `ledger`, or the check exits 0.
+        """
+        copy = TreeCopy(self)
+        path = copy.path(LEDGER_SKILL)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("---\nname: ledger\ndescription: A made-up skill.\n---\n\n# Ledger\n",
+                        encoding="utf-8")
+        res = run_check_tree(copy.root)
+        self.assertNotEqual(res.returncode, 0, self.shown(res))
+        named = [line for line in check_fails(res, "check 9") if "ledger" in line]
+        self.assertTrue(named, "no FAIL line of check 9 names ledger\n" + self.shown(res))
+
+    def test_a_copy_with_no_ledger_folder_passes_check_9(self):
+        """Scenario: The skill folder is gone (the other side: the kit with no `skills/ledger/`)
+        Fails when: the list of skill folders of the tree check still names `ledger`, so a copy of
+        the kit with no `skills/ledger/` gives a FAIL line of check 9 (a missing folder).
+        """
+        copy = TreeCopy(self)
+        remove_folder(copy, "skills/ledger")
+        res = run_check_tree(copy.root)
+        self.assertEqual(check_fails(res, "check 9"), [], self.shown(res))
+
+    def test_a_copy_with_no_context_folder_fails_check_9(self):
+        """Scenario: The skill folder is gone (the list names `context`). Guard, delivered early:
+        check 9 counts `skills/context/` since change context-core.
+        Fails when: the list of skill folders of the tree check does not name `context`, so a copy
+        of the kit with no `skills/context/` gives no FAIL line of check 9 that names `context`.
+        """
+        copy = TreeCopy(self)
+        remove_folder(copy, "skills/context")
+        res = run_check_tree(copy.root)
+        self.assertNotEqual(res.returncode, 0, self.shown(res))
+        named = [line for line in check_fails(res, "check 9") if "context" in line]
+        self.assertTrue(named, "no FAIL line of check 9 names context\n" + self.shown(res))
+
+    def test_the_kit_holds_no_ledger_skill_folder(self):
+        """Scenario: The skill folder is gone (the kit itself)
+        Fails when: the folder `skills/ledger/` still stands in the repo.
+        """
+        self.assertFalse((REPO_ROOT / "skills" / "ledger").exists(),
+                         "skills/ledger/ still stands in the repo")
+
+
+class TheOldTestsAndFixturesAreGone(unittest.TestCase):
+    """Requirement: The old ledger tool is gone (scenario "The old tests and fixtures are gone")."""
+
+    def test_no_old_ledger_test_or_fixture_stands(self):
+        """Scenario: The old tests and fixtures are gone
+        Fails when: one of the old ledger tests (`maintainer/test_ledger*.py`), their fixtures
+        (`maintainer/fixtures/ledger/`, `maintainer/fixtures/plannotator_fake/`), the old design
+        `maintainer/designs/question-ledger.md` or the old example `examples/questions.yaml`
+        still stands in the repo.
+        """
+        standing = [rel for rel in OLD_TESTS_AND_FIXTURES if (REPO_ROOT / rel).exists()]
+        self.assertEqual(standing, [], "old ledger tests or fixtures still stand")
+        old_tests = sorted(p.name for p in (REPO_ROOT / "maintainer").glob("test_ledger*.py"))
+        self.assertEqual(old_tests, [], "old ledger tests still stand")
+
+
+class TheSkillsHoldNoOldCall(Case):
+    """Requirement: The old ledger tool is gone (scenario "The skills hold no old call"), and the
+    Done when of S9."""
+
+    def test_the_grilling_run_file_that_names_run_yaml_fails(self):
+        """Scenario: The skills hold no old call; and the Done when part "fails on a copy whose
+        `skills/grilling/RUN.md` names `run.yaml`". Guard, delivered early: S3 took
+        `skills/grilling/` off the allow list of check j.
+        Fails when: check j allows `skills/grilling/RUN.md` (or a folder above it) or is missing,
+        so a line of it that names `run.yaml` gives no FAIL line of check j at that file and
+        line, or the check exits 0.
+        """
+        copy = TreeCopy(self)
+        number = append_line(copy.path(GRILLING_RUN), "Read the events of the run in run.yaml.")
+        res = run_check_tree(copy.root)
+        self.assertJFailsAt(res, GRILLING_RUN, number, "run.yaml")
+
+    def test_check_j_allows_no_path_of_the_old_allow_list(self):
+        """Scenario: The skills hold no old call (check j passes with no allow list); and the Done
+        when part "check j holds no allow list".
+        Fails when: check j still allows a path that its allow list held at S14 (such as
+        `skills/CREDITS.md` or `skills/ledger/`), so a line that names `ledger.py` planted in a
+        file under that path gives no FAIL line of check j at that file and line.
+        """
+        copy = TreeCopy(self)
+        planted = {}
+        for rel in S14_ALLOWED_FILES:
+            path = copy.path(rel)
+            if not path.exists():
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("# A made-up file\n", encoding="utf-8")
+            if rel.endswith(".py"):
+                planted[rel] = append_line(path, "# The old call ran ledger.py add.")
+            else:
+                planted[rel] = append_line(path, "Record it with `ledger.py add`.")
+        res = run_check_tree(copy.root)
+        for rel, number in planted.items():
+            with self.subTest(path=rel):
+                self.assertJFailsAt(res, rel, number, "ledger.py")
+
+    def test_the_kit_passes_the_tree_check(self):
+        """Scenario: The skills hold no old call (the kit itself); and the Done when part "the tree
+        check passes on the kit".
+        Fails when: a file of the kit under `skills/`, `hooks/` or `docs/reference/`, or
+        `README.md`, still names `ledger.py`, `questions.yaml`, `run.yaml` or
+        `idea-to-code:ledger` (apart from the converter and the migration files), so check j
+        gives a FAIL line on a copy of the kit as it is; or the copy still holds
+        `skills/ledger/` with the list of skill folders unchanged; or the check exits non-zero.
+        """
+        copy = TreeCopy(self)
+        self.assertFalse(copy.path("skills/ledger").exists(),
+                         "the kit still holds skills/ledger/\n")
+        res = run_check_tree(copy.root)
+        self.assertEqual(j_fails(res), [], self.shown(res))
+        self.assertRegex(res.stdout, PASS_J, "check j printed no PASS line\n" + self.shown(res))
+        self.assertEqual(res.returncode, 0, self.shown(res))
 
 
 if __name__ == "__main__":

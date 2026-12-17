@@ -2028,19 +2028,21 @@ class TestRunFolderInTheHomeFolder(unittest.TestCase):
 
     def test_the_idea_phase_starts_a_run_in_the_home_folder(self):
         # Scenario The Idea phase starts a run: the lines print a path under the home folder; the
-        # documented next step (mkdir -p, then ledger.py event --event started) makes the run
-        # folder hold run.yaml; the checkout stays clean.
+        # documented next step (mkdir -p, then `context-record add event --kind started`) makes
+        # the run folder hold log.jsonl; the checkout stays clean (task 9.5 of context-reconcile:
+        # the run starts with the context command, not the old ledger tool).
         path = run_folder_of(self.primary, self.home)
         self.assertEqual(path, self.new_place(self.primary))
         env = git_env()
         env["HOME"] = str(self.home)
         path.mkdir(parents=True, exist_ok=True)
-        done = subprocess.run([sys.executable, str(REPO_ROOT / "skills" / "ledger" / "ledger.py"),
-                               "event", "--run", str(path), "--step", "idea",
-                               "--event", "started"],
+        done = subprocess.run([sys.executable, str(REPO_ROOT / "skills" / "context" / "context-record.py"),
+                               "add", "event", "--run", str(path), "--kind", "started",
+                               "--step", "idea"],
                               cwd=self.primary, env=env, capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertTrue((path / "run.yaml").is_file())
+        self.assertTrue((path / "log.jsonl").is_file())
+        self.assertFalse((path / "run.yaml").exists(), "the run started with the old ledger tool")
         self.assertFalse((self.primary / ".i2c").exists(), "the lines wrote .i2c/ in the checkout")
         status = subprocess.run(["git", "status", "--porcelain", "--ignored"], cwd=self.primary,
                                 env=git_env(), capture_output=True, text=True, check=True)
