@@ -95,7 +95,7 @@ Before an ADR reaches the default branch, change it freely. After that, make onl
 
 Verify reviews each ADR that the diff adds or changes, after Zimmermann's review questions. Each "no" is a finding:
 
-1. Does it pass the tests of [SKILL.md](./SKILL.md), Put ADRs to the owner sparingly, and is it none of What is never an ADR?
+1. Does it pass the tests of [SKILL.md](./SKILL.md), Put ADRs to the owner sparingly, and is it none of What is never an ADR? This question passes for a record whose decision the `decisions.md` of the change shows as ticked by the owner on an ADR card: the owner chose to record it, whatever the card recommended. Every other question holds for such a record.
 2. Can each option solve the problem, and is no valid option missing that the context names?
 3. Do the decision drivers cover the problem without overlap, and are they ranked where they conflict?
 4. Does the chosen option solve the problem, and do its reasons follow from the drivers?

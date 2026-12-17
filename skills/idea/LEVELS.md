@@ -124,9 +124,42 @@ After an answer of the owner on a point of a topic of Program design, read `KEEP
 - Every settled entry that the agent answered can take a doubt, whichever command wrote it, a replacing entry included.
 - With no choice of the agent, because every decision was the owner's, the session marks nothing and writes no doubt.
 
+## The cards
+
+A card is one multi-choice question that ends a level: the ADR card for decision records and the glossary card for terms. The Idea phase offers the write of a term or of a decision record only on a card, and never as a single question. This section is the one home of the rules of the cards; the `idea-to-code:domain-modeling` skill keeps the tests, the formats and the write, and the single capture question that holds in build, in verify and outside a run.
+
+### The ADR card
+
+- It comes once, at the end of Architecture design, after the seam map and its gap check and before any point of Program design.
+- It holds one box for each answer of the owner at Architecture design in this run, the answer on a test seam included, that no later answer replaced and that no earlier ADR card of the run listed. A choice of the agent and a delegated answer get no box.
+- The label of a box is a short name of the decision. Its detail says which of the five tests of Put ADRs to the owner sparingly in the `idea-to-code:domain-modeling` skill the decision passes or fails.
+- The card recommends each box that passes the five tests and is none of What is never an ADR, and only those. An answer that fails a test keeps its box. When no box passes, the card recommends `None of these`.
+- A decision that binds more than one repo gets no box. The message of the card names it as an open next step, as the `Cross-repo decisions:` rule of the domain-modeling skill says.
+- With no answer of the owner at the level, or with no box left, send no card.
+- Send it only in a repo that names `repo.adr_folder` or the rule `repo.rules.decision_records.decision_home`.
+
+### The glossary card
+
+- It comes at the end of each of the four levels, when the level brought a new term. A new term is a term of the project that the level settled or coined, that the glossary of the repo does not hold, and that no earlier card of the run listed, a declined term included.
+- Each box has the term as its label and its definition as its detail, in the form of `GLOSSARY-FORMAT.md`, with the words to avoid. The card recommends the terms that fit the rules of that file.
+- A level with no new term sends no card. A repo whose `i2c.yaml` holds no `repo.glossary` gets no glossary card.
+- A question on what a word means stays a single question that you ask when it comes up: a clash with the glossary, and a word with two meanings. It waits for no card.
+
+### Both cards
+
+- Write each card with `ledger.py ask --multi` before you show it: `--phase idea`, the scope of its level, `--opened-by idea`, one `--option` and one `--detail` for each box, and `--recommended` with the letters or `none`. `skills/ledger/SKILL.md` holds the options. The entry has the kind `multi` and stays open until the owner answers.
+- A card is an open decision of its level. Start no later level and no write stage while a card is open.
+- When a level ends with both cards, the two blocks go in one message. With `global.plannotator` on, send them together as The question block of the `idea-to-code:inbox` skill says. With it off, put each card as one question in the chat, in the chat form that the tool prints: a letter for each box, and an answer of letters or of none.
+- After the owner answers, settle the entry. `ledger.py pull` settles a card that went to the Inbox. `ledger.py answer` settles a card that the owner answered in the chat. When a box was ticked, pass `--leads-to adr` or `--leads-to glossary` to `answer`. `pull` takes no such option, so an entry that `pull` settled keeps `leads_to: none`. The owner's note is the why, and a card needs no other.
+- Write one capture in `captures/` of the run folder for each ticked box, in the form that After a write in the domain-modeling skill gives: the entry of a term for the glossary, or a decision record in the template of the repo. An unticked box leaves no capture, and the checkout stays as it is.
+- In a repo that names a decision home and no `repo.adr_folder`, the capture of a ticked decision names the decision home as its target, in the form of that place.
+- A note of the owner that changes a word or a definition changes the capture. Use the changed word in each later question of the run.
+- When a later answer replaces an answer that an ADR card listed, delete the capture of the replaced decision when it has one, and send a new ADR card that lists only the replacing answer. Ask that card again with `ask --multi --replaces`, never with `replace`.
+- On a refine, a card lists only the answers and the terms of the levels that the refine settles again, and nothing that a card of the run listed before.
+
 ## Side work
 
-A prototype, a research run, a record of a term or of a decision, and a diagnosis of a bug are side work. Side work is a branch from the level that needs it, and it is no stage. Run it as the `idea-to-code:grilling` skill says, and go on at that level with the finding.
+A prototype, a research run and a diagnosis of a bug are side work, and so is a record of a term or of a decision outside the cards. Side work is a branch from the level that needs it, and it is no stage. Run it as the `idea-to-code:grilling` skill says, and go on at that level with the finding.
 
 - A research run or a runnable check gets its own folder before it starts, as The folder of a side step in the `RUN.md` of the `idea-to-code:grilling` skill says.
 - While the research runs in the background, its entry keeps the status `open`, and you ask the other open points of the level meanwhile.

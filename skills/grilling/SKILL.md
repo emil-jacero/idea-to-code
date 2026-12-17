@@ -5,7 +5,7 @@ description: Grill the owner, one lettered question per message. Use when the us
 
 # Grilling
 
-One home for how you ask the owner. A grill stress-tests a plan, a decision or an idea until you and the owner share one picture of it. The background rule and the question template hold for every question a command or skill puts to the owner, whether it comes from a grill or not. Three exceptions: a quiz or exercise question in a lesson of a teaching skill tests the learner, so it keeps that skill's own form, with no recommendation; the question of tidy in the `idea-to-code:debt` skill, which has one box for each proposed close and takes several picks; and the questions on the gaps of the test strategy document, which the `idea-to-code:idea` command sends together in one message (`LEVELS.md`, The gaps of the test strategy document). A request for an input that is missing, such as the idea or what to build, is not a decision: ask it in one plain sentence.
+One home for how you ask the owner. A grill stress-tests a plan, a decision or an idea until you and the owner share one picture of it. The background rule and the question template hold for every question a command or skill puts to the owner, whether it comes from a grill or not. Four exceptions: a quiz or exercise question in a lesson of a teaching skill tests the learner, so it keeps that skill's own form, with no recommendation; the question of tidy in the `idea-to-code:debt` skill, which has one box for each proposed close and takes several picks; the two cards of the Idea phase, the ADR card and the glossary card, each a multi-choice question with one box for each term or decision, which end a level (`LEVELS.md` of the `idea-to-code:idea` command, The cards); and the questions on the gaps of the test strategy document, which the `idea-to-code:idea` command sends together in one message (`LEVELS.md`, The gaps of the test strategy document). A request for an input that is missing, such as the idea or what to build, is not a decision: ask it in one plain sentence.
 
 ## The tree
 
@@ -36,9 +36,9 @@ With `global.plannotator` on, the `idea-to-code:inbox` skill says where the ques
 
 Write the question as a message in the chat, in the form below. A question dialog of the harness (in Claude Code the `AskUserQuestion` tool, in agy `ask_question`) shows a short label for each option and no background, so it cannot hold this form: put no question to the owner through it.
 
-One question per message, never a batch, apart from the gap questions above. Two to four options, lettered. Each option has three bullets: what it means with a concrete example, a `Pro:` and a `Con:`. The owner answers by letter, or in words.
+One question per message, never a batch, apart from the gap questions above. Two to four options, lettered, apart from the two cards, which hold one box for each term or decision and a last box `None of these`. Each option has three bullets: what it means with a concrete example, a `Pro:` and a `Con:`. The owner answers by letter, or in words.
 
-An offer to write files (a "capture" offer) and a pick among review findings are grill questions too, with lettered options. Offer review findings as classes of fixes, each described in words, never by an id.
+In the Idea phase the offer to write a term or a decision record is a card. Elsewhere an offer to write files (a "capture" offer) and a pick among review findings are grill questions too, with lettered options. Offer review findings as classes of fixes, each described in words, never by an id.
 
 ```text
 ### <short name of the decision>, Q<k> of about <m>: <the question, as a question>
@@ -103,7 +103,7 @@ When the calling command or skill names a ledger, read [LEDGER.md](LEDGER.md) an
 - A requirement that the owner states outright is the owner's answer: record it, and put the decisions that it opens on the frontier.
 - Only an answer that offers a new option in place of a choice becomes an option: add it, and ask the question again.
 
-When a grill settles a new domain term, or the owner answers an architecture question with a decision that may need an ADR, load the `idea-to-code:domain-modeling` skill (in Claude Code with the Skill tool, in agy with `read_file` on its `SKILL.md`): it puts the capture question and writes the file as its After a write says.
+When a grill settles a new domain term, or the owner answers an architecture question with a decision that may need an ADR, load the `idea-to-code:domain-modeling` skill (in Claude Code with the Skill tool, in agy with `read_file` on its `SKILL.md`). In the Idea phase follow The cards in the `LEVELS.md` of the `idea-to-code:idea` command: the term and the decision wait for the card of their level, and no capture question is put. Elsewhere the skill puts the capture question and writes the file as its After a write says.
 
 ## Stop
 

@@ -46,7 +46,7 @@ Read each doc that the diff touched, and each doc of the repo that names a thing
 
 ## ADRs
 
-Your check is `adr`, and you start only when the diff adds or changes a file in the repo's ADR folder (`repo.adr_folder` in `i2c.yaml`). Load the `idea-to-code:domain-modeling` skill for this check only, and review each such ADR as Review in its `ADR-FORMAT.md` says. Each "no" is a finding that cites its question.
+Your check is `adr`, and you start only when the diff adds or changes a file in the repo's ADR folder (`repo.adr_folder` in `i2c.yaml`). Load the `idea-to-code:domain-modeling` skill for this check only, and review each such ADR as Review in its `ADR-FORMAT.md` says. Read `decisions.md` of the change too: the first question of Review passes for an ADR whose decision that file shows as ticked by the owner on an ADR card. Each "no" is a finding that cites its question.
 
 ## Decisions
 
