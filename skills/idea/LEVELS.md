@@ -147,7 +147,7 @@ A card is one multi-choice question that ends a level: the ADR card for decision
 
 ### Both cards
 
-- Write each card with `ledger.py ask --multi` before you show it: `--phase idea`, the scope of its level, `--opened-by idea`, one `--option` and one `--detail` for each box, and `--recommended` with the letters or `none`. `skills/ledger/SKILL.md` holds the options. The entry has the kind `multi` and stays open until the owner answers.
+- Write each card with `ledger.py ask --multi` before you show it: `--phase idea`, the scope of its level, `--opened-by idea`, one `--option` and one `--detail` for each box, and `--recommended` with the letters or `none`. The `idea-to-code:ledger` skill holds the options. The entry has the kind `multi` and stays open until the owner answers.
 - A card is an open decision of its level. Start no later level and no write stage while a card is open.
 - When a level ends with both cards, the two blocks go in one message. With `global.plannotator` on, send them together as The question block of the `idea-to-code:inbox` skill says. With it off, put each card as one question in the chat, in the chat form that the tool prints: a letter for each box, and an answer of letters or of none.
 - After the owner answers, settle the entry. `ledger.py pull` settles a card that went to the Inbox. `ledger.py answer` settles a card that the owner answered in the chat. With a ticked box, pass `--leads-to adr` or `--leads-to glossary` to `answer` for a card answered in the chat, and `--leads-to <id>=adr` or `--leads-to <id>=glossary` to `pull` for a card answered in the Inbox. The owner's note is the why, and a card needs no other.

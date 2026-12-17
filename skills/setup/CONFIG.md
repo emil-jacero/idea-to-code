@@ -173,7 +173,7 @@ Only in the `i2c.yaml` in the folder that holds the primary checkout of the repo
 | Key | Value | Read by |
 |---|---|---|
 | `workspace` | a block of the keys below; it may be empty | no skill |
-| `workspace.openspec_store` | text, the id of the OpenSpec store of the workspace; delete the key and the workspace names no store | `idea-to-code:domain-modeling`, the sort of an idea in `skills/grilling/WORKSPACE.md` (loaded by the idea, build, verify and ship commands), and the question of `idea-to-code:setup` on `repo.openspec_store` in a repo below |
-| `workspace.tracker` | the block of the two keys below; delete the block and the workspace names no tracker | `idea-to-code:setup`, `idea-to-code:tracking`, the run of the workspace in `skills/grilling/WORKSPACE.md` |
-| `workspace.tracker.kind` | `issues`; required with `workspace.tracker` | `idea-to-code:setup`, `idea-to-code:tracking`, the run of the workspace in `skills/grilling/WORKSPACE.md` |
-| `workspace.tracker.place` | text, the place of the issues of the workspace, such as `example-org/.github`; required with `workspace.tracker` | `idea-to-code:setup`, `idea-to-code:tracking`, the run of the workspace in `skills/grilling/WORKSPACE.md` |
+| `workspace.openspec_store` | text, the id of the OpenSpec store of the workspace; delete the key and the workspace names no store | `idea-to-code:domain-modeling`, the sort of an idea in the `WORKSPACE.md` of the `idea-to-code:grilling` skill (loaded by the idea, build, verify and ship commands), and the question of `idea-to-code:setup` on `repo.openspec_store` in a repo below |
+| `workspace.tracker` | the block of the two keys below; delete the block and the workspace names no tracker | `idea-to-code:setup`, `idea-to-code:tracking`, the run of the workspace in the `WORKSPACE.md` of the `idea-to-code:grilling` skill |
+| `workspace.tracker.kind` | `issues`; required with `workspace.tracker` | `idea-to-code:setup`, `idea-to-code:tracking`, the run of the workspace in the `WORKSPACE.md` of the `idea-to-code:grilling` skill |
+| `workspace.tracker.place` | text, the place of the issues of the workspace, such as `example-org/.github`; required with `workspace.tracker` | `idea-to-code:setup`, `idea-to-code:tracking`, the run of the workspace in the `WORKSPACE.md` of the `idea-to-code:grilling` skill |

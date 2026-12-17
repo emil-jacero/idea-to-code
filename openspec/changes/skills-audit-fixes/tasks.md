@@ -24,11 +24,11 @@ Each slice is a slice of text only. The wording of each edit stands in `design.m
 
 ## 4. The small edits
 
-- [ ] 4.1 Remove the booster line from `skills/diagnosing-bugs/SKILL.md`; verify that a search of `skills/` for "Be aggressive" has no hit.
-- [ ] 4.2 Remove the story of the trial from `skills/slice-build/CHECKS.md` and keep the refusal text; verify that a search for "nested trial" has no hit and that the refusal text stands.
-- [ ] 4.3 Remove the two size notes from the briefs of the docs writer and the merge writer in `skills/slice-build/BRIEFS.md`, and name all four writers in the size sentence at the top of the file; verify that neither brief names a size or a link to `SKILL.md` for its size.
-- [ ] 4.4 Name the count command in `skills/pr/SKILL.md`; verify by running the command on a body file with a note box, a code block and 20 words of prose, and read the count 20.
-- [ ] 4.5 Reword the fourteen references to a file of another skill; verify with a search of `skills/` for "`skills/" that no hit outside `skills/CREDITS.md` names a Markdown file of another skill, and that the check command passes.
-- [ ] 4.6 Reword the grouping sentence in `skills/commit/SKILL.md`; verify that the step asks the owner only on files that the owner staged.
-- [ ] 4.7 Move the section on saving fixtures from `skills/library-check/SKILL.md` to `maintainer/README.md`; verify that the skill holds no "fixtures" heading, that the maintainer guide holds the four steps word for word, and that the test command passes.
-- [ ] 4.8 Trim `skills/codebase-design/SKILL.md`, `skills/tdd/tests.md` and `skills/tdd/mocking.md` as the design words it; verify that the two tdd files hold no fenced code block, that each rule sentence and each list of the design stands, and that the check command passes.
+- [x] 4.1 Remove the booster line from `skills/diagnosing-bugs/SKILL.md`; verify that a search of `skills/` for "Be aggressive" has no hit.
+- [x] 4.2 Remove the story of the trial from `skills/slice-build/CHECKS.md` and keep the refusal text; verify that a search for "nested trial" has no hit and that the refusal text stands.
+- [x] 4.3 Remove the two size notes from the briefs of the docs writer and the merge writer in `skills/slice-build/BRIEFS.md`, and name all four writers in the size sentence at the top of the file; verify that neither brief names a size or a link to `SKILL.md` for its size.
+- [x] 4.4 Name the count command in `skills/pr/SKILL.md`; verify by running the command on a body file with a note box, a code block and 20 words of prose, and read the count 20.
+- [x] 4.5 Reword the fourteen references to a file of another skill; verify with a search of `skills/` for "`skills/" that no hit outside `skills/CREDITS.md` names a Markdown file of another skill, and that the check command passes.
+- [x] 4.6 Reword the grouping sentence in `skills/commit/SKILL.md`; verify that the step asks the owner only on files that the owner staged.
+- [x] 4.7 Move the section on saving fixtures from `skills/library-check/SKILL.md` to `maintainer/README.md`; verify that the skill holds no "fixtures" heading, that the maintainer guide holds the four steps word for word, and that the test command passes.
+- [x] 4.8 Trim `skills/codebase-design/SKILL.md`, `skills/tdd/tests.md` and `skills/tdd/mocking.md` as the design words it; verify that the two tdd files hold no fenced code block, that each rule sentence and each list of the design stands, and that the check command passes.

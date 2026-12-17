@@ -87,3 +87,14 @@ only into the folder you give it. `run_tests.py` runs the test files. Run them f
 An optional file, `maintainer/private-words.txt`, adds a maintainer's own search words to the
 leak checks. Git ignores it. Each line is `<label>`, a tab, then `<regex>`. A line that starts
 with `#` is a comment. Without the file, both scripts say so in one line and run the generic checks.
+
+## Save new answers for the fixtures of the library check
+
+The tests of the script replay saved answers, in `maintainer/fixtures/library-check/`, one folder for each case.
+
+1. Run the script with no `--answers`, on a public library, with an `--out` outside the repo.
+2. Copy `<out>/answers/` to `maintainer/fixtures/library-check/<system>-<name>-<version>/`.
+3. Replace each name and each mail address of a person in the files with a neutral value such as `maintainer-1` and `redacted`. Keep each file as JSON with the four keys `url`, `request`, `status` and `body`, and keep the count of maintainers.
+4. For a service that gave no answer in the case, leave its file out.
+
+A saved answer counts only when its `url` and its `request` equal what the script would send, so change neither.
