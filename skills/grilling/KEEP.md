@@ -18,7 +18,7 @@ A kept rule is a capture in the run folder, in `captures/`, in the form that the
 
 - Its target is the first file of the list of written standards of the config file, or `CODING_STANDARDS.md` at the root of the repo where that list is empty.
 - It holds one sentence with the reason of the owner, under the heading of its topic.
-- The entry of the answer takes `--leads-to rule`.
+- The `--why` of the answer names the capture file, so the record of the answer points at the rule.
 - The session writes no key of the config file for the rule.
 - During the grill the session writes no file of the checkout: the rule waits in the run folder.
 - The write stage writes the capture into its file, and the plan commit holds that file.

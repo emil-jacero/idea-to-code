@@ -963,7 +963,6 @@ OLD_TOOL_ALLOWED = (
     "skills/chief-of-staff/SKILL.md",
     "skills/CREDITS.md",
     "skills/debt/",
-    "skills/grilling/",
     "skills/idea/",
     "skills/inbox/",
     "skills/ledger/",
