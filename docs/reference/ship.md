@@ -53,8 +53,9 @@ merge rule says who merges.
 > start of Ship cannot take the change up: the owner tells the same session to go on, or marks the pull
 > request ready by hand ([After the archive commit](#after-the-archive-commit)).
 > The session passes each text that comes from a tool, from git, from the host or from the owner into a command
-> (as in such a note) in single quotes, and never in double quotes, because inside double quotes a shell still
-> runs backticks and `$(...)`.
+> (as in such a note, or the `--why` and `--cites` of a finding) in single quotes, with each `'` inside the
+> text written as `'\''`, and never in double quotes, because inside double quotes a shell still runs
+> backticks and `$(...)`.
 
 The stages follow; the overview lists all phases
 ([The phases and their stages](README.md#the-phases-and-their-stages)).
