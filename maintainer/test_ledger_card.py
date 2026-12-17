@@ -69,6 +69,14 @@ Fix round 1 after verify (findings F14, F15, F16). Assumptions of these tests:
   questions.yaml and its hash file byte for byte the same; the sent card stays open.
 - A refused detail names the box of a detail given twice by its letter, and a detail for a letter
   that is no box by the item as it was given (`d=<text>`).
+
+Fix round 2 after verify (finding F34). Assumptions of these tests:
+
+- "Names the item" of a leads-to with no value means the output holds the item as it was given:
+  `q1` for `--leads-to q1`, and `q1=` for `--leads-to q1=`.
+- "Reads no thread" is read from the log of the fake: the refused pull logs no call `read_thread`.
+- The tests pull a sent card that the owner answered (read mode `multi-two`), so a pull that does
+  not refuse settles it, and "no entry is changed" shows as a card that is still open.
 """
 
 import hashlib
@@ -1071,6 +1079,40 @@ class TestAPullWritesWhatAnAnswerLedTo(LeadsToCase):
         self.assert_refused_naming(code, out, "paper")
         self.assertEqual(self.files(), before)
         self.assert_open(entry_id)
+
+
+class TestAMalformedLeadsToOfAPullIsRefused(LeadsToCase):
+    """Fix round 2, finding F34: a `--leads-to` that is not `<id>=<value>`, or two for one id, is refused."""
+
+    def assert_refused_before_any_read(self, entry_id, before, code, out, *words):
+        self.assert_refused_naming(code, out, *words)
+        self.assertEqual(self.reads(), [], "the refused pull read a thread")
+        self.assertEqual(self.files(), before)
+        self.assert_open(entry_id)
+
+    def test_a_leads_to_with_no_equals_sign_exits_1_names_it_and_reads_no_thread(self):
+        # Scenario: A leads-to with no value
+        # Fails when: pull --leads-to q1 with no equals sign exits other than 1, does not name q1, reads a thread, or settles the answered card all the same
+        entry_id = self.sent_card("multi-two")
+        before = self.files()
+        code, out = self.pull_leading(entry_id)
+        self.assert_refused_before_any_read(entry_id, before, code, out, entry_id)
+
+    def test_a_leads_to_with_an_empty_value_exits_1_names_it_and_reads_no_thread(self):
+        # Scenario: A leads-to with no value
+        # Fails when: pull --leads-to q1= with an empty value exits other than 1, does not name the item q1=, reads a thread, or settles the answered card all the same
+        entry_id = self.sent_card("multi-two")
+        before = self.files()
+        code, out = self.pull_leading("%s=" % entry_id)
+        self.assert_refused_before_any_read(entry_id, before, code, out, "%s=" % entry_id)
+
+    def test_two_leads_to_for_one_entry_exit_1_name_it_and_read_no_thread(self):
+        # Scenario: Two leads-to for one entry
+        # Fails when: pull --leads-to q1=adr --leads-to q1=glossary exits other than 1, does not name q1, reads a thread, or settles the answered card with either value
+        entry_id = self.sent_card("multi-two")
+        before = self.files()
+        code, out = self.pull_leading("%s=adr" % entry_id, "%s=glossary" % entry_id)
+        self.assert_refused_before_any_read(entry_id, before, code, out, entry_id)
 
 
 class MalformedDetailCase(CardCase):

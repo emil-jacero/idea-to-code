@@ -200,6 +200,17 @@ A card whose selected labels hold `None of these` together with a box SHALL stay
 - **WHEN** a session runs `pull --leads-to q1=paper`
 - **THEN** the tool exits 1 and names the value, and no entry is changed
 
+### Requirement: A malformed leads-to of a pull is refused
+`pull` SHALL refuse a `--leads-to` that is not `<id>=<value>`, one with no `=` and one with no value after it included, and two `--leads-to` for one id. A refused call SHALL exit 1, read no thread and change no entry.
+
+#### Scenario: A leads-to with no value
+- **WHEN** a session runs `pull --leads-to q1`, or `pull --leads-to q1=`
+- **THEN** the tool exits 1 and names the item, and no entry is changed
+
+#### Scenario: Two leads-to for one entry
+- **WHEN** a session runs `pull --leads-to q1=adr --leads-to q1=glossary`
+- **THEN** the tool exits 1 and names q1, and no entry is changed
+
 ### Requirement: A malformed detail or list of letters is refused
 `ask` SHALL refuse `--detail` with no `--multi`. `ask --multi` SHALL refuse a `--detail` that is not `<letter>=<text>` with one line of text, one given twice for a box, one for a letter that is no box, and a `--recommended` or a `--predicted-answer` that holds `none` beside a letter, or an empty letter. A refused call SHALL exit 1 and write nothing. A letter given twice SHALL count once, on `ask --multi` and on `answer`.
 
