@@ -87,3 +87,39 @@ The one slice has no tests, so the table has no row.
 | Whole suite and docs | 311.2 |
 
 The whole suite ran three times: at Set-up, after the code commit and after the docs commit. Each run passed: 49 test files, 0 failed, 0 errored.
+
+## Fix round
+
+Base: main.
+
+### Round 1, after pass 1
+
+Pass 1, full, `aee3266..3cb7208`: 3 findings of the change, 2 leads (debt entries D159 and D160), no item outside the change.
+
+| Finding | Route | Outcome | Where it is done |
+| --- | --- | --- | --- |
+| F3: the doc said that the thread stands under "Stopped on you" while the gate waits, also after a Done on the to-do with no verdict | docs | fixed | `030e198`: `docs/reference/optional-parts.md` says that the thread stands there while the to-do is open, and that after a Done, a Can't do it or a Skip with no verdict the agent says once that the verdict is still owed, sends no new to-do, and the thread leaves "Stopped on you" |
+| F4: the reason of a ledger entry named a line of the owner-gate skill with no commit | fix | fixed | `3e3fb09`: the decision is recorded again with `ledger.py replace`, and its reason names the commit `013faa9`. The ledger deletes no entry, so the earlier entry stays in `questions.yaml` with the status `replaced` |
+| F5: `decisions.md` printed the same reason with no commit | fix | fixed | `3e3fb09`: the tool printed `decisions.md` again from the new entry |
+
+The fix of F4 and F5 is one call of the ledger tool. The session made it itself, with no code writer, because only the ledger tool writes the ledger. The decision is the same as before, so `decisions.md` now lists it under Changed in the build with the same text before and now.
+
+No question went to the owner. No past commit and no test-lock finding came up, so no record line goes under Answers.
+
+**Commits of the round:**
+
+- `3e3fb09` fix(openspec): name the commit of a cited line in the ledger. The round has no tests commit, and the whole suite passed before it: 49 test files, 0 failed.
+- `030e198` docs(reference): correct when a gate leaves stopped on you. The test command and the check command passed after it.
+
+**Assumptions of the writers:**
+
+- Docs writer: "no longer stands under Stopped on you" covers the thread after a Done, a Can't do it or a Skip, because the skill keeps the thread there only while the item is open. The sentences that the change added to `docs/reference/ship.md` and `docs/reference/idea.md` make no claim on "Stopped on you" and stay as they are.
+
+**Leads:** the 2 of pass 1, each a debt entry. They start no fix.
+
+- D159: the evidence script `find_ctx.py` takes five positional values with no names.
+- D160: the rules of the to-do of a waiting gate are restated in three reference docs beside their one home in the `inbox` skill.
+
+Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules
+
+Check command: python3 -I -B maintainer/check_tree.py, passed at `3e3fb09` and `030e198` (10 checks, 0 failed)
