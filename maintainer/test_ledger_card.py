@@ -42,11 +42,29 @@ the fake). Assumptions of these tests:
   its id and holds the word `contradict` (as in "contradicts itself").
 - A ticked label that names no box refuses the whole pull, also when a box is ticked beside it:
   the ledger and its hash file stay byte for byte the same.
+
+Slice S3 (a card in the decisions file, checked and asked again). Its tests read `decisions.md`
+with the helpers of DecisionsFileCase of maintainer/test_ledger.py. Assumptions of these tests:
+
+- A card of the scope architecture stands in the section `## Architecture design`, with a row in
+  the table of that section and a block under the `###` title of its question, as a question does.
+- The `**Why:**` line of a card settled with no note holds the words `no note`, and not the reason
+  of the entry: the owner gave no why, and no why is taken from the recommendation.
+- The list of the boxes not picked follows the line `**Not picked:**`, one `- ` line per box, as
+  the list under `**Not chosen:**` of a question does. The block of a card holds no
+  `**Not chosen:**` line.
+- A ledger that holds a letter that the tool refuses to write is made by a hand edit of the YAML,
+  with a new hash file, as maintainer/test_ledger.py makes such ledgers.
+- A refused `replace` on a card leaves questions.yaml, its hash file and `decisions.md` byte for
+  byte the same.
 """
 
+import hashlib
 import json
 import re
 import unittest
+
+import yaml
 
 from maintainer import test_ledger as base
 from maintainer import test_ledger_inbox as inbox
@@ -726,6 +744,203 @@ class TestTheInboxRoundOfACardDoneWhen(CardRoundCase):
         self.assertEqual((by_id[second]["status"], by_id[second]["answer"]["choice"]), ("settled", []))
         self.assertEqual(by_id[third]["status"], "open")
         self.assertIsNone(by_id[third].get("answer"))
+
+
+ARCHITECTURE = "## Architecture design"
+NEW_BOXES = {"a": BOXES["a"], "b": "Uploads go through the edge proxy"}
+NEW_NOTE = "The edge proxy replaced the gateway."
+
+
+class CardDecisionsCase(CardCase, base.DecisionsFileCase):
+    """Helpers of slice S3: a settled card in `decisions.md`, the check of a hand-edited card, and replace."""
+
+    def settled_card(self, choice="a,c", why=NOTE, **over):
+        entry_id = self.card_id(**over)
+        self.now = self.T_ANSWER
+        code, out = self.pick(entry_id, choice=choice, why=why)
+        self.assertEqual(code, 0, out)
+        return entry_id
+
+    def row_of(self, lines, question):
+        """The cells of the one row of the table of a level that names `question`."""
+        rows = [r for r in self.table(lines)[1:] if question in r[0]]
+        self.assertEqual(len(rows), 1, "\n".join(lines))
+        return rows[0]
+
+    def not_picked(self, block):
+        """The items of the list under the `**Not picked:**` line."""
+        starts = [i for i, l in enumerate(block) if l.lstrip().startswith("**Not picked:**")]
+        self.assertEqual(len(starts), 1, "\n".join(block))
+        items = []
+        for line in block[starts[0] + 1:]:
+            if not line.strip():
+                if items:
+                    break
+                continue
+            if not line.lstrip().startswith("- "):
+                break
+            items.append(line)
+        return items
+
+    def set_picks(self, entry_id, letters):
+        """Write the picked letters of a settled card by hand, and a hash that matches the file."""
+        data = yaml.safe_load(self.ledger.read_text(encoding="utf-8"))
+        entry = next(e for e in data["entries"] if e["id"] == entry_id)
+        entry["answer"]["choice"] = list(letters)
+        self.ledger.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True), encoding="utf-8")
+        self.hash_file.write_text(hashlib.sha256(self.ledger.read_bytes()).hexdigest() + "\n")
+
+    def replace_card(self, entry_id, **over):
+        defaults = dict(
+            id=entry_id, phase="build", scope="architecture", question=QUESTION, option=BOXES,
+            recommended="a", reason=REASON, choice="a", by="owner", why=NOTE,
+        )
+        return self.tool(*self.args("replace", defaults, **over))
+
+    def all_files(self):
+        return self.files() + (self.decisions_file.read_bytes(),)
+
+    def lines_naming(self, out, entry_id):
+        return [l for l in out.splitlines() if re.search(r"(?<!\w)%s(?!\w)" % re.escape(entry_id), l)]
+
+
+class TestTheDecisionsFileShowsACard(CardDecisionsCase):
+    def test_a_card_with_two_picks_shows_them_in_its_row_its_quote_its_why_and_the_second_box_under_not_picked(self):
+        # Scenario: A card with two picks in the decisions file
+        # Fails when: decisions prints a card settled with the first and the third box with a row that lacks a picked label or names the second, with no quoted line of the two picked labels, with the note off the Why line, or with no Not picked list that holds the second label alone
+        self.settled_card(choice="a,c", why=NOTE)
+        text = self.printed()
+        section = self.section(text, ARCHITECTURE)
+        row = self.row_of(section, QUESTION)
+        self.assertIn(BOXES["a"], row[1])
+        self.assertIn(BOXES["c"], row[1])
+        self.assertNotIn(BOXES["b"], row[1])
+        self.assertEqual(row[-1], "owner")
+        block = self.block(section, QUESTION)
+        quoted = [l for l in self.quoted(block) if BOXES["a"] in l and BOXES["c"] in l]
+        self.assertEqual(len(quoted), 1, "\n".join(block))
+        self.assertNotIn(BOXES["b"], quoted[0])
+        self.assertTrue(any(NOTE in l for l in self.why_lines(block)), "\n".join(block))
+        items = self.not_picked(block)
+        self.assertEqual(len(items), 1, items)
+        self.assertIn(BOXES["b"], items[0])
+        self.assertFalse([l for l in block if l.lstrip().startswith("**Not chosen:**")], "\n".join(block))
+        self.assertEqual(self.titles(self.section(text, "## Product design"), QUESTION), [])
+
+    def test_a_card_with_no_pick_shows_none_of_these_no_note_and_each_box_under_not_picked(self):
+        # Scenario: A card with no pick in the decisions file
+        # Fails when: decisions prints a card settled with none and no note with a row that does not hold None of these, a Why line that does not say that the owner gave no note or that shows the reason of the entry, or a Not picked list that lacks a box
+        self.settled_card(choice="none", why=None)
+        section = self.section(self.printed(), ARCHITECTURE)
+        self.assertEqual(self.row_of(section, QUESTION)[1], NONE_BOX)
+        block = self.block(section, QUESTION)
+        why = self.why_lines(block)
+        self.assertEqual(len(why), 1, "\n".join(block))
+        self.assertIn("no note", why[0].lower())
+        self.assertNotIn(REASON, why[0])
+        items = self.not_picked(block)
+        self.assertEqual(len(items), 3, items)
+        for label in BOXES.values():
+            self.assertEqual(len([l for l in items if label in l]), 1, (label, items))
+
+
+class TestACardIsAskedAgain(CardDecisionsCase):
+    def test_a_card_asked_again_keeps_both_cards_and_the_decisions_file_shows_only_the_new_one(self):
+        # Scenario: A card is asked again
+        # Fails when: ask --multi --replaces writes no new card that replaces the settled card, changes the old card, or decisions prints the old card beside the new one or in its place
+        old = self.settled_card(choice="a,c", why=NOTE)
+        new = self.card_id(replaces=old, opened_by=None, option=NEW_BOXES, detail=None,
+                           recommended="a", predicted_answer="a")
+        code, out = self.pick(new, choice="a,b", why=NEW_NOTE)
+        self.assertEqual(code, 0, out)
+        cards = [e for e in self.entries() if e["kind"] == "multi"]
+        self.assertEqual([e["id"] for e in cards], [old, new])
+        self.assertEqual(cards[1]["replaces"], old)
+        self.assertEqual(cards[0]["answer"]["choice"], ["a", "c"])
+        self.assertEqual(cards[0]["answer"]["why"], NOTE)
+        text = self.printed()
+        section = self.section(text, ARCHITECTURE)
+        self.assertEqual(len(self.titles(section, QUESTION)), 1, text)
+        block = self.block(section, QUESTION)
+        self.assertTrue(any(NEW_BOXES["b"] in l for l in self.quoted(block)), "\n".join(block))
+        self.assertIn(NEW_NOTE, text)
+        for gone in (NOTE, BOXES["b"], BOXES["c"]):
+            self.assertNotIn(gone, text)
+
+
+class TestReplaceRefusesACard(CardDecisionsCase):
+    def test_replace_on_a_settled_card_exits_1_names_ask_multi_replaces_and_changes_no_file(self):
+        # Scenario: The command replace on a card
+        # Fails when: replace on a settled card writes a new entry or marks the card replaced, exits with another code than 1, or does not name ask --multi --replaces
+        entry_id = self.settled_card()
+        self.assertEqual(self.decisions()[0], 0)
+        before = self.all_files()
+        code, out = self.replace_card(entry_id)
+        self.assert_refused_naming(code, out, "ask --multi --replaces")
+        self.assertEqual(self.all_files(), before)
+
+    def test_replace_on_a_card_with_no_answer_for_the_new_entry_is_refused_too(self):
+        # Scenario: The command replace on a card
+        # Fails when: replace on a settled card in the phase idea, with both predictions and no choice, writes an open entry that replaces the card
+        entry_id = self.settled_card()
+        before = self.files()
+        code, out = self.replace_card(entry_id, phase="idea", choice=None, by=None, why=None,
+                                      predicted_answer="a", predicted_outcome=OUTCOME)
+        self.assert_refused_naming(code, out, "ask --multi --replaces")
+        self.assertEqual(self.files(), before)
+
+
+class TestTheCheckReadsThePicksOfACard(CardDecisionsCase):
+    def test_a_picked_letter_outside_the_boxes_fails_the_check_and_names_the_entry_and_the_letter(self):
+        # Scenario: A picked letter outside the boxes fails the check
+        # Fails when: check exits 0 on a card with the boxes a and b whose answer holds the letter d, or no line of its output names both the entry and the letter d
+        entry_id = self.settled_card(option=TWO_BOXES, detail=None, recommended="a", predicted_answer="a",
+                                     choice="a")
+        self.set_picks(entry_id, ["a", "d"])
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("Traceback", out)
+        self.assertNotIn("changed outside the tool", out)
+        lines = self.lines_naming(out, entry_id)
+        self.assertTrue([l for l in lines if re.search(r"(?<![A-Za-z])d(?![A-Za-z])", l)], out)
+
+    def test_picked_letters_that_are_each_a_box_pass_the_check(self):
+        # Scenario: A picked letter outside the boxes fails the check
+        # Fails when: check fails on a hand-edited card with the boxes a and b whose answer holds the letters a and b, each a box
+        entry_id = self.settled_card(option=TWO_BOXES, detail=None, recommended="a", predicted_answer="a",
+                                     choice="a")
+        self.set_picks(entry_id, ["a", "b"])
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_a_card_answered_in_words_passes_the_check(self):
+        # Scenario: A picked letter outside the boxes fails the check
+        # Fails when: check fails on a card whose answer holds the choice other, as a choice that is no list of letters
+        entry_id = self.card_id()
+        code, out = self.pick(entry_id, choice="other", text=WORDS)
+        self.assertEqual(code, 0, out)
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+
+class TestTheDecisionsFileOfACardDoneWhen(CardDecisionsCase):
+    def test_a_card_is_printed_with_its_picks_refused_by_replace_and_failed_by_check_on_a_letter_that_is_no_box(self):
+        # Done when of slice S3: decisions prints the picked labels in the table of the level and the unticked boxes under Not picked; replace on a card exits 1 and names ask --multi --replaces; check exits 1 on a letter that is no box.
+        # Scenario: A card with two picks in the decisions file
+        # Fails when: decisions does not print the picked labels in the table of the level or the unticked box under Not picked, replace on a card does not exit 1 naming ask --multi --replaces, or check does not exit 1 on a picked letter that is no box
+        entry_id = self.settled_card(choice="a,c", why=NOTE)
+        section = self.section(self.printed(), ARCHITECTURE)
+        row = self.row_of(section, QUESTION)
+        self.assertIn(BOXES["a"], row[1])
+        self.assertIn(BOXES["c"], row[1])
+        items = self.not_picked(self.block(section, QUESTION))
+        self.assertEqual(len(items), 1, items)
+        self.assertIn(BOXES["b"], items[0])
+        code, out = self.replace_card(entry_id)
+        self.assert_refused_naming(code, out, "ask --multi --replaces")
+        self.set_picks(entry_id, ["a", "d"])
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
 
 
 if __name__ == "__main__":
