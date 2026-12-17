@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: The skill idea-to-code:context is the one home of the rules
-The skill `skills/context/SKILL.md` SHALL hold the eight rules that an agent follows to write and read the log: a question before it is shown, a decision for every choice, an owner answer typed in the chat, a want, like or correction said plainly, a lead for every finding that Verify does not act on, the start and the end of a step, the link of the thread, and the read of the Inbox before it acts on a reply. The prose files of the grill SHALL point at it and restate no form of the old ledger.
+The skill `skills/context/SKILL.md` SHALL hold the eight rules that an agent follows to write and read the log: a question before it is shown, a decision for every choice, an owner answer typed in the chat, a want, like or correction said plainly, a note in the log for each lead that Verify puts in the debt log, the start and the end of a step, the link of the thread, and the read of the Inbox before it acts on a reply. The prose files of the grill SHALL point at it and restate no form of the old ledger.
 
 #### Scenario: The skill names each rule
 - **WHEN** the text of `skills/context/SKILL.md` is read
@@ -108,42 +108,42 @@ The text of `skills/inbox/SKILL.md` SHALL send the body that `context-print card
 - **WHEN** the same text is read for the first send of a run
 - **THEN** it writes `context-record add event --kind thread` with the thread id and the name
 
-### Requirement: Verify records every lead that it does not act on
-The text of the verify skill SHALL tell the agent to write a `lead` record, with `context-record add lead`, for every finding that the run does not act on. A lead SHALL hold its text, its file, the check, review or pass that found it, and why it was left.
+### Requirement: Verify notes each lead of the debt log in the run's log
+The text of the verify skill SHALL keep `findings.py`, `findings.yaml` and the debt log as the Verify change built them: a record of the kind lead or outside gets its debt entry from `findings.py`. For each debt entry that the report of a pass names under `## Leads` or `## Outside the change`, the text SHALL tell the agent to write one `lead` record in the run's log with `context-record add lead`, holding the why of the record as its text, its place as its file, its check as its `found_by` and the id of the debt entry in `debt`. The same SHALL hold for a finding that the owner keeps after the third fix round, which gets its debt entry from `findings.py set --outcome kept`: every debt entry that Verify makes gets one note. A lead note SHALL take no status: the debt log holds the state of the lead.
 
-#### Scenario: A finding that the run does not act on
+#### Scenario: A lead with a debt entry
 - **WHEN** the text of `skills/verify/SKILL.md` is read
-- **THEN** it says to write a `lead` for each finding that the run does not act on, and names the four fields
+- **THEN** it says to write a `lead` with `--debt` for each debt entry that the report of a pass names under `## Leads` or `## Outside the change`, and names the four fields
 
 #### Scenario: A finding that the run fixes
 - **WHEN** the same text is read for a finding that a fix round fixes
-- **THEN** it writes no `lead` for it, and a lead found earlier gets a `status` `fixed` when its fix is in
+- **THEN** it writes no `lead` for it and no `status` on a lead
 
 #### Scenario: A lead names its file and its finder
 - **WHEN** a lead is written
-- **THEN** the call holds `--file` and `--found-by`, and `context-record add lead` exits 1 when either is missing
+- **THEN** the call holds `--file`, `--found-by` and `--debt`, and `context-record add lead` exits 1 when `--file` or `--found-by` is missing
 
-### Requirement: The Verify end report lists every open lead
-The end report of Verify SHALL list every open lead of the run, one card for each from `context-print leads --cards`, so that the owner chooses for each: fix it later, send as an issue, keep as it is, or drop. Verify SHALL print `docs/leads.md` with `context-print leads --all --out docs/leads.md` and commit it with the report.
+#### Scenario: A note is written once
+- **WHEN** the same text is read for a debt id that a `Leads:` line of `context-print resume` names already
+- **THEN** it writes no second note for it
 
-#### Scenario: A report with open leads
-- **WHEN** a verify run ends with three open leads
-- **THEN** its end report holds three cards, one for each lead, with the four choices
+### Requirement: The Verify end report lists the leads as findings.py prints them
+The end report of Verify SHALL list the leads as `findings.py report` prints them, under `## Leads` and `## Outside the change`, each with its debt entry. It SHALL hold no lead card, run no `context-print leads` and commit no `docs/leads.md`: the owner picks up a lead from the debt log.
 
-#### Scenario: A report with no open lead
-- **WHEN** a verify run ends with no open lead
-- **THEN** its end report says that no lead is open, and holds no card
+#### Scenario: A report with leads
+- **WHEN** a verify pass ends with three leads
+- **THEN** its report lists the three under `## Leads`, each with `Debt entry: D<n>`, and the end report holds no lead card
 
-#### Scenario: The owner chooses for a lead
-- **WHEN** the owner chooses to send a lead as an issue
-- **THEN** the text tells the agent to run `context-output issue`, create the issue with `gh`, and write a `status` `sent` with the issue in `ref`
+#### Scenario: A report with no lead
+- **WHEN** a verify pass ends with no lead
+- **THEN** the section `## Leads` of its report says `None.`, and the end report holds no lead card
 
-#### Scenario: The list in the repo
-- **WHEN** the end report is committed
-- **THEN** the commit holds `docs/leads.md` as `context-print leads --all` prints it
+#### Scenario: No list in the repo
+- **WHEN** the text of `skills/verify/SKILL.md` is read
+- **THEN** it names no `context-print leads`, no `context-output issue` and no `docs/leads.md`
 
 ### Requirement: The features of the changes released meanwhile run on the log
-Each feature that the Build, Verify and Ship changes, and any other change released before this one, added on the old ledger SHALL work on the log, with no call of the old tool.
+Each feature that the Build, Verify and Ship changes, and any other change released before this one, added on the old ledger SHALL work on the log, with no call of the old tool. The finding records of Verify and the debt log are no feature of the old ledger, and SHALL stay as the Verify change built them.
 
 #### Scenario: A departure of a writer
 - **WHEN** a writer of the build departs from a decision of the agent
@@ -154,8 +154,8 @@ Each feature that the Build, Verify and Ship changes, and any other change relea
 - **THEN** `context-record add critical` accepts that criterion and refuses one that neither list holds
 
 #### Scenario: A finding record of Verify
-- **WHEN** the Verify change wrote a form of finding record on the old ledger
-- **THEN** the form is the type `lead` or a type file of its own, and no skill text calls the old command that wrote it
+- **WHEN** Verify writes a finding record
+- **THEN** it writes it with `findings.py` into `findings.yaml`, a record of the kind lead or outside gets its debt entry, and no skill text writes a finding record through `context-record` or names `ledger.py`
 
 #### Scenario: A reader of the decisions print
 - **WHEN** the Verify or Ship change added a reader of `decisions.md`
@@ -181,7 +181,7 @@ The plugin SHALL hold no `skills/ledger/` folder, no `maintainer/test_ledger*.py
 - **THEN** only the converter's own text and the migration notes hold them
 
 ### Requirement: The reference docs describe the context system
-The docs under `docs/reference/` and the `README.md` SHALL describe the log, the commands, the prints and the leads list in place of the question ledger, and SHALL name the key `global.capture.proposals`.
+The docs under `docs/reference/` and the `README.md` SHALL describe the log, the commands, the prints and the note of a lead in place of the question ledger, and SHALL name the key `global.capture.proposals`.
 
 #### Scenario: The reference docs name no old call
 - **WHEN** `docs/reference/README.md`, `idea.md`, `build.md` and `verify.md` are read
@@ -189,7 +189,7 @@ The docs under `docs/reference/` and the `README.md` SHALL describe the log, the
 
 #### Scenario: The reference docs name the commands
 - **WHEN** `docs/reference/README.md` is read
-- **THEN** it has a section on the log that names `idea-to-code:context`, the prints, the Inbox reader and the leads list
+- **THEN** it has a section on the log that names `idea-to-code:context`, the prints, the Inbox reader and the note of a lead
 
 ### Requirement: A whole run is tried live on the new commands
 The change SHALL hold a record of one live trial of a whole run on the new commands, and the record SHALL give each part of the trial its verdict.

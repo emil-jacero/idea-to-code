@@ -34,18 +34,30 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 **Doubt:** The config session may reshape global keys before the reconcile pass, so the key's name and version may move.
 
-### Where the printed list of leads lives in the repo
-
-> docs/leads.md, printed by the tool from every run's log of the project: open leads first, each with its run, phase, file and status; the Verify end report lists the leads of its run for the owner to choose
-
-**Doubt:** A list in docs/ that changes with every verify run makes noisy diffs, and docs/ may be the wrong home for a working list.
-
 ## Changed in the build
 
 ### When should the live headless trial of the capture hooks run, now that verify of change 4 ran no real model, session or Inbox?
 
 - **Before:** Seam of the capture hooks: Each hook script fed stdin JSON fixtures recorded in the hooks prototype, including message text with shell characters; plus one live headless trial at verify
 - **Now:** In change 6's whole live run (its section 11), when the skills write the session event
+- **Decided by:** owner
+
+### Where does a lead live after its run ends, now that the Verify change keeps a debt list?
+
+- **Before:** Where does a lead live after its run ends?: In the project log, with a printed list in the repo that the tool updates; a lead can be sent to the tracker as an issue when you choose
+- **Now:** The debt list is the one list; every debt entry that Verify makes also gets a note with no status in the run's log; change 6 removes change 5's leads list, lead cards, lead states, issue text and docs/leads.md
+- **Decided by:** owner
+
+### Where does the printed list of leads live in the repo, now that the debt list is the one list of leads?
+
+- **Before:** Where the printed list of leads lives in the repo: docs/leads.md, printed by the tool from every run's log of the project: open leads first, each with its run, phase, file and status; the Verify end report lists the leads of its run for the owner to choose
+- **Now:** Nowhere: the debt list is the list, shown by the Debt skill; change 6 writes no docs/leads.md and removes change 5's leads print
+- **Decided by:** owner
+
+### Who commits the printed list of leads, now that there is none?
+
+- **Before:** Assumption: who commits the leads print: Verify prints and commits docs/leads.md at its end, with its report
+- **Now:** No one: Verify commits no list of leads; it writes a note of each debt entry in the run's log
 - **Decided by:** owner
 
 ## Product design
@@ -202,7 +214,6 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | Where do the records live, and what is committed to the repo? | All records in a project log outside the repo (one folder per project, a file per run); the write stage commits only a print of the decisions and the leads | owner |
 | What form does the log take on disk? | Append-only JSONL: one line per record, each line with the type and the version of its type; the state is read by replaying the lines | owner |
 | How many tools make up the system? | One shared core library (the record form, the log, the checks) and a small command per part, each in its own file | owner |
-| Where does a lead live after its run ends? | In the project log, with a printed list in the repo that the tool updates; a lead can be sent to the tracker as an issue when you choose | owner |
 | Seam of the core library | Its Python API, in unit tests on temporary folders: append, replay, type check, a torn last line, two writers at once | agent |
 | Seam of the record command | Its command line on a scratch run folder: each record type, the refusals with exit 1 and 2, the output an agent reads | agent |
 | Seam of the Inbox reader | Its command line against fixture copies of Plannotator's JSONL (field names only, made-up text), with a v2 line and a deleted thread; plus the real Inbox in a scratch data folder where Plannotator is installed | agent |
@@ -217,6 +228,7 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | Which parts make up the capture system? | Core library (record form, type registry, append and replay, checks); record command; Inbox reader; capture hooks; proposer (owner messages and the transcript net); artifact extractor; search; prints (decisions, leads, resume, phase-end batch); outputs (rule, check, decision record, glossary from confirmed records); converter of old ledgers; config key; skill text | agent |
 | Seam of the converter | Its command line on copies of the old ledgers of the runs at work at the time of the reconcile pass | agent |
 | When should the live headless trial of the capture hooks run, now that verify of change 4 ran no real model, session or Inbox? | In change 6's whole live run (its section 11), when the skills write the session event | owner |
+| Where does a lead live after its run ends, now that the Verify change keeps a debt list? | The debt list is the one list; every debt entry that Verify makes also gets a note with no status in the run's log; change 6 removes change 5's leads list, lead cards, lead states, issue text and docs/leads.md | owner |
 
 ### Where does the capture of your Inbox activity read from?
 
@@ -267,19 +279,6 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 - One command with a subcommand group per part: Grows into one large file again, as today
 - Separate tools, each with its own copy of the record form: The record form drifts between tools
-
----
-
-### Where does a lead live after its run ends?
-
-> In the project log, with a printed list in the repo that the tool updates; a lead can be sent to the tracker as an issue when you choose
-
-**Why:** I want the Verify end report to list them all so that i can choose what to do with them
-
-**Not chosen:**
-
-- Each lead becomes a tracker issue at once: Many small issues; a lead holds file paths that may be private
-- Only in the project log, outside the repo: Not visible from a clone or on GitHub
 
 ---
 
@@ -398,6 +397,19 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 - Now, before the result gate of change 4: the hooks find no run until change 6, so the trial shows only that they write nothing
 - Not at all: drop it from the seam map: harness changes that the fixtures miss stay unseen
 
+---
+
+### Where does a lead live after its run ends, now that the Verify change keeps a debt list?
+
+> The debt list is the one list; every debt entry that Verify makes also gets a note with no status in the run's log; change 6 removes change 5's leads list, lead cards, lead states, issue text and docs/leads.md
+
+**Why:** One list; the owner approved the plan edit plan-leads.patch on 2026-12-17; a finding kept after the third fix round gets a note too
+
+**Not chosen:**
+
+- The debt list is the one list; the run's log notes nothing about leads: A resumed session and the later learning skill do not see what Verify found
+- The context log is the one list; the debt list moves into it and the Debt skill is rewritten: Rewrites a skill the owner designed days ago; change 6 grows a lot
+
 ## Program design
 
 | Decision | Decided | By |
@@ -429,7 +441,6 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | Assumption: the stretch the net reads | The session's and its sub-agents' transcripts since the phase's newest started event; no cursor file | agent |
 | Assumption: environment variables | CONTEXT_MODEL, CONTEXT_GH and CONTEXT_NOW | agent |
 | Assumption: where drafts of outputs go | The run folder's captures/, in the form of the domain-modeling skill | agent |
-| Assumption: who commits the leads print | Verify prints and commits docs/leads.md at its end, with its report | agent |
 | Assumption: type files by change | Each change brings the type files it first writes; change 1 holds ten | agent |
 | Assumption: the decisions print | Keeps today's sections and the no-doubt refusal; no longer printed again by every write | agent |
 | Assumption: one check command | settled, claims check and lint fold into context-record check | agent |
@@ -451,9 +462,10 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | The record types of the first release | question, answer, decision, claim, want, like, correction, lead, artifact, interaction (reaction, comment, annotation, verdict), event (started, ended, stopped, autonomy, rename, thread), proposal, confirm, status, critical | agent |
 | The files of a run folder | log.jsonl (every record of the run) and inbox-cursor.json (the last Plannotator seq read); evidence, scratch and captures stay as today; no hash file and no questions.yaml for new runs | agent |
 | The config key for model proposals | global.capture.proposals with confirm (the default: proposed records wait for the phase-end batch), direct (they count at once, marked as by model) or off (no proposer); it needs the next free config version, 6 or later at the reconcile pass | agent |
-| Where the printed list of leads lives in the repo | docs/leads.md, printed by the tool from every run's log of the project: open leads first, each with its run, phase, file and status; the Verify end report lists the leads of its run for the owner to choose | agent |
 | The layout of the files | skills/context/ holds SKILL.md, the core package context_core/ (record form, types/, log, checks), and one command file per part: context-record, context-inbox, context-capture (the hook entry), context-propose, context-artifacts, context-search, context-print, context-output, context-convert; the hooks of the plugin call context-capture with the event name; tests under maintainer/ beside today's ledger tests | agent |
 | Where does the check script's acceptance of global.capture.proposals go, now that the repo's version test refuses a new key with no new config version? | Move the check-script part to change 6: context-propose reads the key in change 4, but check_config.py, CONFIG.md, examples/i2c.yaml and the project-config spec take it in change 6 with the next free version | owner |
+| Where does the printed list of leads live in the repo, now that the debt list is the one list of leads? | Nowhere: the debt list is the list, shown by the Debt skill; change 6 writes no docs/leads.md and removes change 5's leads print | owner |
+| Who commits the printed list of leads, now that there is none? | No one: Verify commits no list of leads; it writes a note of each debt entry in the run's log | owner |
 
 ### What is the system called in the plugin: the name of its skill and the prefix of its commands?
 
@@ -676,14 +688,6 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 ---
 
-### Assumption: who commits the leads print
-
-> Verify prints and commits docs/leads.md at its end, with its report
-
-**Why:** No decision settles it; the design document takes it as written, and the plan gate may change it.
-
----
-
 ### Assumption: type files by change
 
 > Each change brings the type files it first writes; change 1 holds ten
@@ -852,14 +856,6 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 ---
 
-### Where the printed list of leads lives in the repo
-
-> docs/leads.md, printed by the tool from every run's log of the project: open leads first, each with its run, phase, file and status; the Verify end report lists the leads of its run for the owner to choose
-
-**Why:** The owner wants a list in the repo that the tool updates, and the Verify end report to list every lead.
-
----
-
 ### The layout of the files
 
 > skills/context/ holds SKILL.md, the core package context_core/ (record form, types/, log, checks), and one command file per part: context-record, context-inbox, context-capture (the hook entry), context-propose, context-artifacts, context-search, context-print, context-output, context-convert; the hooks of the plugin call context-capture with the event name; tests under maintainer/ beside today's ledger tests
@@ -878,6 +874,22 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 - Raise the version now on this base (4), with a step, a guide section and a record, and renumber it at the reconcile pass: version 4 is taken on main; renumbering a step, a guide section and a fixture at the rebase is error-prone
 - Rebase the stack on main now and raise to version 7 in change 4: breaks the merge rule order and rebases three approved changes before the Ship release
+
+---
+
+### Where does the printed list of leads live in the repo, now that the debt list is the one list of leads?
+
+> Nowhere: the debt list is the list, shown by the Debt skill; change 6 writes no docs/leads.md and removes change 5's leads print
+
+**Why:** Part of the plan edit plan-leads.patch that the owner approved on 2026-12-17
+
+---
+
+### Who commits the printed list of leads, now that there is none?
+
+> No one: Verify commits no list of leads; it writes a note of each debt entry in the run's log
+
+**Why:** Part of the plan edit plan-leads.patch that the owner approved on 2026-12-17
 
 ## Slices and tests
 

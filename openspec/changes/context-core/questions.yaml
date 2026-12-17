@@ -933,7 +933,7 @@ entries:
     phase: "idea"
     scope: "architecture"
     kind: "question"
-    status: "settled"
+    status: "replaced"
     opened_by: "q12"
     replaces: null
     asked: "2026-12-12T10:41:04Z"
@@ -2392,7 +2392,7 @@ entries:
     phase: "idea"
     scope: "program-design"
     kind: "choice"
-    status: "settled"
+    status: "replaced"
     opened_by: "q18"
     replaces: null
     asked: "2026-12-12T11:13:47Z"
@@ -2415,6 +2415,7 @@ entries:
     evidence: null
     leads_to: "none"
     doubt: null
+    second_look: "q100"
     observed: null
   - id: "q68"
     type: "decision"
@@ -2589,6 +2590,7 @@ entries:
     evidence: null
     leads_to: "none"
     doubt: null
+    second_look: "q100"
     observed: null
   - id: "q74"
     type: "decision"
@@ -2908,6 +2910,7 @@ entries:
     evidence: null
     leads_to: "none"
     doubt: null
+    second_look: "q100"
     observed: null
   - id: "q85"
     type: "decision"
@@ -3133,7 +3136,7 @@ entries:
     phase: "idea"
     scope: "program-design"
     kind: "question"
-    status: "settled"
+    status: "replaced"
     opened_by: "q18"
     replaces: "q45"
     asked: "2026-12-12T11:44:19Z"
@@ -3161,6 +3164,7 @@ entries:
     evidence: null
     leads_to: "none"
     doubt: "A list in docs/ that changes with every verify run makes noisy diffs, and docs/ may be the wrong home for a working list."
+    second_look: "q100"
     observed: null
     asked_in:
       via: "chat"
@@ -3497,6 +3501,130 @@ entries:
       rule: null
       at: "2026-12-14T21:20:51Z"
     thoughts: "The seam of the capture hooks planned the live trial at the verify of change 4, but until change 6 no run names a session, so a live hook writes nothing; the trial moves to the whole live run of change 6, task 11.3."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q100"
+    type: "decision"
+    phase: "build"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q12"
+    replaces: "q18"
+    asked: "2026-12-17T12:58:14Z"
+    question: "Where does a lead live after its run ends, now that the Verify change keeps a debt list?"
+    background: "On 12 December q18 put leads in the context log, with a printed list in the repo. The Verify change, built after it, records every lead, item outside the change and kept finding in a debt list per project, which the Debt skill works on. Two homes would hold two copies of one lead whose states drift apart."
+    options:
+      a: "The debt list is the one list; every debt entry that Verify makes also gets a note with no status in the run's log; change 6 removes change 5's leads list, lead cards, lead states, issue text and docs/leads.md"
+      b: "The debt list is the one list; the run's log notes nothing about leads"
+      c: "The context log is the one list; the debt list moves into it and the Debt skill is rewritten"
+    pros:
+      a: "One list holds the state, and the run's log still records what Verify found, for a resume and a later Analyse and Learn skill"
+      b: "The smallest change"
+      c: "Follows q12: one record system for everything"
+    cons:
+      a: "Change 6 removes parts that change 5 built"
+      b: "A resumed session and the later learning skill do not see what Verify found"
+      c: "Rewrites a skill the owner designed days ago; change 6 grows a lot"
+    recommended: "a"
+    reason: "A lead outlives its run, and the debt list is per project with pick, close, tidy, archive and issue; the note keeps the run's record whole"
+    stakes: "What S7 of change 6 builds, and which parts of change 5 stay"
+    stopped: null
+    holds_up: "S7 and task 8.4 of change 6"
+    predicted_answer: null
+    predicted_outcome: null
+    answer:
+      choice: "a"
+      text: null
+      why: "One list; the owner approved the plan edit plan-leads.patch on 2026-12-17; a finding kept after the third fix round gets a note too"
+      by: "owner"
+      rule: null
+      at: "2026-12-17T12:58:14Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q101"
+    type: "decision"
+    phase: "build"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q18"
+    replaces: "q91"
+    asked: "2026-12-17T12:58:58Z"
+    question: "Where does the printed list of leads live in the repo, now that the debt list is the one list of leads?"
+    background: "q91 put a printed list of leads in docs/leads.md, printed from every run's log. The owner's answer q100 makes the debt list of the Verify change the one list of leads, so a second list in the repo would be a copy."
+    options:
+      a: "Nowhere: the debt list is the list, shown by the Debt skill; change 6 writes no docs/leads.md and removes change 5's leads print"
+    pros:
+      a: "No copy of the debt list to keep in step"
+    cons: null
+    recommended: "a"
+    reason: "Follows q100, which the owner approved with the plan edit plan-leads.patch"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: null
+    predicted_outcome: null
+    answer:
+      choice: "a"
+      text: null
+      why: "Part of the plan edit plan-leads.patch that the owner approved on 2026-12-17"
+      by: "owner"
+      rule: null
+      at: "2026-12-17T12:58:58Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q102"
+    type: "decision"
+    phase: "build"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q18"
+    replaces: "q67"
+    asked: "2026-12-17T12:59:00Z"
+    question: "Who commits the printed list of leads, now that there is none?"
+    background: "q67 had Verify print and commit docs/leads.md at its end. With q100 and the new q91 there is no such file."
+    options:
+      a: "No one: Verify commits no list of leads; it writes a note of each debt entry in the run's log"
+    pros:
+      a: "Matches the one list of q100"
+    cons: null
+    recommended: "a"
+    reason: "Follows q100 and the new q91"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: null
+    predicted_outcome: null
+    answer:
+      choice: "a"
+      text: null
+      why: "Part of the plan edit plan-leads.patch that the owner approved on 2026-12-17"
+      by: "owner"
+      rule: null
+      at: "2026-12-17T12:59:00Z"
+    thoughts: null
     evidence: null
     leads_to: "none"
     doubt: null

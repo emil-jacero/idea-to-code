@@ -12,7 +12,7 @@ Goals:
 
 - Every run at work has a log, converted once from its old ledger; archived ledgers stay frozen.
 - Every skill, hook and doc calls the new commands, and none calls `ledger.py`.
-- Verify writes a lead for every finding that it does not act on, and its end report lists them all.
+- Verify keeps its finding records and the debt log, and writes a note in the run's log for each lead that gets a debt entry.
 - No feature of a change released meanwhile is lost: each runs on the log.
 - The old tool, its tests, its fixtures and its specs are gone.
 - The config version holds the capture key, with a step, a guide section and a record.
@@ -22,7 +22,7 @@ Non-goals:
 
 - No new record type, command or hook: changes 1 to 5 hold them. A feature of a released change that needs a type adds a type file, as the design allows.
 - No conversion of archived ledgers, and none of the Inbox saves (`inbox/<thread>.json`), which no reader ever opened.
-- No change of the rules of the context system: the types, the replay, the prints and the interface sheet are settled in the design.
+- No change of the rules of the context system: the types, the replay, the prints and the interface sheet are settled in the design. The one exception is the lead, which the owner's decision under Decisions changes.
 - No merge or release: the six changes merge in order after the reconcile pass, which the release step decides.
 
 ## Risks
@@ -35,6 +35,8 @@ Non-goals:
 
 The decisions of the six changes of the context system are in `openspec/changes/context-core/decisions.md`; the design is `docs/design/context-system.md`.
 
+The owner decided on 2026-12-17 that the debt log is the one list of leads. `findings.py`, `findings.yaml` and the debt log stay as the Verify change built them. The run's log keeps a note of each lead, a `lead` record that names its debt entry and takes no status, so that a resumed session and a later Analyse-and-Learn skill see it. The lead list of change 5 goes in S7: the print `leads` with its cards and `docs/leads.md`, the states of a lead, the match of a lead card in the Inbox reader, and `context-output issue`. This replaces the answers on where a lead lives and on who commits the leads print in the decisions of `context-core`.
+
 ## Seam map
 
 Settled at Architecture design.
@@ -42,7 +44,8 @@ Settled at Architecture design.
 | Part | Its tests go through | Catches | Misses | Outside systems |
 | --- | --- | --- | --- | --- |
 | The converter | Its command line on copies of the old ledgers of the runs at work at the time of the reconcile pass, with made-up text | Each old entry form becoming records; the refusals with exit 1 and 2; the old files left as they were | Forms of ledgers that are not at work: the owner froze those | none |
-| The skill text | Unit tests that read the skills for the new commands and for no old `ledger.py` call, plus one live trial of a whole run at the reconcile pass | Stale calls and missing rules, such as the rule that Verify records every lead | Whether agents follow the text, which the live trial shows | A session of Claude Code or agy, in the live trial only |
+| The skill text | Unit tests that read the skills for the new commands and for no old `ledger.py` call, plus one live trial of a whole run at the reconcile pass | Stale calls and missing rules, such as the rule that Verify notes each lead of the debt log | Whether agents follow the text, which the live trial shows | A session of Claude Code or agy, in the live trial only |
+| The lead note | The command lines of `context-record`, `context-print`, `context-inbox` and `context-output` on a scratch run folder, as the tests of change 5 run them | A lead with its debt id; a status on a lead refused; the `Leads:` lines of the resume print; the leads print and the issue text gone | Whether the Verify session writes a note for each debt entry, which the live trial shows | none |
 | The compaction hook | The hook script run as a command, fed the hook JSON of the compaction hooks on standard input, over a scratch home with run folders that hold a log | The run found by its log, the text for the session after a compaction, the silence on every fault | A compaction that the harness starts by itself | The harness that calls the hook |
 | The config key | The command line of the migration program on fixture `i2c.yaml` files, the command line of the check script, and the tree check of the version | The step that changes only the line of the version, the four places of the version in step, the record of the keys | What the key does at run time, which the tests of change 4 hold | none |
 
@@ -70,9 +73,22 @@ context-convert --run <run folder> [--ledger <questions.yaml>] [--dry-run]
 ### The skill text
 
 - The callers are the skills and commands of the plugin that an agent loads, and the owner who reads them. The files are `skills/context/SKILL.md` and the files of `skills/grilling/`, `skills/idea/`, `skills/build/`, `skills/slice-build/`, `skills/verify/`, `skills/owner-gate/`, `skills/inbox/`, `skills/chief-of-staff/`, `skills/research/`, `skills/prototype/` and `skills/domain-modeling/`.
-- The names that the text uses: `context-record add`, `context-record answer`, `context-record check`, `context-print resume`, `context-print cards`, `context-print batch`, `context-print decisions`, `context-print leads`, `context-print autonomy`, `context-inbox read`, `context-propose transcript`, `context-artifacts transcript`, `context-search find`, `context-output draft`, `context-output issue`, `context-convert`. The text names no `ledger.py` command, no `questions.yaml` and no `run.yaml`.
+- The names that the text uses: `context-record add`, `context-record answer`, `context-record check`, `context-print resume`, `context-print cards`, `context-print batch`, `context-print decisions`, `context-print autonomy`, `context-inbox read`, `context-propose transcript`, `context-artifacts transcript`, `context-search find`, `context-output draft`, `context-convert`. The verify skill keeps the calls of `findings.py` that it has. The text names no `ledger.py` command, no `questions.yaml` and no `run.yaml`.
 - A caller must know the order of a step: `context-print resume`, an `event` `started`, the work, the net and the batch where the step has them, an `event` `ended` or `stopped`.
 - The text hides the type files, the replay and the form of a record: it points at `idea-to-code:context` for them.
+
+### The lead note
+
+```text
+context-record add lead --run <run folder> --phase verify --text <why> --file <path>:<line> --found-by <check> --debt <D<n>>
+```
+
+- The type `lead` keeps `text`, `file` and `found_by` (required) and `why_left` (optional), and gains the optional field `debt`: the id of its entry in the debt log. The type file stays at version 1, because no merged log holds a lead.
+- A lead takes no status: its type file lists no state and no replay rule, so `context-record add status` on a lead exits 1, as on any type with no states. The debt log holds the state of a lead.
+- `context-print resume` prints `Leads:` and one line for each lead of the run, in log order: `- <debt>: <text> (<file>)`, or `- <text> (<file>)` for a lead with no debt id. It replaces `Open leads:`.
+- Gone: the print `leads` (`--all`, `--cards`, `--out`), `context-output issue`, the match of a lead card in `context-inbox read`, and `lead_first_line` and `LEAD_CHOICES` of the core. A call of `context-print leads` or `context-output issue` exits 2 as a wrong call.
+- Stays: `context-search find` reads a lead as any other type (its `text` and `why_left` are searched); `context-output draft`; `CONTEXT_GH`, which `context-artifacts` uses.
+- It hides nothing new.
 
 ### The compaction hook
 
@@ -108,21 +124,23 @@ Settled at Slices and tests.
 
 ### New
 
-- `docs/reference/README.md`: a section on the log, in place of the section on the ledger: what a record is, where the log lives, the commands, the prints, the hooks and the leads list, and what is committed.
-- `docs/reference/verify.md`: the rule that Verify writes a lead for every finding that it does not act on, the cards in its end report, the four choices of the owner, and `docs/leads.md`.
+- `docs/reference/README.md`: a section on the log, in place of the section on the ledger: what a record is, where the log lives, the commands, the prints, the hooks and the note of a lead, and what is committed.
 - `docs/reference/setup.md`: the key `global.capture.proposals` with its three values and the config version that holds it.
 
 ### Changed
 
 - `docs/reference/idea.md`: the grill, the claims, the critical marks, the second look and the write stage now use the log and its prints. Search for `ledger`, `questions.yaml`, `run.yaml`, `claims check`, `critical add`, `keep` and `decisions`.
 - `docs/reference/build.md`: the stop on a design flaw and the fix round write questions to the log. Search for `ledger entry` and `event`.
+- `docs/reference/verify.md`: the section `Leads in the context log` from change 5 says that the debt log is the one list of leads, and that the session writes a note, `context-record add lead` with `--debt`, for each lead and each item outside the change that gets a debt entry. The leads print, the lead cards, the issue text and `docs/leads.md` go from it. Search for `context-print leads`, `--cards`, `context-output issue`, `docs/leads.md`, `planned` and `sent`.
 - `README.md`: the skills table, the count of method skills, and the row of `examples/`. Search for `ledger` and `questions.yaml`.
-- `docs/design/context-system.md`: its status line says that the system is built and converted.
+- `docs/design/context-system.md`: its status line says that the system is built and converted, and its parts on leads say the debt log and the note: the flow `Verify records leads and lists them`, the print `leads`, `context-output issue`, the files in the repo and decision 18. Search for `lead`.
+- `GLOSSARY.md`: one entry **Lead**, the entry of the Verify change, with one sentence on the note in the run's log (task 7.5).
 - The key table of the `global` block lists `global.capture.proposals`. Search the docs for `global.autonomy` and `global.compaction_hooks` to find each table: `skills/setup/CONFIG.md`, `examples/i2c.yaml`, `docs/reference/optional-parts.md`.
 
 ### Retired
 
 - `ledger.py`, `questions.yaml`, `run.yaml`, `idea-to-code:ledger`, the question ledger, `claims check`, `ledger lint` and `critical add` of the old tool.
+- `context-print leads`, `context-output issue`, the lead cards and `docs/leads.md` of change 5.
 
 ### Removed
 
@@ -185,13 +203,13 @@ Depends on: S5
 Done when: the skill-text tests pass for the build, slice build, owner gate, Inbox and chief of staff files, and no file under `skills/build/`, `skills/slice-build/`, `skills/owner-gate/`, `skills/inbox/`, `skills/chief-of-staff/` or `skills/worker/` names `ledger.py`, `questions.yaml` or `run.yaml`.
 Evidence: ../context-core/evidence/01-ledger-today/README.md (the consumer matrix: which build, gate, Inbox and chief files call which ledger command).
 
-### S7: Verify records every lead and lists them
+### S7: Verify notes each lead in the run's log
 
-Delivers: context-skills: "A step starts", "A step ends", "A step stops", "A finding that the run does not act on", "A finding that the run fixes", "A lead names its file and its finder", "A report with open leads", "A report with no open lead", "The owner chooses for a lead", "The list in the repo".
-Seam: The skill text
-May affect: maintainer/test_verify_clean_context.py, maintainer/test_ledger_skill.py
+Delivers: context-skills: "A step starts", "A step ends", "A step stops", "A lead with a debt entry", "A finding that the run fixes", "A lead names its file and its finder", "A note is written once", "A report with leads", "A report with no lead", "No list in the repo"; context-leads: "A lead is added", "A lead with no file is refused", "A status on a lead is refused", "The resume print lists the lead notes", "A resume with no lead".
+Seam: The skill text; The lead note
+May affect: maintainer/test_context_leads.py, maintainer/test_context_output.py, maintainer/test_context_inbox.py, maintainer/test_context_print.py, maintainer/test_context_skill_text.py, maintainer/test_ledger_skill.py
 Depends on: S5; S6
-Done when: the verify skill writes a lead for each finding that the run does not act on, and its end report lists every open lead with `context-print leads --cards`.
+Done when: the verify skill writes a `lead` note with its debt id for each lead and each item outside the change that gets a debt entry, its end report is the report of `findings.py`, a status on a lead is refused, `context-print leads` and `context-output issue` exit 2 as a wrong call, and `GLOSSARY.md` holds one entry **Lead**.
 Evidence: ../context-core/evidence/01-ledger-today/README.md (the consumer matrix row of the verify skill).
 
 ### S8: The features of the changes released meanwhile are ported
