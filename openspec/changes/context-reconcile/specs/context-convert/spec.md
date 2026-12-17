@@ -231,3 +231,18 @@ The converter SHALL write every absolute path under the home folder as `<home>/.
 #### Scenario: A path in an old field
 - **WHEN** an old entry holds the absolute path of an evidence folder under the home folder
 - **THEN** the new record holds that path with `<home>/` in place of the home folder, and no line of the log holds the home folder
+
+### Requirement: An old card becomes a card
+An old entry of the kind `multi` SHALL become a `question` of the kind `multi`: each option a box with its detail, and the recommended and the predicted letters the labels of `recommended_picks` and `predicted_picks`, `None of these` for an empty list. A settled card SHALL also become an `answer` whose `picks` hold the labels of its letters, `None of these` for an empty list, or whose `other` holds its words.
+
+#### Scenario: A card settled with two picks is converted
+- **WHEN** the converter runs on a ledger with a card of three boxes, a detail on the first, the recommended letters `a` and `c`, and the answer `[a, c]` by the owner with a note
+- **THEN** the log holds a `question` of the kind `multi` with the three boxes and the detail, the first and the third label as its recommended picks, and an `answer` with those two labels as its picks and the note as its why, and `context-record check` passes
+
+#### Scenario: A card settled with none is converted
+- **WHEN** the old card holds the recommended letters `[]` and the answer `[]`
+- **THEN** its `recommended_picks` and the `picks` of its answer hold `None of these` alone
+
+#### Scenario: An open card is converted
+- **WHEN** the old card is open
+- **THEN** the log holds the card with no answer, and `context-print resume` counts it as an open question

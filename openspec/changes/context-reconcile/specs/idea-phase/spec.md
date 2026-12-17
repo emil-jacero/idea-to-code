@@ -175,3 +175,21 @@ The write stage SHALL give the change the kebab form of the run name, so the cha
 #### Scenario: A run cut into several changes
 - **WHEN** a run is cut into six changes
 - **THEN** the log of the run folder of each change holds an `event` of the kind `part` with its number, the total 6 and the change before it
+
+### Requirement: A card is an open decision of its level
+The session SHALL write each card to the log with `context-record add question --kind multi` before it shows the card, with the scope of its level. A card SHALL count as an open decision of its level: the session SHALL NOT start the next level, and SHALL NOT start the write stage, while a card is open. The session SHALL send no card that would hold no box.
+
+#### Scenario: A card is written to the ledger first
+- **WHEN** the session sends the glossary card of Architecture design
+- **THEN** the log holds an open `question` of the kind `multi` with the scope `architecture`, written before the send
+
+#### Scenario: The next level waits for a card
+- **WHEN** the ADR card is sent and the owner has not answered it
+- **THEN** the session asks no point of Program design
+
+### Requirement: With Plannotator off a card is one chat question
+With `global.plannotator` off, the session SHALL put a card to the owner as one question in the chat, in the chat form that `context-print cards --chat` prints: each box with a letter, and an answer of letters or of none.
+
+#### Scenario: A card in the chat
+- **WHEN** a level ends with two new terms in a repo with Plannotator off
+- **THEN** the chat holds one question that lists both terms with the letters A and B, and the owner answers with letters or with none

@@ -11,6 +11,8 @@ The context system is built beside the old question ledger, and nothing calls it
 - The lead list of change 5 goes: `context-print leads` with its cards and `docs/leads.md`, the states of a lead, the match of a lead card in the Inbox reader, and `context-output issue`. The resume print lists the notes.
 - `hooks/compaction.py` finds the run of a session by the log, and the text after a compaction names the resume print.
 - The features that the Build, Verify and Ship changes (and the workspace and reporting changes) added to the old tool are ported to the log. The four commands that the PR rewrite added move into the context commands: `context-print name` checks a run name, `context-print block` prints the box of a pull request, and the thread and the part of a run are `event` records of the kinds `thread` and `part`. `context-record add critical` takes a criterion of the project's test strategy, as `ledger.py critical add` does.
+- The multi-choice card that #73 added to the old tool (`ask --multi`) moves into the context commands: a card is a `question` of the kind `multi`, answered with its picks, printed as a `:::question-multi` block and in the decisions print, read from the Inbox and converted from an old ledger. A one-call ask command (emil-jacero/idea-to-code#78) is out of scope.
+- The capture hooks take a test setting, `CONTEXT_BUDGET_FACTOR`, that widens their budgets, so the tests that check what a hook records do not fail on a busy machine; the budget tests keep the real budgets, and the timeouts of the hook config stay.
 - No test reads the prose of a skill: the skill text is checked by verify's reader and the live trial, and a new check of the tree check fails any skill, hook, reference doc or `README.md` that names `ledger.py`, `questions.yaml`, `run.yaml` or `idea-to-code:ledger`. The word test that the build wrote before it stopped, `maintainer/test_context_skill_text.py`, is removed.
 - The specs `ledger-tool` and the ledger parts of `question-ledger` are removed; the specs of the Idea phase, the run folder, the side steps, the unknowns, the evidence for writers, the slice build, the compaction hooks, the chief of staff, the run autonomy and the plugin release are modified to say the log.
 - The check script accepts `global.capture.proposals` (moved here from change 4, so that the key and its version land together), and the config version is raised to the next free one for it, with a step of the migration program, a section of the migration guide and a record of the version.
@@ -42,9 +44,13 @@ Out of scope: any new record type or hook, and any command beyond what the old t
 - `context-output` (change 5): the two requirements of the issue text removed.
 - `config-migration`: a requirement for the capture step.
 - `tree-check`: the check of the old ledger tool added, and the list of what the tree check fails on modified.
-- `plannotator-inbox`, `pull-request`: the thread and the box of a pull request come from the log and `context-print block`.
-- `context-print` (change 1): ADDED the prints `name` and `block`.
-- `context-log` (change 1): ADDED the `event` kinds `thread` and `part`.
+- `plannotator-inbox`, `pull-request`: the thread and the box of a pull request come from the log and `context-print block`, and `context-print cards` prints the `:::question-multi` block.
+- `context-print` (change 1): ADDED the prints `name` and `block`, and the card in `cards` and `decisions`.
+- `context-log` (change 1): ADDED the `event` kinds `thread` and `part`, and the second look on the picks of a card.
+- `context-record` (change 1): ADDED the multi-choice card and its answer with picks.
+- `context-inbox` (change 2): ADDED the match of a ticked card and the fault of an unclear card.
+- `context-capture` (change 4): ADDED the test setting that widens the budgets.
+- `context-convert` (this change): an old card becomes a card.
 - `project-config`: ADDED the key `global.capture.proposals`.
 
 ## Impact

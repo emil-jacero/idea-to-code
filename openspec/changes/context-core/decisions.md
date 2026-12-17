@@ -933,6 +933,7 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | How should the scenario 'No GitHub remote' of context-artifacts be split between slices S2 and S4? | Split the scenario into a commit half in S2 and a PR half in S4, keeping the requirement text | owner |
 | In what order does the build run the open slices after the refine? | By the line under ## Slices: S14, S15, S4, S5, S6, S7, S16, S8, S12, S9, S10, S11 | agent |
 | How is the multi-choice card that #73 added to the old ledger tool ported? | A new slice with tests before S9: the context commands record and print a multi-choice question | owner |
+| How should the capture timing tests stop failing on a busy machine? | A fix slice: tests that are not about the budget widen it through a test-only setting; the budget tests keep the real one | owner |
 
 ### How is the design cut into changes, and in what order?
 
@@ -992,3 +993,16 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 **Not chosen:**
 
 - Keep the old tool alive for this one command until a later change: Two tools for the run's state
+
+---
+
+### How should the capture timing tests stop failing on a busy machine?
+
+> A fix slice: tests that are not about the budget widen it through a test-only setting; the budget tests keep the real one
+
+**Why:** only the budget tests measure real time
+
+**Not chosen:**
+
+- A fix slice: the budget tests use a fake clock: A clock seam through the hook and the reader
+- Leave it as a lead; rerun the suite when it fails: A suite that verify cannot trust

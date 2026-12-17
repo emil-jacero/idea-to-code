@@ -3865,3 +3865,49 @@ entries:
       via: "chat"
       message: null
       key: null
+  - id: "q108"
+    type: "decision"
+    phase: "build"
+    scope: "slices"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-17T18:44:07Z"
+    question: "How should the capture timing tests stop failing on a busy machine?"
+    background: "The hooks keep a fixed real-time budget (1 s for a prompt). The tests that check what a hook records run under it, so they fail when another session loads the machine, even with the file run alone (S13)."
+    options:
+      a: "A fix slice: tests that are not about the budget widen it through a test-only setting; the budget tests keep the real one"
+      b: "A fix slice: the budget tests use a fake clock"
+      c: "Leave it as a lead; rerun the suite when it fails"
+    pros:
+      a: "Smallest change; only the budget tests measure time"
+      b: "No test depends on real time"
+      c: "No work now"
+    cons:
+      a: "A setting that exists only for tests"
+      b: "A clock seam through the hook and the reader"
+      c: "A suite that verify cannot trust"
+    recommended: "a"
+    reason: "only the tests that check the budget still measure it"
+    stakes: "whether the suite is trustworthy for verify"
+    stopped: null
+    holds_up: "S17 and the slices after it"
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: "only the budget tests measure real time"
+      by: "owner"
+      rule: null
+      at: "2026-12-17T18:44:08Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null

@@ -22,3 +22,14 @@ The thread of a run SHALL be an `event` of the kind `thread`, with its name and 
 #### Scenario: A total below two
 - **WHEN** a session runs `context-record add event --kind part --number 1 --of 1`
 - **THEN** the exit code is 1, and the log is unchanged
+
+### Requirement: The second look reads the picks of a card
+The replay SHALL compare two answers of a card by the set of their picks. A card that replaces a card and is settled with another set SHALL mark each decision that the old card opened for a second look; the same set in another order SHALL mark nothing.
+
+#### Scenario: A card settled again with other picks
+- **WHEN** a card that replaces a settled card is settled with another set of picks, and a decision names the old card as its `opened_by`
+- **THEN** `context-record check --settled` lists that decision as waiting for a second look
+
+#### Scenario: A card settled again with the same picks
+- **WHEN** the replacing card is settled with the same labels in another order
+- **THEN** `context-record check --settled` lists no second look for that decision

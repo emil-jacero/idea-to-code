@@ -259,3 +259,63 @@
 ### Requirement: The tool prints the box of a pull request
 **Reason**: The ledger tool `skills/ledger/ledger.py` is removed: the context system replaces the question ledger.
 **Migration**: `context-print block` prints the box from the log: the requirement "The block print gives the box of a pull request" of the capability `context-print`.
+
+### Requirement: A multi-choice card is an entry of the ledger
+**Reason**: The ledger tool `skills/ledger/ledger.py` is removed: the context system replaces the question ledger.
+**Migration**: A card is a `question` of the kind `multi`: the requirement "A multi-choice card is a question of the kind multi" of the capability `context-record`.
+
+### Requirement: A malformed multi-choice card is refused
+**Reason**: The ledger tool `skills/ledger/ledger.py` is removed: the context system replaces the question ledger.
+**Migration**: `context-record add question` refuses a malformed card: the requirement "A malformed card is refused" of the capability `context-record`.
+
+### Requirement: A multi-choice card prints a box for none
+**Reason**: The ledger tool `skills/ledger/ledger.py` is removed: the context system replaces the question ledger.
+**Migration**: `context-print cards` prints the box `None of these` last: the requirement "The cards print gives a card as a multi-choice block" of the capability `context-print`.
+
+### Requirement: The Inbox form of a multi-choice card
+**Reason**: The ledger tool `skills/ledger/ledger.py` is removed: the context system replaces the question ledger.
+**Migration**: `context-print cards` prints the `:::question-multi` block: the requirement "The cards print gives a card as a multi-choice block" of the capability `context-print`.
+
+### Requirement: The chat form of a multi-choice card
+**Reason**: The ledger tool `skills/ledger/ledger.py` is removed: the context system replaces the question ledger.
+**Migration**: `context-print cards --chat` prints the card for the chat: the requirement "The chat form of a card" of the capability `context-print`.
+
+### Requirement: A multi-choice card is settled with its picks
+**Reason**: The ledger tool `skills/ledger/ledger.py` is removed: the context system replaces the question ledger.
+**Migration**: `context-record answer` takes the picks of a card: the requirement "A card is answered with its picks" of the capability `context-record`.
+
+### Requirement: A pull reads the picks of a multi-choice card
+**Reason**: The ledger tool `skills/ledger/ledger.py` is removed: the context system replaces the question ledger.
+**Migration**: `context-inbox read` writes the answer of a ticked card: the requirement "A ticked card becomes an answer with its picks" of the capability `context-inbox`.
+
+### Requirement: A multi-choice card can go to the Inbox
+**Reason**: The ledger tool `skills/ledger/ledger.py` is removed: the context system replaces the question ledger.
+**Migration**: The card is written with `context-record add question` and sent from the output of `context-print cards`, and the reader writes its status `sent`, as for any question.
+
+### Requirement: A pull leaves an unclear card open
+**Reason**: The ledger tool `skills/ledger/ledger.py` is removed: the context system replaces the question ledger.
+**Migration**: The reader writes a fault and leaves the card open: the requirement "An unclear card stays open" of the capability `context-inbox`.
+
+### Requirement: The check reads a multi-choice card
+**Reason**: The ledger tool `skills/ledger/ledger.py` is removed: the context system replaces the question ledger.
+**Migration**: The type file of `question` and `context-record check` hold the form of a card: the requirements "A multi-choice card is a question of the kind multi" and "A malformed card is refused" of the capability `context-record`.
+
+### Requirement: The decisions file shows a multi-choice card
+**Reason**: The ledger tool `skills/ledger/ledger.py` is removed: the context system replaces the question ledger.
+**Migration**: `context-print decisions` prints a settled card: the requirement "The decisions print shows a settled card" of the capability `context-print`.
+
+### Requirement: A multi-choice card is asked again with ask
+**Reason**: The ledger tool `skills/ledger/ledger.py` is removed: the context system replaces the question ledger.
+**Migration**: A card that replaces a card is a `question` with `replaces`: the scenario "A card asked again" of the capability `context-print`.
+
+### Requirement: A pull writes what an answer led to
+**Reason**: The ledger tool `skills/ledger/ledger.py` is removed: the context system replaces the question ledger.
+**Migration**: The log holds no `leads_to`: the picks of the answer name the ticked boxes, and the captures in `captures/` of the run folder hold what each tick led to, as The cards in `skills/idea/LEVELS.md` says.
+
+### Requirement: A malformed leads-to of a pull is refused
+**Reason**: The ledger tool `skills/ledger/ledger.py` is removed: the context system replaces the question ledger.
+**Migration**: The log holds no `leads_to`, so no call takes one.
+
+### Requirement: A malformed detail or list of letters is refused
+**Reason**: The ledger tool `skills/ledger/ledger.py` is removed: the context system replaces the question ledger.
+**Migration**: `context-record add question` refuses a malformed card: the requirement "A malformed card is refused" of the capability `context-record`.

@@ -35,7 +35,7 @@ Non-goals:
 - Delta specs collide. The workspace change and `runbook-road` hold deltas on `run-folder`, `ledger-tool` and `question-ledger`. At the build, a MODIFIED requirement of this change must still find its name in `openspec/specs/`; the first task of section 9 checks that.
 - Old runs hold forms the map does not cover. The converter refuses such a run and writes nothing, so a gap shows at the first conversion and not later.
 - No test proves the skill text. A stale call of the old tool fails the tree check at every commit, but a rule written wrongly in new words passes it: verify's reader checks each scenario of a text-only slice, and the live trial of S11 shows whether agents follow the text.
-- The build order differs from the slice numbers: S14 and S15 run before S4, and S12 runs before S9. The line at the top of the section Slices gives the order.
+- The build order differs from the slice numbers: S14 and S15 ran before S4, S18 and S17 run before S8, and S12 runs before S9. The line at the top of the section Slices gives the order.
 
 ## Decisions
 
@@ -55,6 +55,8 @@ Settled at Architecture design.
 | The context commands | The command lines of `context-print`, `context-record` and the start script of the chief of staff, run on a scratch run folder in a scratch git repo | The kebab form and the limits of a run name, a taken name, the box of a pull request with its thread and its part, the `thread` and `part` events and their refusals, a criterion of the project's test strategy, a departure in the decisions print | Whether a session calls them where the text says, which the live trial shows | git, in the scratch repo |
 | The lead note | The command lines of `context-record`, `context-print`, `context-inbox` and `context-output` on a scratch run folder, as the tests of change 5 run them | A lead with its debt id; a status on a lead refused; the `Leads:` lines of the resume print; the leads print and the issue text gone | Whether the Verify session writes a note for each debt entry, which the live trial shows | none |
 | The compaction hook | The hook script run as a command, fed the hook JSON of the compaction hooks on standard input, over a scratch home with run folders that hold a log | The run found by its log, the text for the session after a compaction, the silence on every fault | A compaction that the harness starts by itself | The harness that calls the hook |
+| The capture hooks | The command line of `skills/context/context-capture.py <event>`, fed the hook JSON of the fixtures of change 4 on standard input, over a scratch home, a scratch repo and a scratch Inbox, as the tests of change 4 run it | The budgets widened by `CONTEXT_BUDGET_FACTOR`; the real budgets with the variable unset or not a number; the timeouts of the hook config unchanged | Whether a busy machine keeps a hook under its real budget, which only the budget tests measure | none |
+| The multi-choice card | The command lines of `context-record`, `context-print` and `context-inbox` on a scratch run folder, with a scratch copy of the Plannotator data fixture of change 2 for the reader | The card record and its refusals, the answer with its picks and its refusals, the `:::question-multi` block and the chat form, the match of a ticked card, an unclear card as a fault, the decisions print of a card, the second look on a card | Whether the Idea phase sends a card where `LEVELS.md` says, which the live trial shows; the real Plannotator, whose answer form of a card the evidence of #73 records | Plannotator's files, in the fixture only |
 | The config key | The command line of the migration program on fixture `i2c.yaml` files, the command line of the check script, and the tree check of the version | The step that changes only the line of the version, the four places of the version in step, the record of the keys | What the key does at run time, which the tests of change 4 hold | none |
 
 ## Interface sheet
@@ -138,6 +140,40 @@ python3 hooks/compaction.py pre | start | post
 - Output and exit: nothing on a fault, exit 0 in every case.
 - It hides the read of the log lines and the choice of the newest run.
 
+### The capture hooks
+
+```text
+CONTEXT_BUDGET_FACTOR=<number> python3 skills/context/context-capture.py prompt | propose | stop | compact | end
+```
+
+- `CONTEXT_BUDGET_FACTOR` is a test setting, named as the other variables that the context commands read for tests (`CONTEXT_NOW`, `CONTEXT_GH`, `CONTEXT_MODEL`). A number above 1 multiplies each budget of `BUDGETS` in `skills/context/context-capture.py`, the budget of `stop` that the stamp after the proposer gets included. Unset, empty, not a number, or not above 1: the real budgets. The reserve of 0.3 s and the limit of the proposer stay as they are.
+- No hook entry sets it, and the timeouts of `.claude-plugin/hooks.json` stay 5, 10, 10 and 2.
+- It hides nothing new.
+
+### The multi-choice card
+
+```text
+context-record add question --run <run folder> --kind multi --ask <text> --background <text> \
+    --choice <label> [--detail <text>] ... --recommended-picks <label> ... [--predicted-picks <label> ...] \
+    [--why <text>] [--scope <scope>] [--opened-by <id>] [--replaces <id>] [stakes, stopped, holds up]
+context-record answer <question id> --run <run folder> (--by owner | --delegated) \
+    (--pick <label or letter> ... | --other <text>) [--why <text>] [--quote <text>]
+context-print cards --run <run folder> [--chat]
+context-print decisions --run <run folder> [--out <file>]
+context-inbox read --run <run folder> [--data-dir <folder>] [--budget <seconds>]
+```
+
+- A card is a `question` of the kind `multi`. The type `question` gains the sub-field `choice.detail` (one line, a card only) and two list fields, `recommended_picks` (required on a card) and `predicted_picks`: each holds labels of `choice`, or `None of these` alone. The type `answer` gains the list field `picks`, in the same form. Both type files stay at version 1, because no merged log holds a record of them.
+- The label `None of these` stands in one place, the type file of `question`, and no box holds it: the prints add it as the last box.
+- `add question` refuses, with exit 1 and nothing written: on a card a `pro`, a `con`, a `recommended`, a `predicted`, or no `recommended_picks`; a box labelled `None of these` in any case; a label that holds ` — `, the dash with a space on each side that the Inbox reads as the start of the detail; two boxes with one label; a pick that is no label; `None of these` beside another label; and a `detail` or a picks field on a question of another kind. A question that replaces a card is a card.
+- `answer` on a card takes `--pick` once for each ticked box (a label as written wins over a letter), or `--pick none` alone, or `--other`. It writes `picks` in the order of the boxes. It refuses with exit 1: `--choice` on a card, `--pick` on another kind, `--by agent` with no `--delegated`, `--by rule`, `none` beside a box, a pick that names no box (the labels listed). The quote of an owner answer is needed as for any answer; a why is not: the `lacks` rule reads `choice`, which an answer of a card does not hold.
+- `cards` prints an open card that has no status `sent` as a `:::question-multi` block: the ask, the background, `- [ ] <label>` or `- [ ] <label> — <detail>` for each box, `- [ ] None of these`, a blank line, `Recommended: <labels>` (`A`, `A and B`, `A, B and C`, the form that #73 tried against the real Inbox), `Why:`, `Stakes:`, `Stopped:`, `Holds up:`, then `:::`. The chat form letters the boxes `a.`, `b.`, ..., puts the detail on the line under its box, `None of these` last with no letter, `Recommended:` and `Why:`, and ends with the line `Answer with the letters of the boxes to tick, or with none.` The key on standard error covers cards and questions alike.
+- `decisions` prints a settled card as a decision: Decided and the quoted line hold the picks with `; ` between two, or `None of these`, or the words of `other`; `**Why:**` holds the note, or `The owner gave no note.`; `**Not picked:**` lists each box not picked, with no con. A card is never a decision of the agent, so `## Least confident` never lists one.
+- `read` matches a `:::question-multi` card by its first line, as any card. A sent answer with ticks writes `answer` by `owner` with `picks`; `None of these` alone gives `None of these`; words with no tick give `other`; the note gives `why` and `quote`. `None of these` beside a box, or a ticked label that is no box, writes a `status` `fault` (part `inbox`, `card`, `why` the cause), no answer, and exits 1; the card stays open. A late answer of a card compares its picks with the settled ones as a set.
+- The `second_look` rule compares the answers of a card as the set of their picks.
+- `context-convert` maps an old entry of the kind `multi` to a card: options to boxes with `details`, recommended and predicted letters to labels, an answer list to `picks`, and an empty list to `None of these`.
+- They hide the rules of the type files that hold the checks: the core names no type, and a rule that the type file cannot state yet is a general rule of the type files.
+
 ### The config key
 
 ```text
@@ -164,7 +200,7 @@ Settled at Slices and tests.
 
 - `docs/reference/README.md`: a section on the log, in place of the section on the ledger: what a record is, where the log lives, the commands, the prints, the hooks and the note of a lead, and what is committed.
 - `docs/reference/setup.md`: the key `global.capture.proposals` with its three values and the config version that holds it.
-- `skills/context/REFERENCE.md`: the prints `name` and `block`, the `event` kinds `thread` and `part`, and the criterion of a project's test strategy on a `critical` (S15).
+- `skills/context/REFERENCE.md`: the prints `name` and `block`, the `event` kinds `thread` and `part`, and the criterion of a project's test strategy on a `critical` (S15); the multi-choice card in the types `question` and `answer`, in `add`, `answer`, `cards`, `decisions` and the reader (S17); `CONTEXT_BUDGET_FACTOR` in the table of environment variables and in the budgets of `context-capture` (S18).
 
 ### Changed
 
@@ -189,7 +225,7 @@ Settled at Slices and tests.
 
 ## Slices
 
-The build runs the open slices in the order of their Depends on lines, which differs from their numbers: S14, S15, S4, S5, S6, S7, S16, S8, S12, S9, S10, S11.
+The build runs the open slices in the order of their Depends on lines, which differs from their numbers: S18, S17, S8, S12, S9, S10, S11. S1 to S7 and S13 to S16 are built.
 
 ### S1: A run at work resumes from its converted log
 
@@ -268,7 +304,7 @@ Evidence: ../context-core/evidence/03-parallel-work/README.md (what the Build, V
 Delivers: context-skills: "The skill folder is gone", "The old tests and fixtures are gone", "The skills hold no old call"; plugin-release: "CI has no plannotator", "A local run with plannotator" (held by the test of the real `plannotator` that change 3 wrote in `maintainer/test_context_inbox.py`; this slice removes the old Inbox tests of the ledger).
 Seam: The tree-check rule
 May affect: maintainer/test_ledger.py, maintainer/test_ledger_inbox.py, maintainer/test_ledger_skill.py, maintainer/test_check_config.py, maintainer/test_compaction_hooks.py, maintainer/test_idea_skill.py, maintainer/test_tree_check_files.py, maintainer/test_reference_docs.py, maintainer/test_check_page.py
-Depends on: S3; S12
+Depends on: S3; S12; S17
 Done when: the folder `skills/ledger/`, the old ledger tests and their fixtures are gone, check j holds no allow list, the tree check passes on the kit and fails on a copy whose `skills/grilling/RUN.md` names `run.yaml`, and the whole suite passes.
 Evidence: ../context-core/evidence/01-ledger-today/README.md (the list of every file that names the ledger, the tests, the fixtures and the specs).
 
@@ -334,3 +370,21 @@ May affect: maintainer/test_skill_links.py
 Depends on: S6; S7
 Done when: the tree check passes, and its check j allows no path under `skills/verify/`; `GLOSSARY.md` holds one entry **Lead**; verify's reader finds each scenario of the Delivers line in the text of the verify skill and of `skills/context/SKILL.md`.
 Evidence: ../context-core/evidence/01-ledger-today/README.md (the consumer matrix row of the verify skill).
+
+### S17: The context commands record and print a multi-choice card
+
+Delivers: context-record: "A card with three boxes", "A card that recommends no box", "A card with no recommendation", "A card with a pro", "A box for none", "Two boxes with one label", "A label with the dash of a detail", "A recommended pick that is no box", "None beside a box", "A detail on a question of one pick", "Two picks by letter", "No box", "A delegated answer of a card", "An answer of the agent on a card", "A choice on a card", "A pick on a question of one pick", "None beside a box in an answer", "A pick that names no box"; context-print: "A card among the questions", "The block of a card", "A card that recommends no box is printed", "A card in the chat form", "A card settled with two picks", "A card settled with none", "A card asked again"; context-inbox: "Two ticks and a note", "Only the box for none", "Words with no tick", "A tick that the card did not recommend, with no note", "A late card with the same ticks", "None of these beside a box", "A tick that is no box"; context-log: "A card settled again with other picks", "A card settled again with the same picks"; context-convert: "A card settled with two picks is converted", "A card settled with none is converted", "An open card is converted"; question-ledger: "A card answered with no note", "A card with its boxes"; idea-phase: "A card is written to the ledger first", "The next level waits for a card", "A card in the chat"; plannotator-inbox: "A built multi-choice card". Added on the owner's answer of 2026-12-17: #73 merged after this plan and added `ask --multi`, a multi-choice card, to the old tool, with tests; S9 removes the old tool, and a text slice cannot port code, so the context commands take the card over before S9. A one-call ask command (emil-jacero/idea-to-code#78) is out of scope.
+Seam: The multi-choice card; The converter; The skill text
+May affect: maintainer/test_context_record.py, maintainer/test_context_print.py, maintainer/test_context_inbox.py, maintainer/test_context_core.py, maintainer/test_context_convert.py, maintainer/test_tree_check_old_tool.py, maintainer/test_skill_links.py
+Depends on: S15; S18
+Done when: a card is written, refused, answered with its picks, printed as a `:::question-multi` block and in the chat form, matched from a ticked Inbox card, printed in `decisions.md`, and converted from an old ledger, each by the context commands; check j allows neither `skills/idea/LEVELS.md` nor `skills/inbox/SKILL.md`, and the tree check passes; verify's reader finds each scenario of question-ledger, idea-phase and plannotator-inbox on the Delivers line in `skills/grilling/LEDGER.md`, `skills/idea/LEVELS.md` and `skills/inbox/SKILL.md`.
+Evidence: ../archive/2026-12-17-idea-adr-and-glossary/evidence/01-multi-answer-shape/README.md (how the real Inbox returns the ticks and the note of a card); ../archive/2026-12-17-idea-adr-and-glossary/evidence/02-recommended-mark/README.md (the `Recommended:` line of a card that the Inbox reads).
+
+### S18: The capture tests do not depend on a busy machine
+
+Delivers: context-capture: "A widened budget reads every message", "With no factor the budget is the real one", "A factor that is not a number", "The timeouts stay". A fix slice, added during the build on the owner's answer (2026-12-17): the tests of `maintainer/test_context_capture.py` that check what a hook records run under the real budgets (1 s for a prompt), so they fail when another session loads the machine; on 2026-12-17 the file failed twice in three runs, though S13 runs it alone. Only the budget tests measure real time: the others widen the budgets through a test-only variable.
+Seam: The capture hooks
+May affect: maintainer/test_context_capture.py, maintainer/test_run_tests.py
+Depends on: S13
+Done when: `CONTEXT_BUDGET_FACTOR` widens every budget of `context-capture` and an unset or non-number value leaves the real ones; every test of `maintainer/test_context_capture.py` but the budget tests runs with the budgets widened, and the budget tests run with the variable unset; the timeouts of the hook config are 5, 10, 10 and 2; the file passes three runs in a row while a second whole suite runs beside it.
+Evidence: none.

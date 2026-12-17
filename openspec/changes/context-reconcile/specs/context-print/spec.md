@@ -76,3 +76,40 @@ With `--new`, `context-print name` SHALL also refuse a kebab form that a local o
 #### Scenario: No run folder for the box
 - **WHEN** a session runs `context-print block` on a folder that does not exist
 - **THEN** the exit code is 2, and nothing is printed
+
+### Requirement: The cards print gives a card as a multi-choice block
+For an open card with no status `sent`, `context-print cards` SHALL print one `:::question-multi` block in its place among the other blocks: the ask, the background, a `- [ ] <label>` line for each box with ` — <detail>` after a label that has one, a last line `- [ ] None of these`, one `Recommended:` line that names each recommended label, then the `Why:`, `Stakes:`, `Stopped:` and `Holds up:` lines. The block SHALL hold no `Pros:` or `Cons:` line, and no mark of the recommendation in a label.
+
+#### Scenario: A card among the questions
+- **WHEN** one question and one card are open, neither of them sent, and a session runs `context-print cards`
+- **THEN** the body holds one `:::question` block and one `:::question-multi` block, in the order of the log, and the `idempotency_key` line covers both
+
+#### Scenario: The block of a card
+- **WHEN** an open card holds three boxes, a detail for the first, and the first and the third label as its recommended picks
+- **THEN** its block holds four `- [ ]` lines, the last of them `None of these`, the detail after the first label with a dash and a space on each side, one `Recommended:` line that names the first and the third label, and no `Pros:` or `Cons:` line
+
+#### Scenario: A card that recommends no box is printed
+- **WHEN** an open card recommends `None of these`
+- **THEN** its block holds the line `Recommended: None of these`
+
+### Requirement: The chat form of a card
+With `--chat`, `context-print cards` SHALL print a card with each box lettered, `a` for the first, its detail on the line under it, the box `None of these` last with no letter, a `Recommended:` line that names the recommended labels, a `Why:` line, and a last line that asks for the letters of the boxes to tick, or for none.
+
+#### Scenario: A card in the chat form
+- **WHEN** a session runs `context-print cards --chat` on an open card of three boxes that recommends the first and the third
+- **THEN** the output holds the boxes lettered `a` to `c`, `None of these` after them with no letter, a `Recommended:` line that names the first and the third label, a last line that asks for letters or none, and no `idempotency_key` line
+
+### Requirement: The decisions print shows a settled card
+A settled card with the scope of a level SHALL stand in `context-print decisions` as a decision. The cell Decided and the quoted line SHALL hold the picked labels with a semicolon between two, or `None of these`, or the owner's words. The `**Why:**` line SHALL hold the note of the owner, or say that the owner gave no note. A `**Not picked:**` list SHALL take the place of `**Not chosen:**`, with each box that was not picked and no con.
+
+#### Scenario: A card settled with two picks
+- **WHEN** the owner settled a card of the scope `architecture` and three boxes with the first and the third box and a note, and a session runs `context-print decisions`
+- **THEN** `## Architecture design` holds the card with the first and the third label, a semicolon between them, as its decision, the note as its why, and a `**Not picked:**` list that holds the second label alone
+
+#### Scenario: A card settled with none
+- **WHEN** the owner settled a card with `None of these` and no note
+- **THEN** the decision of the card is `None of these`, its `**Why:**` line says that the owner gave no note, and its `**Not picked:**` list holds every box
+
+#### Scenario: A card asked again
+- **WHEN** a card that replaces a settled card is settled, and a session runs `context-print decisions`
+- **THEN** the print holds the new card and not the card that it replaces

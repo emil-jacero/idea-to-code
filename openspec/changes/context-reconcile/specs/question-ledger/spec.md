@@ -47,7 +47,7 @@ The log of a run SHALL hold `claim` records. Each claim SHALL hold its text, its
 - **AND** after the lookup a later claim that names the first one holds the mark `true` or `false` and its source
 
 ### Requirement: A question holds its ask, its background and its choices
-Each `question` record SHALL hold its ask, a background of one to three sentences, and its choices, each with a pro and a con. When the question stops the run or holds up work, it SHOULD hold its stakes and what it stops or holds up. The card of the Inbox and the lettered question in the chat SHALL be built from these fields.
+Each `question` record SHALL hold its ask, a background of one to three sentences, and its choices, each with a pro and a con. On a multi-choice card each choice is a box with its detail in place of a pro and a con. When the question stops the run or holds up work, it SHOULD hold its stakes and what it stops or holds up. The card of the Inbox and the lettered question in the chat SHALL be built from these fields.
 
 #### Scenario: A question with its background
 - **WHEN** the Idea phase puts a question with two choices to the owner
@@ -56,6 +56,10 @@ Each `question` record SHALL hold its ask, a background of one to three sentence
 #### Scenario: A question with no background
 - **WHEN** an agent tries to write a question with no background
 - **THEN** `context-record add question` exits 1 and the log holds no record for it
+
+#### Scenario: A card with its boxes
+- **WHEN** the Idea phase puts a card of three boxes to the owner
+- **THEN** the `question` record holds the ask, the background, each box with its detail and no pro or con, and the recommended labels, written before the card was shown
 
 ### Requirement: The log starts in the run folder and never moves
 The log of a run SHALL stand at `<run folder>/log.jsonl` from its first record to its last. The write stage of the Idea phase SHALL NOT move it, and SHALL write the change folder with a print of the decisions only. When the write stage renames the run folder to the name of the change, the log SHALL go with it, and an `event` of the kind `rename` SHALL record the old and the new name.
@@ -124,7 +128,7 @@ Before the write stage writes anything, when the Idea phase resumes a run, and b
 - **AND** the session does not stop, and the write stage waits until that question is settled
 
 ### Requirement: Each owner answer holds its why
-The answer of an entry settled by the owner SHALL hold a why, in the words of the owner. When the owner picked the recommended option with no note, the why SHALL be the reason of the recommendation, marked as taken from it. An owner answer that picks another choice than the recommended one and holds no why SHALL be recorded and SHALL wait as "needs a why" until a later answer gives it.
+The answer of an entry settled by the owner SHALL hold a why, in the words of the owner. When the owner picked the recommended option with no note, the why SHALL be the reason of the recommendation, marked as taken from it. An owner answer that picks another choice than the recommended one and holds no why SHALL be recorded and SHALL wait as "needs a why" until a later answer gives it. A card needs no why: its note is its why when there is one.
 
 #### Scenario: The owner explains the pick
 - **WHEN** the owner answers a question and gives a reason
@@ -133,6 +137,10 @@ The answer of an entry settled by the owner SHALL hold a why, in the words of th
 #### Scenario: The owner picks another option and gives no reason
 - **WHEN** the owner picks an option that is not the recommended one and gives no reason
 - **THEN** the agent records the answer, which waits as "needs a why", and asks the owner for the why
+
+#### Scenario: A card answered with no note
+- **WHEN** the owner ticks two boxes of a card, one of them not recommended, and writes no note
+- **THEN** the agent records the answer with its picks and no why, and the card waits for nothing
 
 ### Requirement: The write stage starts only when no entry is open
 The write stage SHALL run `context-record check --settled --run <run folder>` first. It SHALL write nothing when the command exits 1, and it SHALL go back to the grill for each record the command lists. No stop SHALL stand between the grill and the write stage: the plan gate is the only stop after the grill.

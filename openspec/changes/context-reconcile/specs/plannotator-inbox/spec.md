@@ -19,3 +19,10 @@ The thread of a run SHALL carry the run name, a short title with no project part
 #### Scenario: The run is renamed in the write stage
 - **WHEN** the write stage writes the change of the run `Upload retries`
 - **THEN** the change, the branch and the run folder are `upload-retries`, and the thread is still named `Upload retries`
+
+### Requirement: The form of a multi-choice card
+A question of several picks that a run puts to the owner SHALL be one `:::question-multi` block that `context-print cards` printed: the question, a background of one to three sentences, each box as a plain label with its detail, a last box `None of these`, one `Recommended:` line that names each recommended label, a `Why:` line, and a `Stakes:` line with each `Stopped:` or `Holds up:` line. It SHALL hold no `Pros:` or `Cons:` line, and no mark of the recommendation in a label.
+
+#### Scenario: A built multi-choice card
+- **WHEN** the session sends a card with three boxes, the first and the third of them recommended
+- **THEN** the block is a `:::question-multi` block with four plain labels, the last of them `None of these`, and one `Recommended:` line that names the first and the third label
