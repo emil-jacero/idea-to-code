@@ -957,8 +957,6 @@ OLD_TOOL_LEFT_OUT = ("skills/context/context-convert.py", "skills/setup/MIGRATE.
 # built. A hit under one of them is no failure. Each text-only slice of that change takes its paths
 # off this list, and slice S9 removes the list.
 OLD_TOOL_ALLOWED = (
-    "docs/reference/",
-    "README.md",
     "skills/CREDITS.md",
     "skills/ledger/",
 )

@@ -213,7 +213,8 @@ The repo also carries:
   line `@AGENTS.md` when the guide is `AGENTS.md`, while `agy` reads `AGENTS.md` directly);
 - `i2c.yaml`, the *project config*: a `version` and two kinds of block. The block `global` holds
   the choices that a workspace file may state for each repo: Plannotator, the compaction hooks, the
-  [autonomy](../../skills/grilling/AUTONOMY.md) and the models. The block `repo` holds the choices
+  [autonomy](../../skills/grilling/AUTONOMY.md), the models and what the capture of the log does
+  with a proposal ([The capture key](#the-capture-key)). The block `repo` holds the choices
   of one repo: the specs and side-step switches, the places (glossary, ADR folder, OpenSpec store,
   tracker), the owner gates (`repo.gates`), the commands (`repo.commands`), the settings of verify
   (`repo.verify`) and the rules of the
@@ -251,6 +252,25 @@ The repo also carries:
   ([Switches for the topics of Program design](optional-parts.md#switches-for-the-topics-of-program-design));
 - where used, a glossary and an ADR folder or a decision home
   ([Glossary and decision records](idea.md#glossary-and-decision-records)).
+
+### The capture key
+
+The key `global.capture.proposals` sets what a proposal of the log does ([The
+log](README.md#the-log)). The proposer, `context-propose`, asks a model for the records that no one
+wrote. It has three values:
+
+| Value | Effect |
+| --- | --- |
+| `confirm` | A proposal is a `proposal` record that waits for the batch at the end of a phase, where the owner keeps it or drops it. The default, also with no key. |
+| `direct` | The proposer writes the record of the proposed type itself, by `model`, and it counts at once. A candidate of the type `unsure` stays a proposal. |
+| `off` | The proposer writes nothing, and the hook does not call it. |
+
+The block is `global: capture: proposals: <value>`; it takes no other key. A workspace file may state
+it for each repo, and a value in it wins over the file of the repo, as for the autonomy
+([Many repos in one workspace](optional-parts.md#many-repos-in-one-workspace)). Write `off` in
+quotes: an unquoted `off` is read as false by YAML. The config version that holds the key is 8: a file
+of version 7 is migrated by `idea-to-code:setup`, which changes only the line of the version
+([Install, repo setup and update](#install-repo-setup-and-update)).
 
 ### The test strategy document
 
@@ -306,6 +326,7 @@ installed from
 | `code-review` | Reviews the diff against written standards and smells. | verify, outside a change | adapted |
 | `pr` | Writes the pull request body and the breaking footer. | ship | adapted |
 | `owner-gate` | Applies the two owner gates, and records the outcome. | idea to ship, with owner gates | own |
+| `context` | Records the questions, decisions, answers and events of a run in its log, and turns the old ledger of a run at work into a log. | idea to ship | own |
 | `library-check` | Fetches the public facts of a library and writes its library sheet. | idea, side step | own |
 | `improve-codebase-architecture` | Finds modules to deepen. | before idea | upstream, not shipped |
 | The four step commands | Start idea, build, verify and ship. | idea to ship | own |
