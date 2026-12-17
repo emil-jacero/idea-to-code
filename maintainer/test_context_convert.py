@@ -28,6 +28,17 @@ Its assumptions:
 - The `thread` block of `run.yaml` becomes an `event` of the kind `thread` with `name` and the
   old `id` as `thread`, and a block of `run.yaml` that no record type holds (`part`) is refused by
   name (requirement: "The converter keeps every entry of an old ledger").
+
+The class EveryRealFormTest holds a test for each form that the dry run on copies of the ledgers of
+the runs at work found (task 2.3); its expected values are the session's ruling on each map. Its
+assumptions:
+- The words of a field that a decision holds no field for follow the old reason, each as a
+  paragraph of its own: parts of the reason between blank lines.
+- On every entry that becomes a decision, each pro, the con of the pick, the recommended and the
+  predicted option follow the old reason as paragraphs `Pro of <label>: <text>`, `Con of the pick:
+  <text>`, `Recommended: <label>`, `Predicted: <label>` (the session's wider ruling 1); a closing
+  period of such a paragraph does not count, and the order of the middle paragraphs is free.
+- A `thread` event of a block with a null id holds no `thread` field at all.
 """
 import json
 import os
@@ -270,6 +281,11 @@ def naming(records, record, type_):
     return [r for r in records if r.get("type") == type_ and record["id"] in (r.get("about") or [])]
 
 
+def paragraphs(text):
+    """The paragraphs of a text: the parts between blank lines."""
+    return [part for part in (text or "").split("\n\n") if part.strip()]
+
+
 def of_type(records, type_):
     return [r for r in records if r.get("type") == type_]
 
@@ -461,8 +477,9 @@ class OldFormTest(FixtureCase):
         decision = self.single(records, "q1", "decision")
         body = decision["body"]
         self.assertEqual(decision.get("by"), "agent")
-        self.assertEqual((body.get("ask"), body.get("pick"), body.get("reason"), body.get("doubt"), body.get("scope")),
-                         (MARK_ASK, STONE, STONE_REASON, STONE_DOUBT, "program-design"))
+        self.assertEqual((body.get("ask"), body.get("pick"), paragraphs(body.get("reason"))[:1], body.get("doubt"),
+                          body.get("scope")),
+                         (MARK_ASK, STONE, [STONE_REASON], STONE_DOUBT, "program-design"))
         self.assertEqual([(c.get("label"), c.get("con")) for c in body.get("choice") or []],
                          [(STONE, None), ("A notch in a reed", "A reed breaks in the wind"),
                           ("A song of numbers", "A song is forgotten by noon")])
@@ -636,6 +653,163 @@ class OldFormTest(FixtureCase):
         """
         records = self.converted()
         self.assertEqual([r for r in of_type(records, "event") if r["body"].get("kind") == "autonomy"], [])
+
+
+NO_BACKGROUND = "The old ledger kept no background for this question."
+NEST_WHY = "The stone sits by the nest."
+
+
+class EveryRealFormTest(FixtureCase):
+    """Requirement The converter keeps every entry of an old ledger: the forms that the dry run on
+    copies of the ledgers of the runs at work found (task 2.3), with the session's ruling on each map.
+    One fixture folder for each form; the text is made up."""
+
+    def test_a_question_settled_by_the_agent_becomes_a_decision(self):
+        """Scenario: Every old entry has its record (a question settled with `answer.by: agent`)
+        Guard (delivered early by S2).
+        Fails when: an entry of the kind `question` settled with `by: agent` is refused, becomes a
+        `question` or an `answer`, or its `decision` is not by `agent` or lacks the old question as
+        `ask`, the label of the picked letter as `pick`, the doubt, the scope, each option as a
+        choice, or a `con` for each option not picked (and none on the pick).
+        """
+        records = self.converted(self.fixture("question-by-agent"))
+        self.assertEqual(from_old(records, "q1", "question"), [])
+        self.assertEqual(from_old(records, "q1", "answer"), [])
+        decision = self.single(records, "q1", "decision")
+        body = decision["body"]
+        self.assertEqual((decision.get("by"), body.get("ask"), body.get("pick"), body.get("doubt"), body.get("scope")),
+                         ("agent", MARK_ASK, STONE, STONE_DOUBT, "program-design"))
+        self.assertEqual([(c.get("label"), c.get("con")) for c in body.get("choice") or []],
+                         [(STONE, None), ("A notch in a reed", "A reed breaks in the wind"),
+                          ("A song of numbers", "A song is forgotten by noon")])
+
+    def assertFolded(self, reason, expected):
+        """The reason starts with the old reason and holds each expected line as a paragraph of its
+        own after it; a closing period of a paragraph does not count."""
+        parts = [part.strip().rstrip(".") for part in paragraphs(reason)]
+        self.assertEqual(parts[:1], [STONE_REASON.rstrip(".")], reason)
+        for line in expected:
+            with self.subTest(paragraph=line):
+                self.assertIn(line.rstrip("."), parts[1:], "no paragraph %r in the reason:\n%s" % (line, reason))
+
+    def test_a_question_settled_by_the_agent_keeps_its_folded_fields(self):
+        """Scenario: Every old entry has its record (the pros, the con of the pick, the recommended
+        and the predicted option of a question settled with `answer.by: agent`)
+        Fails when: a field of the old question that the decision type has no field for is dropped:
+        the reason does not start with the old reason, or lacks a paragraph of its own `Pro of
+        <label>: <text>` for each pro (the pick's included), `Con of the pick: <text>`,
+        `Recommended: <label>` or `Predicted: <label>`; or the con of the pick stands on its choice.
+        """
+        records = self.converted(self.fixture("question-by-agent"))
+        body = self.single(records, "q1", "decision")["body"]
+        self.assertFolded(body.get("reason"), [
+            "Pro of A tally on a stone: A stone lasts through the rain.",
+            "Pro of A notch in a reed: A reed is easy to carry.",
+            "Con of the pick: A stone is heavy to lift.",
+            "Recommended: A song of numbers",
+            "Predicted: A notch in a reed",
+        ])
+        self.assertEqual([c.get("con") for c in body.get("choice") or [] if c.get("label") == STONE], [None])
+
+    def test_a_choice_of_the_agent_keeps_its_folded_fields(self):
+        """Scenario: Every old entry has its record (the pros, the con of the pick, the recommended
+        and the predicted option of an entry of the kind `choice` by the agent)
+        Fails when: a field of the old choice that the decision type has no field for is dropped:
+        the reason does not start with the old reason, or lacks a paragraph of its own `Pro of
+        <label>: <text>` for each of the three pros, `Con of the pick: <text>`, `Recommended:
+        <label>` or `Predicted: <label>`; or the con of an option not picked is not a `con` of its
+        choice, or the con of the pick stands on its choice.
+        """
+        records = self.converted(self.fixture("choice-folded-options"))
+        body = self.single(records, "q1", "decision")["body"]
+        self.assertFolded(body.get("reason"), [
+            "Pro of A tally on a stone: A stone lasts through the rain.",
+            "Pro of A notch in a reed: A reed is easy to carry.",
+            "Pro of A song of numbers: A song needs nothing to carry.",
+            "Con of the pick: A stone is heavy to lift.",
+            "Recommended: A notch in a reed",
+            "Predicted: A song of numbers",
+        ])
+        self.assertEqual([(c.get("label"), c.get("con")) for c in body.get("choice") or []],
+                         [(STONE, None), ("A notch in a reed", "A reed breaks in the wind"),
+                          ("A song of numbers", "A song is forgotten by noon")])
+
+    def test_the_fields_a_decision_holds_no_field_for_follow_its_reason(self):
+        """Scenario: Every old entry has its record (thoughts, background, stakes, stopped,
+        holds_up and the answer's why on an entry that becomes a decision)
+        Guard (delivered early by S2).
+        Fails when: one of `thoughts`, `background`, `stakes`, `stopped`, `holds_up` or the why of
+        the answer of a choice is dropped, is not a paragraph of its own after the old reason, or
+        the old reason is not the first paragraph.
+        """
+        records = self.converted(self.fixture("decision-folded-fields"))
+        parts = paragraphs(self.single(records, "q1", "decision")["body"].get("reason"))
+        self.assertEqual(parts[:1], [STONE_REASON])
+        self.assertEqual(sorted(parts[1:]), sorted([
+            "A mark the heron can read from the air is best.",
+            "The heron keeps the count from one dawn to the next.",
+            "A lost tally means a day with no count.",
+            "The heron waited for the rain to stop.",
+            "The count of the frogs waits on this mark.",
+            NEST_WHY,
+        ]))
+
+    def test_a_question_written_before_the_field_background(self):
+        """Scenario: Every old entry has its record (a question with no `background` key)
+        Guard (delivered early by S2).
+        Fails when: a question of a ledger written before the field `background` existed is
+        refused, or its `question` record does not hold the fixed background that says the old
+        ledger kept none.
+        """
+        records = self.converted(self.fixture("no-background"))
+        self.assertEqual(self.single(records, "q1", "question")["body"].get("background"), NO_BACKGROUND)
+
+    def test_a_question_asked_in_the_chat(self):
+        """Scenario: Every old entry has its record (`asked_in` with `via: chat` and a null message
+        and key, on a question)
+        Guard (delivered early by S2).
+        Fails when: a question asked in the chat is refused, or gives other than one `status`
+        `sent` on its `question`, or that status lacks the why `asked in the chat` or holds a ref.
+        """
+        records = self.converted(self.fixture("sent-chat"))
+        statuses = naming(records, self.single(records, "q1", "question"), "status")
+        self.assertEqual([(s["body"].get("state"), s["body"].get("why"), "ref" in s["body"]) for s in statuses],
+                         [("sent", "asked in the chat", False)])
+
+    def test_a_choice_asked_in_the_chat(self):
+        """Scenario: Every old entry has its record (`asked_in` with `via: chat` and a null message
+        and key, on an entry that becomes a decision)
+        Guard (delivered early by S2).
+        Fails when: a choice asked in the chat is refused, its reason holds more than the old
+        reason (a line `Asked in the Inbox` for a chat send), or a `status` names its decision.
+        """
+        records = self.converted(self.fixture("sent-chat"))
+        decision = self.single(records, "q2", "decision")
+        self.assertEqual(decision["body"].get("reason"), STONE_REASON)
+        self.assertEqual(naming(records, decision, "status"), [])
+
+    def test_a_choice_sent_in_the_inbox(self):
+        """Scenario: Every old entry has its record (a `sent` status on a decision: an Inbox
+        `asked_in` on an entry that becomes a decision)
+        Guard (delivered early by S2).
+        Fails when: a choice with an Inbox `asked_in` is refused, its reason does not end with the
+        paragraph `Asked in the Inbox: <message>/<key>.`, or a `status` names its decision.
+        """
+        records = self.converted(self.fixture("sent-decision"))
+        decision = self.single(records, "q1", "decision")
+        self.assertEqual(paragraphs(decision["body"].get("reason")),
+                         [STONE_REASON, NEST_WHY, "Asked in the Inbox: msg_000000heron0000000000002/q-heron002."])
+        self.assertEqual(naming(records, decision, "status"), [])
+
+    def test_a_thread_block_with_a_null_id(self):
+        """Scenario: Every old entry has its record (a `thread` block of run.yaml with a null id)
+        Guard (delivered early by S2).
+        Fails when: a `thread` block whose `id` is null is refused or dropped, or gives other than
+        one `event` of the kind `thread` that holds the name and no `thread` field.
+        """
+        records = self.converted(self.fixture("thread-no-id"))
+        threads = [r["body"] for r in of_type(records, "event") if r["body"].get("kind") == "thread"]
+        self.assertEqual(threads, [{"kind": "thread", "name": "Heron count"}])
 
 
 class DoneWhenS2Test(FixtureCase):
