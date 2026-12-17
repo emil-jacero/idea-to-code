@@ -11,6 +11,8 @@ The tree check, `maintainer/check_tree.py`, is the check command of this repo. I
 - The suite holds no test that searches the prose of a Markdown file, and the tree check fails on no wording. So no test proves where a sentence of a skill stands.
 - The folder of a step command may hold only the files that a list of the tree check names. For the idea command these are `SKILL.md`, `LEVELS.md`, `WRITE.md` and `SECTIONS.md`.
 
+One hard limit exists already: the Antigravity validator warns when the body of a `SKILL.md` is over 24,000 bytes, because the harness loads only the first 24,000, and the tree check fails on that warning. The size line of this change is an early note below that limit. The bodies of `slice-build` and of `ledger` stand within 20 bytes of it.
+
 The tree check fails on a link whose anchor is no heading of its target. Two links of the reference documents point at the heading Push and draft of `skills/owner-gate/SKILL.md`, so they change in the same commit as the move of that section.
 
 One research note stands behind the figure: `evidence/01-skill-size-guidance/README.md`. Anthropic's documentation advises a body of under 500 lines and under 5k tokens for a `SKILL.md`, sets no limit for a reference file, and says to link each reference file directly from `SKILL.md`, because a file that another reference file points to may be read only in part. The documentation gives no rate of characters to tokens. The figure of 20,000 characters stands for 5k tokens at 4 characters a token, which is an assumption of this plan.

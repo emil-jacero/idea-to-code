@@ -4,7 +4,7 @@
 
 Six skill files are at or over the size that Anthropic's documentation advises for the body of a `SKILL.md`: under 5k tokens. A session reads the whole file each time the skill loads, also the parts that its run never uses. Two of the six hold a clear part that many runs do not need: the owner-gate skill holds the rules of both gates in one file, and the idea command holds the rules of a refine, which only one of its five kinds of input uses.
 
-Nothing shows a writer today that a `SKILL.md` has grown large, so the files grow unseen.
+Nothing shows a writer today that a `SKILL.md` has grown large until its body passes 24,000 bytes: the Antigravity harness loads only the first 24,000 bytes of a body, and the tree check fails on a longer one. Up to that limit the files grow unseen, and the bodies of `slice-build` and of `ledger` stand within 20 bytes of it.
 
 ## What Changes
 
@@ -18,10 +18,10 @@ No rule of a gate and no rule of a refine changes. The text moves, and its point
 
 Out of scope:
 
-- The four other large skill files: `slice-build`, `setup`, `ship` and `ledger`. The first three hold almost nothing that a run can do without. Another work, the context system, removes the ledger skill.
+- The four other large skill files: `slice-build`, `setup`, `ship` and `ledger`. By the cost of a load, the first three hold almost nothing that a run can do without. Another work, the context system, removes the ledger skill. `slice-build` has no room left under the limit of 24,000 bytes, so the refine before the build measures it again and takes it into the plan; this plan does not yet say which parts of it move.
 - The check of how sessions read the reference file of the `context` skill. The owner asked for it after the release of the context system, as work of its own.
 - The design-question step and the paragraph on the track of the idea command. Each is a part that some runs do not need, and each is too small to be worth a file of its own.
-- A limit that fails. The size line informs and blocks nothing.
+- A new limit that fails. The size line informs and blocks nothing, and the limit of 24,000 bytes stays as it is.
 - A key of `i2c.yaml` for the figure. The tree check is a tool of this repo only.
 
 ## User stories

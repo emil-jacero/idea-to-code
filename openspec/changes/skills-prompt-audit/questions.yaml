@@ -81,6 +81,11 @@ claims:
     mark: true
     source: "maintainer/check_tree.py:960"
     read_at: "91cb192"
+  - id: "c17"
+    claim: "Antigravity loads only the first 24,000 bytes of the body of a SKILL.md, and check d of the tree check fails on a longer body"
+    mark: true
+    source: "maintainer/check_tree.py:713"
+    read_at: "1528987"
 critical: []
 entries:
   - id: "q1"
@@ -964,3 +969,49 @@ entries:
     leads_to: "none"
     doubt: null
     observed: null
+  - id: "q26"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-17T19:53:37Z"
+    question: "What does the hard limit of 24,000 bytes change in the approved plan?"
+    background: "After the plan gate, a trial showed that the tree check already fails on a SKILL.md whose body is over 24,000 bytes, a limit of the Antigravity validator. The proposal says that nothing shows a writer that a skill file has grown, and the bodies of slice-build and ledger sit within 20 bytes of the limit."
+    options:
+      a: "Correct the wrong sentence now, and take slice-build into the plan at the refine before the build"
+      b: "Correct the wrong sentence only"
+      c: "Refine the plan today and add slice-build to it"
+    pros:
+      a: "The parts of slice-build to move are picked from its text after the two other works"
+      b: "The approved plan keeps its scope"
+      c: "The plan is whole today"
+    cons:
+      a: "The plan stays without slice-build until the refine"
+      b: "slice-build keeps no room for a new rule"
+      c: "Two other works rewrite slice-build before the build, so its parts would be picked twice"
+    recommended: "a"
+    reason: "The parts of slice-build to move depend on its text after the two other works."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The proposal names the hard limit, and the refine before the build measures slice-build and picks the parts to move."
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The parts of slice-build to move depend on its text after the two other works."
+      by: "owner"
+      rule: null
+      at: "2026-12-17T19:53:44Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01MA2S2FGQP7CEBFBYYYKANW15"
+      key: "q-9d0539f3"
