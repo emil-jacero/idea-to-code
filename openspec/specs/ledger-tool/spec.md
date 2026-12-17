@@ -184,7 +184,7 @@ After each write the tool SHALL write the SHA-256 of the ledger to `questions.ya
 - **THEN** the exit code is 1 and the output names the hash file
 
 ### Requirement: The check finds a broken ledger
-`check` SHALL fail on an unknown value of `phase`, `scope`, `kind`, `status`, `type` or `leads_to`, on an id that stands twice, on `replaces` that names no entry, and on `opened_by` that names neither an entry nor the word `idea`. The values of `phase` SHALL be `idea`, `build` and `verify`, and `check` SHALL also accept `explore` and `propose` in a ledger written before the Idea phase existed.
+`check` SHALL fail on an unknown value of `phase`, `scope`, `kind`, `status`, `type` or `leads_to`, on an id that stands twice, on `replaces` that names no entry, and on `opened_by` that names neither an entry nor the word `idea`. The values of `phase` SHALL be `idea`, `build`, `verify` and `ship`, and `check` SHALL also accept `explore` and `propose` in a ledger written before the Idea phase existed.
 
 #### Scenario: A duplicate id
 - **WHEN** `check` runs on a ledger in which two entries hold the id `dup`
@@ -247,7 +247,7 @@ On its first write, the tool SHALL rewrite an open ledger that is not in the str
 - **THEN** the exit code is 1 and the file is byte for byte the same
 
 ### Requirement: The tool appends the events of a run
-`event` SHALL append one event of the step `idea`, `build` or `verify` and the kind `started`, `ended` or `stopped` to `run.yaml`, with the time from the clock and a note. It SHALL refuse the step `explore` or `propose` for a new event, and SHALL accept `run.yaml` of an earlier run that holds events of those steps. It SHALL require a note for `stopped`. It SHALL change no earlier event, and it SHALL create `run.yaml` with the name and the creation time when none exists.
+`event` SHALL append one event of the step `idea`, `build`, `verify` or `ship` and the kind `started`, `ended` or `stopped` to `run.yaml`, with the time from the clock and a note. It SHALL refuse the step `explore` or `propose` for a new event, and SHALL accept `run.yaml` of an earlier run that holds events of those steps. It SHALL require a note for `stopped`. It SHALL change no earlier event, and it SHALL create `run.yaml` with the name and the creation time when none exists.
 
 #### Scenario: A step starts
 - **WHEN** a session runs `event --step idea --event started` on a run folder with no `run.yaml`
@@ -268,6 +268,10 @@ On its first write, the tool SHALL rewrite an open ledger that is not in the str
 #### Scenario: An old run.yaml takes a new event
 - **WHEN** a session runs `event --step idea --event started` on a run folder whose `run.yaml` holds events of the steps `explore` and `propose`
 - **THEN** the old events are the same, and the new event is the last one
+
+#### Scenario: Ship starts
+- **WHEN** a session runs `event --step ship --event started` on a run folder
+- **THEN** `run.yaml` holds one more event `started` of the step `ship`, and the earlier events are the same
 
 ### Requirement: A question can go to the Inbox
 `ask --via inbox` SHALL write the entry first. It SHALL then send a Plannotator question block built from the same entry, with the options in their natural order and `Recommended: <label>` on its own line after them, by `plannotator inbox call send_message`. The tool SHALL send nothing unless the command asks for it.
@@ -415,7 +419,7 @@ Each `pull` SHALL save the full read of each thread that it read, as one file pe
 - **AND** `rename` and `autonomy set` still work on that file
 
 ### Requirement: A new write names the phase idea
-`ask`, `choice` and `replace` SHALL take `idea`, `build` or `verify` as `--phase`. They SHALL refuse `explore` and `propose` for a new write, SHALL exit 2 and SHALL write nothing. A ledger that holds an entry of the phase `explore` or `propose` SHALL stay valid, and its entries SHALL be read as entries of the Idea phase.
+`ask`, `choice` and `replace` SHALL take `idea`, `build`, `verify` or `ship` as `--phase`. They SHALL refuse `explore` and `propose` for a new write, SHALL exit 2 and SHALL write nothing. A ledger that holds an entry of the phase `explore` or `propose` SHALL stay valid, and its entries SHALL be read as entries of the Idea phase.
 
 #### Scenario: A question in the Idea phase
 - **WHEN** a session runs `ask --phase idea` with a complete question
@@ -424,6 +428,10 @@ Each `pull` SHALL save the full read of each thread that it read, as one file pe
 #### Scenario: An old phase for a new write
 - **WHEN** a session runs `ask --phase explore` with a complete question
 - **THEN** the exit code is 2, the output names the phase, and the ledger holds no new entry
+
+#### Scenario: A question in Ship
+- **WHEN** a session runs `ask --phase ship` with a complete question
+- **THEN** the ledger holds an open entry with `phase: ship`
 
 ### Requirement: The settled command finds the open entries
 `settled --run <run folder>` SHALL read the ledger of the run folder and exit 0 when no entry holds the status `open` and no settled entry holds a `second_look`. It SHALL exit 1 and list each such entry otherwise, and SHALL say for each whether it is open or waits for a second look. It SHALL write nothing. It SHALL exit 2 and name the missing file when the run folder holds no `questions.yaml`.
