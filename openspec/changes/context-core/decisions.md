@@ -60,6 +60,12 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 - **Now:** No one: Verify commits no list of leads; it writes a note of each debt entry in the run's log
 - **Decided by:** owner
 
+### Seam of the skill text
+
+- **Before:** Unit tests that read the skills for the new commands and for no old ledger.py call, plus one live trial of a whole run at the reconcile pass
+- **Now:** Not proven by a test: the skill-text slices are text-only slices, checked by verify's reader and the live trial of a whole run; one tree-check rule refuses any kit file that names the old ledger tool or its files, as check i does for the old config keys, tested by running the check on a scratch tree
+- **Decided by:** owner
+
 ## Product design
 
 | Decision | Decided | By |
@@ -223,12 +229,14 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | Seam of the prints | Their command line on fixture logs, compared with expected files: decisions, leads, resume summary, phase-end batch cards; each print checked for no home path and no message text beyond the owner quotes it is meant to show | agent |
 | Seam of the outputs | The command line that applies the owner's answers of a phase-end batch to confirmed records and writes the drafts of rule, check, decision record or glossary term into the run folder | agent |
 | Seam of the config key | The command line of check_config.py on fixture i2c.yaml files, as the config tests do today | agent |
-| Seam of the skill text | Unit tests that read the skills for the new commands and for no old ledger.py call, plus one live trial of a whole run at the reconcile pass | agent |
 | Gap: what proves the state of a pull request or issue that an artifact mention stamps? | A stub gh command named by an environment variable in the extractor's tests; the real gh is not reached by any test | agent |
 | Which parts make up the capture system? | Core library (record form, type registry, append and replay, checks); record command; Inbox reader; capture hooks; proposer (owner messages and the transcript net); artifact extractor; search; prints (decisions, leads, resume, phase-end batch); outputs (rule, check, decision record, glossary from confirmed records); converter of old ledgers; config key; skill text | agent |
 | Seam of the converter | Its command line on copies of the old ledgers of the runs at work at the time of the reconcile pass | agent |
 | When should the live headless trial of the capture hooks run, now that verify of change 4 ran no real model, session or Inbox? | In change 6's whole live run (its section 11), when the skills write the session event | owner |
 | Where does a lead live after its run ends, now that the Verify change keeps a debt list? | The debt list is the one list; every debt entry that Verify makes also gets a note with no status in the run's log; change 6 removes change 5's leads list, lead cards, lead states, issue text and docs/leads.md | owner |
+| Where do the ledger.py commands name, thread, part and block go when the old ledger is removed? | Port them into the context commands: the thread and the part as event records, the name check and the box of the pull request as context commands, with MODIFIED deltas of the four specs and a task in S5 | owner |
+| How is the seam of the skill text proven, now that the suite holds no word test? | As a, plus one tree-check rule in check_tree.py that refuses ledger.py, questions.yaml and run.yaml under skills/, hooks/ and docs/reference/ (converter and migration notes allowed), tested by planting a string in a scratch tree | owner |
+| Seam of the skill text | Not proven by a test: the skill-text slices are text-only slices, checked by verify's reader and the live trial of a whole run; one tree-check rule refuses any kit file that names the old ledger tool or its files, as check i does for the old config keys, tested by running the check on a scratch tree | owner |
 
 ### Where does the capture of your Inbox activity read from?
 
@@ -354,14 +362,6 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 ---
 
-### Seam of the skill text
-
-> Unit tests that read the skills for the new commands and for no old ledger.py call, plus one live trial of a whole run at the reconcile pass
-
-**Why:** Catches stale calls and missing rules (the Verify agent records every lead), misses whether agents follow the text, which the live trial shows.
-
----
-
 ### Gap: what proves the state of a pull request or issue that an artifact mention stamps?
 
 > A stub gh command named by an environment variable in the extractor's tests; the real gh is not reached by any test
@@ -409,6 +409,39 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 - The debt list is the one list; the run's log notes nothing about leads: A resumed session and the later learning skill do not see what Verify found
 - The context log is the one list; the debt list moves into it and the Debt skill is rewritten: Rewrites a skill the owner designed days ago; change 6 grows a lot
+
+---
+
+### Where do the ledger.py commands name, thread, part and block go when the old ledger is removed?
+
+> Port them into the context commands: the thread and the part as event records, the name check and the box of the pull request as context commands, with MODIFIED deltas of the four specs and a task in S5
+
+**Why:** the context system keeps a run's state in one place
+
+**Not chosen:**
+
+- Keep a small tool with only these four commands beside the context commands: Two places for the run's state, which the context system set out to end
+
+---
+
+### How is the seam of the skill text proven, now that the suite holds no word test?
+
+> As a, plus one tree-check rule in check_tree.py that refuses ledger.py, questions.yaml and run.yaml under skills/, hooks/ and docs/reference/ (converter and migration notes allowed), tested by planting a string in a scratch tree
+
+**Why:** keeps the no-word-test rule; the tree-check rule fails a stale old call at every commit, as check i does for the old config keys
+
+**Not chosen:**
+
+- Not proven by a test: the skill-text slices build as text-only slices, S1's word test goes, verify's reader and the live trial of S11 check the rules: About 120 scenarios get no test; a stale ledger.py call is caught only by review
+- A MODIFIED delta of plugin-release that exempts the skill text of the context system: Goes against the owner's answer of four days ago and brings back the tests #64 removed
+
+---
+
+### Seam of the skill text
+
+> Not proven by a test: the skill-text slices are text-only slices, checked by verify's reader and the live trial of a whole run; one tree-check rule refuses any kit file that names the old ledger tool or its files, as check i does for the old config keys, tested by running the check on a scratch tree
+
+**Why:** owner's answer to the build's design flaw at S4
 
 ## Program design
 
@@ -898,6 +931,7 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | How is the design cut into changes, and in what order? | Six changes in order: (1) core, record command and prints; (2) Inbox reader, interactions and attachment artifacts; (3) artifact extractor for message bodies and transcripts; (4) capture hooks, proposer, transcript net, phase-end batch and the config key; (5) leads, search and outputs; (6) the reconcile change: converter, every skill moved to the new commands, the old ledger removed. Changes 1 to 5 are built beside the old ledger; change 6 runs after Ship | agent |
 | How does this run write several changes? | This run writes the design once (a design document for the whole system) and one change folder for each of the six changes, each on its own branch stacked on the one before; one plan gate covers all six; the ledger moves into the folder of change 1, and the others name it | agent |
 | How should the scenario 'No GitHub remote' of context-artifacts be split between slices S2 and S4? | Split the scenario into a commit half in S2 and a PR half in S4, keeping the requirement text | owner |
+| In what order does the build run the open slices after the refine? | By the line under ## Slices: S14, S15, S4, S5, S6, S7, S16, S8, S12, S9, S10, S11 | agent |
 
 ### How is the design cut into changes, and in what order?
 
@@ -933,3 +967,15 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 - Move the whole scenario to S4: the no-remote commit code of S2 goes untested until S4
 - Keep it in S2 and let S2 build the PR matcher for the no-remote case: S2 does part of the work of S4 and tasks 2.2 and 4.2 overlap
+
+---
+
+### In what order does the build run the open slices after the refine?
+
+> By the line under ## Slices: S14, S15, S4, S5, S6, S7, S16, S8, S12, S9, S10, S11
+
+**Why:** The gate of a slice checks only the boxes of the slices it depends on, and a fix slice runs next; the line keeps each Depends on line met and lets S9 end the tree-check rule with no allow list
+
+**Not chosen:**
+
+- By slice number: S4 waits on S14 and S5 on S15, and S9 must end with no allow list, so number order stops at the gate as blocked

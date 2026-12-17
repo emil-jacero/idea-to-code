@@ -149,6 +149,17 @@ The converter SHALL write the `autonomy` block of `run.yaml` as an `event` of th
 - **WHEN** a run file holds no `autonomy` block
 - **THEN** the log holds no `event` of the kind `autonomy`
 
+### Requirement: The part of a cut run becomes an event
+The converter SHALL write the `part` block of `run.yaml` as an `event` of the kind `part` with its number, its total and the change before it. It SHALL refuse, by its name, a block of `run.yaml` that no record type holds.
+
+#### Scenario: A part of a cut run
+- **WHEN** a run file holds a `part` block with the number 4, the total 6 and `after` `context-artifacts`
+- **THEN** the log holds one `event` of the kind `part` with the number 4, the total 6 and `after` `context-artifacts`, and its `source.ref` names the `part` block of `run.yaml`
+
+#### Scenario: A block that no type holds
+- **WHEN** a run file holds a block whose name no record type holds
+- **THEN** the converter exits 1, names that block on standard error, and writes no `log.jsonl`
+
 ### Requirement: Each record keeps the old id and the old time
 Each record that the converter writes SHALL hold the old id in its `source.ref`, as `questions.yaml#` and the id, and the time of the old record in `at`. The source kind SHALL be `tool`.
 

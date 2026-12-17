@@ -10,12 +10,13 @@ The context system is built beside the old question ledger, and nothing calls it
 - Verify keeps its finding records and the debt log as the Verify change built them: the debt log is the one list of leads. For each lead and each item outside the change that gets a debt entry, the session writes a note in the run's log, a `lead` record that names the entry, so that a resumed session and a later Analyse-and-Learn skill see it. The note has no state.
 - The lead list of change 5 goes: `context-print leads` with its cards and `docs/leads.md`, the states of a lead, the match of a lead card in the Inbox reader, and `context-output issue`. The resume print lists the notes.
 - `hooks/compaction.py` finds the run of a session by the log, and the text after a compaction names the resume print.
-- The features that the Build, Verify and Ship changes (and the workspace and reporting changes) added to the old tool are ported to the log.
+- The features that the Build, Verify and Ship changes (and the workspace and reporting changes) added to the old tool are ported to the log. The four commands that the PR rewrite added move into the context commands: `context-print name` checks a run name, `context-print block` prints the box of a pull request, and the thread and the part of a run are `event` records of the kinds `thread` and `part`. `context-record add critical` takes a criterion of the project's test strategy, as `ledger.py critical add` does.
+- No test reads the prose of a skill: the skill text is checked by verify's reader and the live trial, and a new check of the tree check fails any skill, hook, reference doc or `README.md` that names `ledger.py`, `questions.yaml`, `run.yaml` or `idea-to-code:ledger`. The word test that the build wrote before it stopped, `maintainer/test_context_skill_text.py`, is removed.
 - The specs `ledger-tool` and the ledger parts of `question-ledger` are removed; the specs of the Idea phase, the run folder, the side steps, the unknowns, the evidence for writers, the slice build, the compaction hooks, the chief of staff, the run autonomy and the plugin release are modified to say the log.
 - The check script accepts `global.capture.proposals` (moved here from change 4, so that the key and its version land together), and the config version is raised to the next free one for it, with a step of the migration program, a section of the migration guide and a record of the version.
 - One live trial of a whole run on the new commands.
 
-Out of scope: any new record type, command or hook; the conversion of archived ledgers; the merge and the release of the six changes.
+Out of scope: any new record type or hook, and any command beyond what the old tool already did; the conversion of archived ledgers; the merge and the release of the six changes.
 
 ## User stories
 
@@ -28,7 +29,7 @@ Out of scope: any new record type, command or hook; the conversion of archived l
 
 ### New Capabilities
 
-- `context-convert`: the converter that turns the old ledger and run file of a run at work into a log.
+- `context-convert`: the converter that turns the old ledger and run file of a run at work into a log, the part of a cut run included.
 - `context-skills`: what the skills and docs say once they use the context commands: the one skill, the events of a step, the rules of the grill and the write stage, the gates, the Inbox, the lead notes of Verify, the ported features, the removal of the old tool, the docs and the live trial.
 
 ### Modified Capabilities
@@ -40,10 +41,14 @@ Out of scope: any new record type, command or hook; the conversion of archived l
 - `context-leads` (change 5): a lead becomes a note with an optional debt id and no state; the requirements of the list, the cards, the card match and the open leads removed; the resume print lists the notes.
 - `context-output` (change 5): the two requirements of the issue text removed.
 - `config-migration`: a requirement for the capture step.
+- `tree-check`: the check of the old ledger tool added, and the list of what the tree check fails on modified.
+- `plannotator-inbox`, `pull-request`: the thread and the box of a pull request come from the log and `context-print block`.
+- `context-print` (change 1): ADDED the prints `name` and `block`.
+- `context-log` (change 1): ADDED the `event` kinds `thread` and `part`.
 - `project-config`: ADDED the key `global.capture.proposals`.
 
 ## Impact
 
-- Files: `skills/ledger/` removed; `skills/context/` gains the converter and loses the lead list, the lead cards, their match in the Inbox reader and the issue text (`context-print.py`, `context-inbox.py`, `context-output.py`, the core and the type file `lead`); the files under `skills/grilling/`, `skills/idea/`, `skills/build/`, `skills/slice-build/`, `skills/verify/`, `skills/owner-gate/`, `skills/inbox/`, `skills/chief-of-staff/`, `skills/research/`, `skills/prototype/` and `skills/domain-modeling/`; `hooks/compaction.py`; `skills/setup/` (step, guide section); `maintainer/check_tree.py`; the tests under `maintainer/`; the docs under `docs/reference/`, `GLOSSARY.md` and `README.md`.
+- Files: `skills/ledger/` removed; `skills/context/` gains the converter and loses the lead list, the lead cards, their match in the Inbox reader and the issue text (`context-print.py`, `context-inbox.py`, `context-output.py`, the core and the type file `lead`); the files under `skills/grilling/`, `skills/idea/`, `skills/build/`, `skills/slice-build/`, `skills/verify/`, `skills/owner-gate/`, `skills/inbox/`, `skills/chief-of-staff/`, `skills/research/`, `skills/prototype/` and `skills/domain-modeling/`; the files under `skills/pr/`, `skills/debt/` and `skills/ship/`, and `skills/chief-of-staff/start_worker.py`; `hooks/compaction.py`; `skills/setup/` (step, guide section); `maintainer/check_tree.py` (the check of the old ledger tool); the tests under `maintainer/`; the docs under `docs/reference/`, `GLOSSARY.md` and `README.md`.
 - Config: a new config version and a record under `maintainer/fixtures/setup-version/`, as `AGENTS.md` asks.
 - Systems: the runs at work on the owner's machine get a `log.jsonl` in their run folders.

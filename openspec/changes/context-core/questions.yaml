@@ -47,7 +47,7 @@ claims:
     claim: "An unmerged design proposes one append-only log of five record types (decision, want, like, correction, fact) across all phases, with 12 decisions by the owner"
     mark: true
     source: "origin/docs/capture-system:docs/design/capture-system.md"
-    read_at: "4c2768b"
+    read_at: "1b2b1fb"
   - id: "c10"
     claim: "Plannotator exports the decisions of a thread in a versioned form (export-decisions v1) with options, pros, cons, pick, note, recommendation taken and times, but no comments, reactions or annotations"
     mark: true
@@ -108,6 +108,36 @@ claims:
     mark: true
     source: "evidence/06-proto-similarity-search"
     read_at: "ee0eb69"
+  - id: "c22"
+    claim: "The main spec requires that the name of a change is checked with ledger.py name when the run takes it"
+    mark: true
+    source: "openspec/specs/idea-phase/spec.md:162"
+    read_at: "1b2b1fb"
+  - id: "c23"
+    claim: "The main spec requires that a change takes the run name and its run.yaml holds its part"
+    mark: true
+    source: "openspec/specs/idea-phase/spec.md:544"
+    read_at: "1b2b1fb"
+  - id: "c24"
+    claim: "The main spec requires one name for a run's thread, folder and card, with the thread recorded in run.yaml"
+    mark: true
+    source: "openspec/specs/plannotator-inbox/spec.md:127"
+    read_at: "1b2b1fb"
+  - id: "c25"
+    claim: "The main spec requires that a pull request of a run names its thread at the top, in the box that ledger.py block prints"
+    mark: true
+    source: "openspec/specs/pull-request/spec.md:9"
+    read_at: "1b2b1fb"
+  - id: "c26"
+    claim: "The main spec requires one form for the name of a worker session, checked with ledger.py name"
+    mark: true
+    source: "openspec/specs/chief-of-staff/spec.md:69"
+    read_at: "1b2b1fb"
+  - id: "c27"
+    claim: "The main spec requires that the tree check keeps only checks that a tool, a link or a leak guard relies on"
+    mark: true
+    source: "openspec/specs/tree-check/spec.md:27"
+    read_at: "1b2b1fb"
 critical:
   - behaviour: "The log keeps every record written"
     criterion: "lost-data"
@@ -1327,7 +1357,7 @@ entries:
     phase: "idea"
     scope: "architecture"
     kind: "choice"
-    status: "settled"
+    status: "replaced"
     opened_by: "q19"
     replaces: null
     asked: "2026-12-12T10:58:03Z"
@@ -3633,3 +3663,162 @@ entries:
       via: "chat"
       message: null
       key: null
+  - id: "q103"
+    type: "decision"
+    phase: "build"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-17T15:43:01Z"
+    question: "Where do the ledger.py commands name, thread, part and block go when the old ledger is removed?"
+    background: "The PR rewrite (#67) added ledger.py name, thread, part and block after this plan was written. Main specs still require them (ledger-tool, idea-phase, plannotator-inbox, pull-request), nine files call them, and no task of context-reconcile ports them, so S5, S6 and S9 cannot meet their Done when lines."
+    options:
+      a: "Port them into the context commands: the thread and the part as event records, the name check and the box of the pull request as context commands, with MODIFIED deltas of the four specs and a task in S5"
+      b: "Keep a small tool with only these four commands beside the context commands"
+    pros:
+      a: "One tool for the run's state, as the context system intends"
+      b: "Less work now"
+    cons:
+      a: "More work in S5 and four more spec deltas"
+      b: "Two places for the run's state, which the context system set out to end"
+    recommended: "a"
+    reason: "the context system exists to hold the run's state in one log; a second tool for four commands undoes that"
+    stakes: "whether S5, S6 and S9 can finish"
+    stopped: null
+    holds_up: "S5, S6 and S9 of context-reconcile"
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: "the context system keeps a run's state in one place"
+      by: "owner"
+      rule: null
+      at: "2026-12-17T15:48:34Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q104"
+    type: "decision"
+    phase: "build"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q31"
+    replaces: null
+    asked: "2026-12-17T15:43:11Z"
+    question: "How is the seam of the skill text proven, now that the suite holds no word test?"
+    background: "The plan proves the skill text (S4, S5, S6, S8, the text of S7, S9's search) with unit tests that read the skills. Since #64, the requirement 'The suite holds no word test' of plugin-release forbids any test that searches the prose of a Markdown file, from the owner's answer 'No word tests at all'. The plan predates it, and S1's test_context_skill_text.py is already such a test."
+    options:
+      a: "Not proven by a test: the skill-text slices build as text-only slices, S1's word test goes, verify's reader and the live trial of S11 check the rules"
+      b: "A MODIFIED delta of plugin-release that exempts the skill text of the context system"
+      c: "As a, plus one tree-check rule in check_tree.py that refuses ledger.py, questions.yaml and run.yaml under skills/, hooks/ and docs/reference/ (converter and migration notes allowed), tested by planting a string in a scratch tree"
+    pros:
+      a: "Keeps the owner's answer exactly"
+      b: "The plan stands as written"
+      c: "A stale old call fails on every commit, with no assertion on prose"
+    cons:
+      a: "About 120 scenarios get no test; a stale ledger.py call is caught only by review"
+      b: "Goes against the owner's answer of four days ago and brings back the tests #64 removed"
+      c: "#64 dropped the tree check's wording checks; a name ban may read as a word test by another route"
+    recommended: "c"
+    reason: "c keeps the owner's rule and keeps a running check on the one failure review most likely misses: a stale call of the old tool"
+    stakes: "how S4 to S9 are built and tested"
+    stopped: "the build of context-reconcile at S4"
+    holds_up: null
+    predicted_answer: "c"
+    predicted_outcome: "none"
+    answer:
+      choice: "c"
+      text: null
+      why: "keeps the no-word-test rule; the tree-check rule fails a stale old call at every commit, as check i does for the old config keys"
+      by: "owner"
+      rule: null
+      at: "2026-12-17T15:48:33Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    second_look: "q105"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q105"
+    type: "decision"
+    phase: "build"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q104"
+    replaces: "q31"
+    asked: "2026-12-17T15:48:39Z"
+    question: "Seam of the skill text"
+    background: null
+    options:
+      a: "Not proven by a test: the skill-text slices are text-only slices, checked by verify's reader and the live trial of a whole run; one tree-check rule refuses any kit file that names the old ledger tool or its files, as check i does for the old config keys, tested by running the check on a scratch tree"
+    pros: null
+    cons: null
+    recommended: "a"
+    reason: "The suite holds no word test (plugin-release, owner's answer in testing-optimization); the tree-check rule still fails a stale call of the old tool at every commit"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: null
+    predicted_outcome: null
+    answer:
+      choice: "a"
+      text: null
+      why: "owner's answer to the build's design flaw at S4"
+      by: "owner"
+      rule: null
+      at: "2026-12-17T15:48:39Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q106"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q105"
+    replaces: null
+    asked: "2026-12-17T16:05:36Z"
+    question: "In what order does the build run the open slices after the refine?"
+    options:
+      a: "By the line under ## Slices: S14, S15, S4, S5, S6, S7, S16, S8, S12, S9, S10, S11"
+      b: "By slice number"
+    cons:
+      b: "S4 waits on S14 and S5 on S15, and S9 must end with no allow list, so number order stops at the gate as blocked"
+    recommended: "a"
+    reason: "The gate of a slice checks only the boxes of the slices it depends on, and a fix slice runs next; the line keeps each Depends on line met and lets S9 end the tree-check rule with no allow list"
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T16:05:36Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null

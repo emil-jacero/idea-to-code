@@ -239,3 +239,23 @@
 ### Requirement: The lint reads no line inside a code block of the design
 **Reason**: The ledger tool `skills/ledger/ledger.py` is removed: the context system replaces the question ledger.
 **Migration**: The checks are `context-record check` with its flags `--settled`, `--claims` and `--change`; the requirements of the checks are in the specs of the context system.
+
+### Requirement: A criterion of the project comes from the test strategy document
+**Reason**: The ledger tool `skills/ledger/ledger.py` is removed: the context system replaces the question ledger.
+**Migration**: `context-record add critical` takes a criterion of the project's test strategy document: the requirement "The features of the changes released meanwhile run on the log" of the capability `context-skills`.
+
+### Requirement: The tool checks a name and gives its kebab form
+**Reason**: The ledger tool `skills/ledger/ledger.py` is removed: the context system replaces the question ledger.
+**Migration**: `context-print name` checks a run name and prints its kebab form: the requirement "The name print checks a run name and gives its kebab form" of the capability `context-print`.
+
+### Requirement: A new name is checked against the names taken
+**Reason**: The ledger tool `skills/ledger/ledger.py` is removed: the context system replaces the question ledger.
+**Migration**: `context-print name --new` checks the names taken: the requirement "A new name is checked against the names taken" of the capability `context-print`.
+
+### Requirement: The run records its thread and its part
+**Reason**: The ledger tool `skills/ledger/ledger.py` and `run.yaml` are removed: the context system replaces the question ledger.
+**Migration**: The thread and the part of a run are `event` records of the kinds `thread` and `part` in its log: the requirement "The thread and the part of a run are events" of the capability `context-log`.
+
+### Requirement: The tool prints the box of a pull request
+**Reason**: The ledger tool `skills/ledger/ledger.py` is removed: the context system replaces the question ledger.
+**Migration**: `context-print block` prints the box from the log: the requirement "The block print gives the box of a pull request" of the capability `context-print`.

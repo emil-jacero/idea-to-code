@@ -149,3 +149,29 @@ Right after the section `## Least confident`, the plan gate SHALL show each crit
 #### Scenario: The owner removes a mark
 - **WHEN** the owner says at the plan gate that a marked behaviour is not critical
 - **THEN** the log holds a `status` `dropped` on that mark by the owner, with the owner's reason, and the next plan commit holds the decisions file without it
+
+### Requirement: The name of a change is checked when the run takes it
+Before it creates the run folder, the Idea phase SHALL check the name of the run with the name check of the context commands, `context-print name --new`. When an active change or a branch holds the name and the input did not name that change, it SHALL ask the owner one question before any write: refine that change, or take a new name. A name that changes later SHALL be checked in the same way. The write stage SHALL ask no question on the name.
+
+#### Scenario: The name is taken by an active change
+- **WHEN** the owner types `/idea-to-code:idea` with an idea, and the name that the session takes for it is the name of an active change folder
+- **THEN** the session asks one question, refine that change or take a new name, and writes no run folder before the answer
+
+#### Scenario: The name is free
+- **WHEN** no change folder, no branch and no run folder holds the kebab form of the name of the run, and the name is within its limit
+- **THEN** the session creates the run folder and asks no question on the name
+
+#### Scenario: The write stage asks no name question
+- **WHEN** the write stage creates the branch of a change whose name was checked at Intake
+- **THEN** it asks the owner nothing on the name
+
+### Requirement: The change takes the run name
+The write stage SHALL give the change the kebab form of the run name, so the change, its branch and the run folder carry one name. Only when the run is cut into several changes SHALL each change take a name of its own, and the session SHALL record the part of each change as an `event` of the kind `part` in the log of the run folder of that change.
+
+#### Scenario: A run of one change
+- **WHEN** the write stage writes the one change of the run named `PR Rewrite`
+- **THEN** the change folder and the branch are `pr-rewrite`, and the run folder is not renamed
+
+#### Scenario: A run cut into several changes
+- **WHEN** a run is cut into six changes
+- **THEN** the log of the run folder of each change holds an `event` of the kind `part` with its number, the total 6 and the change before it

@@ -150,8 +150,12 @@ Each feature that the Build, Verify and Ship changes, and any other change relea
 - **THEN** the build writes a `decision` that names the old decision in `replaces`, and `context-print decisions` shows it under `## Changed in the build`
 
 #### Scenario: A critical mark by a criterion of the test strategy
-- **WHEN** the test strategy of the project names a criterion beyond the four built in
-- **THEN** `context-record add critical` accepts that criterion and refuses one that neither list holds
+- **WHEN** the test strategy of the project names a criterion beyond the four built in, under `## Criteria of a critical behaviour`
+- **THEN** `context-record add critical` accepts that criterion and writes the path of the document as `criterion_from`, and refuses one that neither list holds with exit 1 and the criteria it accepts
+
+#### Scenario: A repo with no test strategy
+- **WHEN** a session runs `context-record add critical --criterion "destructive operation"` in a repo whose `i2c.yaml` names no test strategy document
+- **THEN** the exit code is 1, the output lists the four criteria, and nothing is written
 
 #### Scenario: A finding record of Verify
 - **WHEN** Verify writes a finding record
@@ -177,8 +181,8 @@ The plugin SHALL hold no `skills/ledger/` folder, no `maintainer/test_ledger*.py
 - **THEN** none of the old ledger tests and none of their fixtures stands there
 
 #### Scenario: The skills hold no old call
-- **WHEN** the text of every file under `skills/` and `hooks/` and every doc under `docs/reference/` is searched for `ledger.py`, `questions.yaml` and `run.yaml`
-- **THEN** only the converter's own text and the migration notes hold them
+- **WHEN** the tree check runs on the plugin
+- **THEN** its check of the old ledger tool passes with no allow list, so no file under `skills/` or `hooks/`, no doc under `docs/reference/` and not `README.md` names `ledger.py`, `questions.yaml` or `run.yaml`, apart from the converter and the migration files
 
 ### Requirement: The reference docs describe the context system
 The docs under `docs/reference/` and the `README.md` SHALL describe the log, the commands, the prints and the note of a lead in place of the question ledger, and SHALL name the key `global.capture.proposals`.
