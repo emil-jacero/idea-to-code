@@ -25,12 +25,31 @@ Assumptions of this file (the spec and the design leave them open; the code writ
   and `none`.
 - An answer with no why holds `why: null` or no key `why`.
 - `check` prints a warning as a line that starts with `warning:`.
+
+Slice S2 (a card goes through the Inbox round). Its tests put the fake
+maintainer/fixtures/plannotator_fake/plannotator first on the PATH, with the helpers of
+maintainer/test_ledger_inbox.py, and pick a read mode `multi-...` of the fake (see the docstring of
+the fake). Assumptions of these tests:
+
+- The fake gives the question of the card the choices of the three boxes and then `None of these`,
+  and returns the ticked labels in `answer.selected`, in the order of the choices, as
+  evidence/01-multi-answer-shape/questions.json shows. An answer in words holds them in
+  `answer.other`, as on a single-pick question; the evidence holds no such case.
+- `pull` settles a card with `answer.by` owner and `answer.at` the `picked_at` of the question, as
+  for a question, and exits 0 when it settled the card.
+- A card that stays open because it was skipped or not sent gives exit 0, as a skipped question
+  does. A card with `None of these` ticked together with a box gives exit 1, and the output names
+  its id and holds the word `contradict` (as in "contradicts itself").
+- A ticked label that names no box refuses the whole pull, also when a box is ticked beside it:
+  the ledger and its hash file stay byte for byte the same.
 """
 
+import json
 import re
 import unittest
 
 from maintainer import test_ledger as base
+from maintainer import test_ledger_inbox as inbox
 
 QUESTION = "Which of your Architecture design answers become a decision record?"
 BACKGROUND = "Three answers of the owner settled the shape of the upload service. A record keeps the reason of each for later readers."
@@ -46,6 +65,15 @@ OUTCOME = "Two decision records in docs/adr"
 NOTE = "The queue is an operations choice, not a record."
 WORDS = "Write one record that holds the retries and the gateway."
 NONE_BOX = "None of these"
+UNKNOWN_LABEL = "Retries live in the job"  # a ticked label of the fake that is no box
+MESSAGE = "msg_01J8K2M3N4P5Q6R7S8T9V0W1X2"  # the message id of the fake send
+KEY = "q-0f3a9c21"  # the question key of the fake send
+CARD_CHOICE_LINES = [
+    "- [ ] Retries live in the config — passes all five tests",
+    "- [ ] One queue per tenant",
+    "- [ ] Uploads go through the gateway",
+    "- [ ] None of these",
+]
 
 
 class CardCase(base.DecisionCase):
@@ -483,6 +511,221 @@ class TestDoneWhen(CardCase):
         self.assertIsNone(entry["answer"].get("why"))
         code, out = self.check()
         self.assertEqual(code, 0, out)
+
+
+class CardRoundCase(CardCase, inbox.RoundCase):
+    """Helpers of the Inbox round of a card (slice S2): the fake first on the PATH, with the boxes as its labels."""
+
+    def use_fake(self, mode="ok", read="unanswered"):
+        super().use_fake(mode, read)
+        self.extra["FAKE_PLANNOTATOR_PROMPT"] = QUESTION
+        self.extra["FAKE_PLANNOTATOR_LABELS"] = json.dumps(list(BOXES.values()))
+
+    def sent_card(self, read, **over):
+        """Send a card of three boxes, recommended a and c, to the fake Inbox; the clock moves on after."""
+        self.use_fake("ok", read)
+        code, out = self.card(via="inbox", **over)
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["kind"], "multi", out)
+        self.assertEqual(entry["asked_in"]["via"], "inbox", out)
+        self.now = self.T_ANSWER
+        return entry["id"]
+
+    def card_choice_lines(self, block):
+        return [line for line in block if line.startswith("- [ ] ")]
+
+
+class TestTheCardsOfARoundHoldACard(CardRoundCase):
+    def test_a_round_of_a_question_and_a_card_gives_a_question_block_and_a_question_multi_block(self):
+        # Scenario: The cards of a round hold a multi-choice card
+        # Fails when: cards leaves out the block of an open card, prints a card as a plain :::question block, puts the blocks out of the order of the entries, or changes the ledger
+        self.use_fake()
+        code, out = self.ask_second()
+        self.assertEqual(code, 0, out)
+        code, out = self.card()
+        self.assertEqual(code, 0, out)
+        before = self.files()
+        code, out = self.cards()
+        self.assertEqual(code, 0, out)
+        blocks = self.blocks(out)
+        self.assertEqual([block[0] for block in blocks], [":::question", ":::question-multi"], out)
+        self.assertIn(self.SECOND, blocks[0])
+        self.assertIn(QUESTION, blocks[1])
+        self.assertEqual(self.card_choice_lines(blocks[1]), CARD_CHOICE_LINES)
+        self.assertEqual(self.files(), before, "cards changes no file")
+        self.assertEqual(self.calls(), [], "cards makes no call to plannotator")
+
+    def test_a_card_that_is_sent_to_the_inbox_has_no_block(self):
+        # Scenario: The cards of a round hold a multi-choice card
+        # Fails when: cards prints the block of a card that was already sent to the Inbox
+        self.sent_card("unanswered")
+        code, out = self.ask_second()
+        self.assertEqual(code, 0, out)
+        code, out = self.cards()
+        self.assertEqual(code, 0, out)
+        blocks = self.blocks(out)
+        self.assertEqual([block[0] for block in blocks], [":::question"], out)
+        self.assertNotIn(QUESTION, out)
+
+
+class TestACardGoesToTheInbox(CardRoundCase):
+    def test_the_send_holds_one_question_multi_block_with_the_boxes_and_the_box_for_none(self):
+        # Scenario: A card goes to the Inbox
+        # Fails when: the send of ask --multi --via inbox holds no :::question-multi block, two blocks, a plain :::question block, or lacks a box of the entry or the box None of these
+        self.sent_card("unanswered")
+        sends = self.sends()
+        self.assertEqual(len(sends), 1, sends)
+        payload = sends[0]["payload"]
+        self.assertIsInstance(payload, dict, "the send JSON must parse")
+        blocks = self.blocks(payload["body"])
+        self.assertEqual([block[0] for block in blocks], [":::question-multi"], payload["body"])
+        self.assertIn(QUESTION, blocks[0])
+        self.assertEqual(self.card_choice_lines(blocks[0]), CARD_CHOICE_LINES)
+
+    def test_the_card_is_in_the_ledger_when_the_send_happens(self):
+        # Scenario: A card goes to the Inbox
+        # Fails when: ask --multi --via inbox sends the card before its entry is written to the ledger
+        self.sent_card("unanswered")
+        sends = self.sends()
+        self.assertEqual(len(sends), 1, sends)
+        self.assertIn(QUESTION, sends[0]["ledger"])
+
+    def test_the_sent_card_holds_asked_in_with_via_inbox_the_message_and_the_key(self):
+        # Scenario: A card goes to the Inbox
+        # Fails when: the sent card does not hold asked_in with via inbox, the message id and the key of the send, or is no longer open
+        self.sent_card("unanswered")
+        entry = self.entries()[-1]
+        self.assertEqual(entry["status"], "open")
+        self.assertEqual(entry["asked_in"], {"via": "inbox", "message": MESSAGE, "key": KEY})
+        self.assertEqual(self.check()[0], 0)
+
+
+class TestAPullReadsThePicksOfACard(CardRoundCase):
+    def test_two_boxes_ticked_with_a_note_settle_the_card_with_a_and_c_the_note_and_the_time_of_plannotator(self):
+        # Scenario: Two boxes ticked in the Inbox
+        # Fails when: pull settles the card with only the first ticked label, with no letter list, without the note as the why, or at the time of the clock in place of the time of Plannotator
+        entry_id = self.sent_card("multi-two-note")
+        code, out = self.pull()
+        self.assertEqual(code, 0, out)
+        self.assertIn(entry_id, out)
+        self.assert_settled_by_pull(entry_id, ["a", "c"], NOTE)
+
+    def test_only_the_box_for_none_ticked_settles_the_card_with_no_letter(self):
+        # Scenario: The box for none ticked
+        # Fails when: pull refuses the label None of these as a label of no box, or settles the card with a letter, the word none or null in place of an empty list
+        entry_id = self.sent_card("multi-none")
+        code, out = self.pull()
+        self.assertEqual(code, 0, out)
+        self.assert_settled_by_pull(entry_id, [], None)
+
+    def test_a_box_that_the_card_does_not_recommend_ticked_with_no_note_is_settled_with_no_why(self):
+        # Scenario: Picks with no note
+        # Fails when: pull keeps a card open, or lists it as needing a why, when the owner ticked a box that the card does not recommend and wrote no note
+        entry_id = self.sent_card("multi-one")
+        code, out = self.pull()
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("why", out.lower())
+        self.assert_settled_by_pull(entry_id, ["b"], None)
+
+    def test_the_recommended_boxes_ticked_with_no_note_are_settled_with_no_why(self):
+        # Scenario: Picks with no note
+        # Fails when: pull gives a card whose recommended boxes were ticked with no note the marked why of the recommendation, or settles it with only the first ticked label
+        entry_id = self.sent_card("multi-two")
+        code, out = self.pull()
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("why", out.lower())
+        self.assert_settled_by_pull(entry_id, ["a", "c"], None)
+
+    def test_a_card_answered_in_words_holds_the_choice_other_and_the_words(self):
+        # Scenario: A card answered in words
+        # Fails when: pull leaves a card answered in words open, or settles it without the choice other or without the words
+        entry_id = self.sent_card("multi-other")
+        code, out = self.pull()
+        self.assertEqual(code, 0, out)
+        self.assert_settled_by_pull(entry_id, "other", None)
+        self.assertEqual(self.entries()[-1]["answer"]["text"], WORDS)
+
+    def test_a_pick_on_a_card_saved_and_not_sent_leaves_the_card_open(self):
+        # Scenario: A pick on a card saved and not sent
+        # Fails when: pull settles a card whose question has the state picked, before the owner sent the reply
+        self.sent_card("multi-picked-unsent")
+        before = self.files()
+        code, out = self.pull()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(self.reads()), 1, "the pull must read the thread")
+        self.assert_open_and_untouched(code, out, before)
+        self.assertNotIn("settled", out)
+
+
+class TestAPullLeavesAnUnclearCardOpen(CardRoundCase):
+    def test_none_of_these_ticked_with_a_box_stays_open_is_listed_as_contradicting_itself_and_exits_1(self):
+        # Scenario: The box for none ticked with another box
+        # Fails when: pull settles a card on which None of these and a box are both ticked, exits 0 on it, or does not list it as a pick that contradicts itself
+        entry_id = self.sent_card("multi-none-and-box")
+        before = self.files()
+        code, out = self.pull()
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("Traceback", out)
+        self.assertIn(entry_id, out)
+        self.assertIn("contradict", out.lower())
+        self.assert_open_and_untouched(code, out, before)
+
+    def test_a_card_that_is_skipped_stays_open(self):
+        # Scenario: A card that is skipped
+        # Fails when: pull settles a card whose answer holds no ticked label, no words and no note, as none or as any other pick
+        self.sent_card("multi-skipped")
+        before = self.files()
+        code, out = self.pull()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(self.reads()), 1, "the pull must read the thread")
+        self.assert_open_and_untouched(code, out, before)
+
+    def test_a_ticked_label_that_names_no_box_exits_1_names_the_label_and_changes_no_entry(self):
+        # Scenario: A ticked label that names no box
+        # Fails when: pull settles a card on a ticked label that is no box of the entry, exits 0, or does not name the label
+        self.sent_card("multi-unknown")
+        before = self.files()
+        code, out = self.pull()
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("Traceback", out)
+        self.assertIn(UNKNOWN_LABEL, out)
+        self.assert_open_and_untouched(code, out, before)
+
+    def test_a_box_ticked_beside_a_label_that_names_no_box_exits_1_and_changes_no_entry(self):
+        # Scenario: A ticked label that names no box
+        # Fails when: pull settles a card on its known ticked label and drops a ticked label beside it that is no box of the entry
+        self.sent_card("multi-box-and-unknown")
+        before = self.files()
+        code, out = self.pull()
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("Traceback", out)
+        self.assertIn(UNKNOWN_LABEL, out)
+        self.assert_open_and_untouched(code, out, before)
+
+
+class TestTheInboxRoundOfACardDoneWhen(CardRoundCase):
+    def test_a_card_is_sent_settled_with_two_letters_settled_with_none_and_left_open_on_none_with_a_box(self):
+        # Done when of slice S2: ask --multi --via inbox sends one :::question-multi block; pull settles with two letters, with no letter for None of these alone, and leaves open with exit 1 for None of these with a box.
+        # Scenario: Two boxes ticked in the Inbox
+        # Fails when: the send holds no single :::question-multi block, or pull does not settle the card with a and c, does not settle a card with only None of these with an empty list, or settles a card with None of these and a box or exits 0 on it
+        first = self.sent_card("multi-two-note")
+        sends = self.sends()
+        self.assertEqual(len(sends), 1, sends)
+        self.assertEqual([block[0] for block in self.blocks(sends[0]["payload"]["body"])], [":::question-multi"])
+        code, out = self.pull()
+        self.assertEqual(code, 0, out)
+        second = self.sent_card("multi-none")
+        code, out = self.pull()
+        self.assertEqual(code, 0, out)
+        third = self.sent_card("multi-none-and-box")
+        code, out = self.pull()
+        self.assertEqual(code, 1, out)
+        by_id = {entry["id"]: entry for entry in self.entries()}
+        self.assertEqual((by_id[first]["status"], by_id[first]["answer"]["choice"]), ("settled", ["a", "c"]))
+        self.assertEqual((by_id[second]["status"], by_id[second]["answer"]["choice"]), ("settled", []))
+        self.assertEqual(by_id[third]["status"], "open")
+        self.assertIsNone(by_id[third].get("answer"))
 
 
 if __name__ == "__main__":
