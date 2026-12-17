@@ -5,19 +5,36 @@
 
 Reads `questions.yaml` (the run folder's, or the file `--ledger` names, for a run whose ledger stands in
 its change folder) and `run.yaml` of the run folder, and writes `<run folder>/log.jsonl` through
-`context_core.append`, once. The records of this version of the map:
+`context_core.append`, once. The map of the old forms to records:
 
-  idea                  a `want` with `idea` true, at the `created` time of `run.yaml`
-  entry kind question   a `question`; a settled one also an `answer` that names it
+  idea                  a `want` with `idea` true, at the oldest time of the run; each older wording of
+                        `idea_history` a later `want`
+  entry kind question   a `question` (`thoughts` folded into `background`; `predicted_outcome`, `observed`
+                        and `leads_to` dropped); a settled or replaced one with an answer also an `answer`
+                        that names it: by owner, by agent with `delegated` for `delegated`, by rule with `rule`
+  entry kind choice     a `decision` (a `con` for each option not picked), by agent or by rule; a question
+                        settled by the agent is a `decision` too; the fields the type has no field for
+                        (pros, con of the pick, recommended, predicted, thoughts, background, stakes,
+                        stopped, holds_up, the answer's why) follow its reason as paragraphs
+  asked_in              a `status` `sent` (ref `<message id>/<key>`); a send in the chat has no ref
+  replaces, opened_by   the same fields of the new record, as the new ids
+  status dropped        a `status` `dropped`
+  kept                  a `status` `kept` for each keep, with its why
+  second_look           no record: the replay finds the second look from the links
+  claim                 a `claim`, at the oldest time of the run
+  critical mark         a `critical`; a dropped one also a `status` `dropped` by who dropped it
   event of run.yaml     an `event`; the steps `explore` and `propose` become `idea`
+  thread of run.yaml    an `event` of the kind `thread` with `name` and the old id as `thread`
+  autonomy of run.yaml  an `event` of the kind `autonomy` with its value
 
-Each record keeps the old time as its `at` and the old id in its `source` (`tool:questions.yaml#<id>`,
-`tool:run.yaml#event-<n>`). The old files stay as they are. It prints one line for each record type,
-`<type>: <count>`. With `--dry-run` it checks the whole run the same way and writes nothing.
+Each record keeps the old time as its `at` and the old id in its `source` (`tool:questions.yaml#<id>`;
+an old item with no id is named `idea`, `idea-history-<n>`, `claim-<n>`, `critical-<n>`;
+`tool:run.yaml#event-<n>`, `#thread`, `#autonomy`). The old files stay as they are. It prints one line
+for each record type, `<type>: <count>`. With `--dry-run` it checks the whole run the same way and
+writes nothing.
 
-It keeps every old item or refuses the run and writes nothing: a part of the old files that this version
-does not map (another kind of entry, a claim, a critical mark, an older wording of the idea, a link or a
-keep of an entry, the autonomy) is refused by name, never dropped in silence.
+It keeps every old item or refuses the run and writes nothing: a key of the old files that no record
+type holds (the `part` block, a field this map does not know) is refused by name, never dropped in silence.
 
 Exit 0 done. 1 the run folder already holds a `log.jsonl`, the old ledger does not parse, an old record
 maps to no type, an old event names a step it cannot map (standard error lists the steps found), or the
@@ -38,10 +55,23 @@ import context_core  # noqa: E402
 LEDGER = "questions.yaml"
 RUN_FILE = "run.yaml"
 OLD_STEPS = {"explore": "idea", "propose": "idea"}
-# Entry keys that hold nothing worth a record when they are empty, and are not mapped when they are not.
-UNMAPPED_ENTRY_KEYS = ("replaces", "asked_in", "kept", "second_look", "thoughts")
-# Keys of the old ledger that this version does not map.
-UNMAPPED_TOP_KEYS = ("idea_history", "claims", "critical")
+# The keys of the old forms; a key outside them maps to no record and is refused by name.
+TOP_KEYS = ("idea", "idea_history", "claims", "critical", "entries")
+CLAIM_KEYS = ("id", "claim", "mark", "source", "read_at")
+CRITICAL_KEYS = ("behaviour", "criterion", "criterion_from", "why", "by", "at",
+                 "dropped_by", "dropped_why", "dropped_at")
+ENTRY_KEYS = ("id", "type", "phase", "scope", "kind", "status", "opened_by", "replaces", "asked", "asked_in",
+              "question", "background", "options", "pros", "cons", "recommended", "reason", "stakes", "stopped",
+              "holds_up", "predicted_answer", "predicted_outcome", "answer", "thoughts", "evidence", "leads_to",
+              "doubt", "second_look", "kept", "observed")
+ANSWER_KEYS = ("choice", "text", "why", "by", "rule", "at")
+RUN_KEYS = ("name", "created", "autonomy", "thread", "events")
+EVENT_KEYS = ("at", "step", "event", "note", "session")
+# A decision holds no field for these (nor for pros, the con of the pick, recommended, predicted):
+# their words follow its reason.
+CHOICE_FOLDED = ("background", "stakes", "stopped", "holds_up", "thoughts")
+# The background of an old question that was written before the field: the type requires one.
+NO_BACKGROUND = "The old ledger kept no background for this question."
 
 
 class Stop(Exception):
@@ -120,21 +150,139 @@ def label_of(entry, letter, what):
     return str(options[letter])
 
 
-def plan_question(plan, entry, idea_index, ids):
-    what = "%s#%s" % (LEDGER, entry.get("id"))
-    if entry.get("kind") != "question":
-        raise Stop(1, "%s: an entry of the kind %r maps to no record in this version" % (what, entry.get("kind")))
-    for key in UNMAPPED_ENTRY_KEYS:
-        if entry.get(key):
+def only_keys(item, allowed, what):
+    """A Stop when `item` holds a key that the old form does not know: no record would hold it."""
+    for key in item:
+        if key not in allowed:
             raise Stop(1, "%s: the field %s maps to no record in this version" % (what, key))
+
+
+def evidence_of(value):
+    """The evidence folders of an old entry: one path as a string, or a list of them."""
+    if isinstance(value, str):
+        return [value] if value.strip() else []
+    return [str(item) for item in (value or [])]
+
+
+def status_item(plan, state, about, by, at, source, phase, why=None, ref=None):
+    body = {"state": state}
+    if text_of(why):
+        body["why"] = why
+    if ref:
+        body["ref"] = ref
+    plan.add("status", body, by, at, source, phase, [about])
+
+
+def asked_in_of(value, what):
+    """(why, ref) of the `asked_in` of an old entry, or None: the card id `<message id>/<key>`; a send in the
+    chat has no ref and says so in the why."""
+    if not value:
+        return None
+    if not isinstance(value, dict) or set(value) - {"via", "message", "key"}:
+        raise Stop(1, "%s: asked_in holds a field that maps to no record in this version" % what)
+    if value.get("via") not in ("inbox", "chat"):
+        raise Stop(1, "%s: asked_in names the way %r, which maps to no record" % (what, value.get("via")))
+    parts = [str(value[k]) for k in ("message", "key") if text_of(value.get(k))]
+    return ("asked in the chat" if value["via"] == "chat" else None, "/".join(parts) or None)
+
+
+def plan_answer(plan, entry, index, asked, phase, source, what):
+    """The `answer` of a settled or replaced question, or None when the entry holds no answer."""
+    answer = entry.get("answer")
+    if answer is None:
+        return
+    if not isinstance(answer, dict):
+        raise Stop(1, "%s: the answer is no mapping" % what)
+    only_keys(answer, ANSWER_KEYS, what + " answer")
+    by = answer.get("by")
+    if by not in ("owner", "delegated", "rule"):
+        raise Stop(1, "%s: an answer by %r maps to no record in this version" % (what, by))
+    at = max(clock(answer.get("at"), what + " answer"), asked)
+    reply = {}
+    if answer.get("choice") == "other":
+        if not text_of(answer.get("text")):
+            raise Stop(1, "%s: the answer other holds no words" % what)
+        reply["other"] = answer["text"]
+    elif text_of(answer.get("choice")):
+        reply["choice"] = label_of(entry, answer["choice"], what)
+    else:
+        raise Stop(1, "%s: the answer holds no choice" % what)
+    if text_of(answer.get("why")):
+        reply["why"] = answer["why"]
+    if by == "rule":
+        if not text_of(answer.get("rule")):
+            raise Stop(1, "%s: an answer by a rule holds no file of the rule" % what)
+        reply["rule"] = answer["rule"]
+    if by == "delegated":
+        reply["delegated"] = True
+    plan.add("answer", reply, "agent" if by == "delegated" else by, at, source, phase, [index])
+
+
+def plan_entry(plan, entry, idea_index, ids):
+    what = "%s#%s" % (LEDGER, entry.get("id"))
+    only_keys(entry, ENTRY_KEYS, what)
+    kind = entry.get("kind")
+    if kind not in ("question", "choice"):
+        raise Stop(1, "%s: an entry of the kind %r maps to no record in this version" % (what, kind))
     status = entry.get("status")
-    if status not in ("open", "settled"):
+    if status not in ("open", "settled", "replaced", "dropped"):
         raise Stop(1, "%s: the status %r maps to no record in this version" % (what, status))
     asked = clock(entry.get("asked"), what)
+    source = "tool:%s#%s" % (LEDGER, entry["id"])
+    phase = phase_of(entry.get("phase"), what)
     options = entry.get("options") or {}
-    pros = entry.get("pros") or {}
     cons = entry.get("cons") or {}
-    body = {"ask": entry.get("question"), "background": entry.get("background")}
+    asked_in = asked_in_of(entry.get("asked_in"), what)
+    answer = entry.get("answer")
+    decided = isinstance(answer, dict) and answer.get("by") in ("agent",) + (("rule",) if kind == "choice" else ())
+    is_decision = kind == "choice" or decided
+    if is_decision:
+        index = plan_choice(plan, entry, what, asked, source, phase, options, cons, asked_in)
+    else:
+        index = plan_question(plan, entry, what, asked, source, phase, options, cons)
+    # The links: opened_by and replaces name the new record of the old entry.
+    body = plan.items[index]["body"]
+    opened = entry.get("opened_by")
+    if opened == "idea":
+        body["opened_by"] = ("key", idea_index)
+    elif text_of(opened):
+        if opened not in ids:
+            raise Stop(1, "%s: opened_by names %r, which is no earlier entry" % (what, opened))
+        body["opened_by"] = ("key", ids[opened])
+    replaced = entry.get("replaces")
+    if text_of(replaced):
+        if replaced not in ids:
+            raise Stop(1, "%s: replaces names %r, which is no earlier entry" % (what, replaced))
+        body["replaces"] = ("key", ids[replaced])
+    ids[entry["id"]] = index
+    if asked_in and not is_decision:
+        status_item(plan, "sent", index, "tool", asked, source, phase, asked_in[0], asked_in[1])
+    if status == "dropped":
+        status_item(plan, "dropped", index, "tool", asked, source, phase)
+    kept = entry.get("kept")
+    if kept:
+        if not isinstance(kept, list):
+            raise Stop(1, "%s: kept is no list" % what)
+        for keep in kept:
+            if not isinstance(keep, dict) or set(keep) - {"after", "why", "at"}:
+                raise Stop(1, "%s: a keep holds a field that maps to no record in this version" % what)
+            at = max(clock(keep.get("at"), what + " keep"), asked)
+            after = keep.get("after")
+            status_item(plan, "kept", index, "agent", at, source, phase, keep.get("why"),
+                        "%s#%s" % (LEDGER, after) if text_of(after) else None)
+    # The mark `second_look` has no record: the replay finds the second look from the links.
+    if kind == "question" and status in ("settled", "replaced"):
+        if not isinstance(answer, dict):
+            raise Stop(1, "%s: a settled entry holds no answer" % what)
+    if not is_decision:
+        plan_answer(plan, entry, index, asked, phase, source, what)
+    return index
+
+
+def plan_question(plan, entry, what, asked, source, phase, options, cons):
+    pros = entry.get("pros") or {}
+    background = "\n\n".join(t for t in (entry.get("background"), entry.get("thoughts")) if text_of(t))
+    body = {"ask": entry.get("question"), "background": background or NO_BACKGROUND}
     if options:
         body["choice"] = []
         for letter, text in options.items():
@@ -144,6 +292,8 @@ def plan_question(plan, entry, idea_index, ids):
             if text_of(cons.get(letter)):
                 item["con"] = cons[letter]
             body["choice"].append(item)
+    else:
+        body["kind"] = "text"
     if text_of(entry.get("recommended")):
         body["recommended"] = label_of(entry, entry["recommended"], what)
     if text_of(entry.get("predicted_answer")):
@@ -153,37 +303,91 @@ def plan_question(plan, entry, idea_index, ids):
         if text_of(entry.get(old)):
             body[new] = entry[old]
     if entry.get("evidence"):
-        body["evidence"] = [str(item) for item in entry["evidence"]]
-    opened = entry.get("opened_by")
-    if opened == "idea":
-        body["opened_by"] = ("key", idea_index)
-    elif text_of(opened):
-        if opened not in ids:
-            raise Stop(1, "%s: opened_by names %r, which is no earlier entry" % (what, opened))
-        body["opened_by"] = ("key", ids[opened])
-    phase = phase_of(entry.get("phase"), what)
-    index = plan.add("question", body, "agent", asked, "tool:%s#%s" % (LEDGER, entry["id"]), phase)
-    ids[entry["id"]] = index
-    if status == "settled":
-        answer = entry.get("answer")
-        if not isinstance(answer, dict):
-            raise Stop(1, "%s: a settled entry holds no answer" % what)
-        if answer.get("by") != "owner":
-            raise Stop(1, "%s: an answer by %r maps to no record in this version" % (what, answer.get("by")))
-        at = max(clock(answer.get("at"), what + " answer"), asked)
-        reply = {}
-        if answer.get("choice") == "other":
-            if not text_of(answer.get("text")):
-                raise Stop(1, "%s: the answer other holds no words" % what)
-            reply["other"] = answer["text"]
-        elif text_of(answer.get("choice")):
-            reply["choice"] = label_of(entry, answer["choice"], what)
-        else:
-            raise Stop(1, "%s: the answer holds no choice" % what)
-        if text_of(answer.get("why")):
-            reply["why"] = answer["why"]
-        plan.add("answer", reply, "owner", at, "tool:%s#%s" % (LEDGER, entry["id"]), phase, [index])
-    return index
+        body["evidence"] = evidence_of(entry["evidence"])
+    return plan.add("question", body, "agent", asked, source, phase)
+
+
+def plan_choice(plan, entry, what, asked, source, phase, options, cons, asked_in):
+    """A `decision`: a choice of the agent or of a rule, or a question settled by the agent. The type holds no
+    field for the why of the answer, the pros, the con of the pick, `recommended`, `predicted_answer`,
+    background, stakes, stopped, holds_up or thoughts, and lists no `sent` status: their words follow the
+    reason, one paragraph each (`Pro of <label>: ...` for each pro, `Con of the pick: ...`, `Recommended:
+    <label>`, `Predicted: <label>`), and the Inbox message and key of the send last. The con of an option not
+    picked stays a `con` of its choice."""
+    answer = entry.get("answer")
+    if not isinstance(answer, dict):
+        raise Stop(1, "%s: a choice holds no answer" % what)
+    only_keys(answer, ANSWER_KEYS, what + " answer")
+    by = answer.get("by")
+    if by not in ("agent", "rule"):
+        raise Stop(1, "%s: a choice by %r maps to no record in this version" % (what, by))
+    letter = answer.get("choice")
+    pick = label_of(entry, letter, what)
+    sent = ["Asked in the Inbox: %s." % asked_in[1]] if asked_in and asked_in[1] else []
+    pros = entry.get("pros") or {}
+    folded = ["Pro of %s: %s" % (text, pros[old]) for old, text in options.items() if text_of(pros.get(old))]
+    if text_of(cons.get(letter)):
+        folded.append("Con of the pick: %s" % cons[letter])
+    if text_of(entry.get("recommended")):
+        folded.append("Recommended: %s" % label_of(entry, entry["recommended"], what))
+    if text_of(entry.get("predicted_answer")):
+        folded.append("Predicted: %s" % label_of(entry, entry["predicted_answer"], what))
+    reason = "\n\n".join(t for t in [entry.get("reason"), answer.get("why")] + folded
+                          + [entry.get(k) for k in CHOICE_FOLDED] + sent if text_of(t))
+    body = {"ask": entry.get("question"), "choice": [], "pick": pick, "reason": reason or None}
+    for old, text in options.items():
+        item = {"label": str(text)}
+        if old != letter and text_of(cons.get(old)):
+            item["con"] = cons[old]
+        body["choice"].append(item)
+    if text_of(entry.get("doubt")):
+        body["doubt"] = entry["doubt"]
+    if text_of(entry.get("scope")):
+        body["scope"] = entry["scope"]
+    if entry.get("evidence"):
+        body["evidence"] = evidence_of(entry["evidence"])
+    if by == "rule":
+        if not text_of(answer.get("rule")):
+            raise Stop(1, "%s: a choice by a rule holds no file of the rule" % what)
+        body["rule"] = answer["rule"]
+    return plan.add("decision", body, by, asked, source, phase)
+
+
+def mark_text(value, what):
+    """The mark of an old claim as the word of the type: the YAML reader made `true` and `false` booleans."""
+    if value is True:
+        return "true"
+    if value is False:
+        return "false"
+    if value == "open":
+        return "open"
+    raise Stop(1, "%s: the mark %r maps to no mark" % (what, value))
+
+
+def plan_claim(plan, claim, number, at):
+    old = text_of(claim.get("id")) if isinstance(claim, dict) else None
+    what = "%s#%s" % (LEDGER, old or "claim-%d" % number)
+    if not isinstance(claim, dict):
+        raise Stop(1, "%s: a claim that is no mapping maps to no record" % LEDGER)
+    only_keys(claim, CLAIM_KEYS, what)
+    body = {"claim": claim.get("claim"), "mark": mark_text(claim.get("mark"), what), "source": claim.get("source")}
+    if text_of(claim.get("read_at")):
+        body["read_at"] = str(claim["read_at"])
+    plan.add("claim", body, "agent", at, "tool:" + what, "idea")
+
+
+def plan_critical(plan, mark, number, at):
+    what = "%s#critical-%d" % (LEDGER, number)
+    if not isinstance(mark, dict):
+        raise Stop(1, "%s: a mark that is no mapping maps to no record" % LEDGER)
+    only_keys(mark, CRITICAL_KEYS, what)
+    body = {"behaviour": mark.get("behaviour"), "criterion": mark.get("criterion"), "why": mark.get("why")}
+    made = clock(mark.get("at"), what) if mark.get("at") else at
+    index = plan.add("critical", body, mark.get("by") or "agent", made, "tool:" + what, "idea")
+    if mark.get("dropped_by"):
+        dropped = clock(mark["dropped_at"], what + " drop") if mark.get("dropped_at") else made
+        status_item(plan, "dropped", index, mark["dropped_by"], max(dropped, made), "tool:" + what, "idea",
+                    mark.get("dropped_why"))
 
 
 def plan_run(run_dir, ledger_path):
@@ -191,15 +395,12 @@ def plan_run(run_dir, ledger_path):
     ledger = load_yaml(ledger_path, LEDGER)
     run_path = os.path.join(run_dir, RUN_FILE)
     run_file = load_yaml(run_path, RUN_FILE) if os.path.isfile(run_path) else {}
-    for key in UNMAPPED_TOP_KEYS:
-        if ledger.get(key):
-            raise Stop(1, "%s: the key %s maps to no record in this version" % (LEDGER, key))
-    if run_file.get("autonomy"):
-        raise Stop(1, "%s: the key autonomy maps to no record in this version" % RUN_FILE)
+    only_keys(ledger, TOP_KEYS, LEDGER)
+    only_keys(run_file, RUN_KEYS, RUN_FILE)
     entries = ledger.get("entries") or []
     events = run_file.get("events") or []
     steps = sorted({str(e.get("step")) for e in events if isinstance(e, dict)})
-    bad = [s for s in steps if OLD_STEPS.get(s, s) not in ("idea", "build", "verify", "ship")]
+    bad = [s for s in steps if OLD_STEPS.get(s, s) not in ("idea", "build", "verify", "ship", "None")]
     if bad:
         raise Stop(1, "%s: an event names a step that maps to no step: %s" % (RUN_FILE, ", ".join(bad)),
                    "steps found: %s" % ", ".join(steps))
@@ -217,15 +418,42 @@ def plan_run(run_dir, ledger_path):
         context_core.CLOCK_FORMAT)
     idea_index = plan.add("want", {"text": idea, "idea": True}, "tool", idea_at,
                           "tool:%s#idea" % LEDGER, "idea")
+    for number, older in enumerate(ledger.get("idea_history") or [], 1):
+        if not text_of(older):
+            raise Stop(1, "%s: an older wording of the idea holds no words" % LEDGER)
+        plan.add("want", {"text": older}, "tool", idea_at, "tool:%s#idea-history-%d" % (LEDGER, number), "idea")
+    for number, claim in enumerate(ledger.get("claims") or [], 1):
+        plan_claim(plan, claim, number, idea_at)
+    for number, mark in enumerate(ledger.get("critical") or [], 1):
+        plan_critical(plan, mark, number, idea_at)
     ids = {}
     for entry in entries:
         if not isinstance(entry, dict) or not text_of(entry.get("id")):
             raise Stop(1, "%s: an entry with no id maps to no record" % LEDGER)
-        plan_question(plan, entry, idea_index, ids)
+        plan_entry(plan, entry, idea_index, ids)
+    thread = run_file.get("thread")
+    if thread:
+        if not isinstance(thread, dict) or set(thread) - {"name", "id"}:
+            raise Stop(1, "%s: the thread block holds a field that maps to no record" % RUN_FILE)
+        body = {"kind": "thread"}
+        if text_of(thread.get("name")):
+            body["name"] = thread["name"]
+        if text_of(thread.get("id")):
+            body["thread"] = str(thread["id"])
+        plan.add("event", body, "tool", idea_at, "tool:%s#thread" % RUN_FILE, "none")
+    autonomy = run_file.get("autonomy")
+    if autonomy:
+        if not isinstance(autonomy, dict) or set(autonomy) - {"value", "source"}:
+            raise Stop(1, "%s: the autonomy block holds a field that maps to no record" % RUN_FILE)
+        body = {"kind": "autonomy", "value": autonomy.get("value")}
+        if text_of(autonomy.get("source")):
+            body["note"] = "source: %s" % autonomy["source"]
+        plan.add("event", body, "tool", idea_at, "tool:%s#autonomy" % RUN_FILE, "none")
     for number, event in enumerate(events, 1):
         what = "%s#event-%d" % (RUN_FILE, number)
         if not isinstance(event, dict):
             raise Stop(1, "%s: an event that is no mapping" % RUN_FILE)
+        only_keys(event, EVENT_KEYS, what)
         kind = event.get("event")
         if kind not in ("started", "ended", "stopped"):
             raise Stop(1, "%s: the event %r maps to no record" % (what, kind))
@@ -238,13 +466,16 @@ def plan_run(run_dir, ledger_path):
         if text_of(event.get("session")):
             body["session"] = str(event["session"])
         plan.add("event", body, "tool", clock(event.get("at"), what), "tool:" + what, phase_of(step, what))
-    # Old time order; the order of the plan keeps an answer after its question at one time.
-    return sorted(plan.items, key=lambda item: item["at"]), plan.items
+    # Old time order; the order of the plan keeps a later record of one time after the earlier one.
+    order = sorted(range(len(plan.items)), key=lambda n: (plan.items[n]["at"], n))
+    return [plan.items[n] for n in order], plan.items
 
 
 def resolve(value, made):
     """A body value with each ('key', n) mark replaced by the id of item n."""
     if isinstance(value, tuple):
+        if value[1] not in made:
+            raise Stop(1, "a record names one that is written later")
         return made[value[1]]
     return value
 
@@ -261,8 +492,11 @@ def write(run_dir, ordered, original):
             if key not in made:
                 raise Stop(1, "%s: a record names one that is written later" % item["source"])
             about.append(made[key])
-        record = context_core.append(run_dir, item["type"], body, by=item["by"], phase=item["phase"],
-                                     source=item["source"], about=about, at=item["at"])
+        try:
+            record = context_core.append(run_dir, item["type"], body, by=item["by"], phase=item["phase"],
+                                         source=item["source"], about=about, at=item["at"])
+        except context_core.Refused as error:
+            raise Stop(1, *["%s: %s" % (item["source"], line) for line in str(error).splitlines()])
         made[position[id(item)]] = record["id"]
         counts[item["type"]] = counts.get(item["type"], 0) + 1
     return counts
