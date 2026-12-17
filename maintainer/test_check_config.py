@@ -2147,5 +2147,153 @@ class TestRunFolderInTheHomeFolder(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in old.iterdir()), ["run.yaml"])
 
 
+# Change context-reconcile, slice S10: the capture key (delta spec project-config: The capture key
+# sets what a proposal does; The key is listed and the workspace file wins). The files are built
+# from fixture `valid` at the current version of the check script, with the block `capture` under
+# `global`. The value `off` stands in quotes,
+# as docs/reference/setup.md writes it: an unquoted `off` is read as false.
+
+CAPTURE_KEY = "global.capture.proposals"
+CAPTURE_VALUES = ["confirm", "direct", "off"]
+
+
+def repo_text_with_capture(capture_lines):
+    """The repo file of fixture `valid` at the current version of the check script, with
+    `capture_lines` added at the end of its block `global`, right after `plannotator: on`."""
+    text = repo_text_of_version(current_version_of_script())
+    old = "  plannotator: on\n"
+    assert old in text, "fixture valid no longer sets global.plannotator: on"
+    return text.replace(old, old + capture_lines, 1)
+
+
+class TestTheCaptureKeySetsWhatAProposalDoes(CheckConfigTestCase):
+    """Requirement (project-config) The capture key sets what a proposal does."""
+
+    def check_text(self, text):
+        """Run the check script on a repo whose i2c.yaml is `text`; return the exit code and the
+        lines of the output, each with the path of the file written as `i2c.yaml`."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root, _ = make_workspace(tmp, None, text)
+            code, output = run_check(root)
+        path = str(root / "i2c.yaml")
+        return code, [line.replace(path, "i2c.yaml") for line in output.splitlines()
+                      if line.strip()]
+
+    def assert_fails_naming(self, text, key, *words):
+        """Exit 1, and a line that names `key` and each of `words`."""
+        code, lines = self.check_text(text)
+        shown = "\n".join(lines)
+        self.assertEqual(code, 1, shown)
+        self.assertTrue([line for line in lines
+                         if names(line, key) and all(names(line, word) for word in words)],
+                        "no line names %s with %s:\n%s" % (key, ", ".join(words), shown))
+
+    def test_each_value_passes(self):
+        # Scenario: Each value passes
+        # Fails when: the check script refuses `global.capture.proposals` set to `confirm`,
+        # `direct` or `off`, as an unknown key, an unknown block or a wrong value
+        for value in ("confirm", "direct", '"off"'):
+            with self.subTest(value=value):
+                code, lines = self.check_text(
+                    repo_text_with_capture("  capture:\n    proposals: %s\n" % value))
+                self.assertEqual(code, 0, "\n".join(lines))
+
+    def test_the_key_is_absent(self):
+        # Scenario: The key is absent
+        # Fails when: the check script makes `global.capture` required, and fails on a file with
+        # each required key and no `global.capture`
+        # A guard, delivered early: the check script passes on such a file today, and the slice
+        # keeps it so.
+        text = repo_text("on")
+        self.assertNotIn("capture", text)
+        code, lines = self.check_text(text)
+        self.assertEqual(code, 0, "\n".join(lines))
+
+    def test_another_value_fails_and_names_the_key_and_the_three_values(self):
+        # Scenario: Another value
+        # Fails when: `global.capture.proposals: sometimes` passes, or no line names the key
+        # with `confirm`, `direct` and `off`
+        self.assert_fails_naming(repo_text_with_capture("  capture:\n    proposals: sometimes\n"),
+                                 CAPTURE_KEY, *CAPTURE_VALUES)
+
+    def test_another_value_is_refused_for_the_value_not_for_the_key(self):
+        # Scenario: Another value
+        # Fails when: the check script refuses `global.capture.proposals: sometimes` with no
+        # line that names the three values it accepts, so that the key itself goes unknown
+        # The one finding of the file names the full key and the three values on one line: a
+        # finding that names only `global.capture` as an unknown key does not hold it.
+        code, lines = self.check_text(
+            repo_text_with_capture("  capture:\n    proposals: sometimes\n"))
+        shown = "\n".join(lines)
+        self.assertEqual(code, 1, shown)
+        self.assertEqual(len(lines), 1, "not one finding:\n%s" % shown)
+        self.assertTrue(names(lines[0], CAPTURE_KEY), shown)
+        for value in CAPTURE_VALUES:
+            self.assertTrue(names(lines[0], value), "the finding does not name %s:\n%s"
+                            % (value, shown))
+
+    def test_another_key_under_capture_fails_and_names_it(self):
+        # Scenario: Another key under capture
+        # Fails when: `global.capture.transcripts: on` passes, or no line names
+        # `global.capture.transcripts`
+        self.assert_fails_naming(repo_text_with_capture("  capture:\n    transcripts: on\n"),
+                                 "global.capture.transcripts")
+
+    def test_another_key_beside_the_key_fails_and_names_it(self):
+        # Scenario: Another key under capture
+        # Fails when: a well-formed `proposals` lets another key under `global.capture` pass
+        self.assert_fails_naming(
+            repo_text_with_capture("  capture:\n    proposals: confirm\n    transcripts: on\n"),
+            "global.capture.transcripts")
+
+    def test_capture_that_is_no_mapping_is_refused_as_capture(self):
+        # Scenario: Capture is no mapping
+        # Fails when: `global.capture: on` passes, no line names `global.capture`, or the check
+        # script refuses it as an unknown key of `global` in place of a `capture` that is not a
+        # mapping
+        # One finding, and it names `global.capture` with the word mapping, as the check script
+        # words each block that is no mapping ("accepts a mapping of keys").
+        code, lines = self.check_text(repo_text_with_capture("  capture: on\n"))
+        shown = "\n".join(lines)
+        self.assertEqual(code, 1, shown)
+        self.assertEqual(len(lines), 1, "not one finding:\n%s" % shown)
+        self.assertTrue(names(lines[0], "global.capture"), shown)
+        self.assertRegex(lines[0], r"\bmapping\b")
+
+
+class TestTheCaptureKeyIsListedAndTheWorkspaceFileWins(CheckConfigTestCase):
+    """Requirement (project-config) The key is listed and the workspace file wins."""
+
+    def test_the_key_is_in_the_list_as_optional_with_its_three_values(self):
+        # Scenario: The key is in the list
+        # Fails when: `--keys` has no line for `global.capture.proposals`, more than one, or a
+        # line that does not say optional or leaves out one of the three values
+        with tempfile.TemporaryDirectory() as tmp:
+            code, output = run_keys(tmp)
+        self.assertEqual(code, 0, output)
+        found = [line for line in output.splitlines()
+                 if line.strip() and key_of(line) == CAPTURE_KEY]
+        self.assertEqual(len(found), 1, "not one line for %s:\n%s" % (CAPTURE_KEY, output))
+        self.assertRegex(found[0], NOT_REQUIRED)
+        for value in CAPTURE_VALUES:
+            self.assertTrue(names(found[0], value), "the line does not name %s:\n%s"
+                            % (value, found[0]))
+
+    def test_the_workspace_file_states_the_key(self):
+        # Scenario: The workspace file states the key
+        # Fails when: a workspace file with `global.capture.proposals: direct` above a repo is
+        # refused, or gets no line, or not one line, that names the key, `direct`, the file and
+        # says that the workspace file wins
+        text = ("version: %d\nglobal:\n  capture:\n    proposals: direct\nworkspace: {}\n"
+                % current_version_of_script())
+        with tempfile.TemporaryDirectory() as tmp:
+            root, above = make_workspace(tmp, text, repo_text("on"))
+            code, output = run_check(root)
+        self.assertEqual(code, 0, output)
+        assert_one_line_names(self, output, CAPTURE_KEY, "direct", above)
+        line = [line for line in output.splitlines() if names(line, CAPTURE_KEY)][0]
+        self.assertRegex(line, r"\bwins\b")
+
+
 if __name__ == "__main__":
     unittest.main()
