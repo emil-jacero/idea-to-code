@@ -585,3 +585,39 @@ No past commit, no test-lock finding and no base failure came up, so no record l
 Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records
 
 Check command: `python3 -I -B maintainer/check_tree.py`, through the runner, passed at `748c34e`, `a9ed4e8` and `35f860f` (10 checks, 0 failed)
+
+### Round 6, after pass 6
+
+Pass 6, scoped, `196c73c..7fa17f1` (the four commits of round 5): 4 records of the kind finding for 3 faults, no lead and 1 item outside the change (F101, debt entry D156). The test command and the check command passed in the pass, on the whole change. Each finding went to the owner as a question first, as after the passes 4 and 5. The owner had two faults fixed and one kept. No finding needed a test or a code writer, so the round has a docs commit only.
+
+| Finding | Route | Outcome | Where it is done |
+| --- | --- | --- | --- |
+| F100 (unasked): the key `repo.verify.full_pass_at: 8` that round 5 wrote into `i2c.yaml` stays in the repo after the merge, so a later pass of every later change is full only from 8 findings on, in place of 3 | owner | kept | Debt entry D157. The key goes out right after the merge, in a pull request of its own |
+| F102: the sentence on the quoting rule in the Ship document left out that each single quote inside the text is escaped | docs | fixed | `e097cd6` (`docs/reference/ship.md`, the box on the stops) |
+| F103: the Program design of `design.md` still showed the note of a review that waits in double quotes | docs | fixed | `e097cd6` (`design.md`, the bullet "The event of a review that waits") |
+| F104: the same line as F103, recorded by the reader of the check `openspec` | docs | fixed | `e097cd6`, the same edit |
+
+**Questions to the owner**, both answered in the thread of the run on 2026-12-17:
+- F100, the key that stays in `i2c.yaml`: "Take it out right after the merge, in a one-line pull request".
+- F102, F103 and F104, two lines that round 5 left inexact: "Fix both, then a pass on that commit".
+
+No past commit, no test-lock finding and no base failure came up, so no record line goes under Answers.
+
+**The routes of F103 and F104:** both name one line of `design.md`, a file of the change folder that no code writer and no test covers. The docs writer made that edit with the edit of F102, on the owner's answer, so the docs commit carries it. The requirement behind it, "Ship passes the text of a tool or of the owner as plain text", stands as round 5 wrote it.
+
+**The pass after the round:** scoped again, because the key of F100 is still in `i2c.yaml`: its readers read the commits after `7fa17f1`, and its mechanical checks run on the whole change.
+
+**The ledger after the round:** no entry is new. No answer of the round changes what an entry settled.
+
+**Commits of the round:**
+- `e097cd6` docs(ship): name the escape of a quote and quote the design note. It carries `docs/reference/ship.md` and `design.md`. The test command (49 of 49) and the check command passed after it, and the two docs checks by machine print nothing.
+
+**Assumptions of the docs writer:** the sentence of the Ship document now also names the `--why` and `--cites` of a finding, as the rule of the skill does, so that it holds each condition of the rule and nothing more.
+
+**Bugs left:** none.
+
+**Leads:** none in pass 6. One item outside the change (D156): at the plan gate, an older skill passes the reason of the owner to the ledger tool as `--why`, and the ledger skill shows that call in double quotes. It is the weakness of F83 at a place that this change did not write, and it starts no fix here.
+
+Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records
+
+Check command: `python3 -I -B maintainer/check_tree.py`, through the runner, passed at `e097cd6` (10 checks, 0 failed)

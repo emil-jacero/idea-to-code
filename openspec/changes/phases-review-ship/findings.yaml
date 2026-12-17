@@ -249,6 +249,67 @@ passes:
   - Each sentence that 456f7e9 added to the ship, owner-gate and idea skills maps
     to a requirement, scenario or task of the change; two leads (F98, F99) on where
     round 4's choices reach past what they ask for.
+- number: 6
+  kind: scoped
+  base: main
+  rules: openspec/verify.md
+  from: 196c73cb702017d189c4c5a9edcaccb8b7696965
+  to: 7fa17f1896293d9ea5d5a3dd4c06356cee24f478
+  at: '2026-12-17T10:06:54Z'
+  ran:
+  - verify_rules
+  - unasked
+  - code_review
+  - decisions
+  - smell
+  - docs
+  - openspec
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - 'openspec/verify.md holds only its template (unchanged by the change and by round
+    5): the user-story check and the rules section stand inside comments, so no rule
+    or check is in force; F51 (D137) stands unchanged and is not recorded again'
+  - Read the patch of ship.py unseen --since 196c73c (748c34e, a9ed4e8, 35f860f, 7fa17f1)
+    whole; the quoting rule and the three single-quoted example notes of skills/ship/SKILL.md
+    map to the new ship-phase requirement Ship passes the text of a tool or of the
+    owner as plain text and the owner's answer on F83; the doc sentences map to F90,
+    F91 and that requirement; the i2c.yaml key maps to the round 5 answer for one
+    pass only (F100)
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records;
+    scoped patch of 196c73c..7fa17f1 and its four commit messages held to AGENTS.md,
+    openspec/config.yaml, CODING_STANDARDS.md, GLOSSARY.md and the commit defaults:
+    no breach'
+  - 'decisions: the four commits of round 5 hold to decisions.md (q75, the refine
+    plan gate, the note of a waiting review, which skill holds which rule) and to
+    the five answers of round 5; no answer changes what an entry settled, so no ledger
+    entry was owed; ledger check, settled and lint exit 0'
+  - Round 5 holds no code or test file; F83 is closed in the ship skill; one item
+    outside the change
+  - Read the scoped patch of round 5 (4 commits); held the three sentences of 35f860f
+    to owner-gate, the idea-phase delta and the new ship rule; searched the docs for
+    full_pass_at and for notes in double quotes.
+  - 'Scoped to 196c73c..7fa17f1: tasks 37 of 37; new requirement and scenario match
+    the rule of skills/ship/SKILL.md:27 and each command of the skill that takes text
+    of a tool, git, the host or the owner; Delivers line of S1 holds the scenario;
+    the waiting note reads the same in single quotes; one design line left in double
+    quotes (F104)'
+  - no finding
+  - no finding
+  - no finding
+  - no finding
+  - no finding
+  - no finding
+  - no finding
+  - no finding
+  - no finding
 findings:
 - id: F1
   pass: 1
@@ -1919,3 +1980,101 @@ findings:
   route: null
   outcome: null
   debt: D151
+- id: F100
+  pass: 6
+  check: unasked
+  kind: finding
+  cites: 'Round 5 answer in build-report.md (Which pass follows the round: ''A pass
+    on the commits of the round only; the tests and the check command still run on
+    the whole change''), which names only the pass after round 5; searched the delta
+    specs, design.md (its Non-Goals name no new key of i2c.yaml) and tasks.md for
+    full_pass_at and a full or scoped pass count, and none asks for a lasting count
+    of 8'
+  why: 'The commit 748c34e writes repo.verify.full_pass_at: 8 into the i2c.yaml of
+    the repo on the working branch, and build-report.md says the key stays until a
+    later change takes it out, so it reaches past the one pass that the owner asked
+    for: since findings.py counts only the last full pass (pass 5, 7 findings), every
+    later pass of this change is scoped whatever pass 6 or later passes find, and
+    after the merge every later change of the repo gets a full pass again only at
+    8 findings in place of 3.'
+  where: i2c.yaml:19
+  introduced_by: 748c34e
+  type: code
+  route: null
+  outcome: kept
+  debt: D157
+- id: F101
+  pass: 6
+  check: smell
+  kind: outside
+  cites: CWE-78
+  why: 'Possible OS command injection outside the change, the shape of F83 at a place
+    the fix of a9ed4e8 does not reach: at the plan gate the session runs `ledger.py
+    critical drop --by owner` with the reason of the owner as `--why`, the single-quote
+    rule stands only in skills/ship/SKILL.md:27 and the ledger skill shows that call
+    with `--why` in double quotes (skills/ledger/SKILL.md:32), so a reason that holds
+    `$(...)` runs in the shell of an Idea or Build session.'
+  where: skills/owner-gate/SKILL.md:51
+  introduced_by: null
+  type: security
+  route: null
+  outcome: null
+  debt: D156
+- id: F102
+  pass: 6
+  check: docs
+  kind: finding
+  cites: 'skills/ship/SKILL.md:27 (goes in single quotes, with each '' inside it written
+    as ''\'''', and never in double quotes), from a9ed4e8; ship-phase delta, Requirement:
+    Ship passes the text of a tool or of the owner as plain text (with each single
+    quote inside it escaped)'
+  why: The new sentence says that the session passes each text of a tool, git, the
+    host or the owner into a command in single quotes, and leaves out the condition
+    that the skill and the spec name, that each single quote inside the text is escaped,
+    so a file name or an answer that holds a single quote ends the quoting early and
+    the shell runs what follows, the very road the rule closes.
+  where: docs/reference/ship.md:55
+  introduced_by: 35f860f
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F103
+  pass: 6
+  check: docs
+  kind: finding
+  cites: skills/ship/SKILL.md:27 (each text that comes from git ... goes in single
+    quotes ... and never in double quotes) and items 3 and 6 of Final review, whose
+    three example notes a9ed4e8 put in single quotes
+  why: The fix commit put the three example notes final review at <commit> of the
+    ship skill in single quotes and touched the Delivers line of design.md, but the
+    Program design of design.md still gives the same event with --note in double quotes,
+    so the design of the change shows the form that the new rule forbids for a commit
+    that comes from git.
+  where: openspec/changes/phases-review-ship/design.md:122
+  introduced_by: a9ed4e8
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F104
+  pass: 6
+  check: openspec
+  kind: finding
+  cites: 'ship-phase delta, Requirement: Ship passes the text of a tool or of the
+    owner as plain text (SHALL pass that text in single quotes ... and never in double
+    quotes); skills/ship/SKILL.md:27 and the notes of items 3 and 6 of Final review,
+    from a9ed4e8'
+  why: The decision on the event of a review that waits in design.md still writes
+    the note as `ledger.py event --step ship --event stopped --note "final review
+    at <commit>"`, in double quotes around a commit that comes from git, while a9ed4e8
+    put the three copies of that call in the ship skill in single quotes and wrote
+    the requirement that such text goes never in double quotes, so the design now
+    shows the form that the requirement forbids (the text is a fixed phrase and a
+    hash, so the shell runs nothing from it; the gap is one of coherence).
+  where: openspec/changes/phases-review-ship/design.md:122
+  introduced_by: a9ed4e8
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
