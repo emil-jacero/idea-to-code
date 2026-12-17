@@ -554,8 +554,6 @@ BATCH_PICKS = {"keep as it is": "none", "keep, and make it a rule": "rule",
                "keep, and make it a check": "check", "keep, and make it a decision record": "decision-record",
                "keep, and make it a glossary term": "glossary-term", "drop": None}
 BATCH_CHOICES = tuple(BATCH_PICKS)
-# The four choices of a lead card, in the order of the card.
-LEAD_CHOICES = ("fix it later", "send as an issue", "keep as it is", "drop")
 # The line of the card of an `unsure` proposal: none of the six choices names a type.
 BATCH_UNSURE_LINE = "The type is not set: your own words set the type, such as `a decision`."
 
@@ -563,11 +561,6 @@ BATCH_UNSURE_LINE = "The type is not set: your own words set the type, such as `
 def batch_first_line(kind, summary):
     """The first line of the batch card of a proposal of type `kind`, which the reader of the answer matches."""
     return "Keep this as a %s: %s?" % (kind, " ".join(str(summary or "").split()))
-
-
-def lead_first_line(text, file):
-    """The first line of the card of a lead, `<text> (<file>)`, which the reader of the answer matches."""
-    return "%s (%s)" % (" ".join(str(text or "").split()), " ".join(str(file or "").split()))
 
 
 class State:

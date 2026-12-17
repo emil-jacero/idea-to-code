@@ -1,6 +1,6 @@
 ## Purpose
 
-A lead is anything a verify pass saw and did not act on: a smell, a suggestion, or a finding or bug that the owner chose to leave. This capability keeps each lead in the project log, with its state, and prints the list of leads and the cards that the owner answers.
+A lead is anything a verify pass saw and did not act on: a smell, a suggestion, or a finding or bug that the owner chose to leave. This capability keeps the note of each lead in the log of a run, with the id of its entry in the debt log, and lists the notes in the resume print. The debt log holds the state of a lead.
 
 ## ADDED Requirements
 

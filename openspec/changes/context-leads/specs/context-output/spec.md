@@ -1,6 +1,6 @@
 ## Purpose
 
-The outputs turn the owner's answers of a phase-end batch into drafts for the repo, and turn a lead that the owner chose to send into the text of a tracker issue. They deliver nothing and create nothing outside the run folder.
+The outputs turn the owner's answers of a phase-end batch into drafts for the repo. They deliver nothing and create nothing outside the run folder.
 
 ## ADDED Requirements
 
