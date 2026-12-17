@@ -120,7 +120,7 @@ To look a claim up again, read the file as it is now and compare the new mark wi
 - `predicted_answer` is the letter you expect the owner to pick. It may differ from `recommended`.
 - `predicted_outcome` is what the choice you recommend causes, as something that a test, a check, the verify step or a later change can see: "one slice", "no spec delta", "the upload test passes with no network". When no such thing exists, write `none`. Never write a hope, such as "easier to maintain".
 - `thoughts` is what the answer taught you that the options did not say, in one or two sentences, not a transcript. Pass it as `--thoughts`.
-- `leads_to` names the document that an offer of the `idea-to-code:domain-modeling` skill wrote for this answer: `adr` or `glossary`; pass it as `--leads-to`. An answer that the owner kept as a rule of the repo gives `--leads-to rule`, as `KEEP.md` says. An answer that changes the idea gives `--leads-to idea`, and you run the `idea` command (`ledger.py idea --run <run folder> --text "<new wording>"`): it moves the old wording to `idea_history` and writes the new one.
+- `leads_to` names the document that an offer of the `idea-to-code:domain-modeling` skill wrote for this answer: `adr` or `glossary`; pass it as `--leads-to` (`--leads-to <id>=<value>` for an entry that `pull` settles). An answer that the owner kept as a rule of the repo gives `--leads-to rule`, as `KEEP.md` says. An answer that changes the idea gives `--leads-to idea`, and you run the `idea` command (`ledger.py idea --run <run folder> --text "<new wording>"`): it moves the old wording to `idea_history` and writes the new one.
 
 ## Your own choice
 

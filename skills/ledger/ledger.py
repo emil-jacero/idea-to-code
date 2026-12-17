@@ -645,8 +645,7 @@ def render_card_chat(entry):
     lines += ["**Boxes:**", ""]
     recommended = entry.get("recommended") or []
     for letter, label in entry["options"].items():
-        mark = " (recommended)" if letter in recommended else ""
-        lines += ["**%s. %s%s**" % (letter.upper(), label, mark), ""]
+        lines += ["**%s. %s**" % (letter.upper(), label), ""]
         if (entry.get("details") or {}).get(letter):
             lines += [entry["details"][letter], ""]
     lines += ["**%s**" % NONE_BOX, ""]
@@ -968,10 +967,29 @@ def save_thread(run, reply):
     write_atomic(folder / ("%s.json" % thread_id), json.dumps(reply, indent=2, ensure_ascii=False) + "\n")
 
 
+def parse_pull_leads_to(data, items):
+    """The `--leads-to <id>=<value>` items of `pull` as a dict from id to value. Every item is checked
+    before the pull reads a thread or writes: a malformed item, an id given twice, an id that is no entry
+    and a value that `check` refuses for `leads_to` raise a Refusal."""
+    known = {e.get("id") for e in data.get("entries") or [] if isinstance(e, dict)}
+    leads = {}
+    for item in items or []:
+        entry_id, sep, value = item.partition("=")
+        if not sep or not entry_id or not value:
+            raise Refusal("--leads-to %r is not <id>=<value>" % item)
+        if entry_id in leads:
+            raise Refusal("--leads-to names %s twice" % entry_id)
+        if entry_id not in known:
+            raise Refusal("--leads-to names %s, which is no entry of the ledger" % entry_id)
+        if value not in LEADS_TO:
+            raise Refusal("--leads-to %s=%s: %s is not a value of leads_to (%s)" % (entry_id, value, value, ", ".join(LEADS_TO)))
+        leads[entry_id] = value
+    return leads
+
+
 def cmd_pull(args):
-    if args.leads_to:
-        raise NotImplementedError("not implemented")
     refuse_archive(args.run)
+    leads = parse_pull_leads_to(load(args.run), args.leads_to)
     plan, needs_why, contradicts = [], [], []
     # Read every thread first; write once.
     for entry in load(args.run).get("entries") or []:
@@ -1001,10 +1019,16 @@ def cmd_pull(args):
             for entry_id, answer, at in plan:
                 entry = find_entry(data, entry_id)
                 settle(entry, answer, at)
+                if entry_id in leads:
+                    entry["leads_to"] = leads[entry_id]
                 mark_second_look(data, entry)
             write_ledger(args.run, data)
     for entry_id, answer, _ in plan:
         print("%s: settled %s" % (entry_id, answer.choice))
+    settled_ids = {entry_id for entry_id, _, _ in plan}
+    for entry_id in leads:
+        if entry_id not in settled_ids:
+            print("%s: not settled by this pull, so its leads_to stays as it was" % entry_id)
     for entry_id in needs_why:
         print("%s: needs a why; ask the owner why, then run answer --id %s --by owner --why ..." % (entry_id, entry_id))
     for entry_id in contradicts:
@@ -2275,7 +2299,9 @@ def build_parser():
 
     sub = commands.add_parser("pull", help="settle the open Inbox entries that the owner answered")
     run_option(sub)
-    sub.add_argument("--leads-to", action="append", metavar="ID=VALUE")
+    sub.add_argument("--leads-to", action="append", metavar="ID=VALUE",
+                     help="the document that the answer of the entry led to, for an entry this pull settles; "
+                     "repeat for more entries; the value is one of adr, glossary, guide, idea, rule, none")
     sub.set_defaults(func=cmd_pull)
 
     sub = commands.add_parser(

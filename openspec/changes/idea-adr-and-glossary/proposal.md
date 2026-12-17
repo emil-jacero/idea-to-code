@@ -30,7 +30,7 @@ Out of scope:
 - As an owner, I want one card with the new terms of a level, so that I tick the terms for the glossary in one answer.
 - As an owner, I want a box that says none of these, so that a card I decline is recorded and not asked again.
 - As a session that resumes a run, I want each card and its picks in the ledger, so that I offer no declined term or decision a second time.
-- As a reviewer in verify, I want the decisions file to show which decision the owner ticked, so that I raise no finding on a record that the owner chose.
+- As a reader in verify, I want the decisions file to show which decision the owner ticked, so that I raise no finding on a record that the owner chose.
 
 ## Capabilities
 
