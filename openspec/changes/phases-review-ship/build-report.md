@@ -537,3 +537,51 @@ No past commit, no test-lock finding and no base failure came up, so no record l
 Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records
 
 Check command: `python3 -I -B maintainer/check_tree.py`, through the runner, passed at `456f7e9` and `3cf9a90` (10 checks, 0 failed)
+
+### Round 5, after pass 5
+
+Pass 5, full, `3e2ec9f..196c73c`: 7 findings of the change, 5 leads (debt entries D146, D147, D149, D150 and D151), 1 item outside the change (D148) and 4 answered items (F85 to F88: the four ledger lines with "lands", which the owner kept after pass 3). The test command and the check command passed in the pass. Each finding went to the owner as a question first, as after pass 4. The owner had three fixed and four kept. No finding needed a test first, so the round has no tests commit.
+
+| Finding | Route | Outcome | Where it is done |
+| --- | --- | --- | --- |
+| F83 (security): the ship skill had the session put the line of a tool, a git error or an answer of the owner into the note of a stop with no rule on quoting, and its example notes stood in double quotes, where a shell runs `$(...)` in a file name | fix | fixed | `a9ed4e8`: one rule in the ship skill, before the stages: each text that comes from a tool, from git, from the host or from the owner goes into a command in single quotes, and never in double quotes. The three example notes stand in single quotes. The ship-phase delta holds the requirement "Ship passes the text of a tool or of the owner as plain text" |
+| F90: a sentence of the optional-parts document called the refine from the final review the one exception to a plan gate that passes with no criterion, and left out that the plan gate shows every plan at `run` | docs | fixed | `35f860f` (`docs/reference/optional-parts.md`, Owner gates) |
+| F91: a sentence of the Idea document left out that the plan gate of that refine shows the plan only while the plan gate is on | docs | fixed | `35f860f` (`docs/reference/idea.md`) |
+| F93: a new session that starts Ship on an archived change names "this session goes on" as a way on, and stops at the same item again when the owner says so | owner | kept | Debt entry D152 |
+| F94: the item of the stage Final review that shows the report of the last pass has no road for a failure of the record tool | owner | kept | Debt entry D153 |
+| F95: an answer of the final review with a comment for code and a new requirement appends two stops in no given order, and the plan gate of the refine reads its sign from the last one only | owner | kept | Debt entry D154 |
+| F96: after feedback with no word to go on, a new session finds neither a waiting commit nor a record, and shows the whole diff in place of what changed since the review before | owner | kept | Debt entry D155 |
+
+**Questions to the owner**, all answered in the thread of the run on 2026-12-17:
+- F93, F94 and F96, three more holes in the restart rule: "Keep them: the follow-up change gives the rule to the ship tool, with tests".
+- F95, a requirement that can miss the plan gate: "Keep it for the follow-up change".
+- F83, a stop note that can run a command: "Fix it".
+- F90 and F91, two doc sentences on the plan gate: "Fix them".
+- Which pass follows the round: "A pass on the commits of the round only; the tests and the check command still run on the whole change".
+
+No past commit, no test-lock finding and no base failure came up, so no record line goes under Answers.
+
+**The pass after the round:** the record tool makes a later pass full when the last full pass recorded at least `repo.verify.full_pass_at` findings, and 3 when the key is absent. Pass 5 recorded 7. On the owner's answer, `i2c.yaml` of this repo now holds `repo.verify.full_pass_at: 8` (`748c34e`), so the next pass reads the commits after `196c73c` only, and its mechanical checks still run on the whole change. The key stays in the repo until a later change takes it out.
+
+**Spec edit of the answer on F83**, written by the session and carried by the fix commit: the requirement "Ship passes the text of a tool or of the owner as plain text" with the scenario `A file name that holds a command` in `specs/ship-phase/spec.md`, and the scenario name in the Delivers line of S1 of `design.md`.
+
+**The ledger after the round:** no entry is new. No answer of the round changes what an entry settled. The check, the settled check and the lint of the ledger tool pass.
+
+**What the kept findings share:** F93 to F96, with the leads D144, D149, D150 and D151, all name the rule on what Ship does when it stops or is started again. That rule is prose in two skills, and no test covers it. Five passes in a row found a hole in it, and each fix round that rewrote it closed one road and opened another (F38 in pass 2, F55 in pass 3, F68 to F71 in pass 4, F93 to F96 in pass 5). The owner's answer keeps the four for a follow-up change that gives the rule to the ship tool, with tests.
+
+**Commits of the round:**
+- `748c34e` chore(config): read only new commits in a later verify pass. It carries `i2c.yaml` only.
+- `a9ed4e8` fix(ship): pass the text of a tool or the owner in single quotes. It carries `skills/ship/SKILL.md`, the ship-phase delta and `design.md`. The test lock held against `748c34e`, and the whole suite passed, 49 of 49.
+- `35f860f` docs(ship): state the plan gate cases and the quoting of a note. It carries `docs/reference/optional-parts.md`, `docs/reference/idea.md` and one sentence of `docs/reference/ship.md`. The test command (49 of 49) and the check command passed after it, and the two docs checks by machine print nothing.
+
+**Assumptions of the writers:**
+- Code writer: the rule also names the host, because the name and the link of a check come from it, and the `--why` and `--cites` of a finding, which Ship fills with the conflicted files and the name of a failed check. The example of a note in the ledger skill holds a fixed text and is older than the change, so it stands.
+- Docs writer: in the optional-parts document, "the exception at `step`" means that the refine is the exception to a plan gate that passes at `step`; at `run` it shows the plan as every plan gate that is on does.
+
+**Bugs left:** none.
+
+**Leads:** the 5 of pass 5. D146: a doubled assert in a test of the ship tool. D147: the ledger entry for the owner's answer on F71 replaced the whole earlier decision on the wait for the checks, so its parts that still stand show only in the spec and the design. D149: two stops after the archive that taking the item up again does not change. D150: the sign of a refine from the final review holds for a later refine too. D151: the same road as F93, seen from the item that names it. One item outside the change (D148): four older sentences say that the owner acts at the plan gate only when its criteria hold. None starts a fix.
+
+Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records
+
+Check command: `python3 -I -B maintainer/check_tree.py`, through the runner, passed at `748c34e`, `a9ed4e8` and `35f860f` (10 checks, 0 failed)
