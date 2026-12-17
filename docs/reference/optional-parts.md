@@ -349,10 +349,11 @@ An *owner gate* is a soft check that `owner-gate`
 `repo.gates` keys of `i2c.yaml` turn each gate on or off (`repo.gates.plan`, `repo.gates.result`),
 and `global.plannotator` switches Plannotator. The owner can override either gate for a single change.
 
-When a gate is on, the agent evaluates its criteria. At the plan gate, if none holds, the gate passes and the
-work goes on; the plan gate of a refine that a requirement of the final review started is the exception: while
-the plan gate is on, it shows the changed plan at every value of the autonomy, also when none of its criteria
-holds, and at `step` its record holds the outcome `reviewed` and the source `owner`, never `passed`. At the result gate, the owner sees the review for every change while the gate is on: the criteria
+When a gate is on, the agent evaluates its criteria. At the plan gate at `step`, if none holds, the gate passes and
+the work goes on; at `run`, a plan gate that is on shows the plan anyway, with the outcome `reviewed` and the
+source `autonomy`. The plan gate of a refine that a requirement of the final review started is the exception at
+`step`: while the plan gate is on, it shows the changed plan at every value of the autonomy, also when none of
+its criteria holds, and at `step` its record holds the outcome `reviewed` and the source `owner`, never `passed`. At the result gate, the owner sees the review for every change while the gate is on: the criteria
 decide what its overview puts first, and never whether the owner looks. When none holds, the outcome is
 `reviewed` with the source `always`. The default criteria (the repo guide may add more):
 
