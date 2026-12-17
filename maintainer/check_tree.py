@@ -56,8 +56,7 @@ list, so the list below skips some:
   j  no file under skills/, hooks/ or docs/reference/, and not README.md, names `ledger.py`,
      `questions.yaml`, `run.yaml` or `idea-to-code:ledger`; the converter
      `skills/context/context-convert.py`, the migration guide and the migration program are left
-     out; in a `.py` file only the strings and the comments count; an allow list holds the paths
-     that name the old tool while the change context-reconcile is built
+     out; in a `.py` file only the strings and the comments count
 
 The function `heading_anchors` is also read by `maintainer/build_site.py`.
 
@@ -99,7 +98,7 @@ PRIVATE = HERE / "private-words.txt"
 
 SKILLS = [
     "chief-of-staff", "code-review", "codebase-design", "commit", "debt", "diagnosing-bugs", "domain-modeling",
-    "grilling", "inbox", "ledger", "library-check", "owner-gate", "pr", "prototype", "research", "slice-build", "tdd", "tracking", "worker",
+    "grilling", "inbox", "library-check", "owner-gate", "pr", "prototype", "research", "slice-build", "tdd", "tracking", "worker",
 ]
 
 # The four step commands. Each one is a skill folder whose `name:` is the folder name. The folder
@@ -111,8 +110,8 @@ STEP_FILES = {"idea": ["SKILL.md", "LEVELS.md", "WRITE.md", "SECTIONS.md"]}
 # no step command: it has no run folder, so check 10 reads only its front matter.
 SETUP = "setup"
 
-# The context system. Its folder holds commands and a library, no `SKILL.md`: it is no skill and
-# no step command, so only check 9 counts it.
+# The context system. Its folder holds `SKILL.md`, commands and a library: it is one of the method
+# skills that the docs count, and no step command, so only check 9 reads it.
 CONTEXT = "context"
 
 # THE LOCK. The commands whose frontmatter carries `disable-model-invocation: true`.
@@ -953,13 +952,6 @@ OLD_TOOL_PLACES = ("skills/", "hooks/", "docs/reference/")
 OLD_TOOL_FILES = ("README.md",)
 OLD_TOOL_LEFT_OUT = ("skills/context/context-convert.py", "skills/setup/MIGRATE.md",
                      "skills/setup/migrate_config.py")
-# The paths, each a file or a folder, that name the old tool while the change context-reconcile is
-# built. A hit under one of them is no failure. Each text-only slice of that change takes its paths
-# off this list, and slice S9 removes the list.
-OLD_TOOL_ALLOWED = (
-    "skills/CREDITS.md",
-    "skills/ledger/",
-)
 
 
 def check_j(run):
@@ -968,8 +960,6 @@ def check_j(run):
         if rel in OLD_TOOL_LEFT_OUT:
             continue
         if not (rel.startswith(OLD_TOOL_PLACES) or rel in OLD_TOOL_FILES):
-            continue
-        if any(rel == path or (path.endswith("/") and rel.startswith(path)) for path in OLD_TOOL_ALLOWED):
             continue
         for number, line in text_lines_of(doc):
             found = OLD_TOOL.search(line)

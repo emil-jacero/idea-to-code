@@ -148,8 +148,7 @@ because an agent cannot remember what another session recorded (owner).
   - the owner's own "always" or "never" is a candidate at once.
 
 The existing design of the improve step lets the agent judge by itself whether two entries are
-the same, with no similarity tool. This design replaces that point. See
-[The question ledger and the improve step](../../maintainer/designs/question-ledger.md).
+the same, with no similarity tool. This design replaces that point.
 
 ## Outputs
 
