@@ -271,6 +271,66 @@ def _value_problems(name, field, value):
     return []
 
 
+def _document_names(config_key, section):
+    """The names that the document named by `config_key` of `i2c.yaml` lists under the heading `section`
+    (each line `- <name>: <text>`), with the path as the config writes it; none when the repo, the file,
+    the key or the document is missing. The repo is the git repo of the current folder, else that folder."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    try:
+        top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True,
+                             env=env).stdout.strip() or os.getcwd()
+        with open(os.path.join(top, "i2c.yaml"), encoding="utf-8") as handle:
+            value = yaml.safe_load(handle)
+        for key in config_key.split("."):
+            value = value[key]
+        with open(os.path.join(top, value), encoding="utf-8") as handle:
+            text = handle.read()
+    except (OSError, subprocess.SubprocessError, yaml.YAMLError, KeyError, TypeError, ValueError):
+        return [], None
+    names, inside = [], False
+    for line in text.splitlines():
+        if line.startswith("## "):
+            inside = line.rstrip() == section
+        elif inside and line.startswith("- ") and ":" in line:
+            name = line[2:].split(":", 1)[0].strip()
+            if name and name not in names:
+                names.append(name)
+    return names, str(value)
+
+
+def widen_allowed(spec, body):
+    """Settle the field of a type file that has `allowed_also` before a record is written.
+
+    A value outside the field's `allowed` list is accepted when the document that `allowed_also` names
+    lists it; the body then gets the path of the document in the field `note`. Any other value is refused
+    with the values that the field accepts. Returns the refusal text, or None."""
+    for name, field in spec["fields"].items():
+        extra = field.get("allowed_also")
+        value = body.get(name)
+        allowed = [str(item) for item in field.get("allowed") or []]
+        if not extra or not isinstance(value, str) or value in allowed:
+            continue
+        value = " ".join(value.split())
+        listed, source = _document_names(extra["config"], extra["section"])
+        if value not in listed:
+            return "%s %r is not one of %s" % (name, value, ", ".join(allowed + listed))
+        body[name] = value
+        body[extra["note"]] = source
+    return None
+
+
+def _range_problems(name, field, value, body):
+    """The checks of a whole number against `min` and `at_most` (the name of another field)."""
+    problems = []
+    if field.get("min") is not None and value < field["min"]:
+        problems.append("%s is %d, below %d" % (name, value, field["min"]))
+    other = field.get("at_most")
+    limit = body.get(other) if other else None
+    if isinstance(limit, int) and not isinstance(limit, bool) and value > limit:
+        problems.append("%s is %d, above %s (%d)" % (name, value, other, limit))
+    return problems
+
+
 def _status_problems(spec, body, named):
     """The checks of a type that sets the state of a record, or notes the state of a part."""
     state = body.get(spec["state_field"])
@@ -320,11 +380,20 @@ def _check(spec, run, body, by, phase, source, about):
         for key, wanted in (field.get("required_unless") or {}).items():
             if body.get(key) != wanted:
                 needed = True
+        for key, floor in (field.get("required_when_above") or {}).items():
+            other = body.get(key)
+            if isinstance(other, int) and not isinstance(other, bool) and other > floor:
+                needed = True
         if absent:
             if needed:
                 problems.append("%s is required" % name)
             continue
         found = _value_problems(name, field, value)
+        if found and field.get("allowed_also") and body.get(field["allowed_also"]["note"]):
+            # A value that the project's own list allowed when it was written, with the list's path noted.
+            found = [p for p in found if " is not one of " not in p]
+        if not found and field.get("type") == "integer":
+            found = _range_problems(name, field, value, body)
         problems.extend(found)
         target = field.get("label_of")
         if target and not found:

@@ -7,6 +7,8 @@
     context-print cards --run <run folder> [--chat]
     context-print batch --run <run folder> [--phase <phase>] [--chat]
     context-print leads --run <run folder> [--all] [--cards] [--out <file>]
+    context-print name --title <title> [--new] [--root <checkout>]
+    context-print block --run <run folder> [--after-pr <number>]
 
 resume prints the idea, the autonomy as the autonomy print gives it (the repo is the current folder), the last event, the linked threads, the open questions with where each
 was sent, and the decisions with their why and a mark on each second look. It lists the proposals that wait (the type and the summary of each), and then what the
@@ -51,6 +53,18 @@ holds a home path makes the print exit 1, name that lead (its file and id) on st
 
 resume also lists the open leads of the run, one line each with the text and the file.
 
+name reads no log. It accepts a title of at most 3 words (split on white space) and 24 characters (after
+trimming) and prints its kebab form: folded to ASCII, lower case, each run of other characters one dash, no
+dash at either end. With --new it also refuses a form that a local or remote branch, an active change folder
+(openspec/changes/<form>, not the archive) or a run folder of the project holds, and names that place (a run
+folder from `<home>/`); --root is the checkout, by default the current folder. A refusal exits 1, names the
+limit or the place, and prints no kebab form on standard output.
+
+block prints the note box of the pull request of the run: `> [!NOTE]`, then one line: `> **Thread:** <name>`
+from the newest `thread` event that holds a name, else `> **Run:** <name of the run folder>`; then
+` · **Part:** <number> of <total>` from the newest `part` event, and `, after #<number>` from --after-pr for a
+part above 1. A part above 1 with no --after-pr exits 1 and prints nothing.
+
 Every print checks its output for a home path before it writes, and a print that finds one writes
 nothing and exits 1.
 
@@ -61,7 +75,10 @@ import hashlib
 import io
 import json
 import os
+import re
+import subprocess
 import sys
+import unicodedata
 
 import yaml
 
@@ -298,6 +315,8 @@ def _settled(records, state):
         old = by_id.get(b.get("replaces"))
         if old is not None and answers_of(old.get("id")):
             item["before"] = label(answers_of(old["id"])[-1])
+        elif old is not None and old.get("type") == "decision":
+            item["before"] = _one_line(body_of(old).get("pick"))
         item["replaces"] = old is not None
         items.append(item)
     return items
@@ -638,7 +657,134 @@ def _leads_command(rest):
     return leads(rest[1], every, out, cards)
 
 
+NAME_WORDS = 3
+NAME_CHARS = 24
+
+
+def kebab(title):
+    """The kebab form of a title: folded to ASCII, lower case, each run of other characters one dash."""
+    folded = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode("ascii")
+    return re.sub(r"[^a-z0-9]+", "-", folded.lower()).strip("-")
+
+
+def _branch_names(root):
+    """The names of the local and the remote branches of the checkout; none when `root` is no repo."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    done = subprocess.run(["git", "for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes"],
+                          capture_output=True, text=True, cwd=root, env=env)
+    if done.returncode != 0:
+        return set()
+    names = set()
+    for ref in done.stdout.split():
+        if ref.startswith("refs/heads/"):
+            names.add(ref[len("refs/heads/"):])
+        else:
+            names.add(ref[len("refs/remotes/"):].partition("/")[2])
+    return names
+
+
+def _place_of_name(root, form):
+    """The place that holds the name `form`, as one phrase, or None when the name is free."""
+    if form in _branch_names(root):
+        return "branch %s" % form
+    if os.path.isdir(os.path.join(root, "openspec", "changes", form)):
+        return "change folder openspec/changes/%s" % form
+    runs = os.path.join(os.path.expanduser("~"), ".i2c", "runs", _primary_checkout(root).replace("/", "-"))
+    run = os.path.join(runs, form)
+    if os.path.exists(run):
+        home = os.path.expanduser("~")
+        shown = "<home>" + run[len(home):] if run.startswith(home + os.sep) else run
+        return "run folder %s" % shown
+    return None
+
+
+def name(title, new=False, root="."):
+    """The kebab form of a title that passes the limits (and, with `new`, is free), else a refusal."""
+    title = title.strip()
+    refusal = None
+    if len(title.split()) > NAME_WORDS:
+        refusal = "%r has more than %d words" % (title, NAME_WORDS)
+    elif len(title) > NAME_CHARS:
+        refusal = "%r has more than %d characters" % (title, NAME_CHARS)
+    form = kebab(title)
+    if refusal is None and not form:
+        refusal = "%r gives no name: it holds no letter or digit" % title
+    if refusal is None and new:
+        place = _place_of_name(os.path.realpath(root), form)
+        if place:
+            refusal = "%r is taken: %s holds it" % (form, place)
+    if refusal is not None:
+        print(refusal, file=sys.stderr)
+        return 1
+    print(form)
+    return 0
+
+
+def _name_command(rest):
+    usage = "name needs --title <title> [--new] [--root <checkout>]"
+    title = root = None
+    new = False
+    i = 0
+    while i < len(rest):
+        if rest[i] == "--new":
+            new = True
+            i += 1
+        elif rest[i] in ("--title", "--root") and i + 1 < len(rest):
+            if rest[i] == "--title":
+                title = rest[i + 1]
+            else:
+                root = rest[i + 1]
+            i += 2
+        else:
+            return wrong(usage)
+    if title is None:
+        return wrong(usage)
+    root = root or os.getcwd()
+    if new and not os.path.isdir(root):
+        return wrong("no checkout folder: %s" % root)
+    return name(title, new, root)
+
+
+def block(run, after_pr=None):
+    """The note box of the pull request of the run, from its newest `thread` and `part` events."""
+    records, _problems = context_core.read(run)
+    events = [body_of(r) for r in records if r.get("type") == "event"]
+    thread = next((e["name"] for e in reversed(events)
+                   if e.get("kind") == "thread" and isinstance(e.get("name"), str) and e["name"].strip()), None)
+    part = next((e for e in reversed(events) if e.get("kind") == "part"), None)
+    line = "> **Thread:** %s" % thread if thread else "> **Run:** %s" % os.path.basename(os.path.abspath(run))
+    if part is not None:
+        line += " \u00b7 **Part:** %s of %s" % (part.get("number"), part.get("of"))
+        if isinstance(part.get("number"), int) and part["number"] > 1:
+            if after_pr is None:
+                print("part %s of %s needs the number of the pull request before it: give --after-pr"
+                      % (part.get("number"), part.get("of")), file=sys.stderr)
+                return 1
+            line += ", after #%s" % after_pr
+    text = "> [!NOTE]\n%s\n" % line
+    if refuse_home_path(text):
+        return 1
+    sys.stdout.write(text)
+    return 0
+
+
+def _block_command(rest):
+    usage = "block needs --run <run folder> [--after-pr <number>]"
+    if len(rest) not in (2, 4) or rest[0] != "--run" or (len(rest) == 4 and rest[2] != "--after-pr"):
+        return wrong(usage)
+    if not os.path.isdir(rest[1]):
+        return wrong("no run folder: %s" % rest[1])
+    after = rest[3] if len(rest) == 4 else None
+    if after is not None and not re.fullmatch(r"[0-9]+", after):
+        return wrong("--after-pr is a pull request number: %s" % after)
+    return block(rest[1], after)
+
+
 def run_command(argv):
+    if argv and argv[0] == "name":
+        return _name_command(argv[1:])
+    if argv and argv[0] == "block":
+        return _block_command(argv[1:])
     if argv and argv[0] == "leads":
         return _leads_command(argv[1:])
     if argv and argv[0] == "batch":

@@ -961,7 +961,6 @@ OLD_TOOL_ALLOWED = (
     "README.md",
     "skills/build/",
     "skills/chief-of-staff/SKILL.md",
-    "skills/chief-of-staff/start_worker.py",
     "skills/CREDITS.md",
     "skills/debt/",
     "skills/grilling/",

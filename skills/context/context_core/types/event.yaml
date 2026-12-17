@@ -24,11 +24,15 @@ fields:
   number:
     type: integer
     required_when: {kind: part}
+    min: 1
+    at_most: of
   of:
     type: integer
     required_when: {kind: part}
+    min: 2
   after:
     type: string
+    required_when_above: {number: 1}
 states: []
 run:
   phase: {when: {kind: started}, field: step}

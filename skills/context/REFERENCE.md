@@ -219,8 +219,11 @@ About: no record (`about: []`). States a status may set: `dropped`.
 | Field | Type | Required | Allowed values | Meaning |
 | --- | --- | --- | --- | --- |
 | `behaviour` | string | yes | any | The behaviour. `check --change` expects it to equal a requirement name of a spec of the change. |
-| `criterion` | string | yes | `money`, `lost-data`, `security`, `public-contract` | Why it is critical. |
+| `criterion` | string | yes | `money`, `lost-data`, `security`, `public-contract`, or a criterion of the project's test strategy (below) | Why it is critical. |
+| `criterion_from` | string | no | any | The path of the test strategy document, as `repo.test_strategy` of `i2c.yaml` writes it. `context-record add` writes it when `criterion` is a name of that document and none of the four; a mark by one of the four holds none. |
 | `why` | string | yes | any | The reason. |
+
+A criterion of the project's test strategy: `context-record add critical` accepts, beside the four, a name that the document of `repo.test_strategy` lists under `## Criteria of a critical behaviour` (one line `- <name>: <text>` for each criterion). The repo is the git repo of the current folder, else that folder; its `i2c.yaml` names the document. A repo with no `i2c.yaml`, no key or no such document accepts the four only. Any other criterion exits 1, writes nothing, and names on standard error each criterion that the call accepts. The type file holds this as the `allowed_also` key of the field `criterion` (3, Field specs); the core names no type.
 
 Replay: `open` rule, list `critical`, `until: []`, `states: [dropped]`. A critical mark is in `critical` until a status `dropped` names it.
 
@@ -255,13 +258,18 @@ About: no record. States a status may set: none.
 
 | Field | Type | Required | Allowed values | Meaning |
 | --- | --- | --- | --- | --- |
-| `kind` | string | yes | `started`, `ended`, `stopped`, `autonomy`, `rename`, `thread` | What happened. |
+| `kind` | string | yes | `started`, `ended`, `stopped`, `autonomy`, `rename`, `thread`, `part` | What happened. |
 | `step` | string | no | `idea`, `build`, `verify`, `ship` | The step, for `started` and `ended`. |
 | `note` | string | when `kind` is `stopped` | any | What the run waits for. |
 | `session` | string | no | any | The session id that wrote the event. |
 | `value` | string | no | `step`, `run`, `chief` | The autonomy, for `autonomy`. |
 | `name` | string | no | any | The new name (`rename`) or the thread's name (`thread`). |
 | `thread` | string | no | any | The Plannotator thread id, for `thread`. |
+| `number` | integer | when `kind` is `part` | 1 to `of` | The place of this change in a run cut into several changes. |
+| `of` | integer | when `kind` is `part` | 2 or more | The number of changes of the run. |
+| `after` | string | when `number` is above 1 | any | The change before this one. |
+
+The thread of a run is the newest `thread` event that holds a name, and its part is the newest `part` event; `context-print block` reads both. `name` and `thread` of a `thread` event are each optional, so a thread can be linked by its id alone. `context-record add event --kind part` with a total below 2, a number outside 1 to the total, or a number above 1 with no `after` exits 1 and writes nothing; the type file holds these rules as `min`, `at_most` and `required_when_above`.
 
 The type file's `run` key says: the newest `event` with `kind` `started` gives the phase (`step` field), and the `session` field is the session id that `run_of_session` matches.
 
@@ -434,6 +442,10 @@ A type file is `skills/context/context_core/types/<name>.yaml`. `types()` loads 
 | `required_when` | Map of body field to value: the field is required when any named field has its value. |
 | `required_unless` | Map of body field to value: the field is required unless every named field has its value (a missing field counts as another value). |
 | `allowed` | List of allowed values of a string field. Compared as strings. |
+| `allowed_also` | For a string field with `allowed`: a map `config`, `section`, `note`. `config` is a dotted key of `i2c.yaml` that names a document, `section` is a heading of that document, and `note` is a field of the record. `context-record add` accepts a value that the document lists under the heading (each line `- <name>: <text>`) and writes the path of the document in the field `note`; a stored record whose `note` is set is not checked against `allowed`. Any other value is refused with the values that the field accepts. |
+| `min` | For an integer field: the lowest value. |
+| `at_most` | For an integer field: the name of another integer field of the body that the value may not exceed. |
+| `required_when_above` | Map of body field to a whole number: the field is required when a named field holds a whole number above it. |
 | `label_of` | Name of a group field: the value must be one of its labels. Checked only when the group itself passes its checks. |
 | `names` | The value `about`: the value of the field is a record id and is added to `about`. |
 | `fields` | For a group: the sub-fields (name to spec, with `required` and string values only). The first sub-field is the label of an item. A key of an item that is no sub-field is kept and not checked. |
@@ -453,7 +465,7 @@ Each rule has a `rule` kind and the name of the list (`list`) or map (`map`) of 
 
 - `by`, `phase` and `source` must be valid.
 - The body must be an object.
-- A required field must be present. A field that is present must fit its type and `allowed`.
+- A required field must be present. A field that is present must fit its type and `allowed`, and an integer its `min` and `at_most`.
 - A field with `label_of` must name a label of the group.
 - Each id in `about` must name a record of the project, and its type must be one the type file's `about` allows. A type with `about_required` must name at least one.
 - A type with `state_field` checks the state as the status rules above say, only when the record has no other cause.
@@ -497,6 +509,7 @@ Each rule has a `rule` kind and the name of the list (`list`) or map (`map`) of 
 | `types()` | dict, name to spec | `TypeFileError`; a YAML or OS error, a `KeyError` for a file with no `name`, or an `AttributeError` for an empty or non-mapping file | Loads each type file, checks its replay rules. |
 | `source_problem(source)` | string or `None` | none | Why a source is not `<kind>:<ref>` with a known kind. |
 | `holds_home_path(value)` | bool | none | True when a string, a list or an object (keys included) holds a path under the home folder. |
+| `widen_allowed(spec, body)` | refusal text or `None` | none | Settles a field with `allowed_also` before a write: a value outside `allowed` that the named document lists is kept and the path of the document is set in the body; any other value gives the refusal text, which names each value the field accepts. `context-record add` calls it. |
 | `record_problems(run, record)` | list of strings | none | Every cause that a stored record does not fit its type file, one string each. An `about` id that names no record of the project is left out (the caller reports it). |
 | `group_labels(field, value)` | list | none | The labels (the first sub-field) of a group value, in order. `[]` when the value is no list. |
 | `append(run, type, body, *, by, phase=None, source=None, about=(), at=None, guard=None)` | the record (dict) | `Refused` | Checks and appends one record. See below. |
@@ -624,7 +637,7 @@ A record whose `type_v` is newer than its type file is no finding: the check rea
 
 Prints views of the log. Writes nothing to the log. Each print checks its standard output for a home path before it writes; a print that finds one writes nothing and exits 1 with `the print would hold a home path: nothing is written` on standard error.
 
-Arguments are fixed in order and count: `--run <folder>` comes first, then the optional flag. `cards` and `batch` take `--chat` anywhere, and `leads` takes `--all` and `--cards` anywhere.
+Arguments are fixed in order and count: `--run <folder>` comes first, then the optional flag. `name` takes `--title`, `--new` and `--root` in any order. `cards` and `batch` take `--chat` anywhere, and `leads` takes `--all` and `--cards` anywhere.
 
 #### resume
 
@@ -678,7 +691,7 @@ context-print decisions --run <run folder> [--out <file>]
 | `--run` | none, required | The run folder. |
 | `--out` | standard output | A file to write. The folder of the file must exist (exit 2). With it the print writes the file and prints nothing. |
 
-The print is Markdown: the title `# Decisions` and a line that says the context tool printed it; `## Least confident` (a `### <ask>` block with the decided label and `**Doubt:**` for each decision of the agent that holds a doubt, or `The agent made no decision of its own.`); `## Changed in the build` (only when an item that replaces another was made in phase `build` or `verify`: for each, `- **Before:**` with the newest answer of the replaced record, printed only when that record has an answer, then `- **Now:**` and `- **Decided by:**`); then one section for each level `Product design`, `Architecture design`, `Program design`, `Slices and tests` (scopes `product`, `architecture`, `program-design`, `slices`; the scope `flow` has no section), each a table `Decision | Decided | By` and, for each item, a block: `### <ask>`, the decided label, `**Why:**`, `**Kept:**` (the `why` of a status `kept`, only when it has one) and `**Not chosen:**` with a line `- <label>[: <con>]` for each option that was not picked. A `---` line stands between two blocks of a level. A level with none prints `This level holds no decision.` Product design ends with `### Critical behaviours`, a table `Behaviour | Criterion | Why | Marked by` or `No behaviour of this change is marked as critical.`
+The print is Markdown: the title `# Decisions` and a line that says the context tool printed it; `## Least confident` (a `### <ask>` block with the decided label and `**Doubt:**` for each decision of the agent that holds a doubt, or `The agent made no decision of its own.`); `## Changed in the build` (only when an item that replaces another was made in phase `build` or `verify`: for each, `- **Before:**` with the newest answer of the replaced record, or the `pick` of a replaced `decision`, printed only when that record has one, then `- **Now:**` and `- **Decided by:**`); then one section for each level `Product design`, `Architecture design`, `Program design`, `Slices and tests` (scopes `product`, `architecture`, `program-design`, `slices`; the scope `flow` has no section), each a table `Decision | Decided | By` and, for each item, a block: `### <ask>`, the decided label, `**Why:**`, `**Kept:**` (the `why` of a status `kept`, only when it has one) and `**Not chosen:**` with a line `- <label>[: <con>]` for each option that was not picked. A `---` line stands between two blocks of a level. A level with none prints `This level holds no decision.` Product design ends with `### Critical behaviours`, a table `Behaviour | Criterion | Why | Marked by` or `No behaviour of this change is marked as critical.`
 
 An item is a `question` with an answer or a `decision`, with a `scope` of a level, that no later record replaced. A question shows its newest answer. The decisions of the agent are the items that are a `decision` by `agent` (a delegated answer is no decision of the agent); `Least confident` lists those with a doubt.
 
@@ -687,6 +700,34 @@ An item is a `question` with an answer or a `decision`, with a `scope` of a leve
 | 0 | Printed or written. |
 | 1 | The agent has decisions and none holds a doubt: `no decision of the agent holds a doubt: record a doubt on the decisions that are least sure`. Or the text holds a home path. Nothing is written. |
 | 2 | A wrong call, no run folder, no folder for `--out`. |
+
+#### name
+
+```
+context-print name --title <title> [--new] [--root <checkout>]
+```
+
+Checks a title as the name of a run and prints its kebab form. It reads no log. The title is trimmed; it may hold at most 3 words (split on white space) and 24 characters. The kebab form is the title folded to ASCII, in lower case, each run of other characters one dash, no dash at either end. With `--new` the print also refuses a form that is taken: a local or remote branch of the checkout, an active change folder `openspec/changes/<form>` (a folder under `openspec/changes/archive/` does not count), or a run folder `<form>` of the project, written from `<home>/`. `--root` is the checkout, by default the current folder. The start script of the chief of staff checks the name of a worker with this print, without `--new`.
+
+| Exit | Cause |
+| --- | --- |
+| 0 | The kebab form is printed. |
+| 1 | More than 3 words, more than 24 characters, a title that gives no name (no letter or digit), or with `--new` a taken name. One line on standard error names the limit or the place; nothing goes to standard output. |
+| 2 | A wrong call, or with `--new` no checkout folder. |
+
+#### block
+
+```
+context-print block --run <run folder> [--after-pr <number>]
+```
+
+Prints the note box of the pull request of the run, two lines: `> [!NOTE]`, then `> **Thread:** <name>` from the newest `thread` event that holds a name, else `> **Run:** <name of the run folder>`. The newest `part` event adds ` · **Part:** <number> of <total>`, and for a number above 1 also `, after #<number>` from `--after-pr`. A part of 1 takes no `after`, with or without `--after-pr`.
+
+| Exit | Cause |
+| --- | --- |
+| 0 | Printed. |
+| 1 | A part above 1 with no `--after-pr`, or a home path in the box. Nothing is printed. |
+| 2 | A wrong call, or no run folder. |
 
 #### cards
 

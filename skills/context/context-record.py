@@ -35,6 +35,10 @@ Exit 0 clean, 1 with findings, 2 a wrong call, no run folder or no change folder
 A `CONTEXT_NOW` or an `at` that is not in the form `YYYY-MM-DDTHH:MM:SSZ` is refused: exit 1, one line
 that names it, nothing written.
 
+An `event` of the kind `part` with a total below 2, a number outside 1 to the total, or a number above 1 with
+no `after` is refused. A `critical` takes, beside the four criteria, a name that the test strategy document of the
+repo lists under `## Criteria of a critical behaviour`, and then holds `criterion_from`; the type files hold these rules.
+
 A question whose normalized first line equals that of an open question of the run is refused.
 Prints the new id. Exit 0 done, 1 refused, 2 a wrong call or a missing folder.
 """
@@ -150,6 +154,10 @@ def add(argv):
         for name in body:
             if name not in fields:
                 return wrong("unknown field: --%s" % name.replace("_", "-"))
+    refusal = context_core.widen_allowed(spec, body)
+    if refusal:
+        print(refusal, file=sys.stderr)
+        return 1
     if source is None:
         source = _default_source()
     problem = context_core.source_problem(source)
