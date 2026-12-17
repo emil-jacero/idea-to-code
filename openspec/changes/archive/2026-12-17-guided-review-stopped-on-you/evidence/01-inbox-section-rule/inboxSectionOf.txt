@@ -1,0 +1,30 @@
+function inboxSectionOf(row) {
+if (row.resolved_at !== null && row.back_from_archive !== true)
+return "quiet";
+const unsent = inboxHasUnsent(row.unsent);
+if (row.read_at != null && row.unseen > 0)
+return "new";
+if (row.read_at != null)
+return unsent && row.reask_pending !== true ? "new" : "quiet";
+if (row.reask_pending === true)
+return "sent";
+if (row.questions.open > 0) {
+const urgency = inboxUrgencyOf(row.questions);
+return urgency === 0 ? "stopped" : urgency === 1 ? "holding" : "waiting";
+}
+if ((row.questions.staged ?? 0) > 0) {
+const urgency = inboxUrgencyOf(row.questions);
+return urgency === 0 ? "stopped" : urgency === 1 ? "holding" : "waiting";
+}
+if (row.plan_waiting === true)
+return "waiting";
+if (row.unplaced === true)
+return "waiting";
+if (row.answered_not_sent)
+return "new";
+if (row.sent !== null && row.sent.checked_at === null)
+return "sent";
+if (row.unseen > 0)
+return "new";
+return unsent || row.guide_unanswered === true ? "new" : "quiet";
+}

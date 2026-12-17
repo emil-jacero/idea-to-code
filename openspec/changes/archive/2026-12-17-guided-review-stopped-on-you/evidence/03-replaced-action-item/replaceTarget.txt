@@ -1,0 +1,5 @@
+const records = this.questionRecords(message.id).filter((r) => (target.key === null || r.key === target.key) && (family === null || familyOf(r) === family));   
+    if (target.key !== null && records.length === 0) {         const other = this.questionRecords(message.id).some((r) => r.key === target.key);         
+problems.push(other ? `${where} ${ref}: a ${family === "action" ? "action item" : "question"} replaces only a ${family === "action" ? "action item" : 
+"question"}; use supersedes to withdraw it.` : `${where} ${ref}: message ${target.message_id} has no question ${target.key}.`);         continue;       }       
+const resolved = this.closedByArchive(message);       const personMarked = (r) =

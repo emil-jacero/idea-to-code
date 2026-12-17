@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.13.0](https://github.com/emil-jacero/idea-to-code/compare/v0.12.0...v0.13.0) (2026-12-17)
+
+
+### Features
+
+* **debt:** add a skill to tidy, sort and pick up the debt log ([#71](https://github.com/emil-jacero/idea-to-code/issues/71)) ([3e2ec9f](https://github.com/emil-jacero/idea-to-code/commit/3e2ec9f820aa46b233695fe30bbbfad2c93e00be))
+* **inbox:** give a run a short name and name its thread in each pr ([#67](https://github.com/emil-jacero/idea-to-code/issues/67)) ([013faa9](https://github.com/emil-jacero/idea-to-code/commit/013faa900aface59d7619a0ae35361fe1c1c4fad))
+* **ship:** add the ship command and the final review at ship ([#72](https://github.com/emil-jacero/idea-to-code/issues/72)) ([9099c47](https://github.com/emil-jacero/idea-to-code/commit/9099c470f6e3b9bd871a7cf264364e8229b424ee))
+* **verify:** scope later passes, record findings and log debt ([#68](https://github.com/emil-jacero/idea-to-code/issues/68)) ([3e83f74](https://github.com/emil-jacero/idea-to-code/commit/3e83f74c8ccceed13bc3fcb1c7b28058354e32b2))
+
 ## [0.12.0](https://github.com/emil-jacero/idea-to-code/compare/v0.11.0...v0.12.0) (2026-12-13)
 
 

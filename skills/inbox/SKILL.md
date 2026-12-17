@@ -44,6 +44,31 @@ The one home of the rules on Plannotator. Every other skill points here where it
 - The cards that one level of the design ends with (The cards in `skills/idea/LEVELS.md`) go in one message, one block each.
 - The tidy question of the `idea-to-code:debt` skill is the exception: one `:::question-multi` block with one box for each proposed close and several picks, as the `idea-to-code:grilling` skill names it, so it needs no `Pros:`, `Cons:` or `Recommended:` line.
 
+## A gate that waits
+
+- Each guided review that asks a verdict at a gate carries one action item in its note, the `body` of `submit_guide`: the plan gate, the plan gate of a refine and each review of the result gate. While the item is open, the thread of the run stands under "Stopped on you".
+- The first line of the item is the order: give your verdict on the plan, or on the result, of the change, named by its name.
+- The next lines say in one or two sentences what the review shows and what the run does when the verdict arrives, and that the session closes the item.
+- The item holds a `Stopped:` line that names the gate and a `Watching:` line that names the verdict:
+
+  ```text
+  :::action
+  Give your verdict on the plan of <change>
+  <What the review shows, and what the run does when the verdict arrives.> I close this item when your verdict arrives.
+
+  Stopped: the run waits at the plan gate
+  Watching: your verdict on the review; I close this item when it arrives
+  :::
+  ```
+
+- A review that takes the place of a review that still waits adds a `Replaces:` line after the `Watching:` line: `Replaces: <message id>/<key>`, the id of the open item of the review that waits, which the session reads from the thread. With no open item of that review in the thread, the item has no `Replaces:` line.
+- When the verdict arrives, whatever it is, the session closes the item with `done` in its next message to the thread, by the id of the message of the review. A session that does not hold that id reads the thread first.
+- In that message the session also withdraws, with `supersedes`, a build-or-park question of the plan gate that is still open.
+- A new review after Send feedback carries a new item.
+- A Done, a Can't do it or a Skip on the item is no verdict. The gate has no outcome and keeps waiting, the session says once in the thread that the verdict is still owed, and it sends no new item.
+- At the result gate the sub-agent that writes the guide writes the item into the note of its review, with the words that the session gives in its brief, and reports the id of the message of the review to the session.
+- A gate that is shown in the chat has no item.
+
 ## The thread
 
 - The thread of a run carries the run name, a short title of at most 3 words and 24 characters, with no project part. The run folder takes the kebab form of the run name (`ledger.py name`), and the Board card takes the title.
