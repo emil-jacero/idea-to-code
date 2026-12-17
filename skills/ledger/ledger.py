@@ -969,6 +969,8 @@ def save_thread(run, reply):
 
 
 def cmd_pull(args):
+    if args.leads_to:
+        raise NotImplementedError("not implemented")
     refuse_archive(args.run)
     plan, needs_why, contradicts = [], [], []
     # Read every thread first; write once.
@@ -2273,6 +2275,7 @@ def build_parser():
 
     sub = commands.add_parser("pull", help="settle the open Inbox entries that the owner answered")
     run_option(sub)
+    sub.add_argument("--leads-to", action="append", metavar="ID=VALUE")
     sub.set_defaults(func=cmd_pull)
 
     sub = commands.add_parser(

@@ -59,11 +59,14 @@ With `--format inbox`, `ask --multi` SHALL print one `:::question-multi` block: 
 - **THEN** the output holds one `:::question` block and one `:::question-multi` block, in the order of the entries, and the ledger is not changed
 
 ### Requirement: The chat form of a multi-choice card
-With no `--format`, `ask --multi` SHALL print the card for the chat: each box with its letter, a mark on each recommended box, the box `None of these` last, and a last line that asks for the letters of the boxes to tick, or for none.
+With no `--format`, `ask --multi` SHALL print the card for the chat: each box with its letter and its plain label, the box `None of these` last, one recommendation line that names the recommended letters, and a last line that asks for the letters of the boxes to tick, or for none. No label of a box SHALL hold a mark of the recommendation.
 
 #### Scenario: The chat form of a card
 - **WHEN** a session runs `ask --multi` with three boxes, `--recommended a,c` and no `--format`
-- **THEN** the output lists the three boxes with the letters A, B and C, marks A and C as recommended, and ends with a line that asks for the letters of the boxes to tick, or for none
+- **THEN** the output lists the three boxes with the letters A, B and C, each with its plain label
+- **AND** one recommendation line names A and C
+- **AND** no line of a box holds a mark of the recommendation
+- **AND** the output ends with a line that asks for the letters of the boxes to tick, or for none
 
 ### Requirement: A multi-choice card is settled with its picks
 `answer` on an entry of the kind `multi` SHALL take `--choice` as letters with commas between them, as `none`, or as `other` with `--text`. The answer SHALL hold the picked letters as a list, empty for `none`, and the note of the owner as its why; with no `--why` it SHALL hold no why. `answer` SHALL accept `--by owner` and `--by delegated`, and SHALL refuse `--by agent`, `--by rule` and a letter that names no box, with exit 1 and the entry left open.
@@ -169,6 +172,68 @@ A card whose selected labels hold `None of these` together with a box SHALL stay
 #### Scenario: The command replace on a card
 - **WHEN** a session runs `replace` with the id of a settled multi-choice card
 - **THEN** the exit code is 1, the output names `ask --multi --replaces`, and the ledger is not changed
+
+### Requirement: A pull writes what an answer led to
+`pull` SHALL take `--leads-to <id>=<value>`, once for each entry that it names. For an entry that the pull settles, the tool SHALL write the value to `leads_to` of that entry. An id that names no entry of the ledger, and a value that `check` refuses for `leads_to`, SHALL exit 1 and change no entry. An entry that the pull does not settle SHALL keep its `leads_to`, and the output SHALL name it.
+
+#### Scenario: A card with a ticked box led to a decision record
+- **WHEN** a session runs `pull --leads-to q1=adr`, and the question of the open card q1 has the state `sent` and two ticked labels
+- **THEN** the card is settled with the two letters, and its entry holds `leads_to: adr`
+
+#### Scenario: A question led to a rule
+- **WHEN** a session runs `pull --leads-to q1=rule`, and the open question q1 has the state `sent` and a picked option
+- **THEN** the question is settled, and its entry holds `leads_to: rule`
+
+#### Scenario: A pull with no leads-to
+- **WHEN** a session runs `pull` with no `--leads-to`, and it settles a card
+- **THEN** the entry of the card holds `leads_to: none`
+
+#### Scenario: A leads-to for a card that stays open
+- **WHEN** a session runs `pull --leads-to q1=adr`, and the owner skipped the card q1
+- **THEN** the card stays open, its entry holds `leads_to: none`, and the output names q1 as an entry that the pull did not settle
+
+#### Scenario: A leads-to that names no entry
+- **WHEN** a session runs `pull --leads-to q9=adr` on a ledger that holds no entry q9
+- **THEN** the tool exits 1 and names q9, and no entry is changed
+
+#### Scenario: A leads-to with an unknown value
+- **WHEN** a session runs `pull --leads-to q1=paper`
+- **THEN** the tool exits 1 and names the value, and no entry is changed
+
+### Requirement: A malformed detail or list of letters is refused
+`ask` SHALL refuse `--detail` with no `--multi`. `ask --multi` SHALL refuse a `--detail` that is not `<letter>=<text>` with one line of text, one given twice for a box, one for a letter that is no box, and a `--recommended` or a `--predicted-answer` that holds `none` beside a letter, or an empty letter. A refused call SHALL exit 1 and write nothing. A letter given twice SHALL count once, on `ask --multi` and on `answer`.
+
+#### Scenario: A detail with no card
+- **WHEN** a session runs `ask` with `--detail a=text` and no `--multi`
+- **THEN** the tool exits 1 and names `--detail`, and the ledger is not changed
+
+#### Scenario: A detail given twice
+- **WHEN** a session runs `ask --multi` with two `--detail` for the box a
+- **THEN** the tool exits 1 and names the box, and the ledger is not changed
+
+#### Scenario: A detail for a letter that is no box
+- **WHEN** a session runs `ask --multi` with the boxes a and b and `--detail d=text`
+- **THEN** the tool exits 1 and names the detail, and the ledger is not changed
+
+#### Scenario: A detail of two lines
+- **WHEN** a session runs `ask --multi` with a `--detail` whose text holds a line break
+- **THEN** the tool exits 1, and the ledger is not changed
+
+#### Scenario: A detail with no text
+- **WHEN** a session runs `ask --multi` with `--detail a` or `--detail a=`
+- **THEN** the tool exits 1, and the ledger is not changed
+
+#### Scenario: None beside a letter on a card that is asked
+- **WHEN** a session runs `ask --multi` with `--recommended none,a`
+- **THEN** the tool exits 1 and says to give letters, or none alone, and the ledger is not changed
+
+#### Scenario: An empty letter
+- **WHEN** a session runs `ask --multi` with `--predicted-answer a,,b`
+- **THEN** the tool exits 1, and the ledger is not changed
+
+#### Scenario: A letter given twice
+- **WHEN** a session runs `ask --multi` with `--recommended a,a`, and later `answer --choice b,b --by owner` on that card
+- **THEN** the entry holds the recommended letters as the list `[a]`, and its answer holds the list `[b]`
 
 ## MODIFIED Requirements
 

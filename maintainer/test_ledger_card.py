@@ -19,10 +19,11 @@ Assumptions of this file (the spec and the design leave them open; the code writ
   then `- [ ] None of these`, as the block of the interface sheet shows. The tests do not read
   the join of the labels on the `Recommended:` line, which the interface sheet hides: they read
   which labels the line names.
-- The chat form holds a line with `**<LETTER>. <label>` for each box, and `(recommended)` on the
-  line of each recommended box. The box `None of these` stands on one line before the last, with
-  no letter. The last line that is not empty asks for the letters, and holds the words `letter`
-  and `none`.
+- The chat form holds the line `**<LETTER>. <label>**` for each box, with the plain label and
+  nothing more on it (fix round 1, finding F12: no mark of the recommendation on a box). One line
+  holds the word `Recommendation` and names the recommended letters in capitals. The box
+  `None of these` stands on one line before the last, with no letter. The last line that is not
+  empty asks for the letters, and holds the words `letter` and `none`.
 - An answer with no why holds `why: null` or no key `why`.
 - `check` prints a warning as a line that starts with `warning:`.
 
@@ -57,6 +58,17 @@ with the helpers of DecisionsFileCase of maintainer/test_ledger.py. Assumptions 
   with a new hash file, as maintainer/test_ledger.py makes such ledgers.
 - A refused `replace` on a card leaves questions.yaml, its hash file and `decisions.md` byte for
   byte the same.
+
+Fix round 1 after verify (findings F14, F15, F16). Assumptions of these tests:
+
+- `pull --leads-to <id>=<value>` that settles the entry exits 0, as a pull that settles exits 0.
+- A pull that leaves the named entry open prints a line that names its id and holds the words
+  `not settled` (or `not settle`, as in "did not settle"). The tests do not read its exit code,
+  which the spec does not give.
+- A refused `pull --leads-to` exits 1, prints no traceback, names the id or the value, and leaves
+  questions.yaml and its hash file byte for byte the same; the sent card stays open.
+- A refused detail names the box of a detail given twice by its letter, and a detail for a letter
+  that is no box by the item as it was given (`d=<text>`).
 """
 
 import hashlib
@@ -350,18 +362,29 @@ class TestTheChatFormOfACard(CardCase):
         self.assertEqual(len(found), 1, (text, lines))
         return found[0]
 
-    def test_the_chat_form_lists_the_boxes_with_their_letters_and_marks_the_recommended(self):
+    def test_the_chat_form_lists_the_boxes_with_their_letters_and_plain_labels(self):
         # Scenario: The chat form of a card
-        # Fails when: a box lacks its letter, a box is out of order, A or C is not marked as recommended, or B is
+        # Fails when: a box lacks its letter, a box is out of order, or the line of a box holds a mark of the recommendation beside its plain label
         code, out = self.card(detail=None)
         self.assertEqual(code, 0, out)
         lines = self.lines(out)
         a, b, c = (self.line_of(lines, "**%s. %s" % (letter.upper(), BOXES[letter])) for letter in "abc")
         self.assertLess(a, b)
         self.assertLess(b, c)
-        self.assertIn("(recommended)", lines[a])
-        self.assertNotIn("(recommended)", lines[b])
-        self.assertIn("(recommended)", lines[c])
+        for at, letter in zip((a, b, c), "abc"):
+            self.assertEqual(lines[at], "**%s. %s**" % (letter.upper(), BOXES[letter]), lines)
+            self.assertNotIn("recommend", lines[at].lower())
+
+    def test_the_chat_form_names_a_and_c_on_one_recommendation_line(self):
+        # Scenario: The chat form of a card
+        # Fails when: the chat form holds no recommendation line or two, or its recommendation line does not name the letters A and C, or names B
+        code, out = self.card(detail=None)
+        self.assertEqual(code, 0, out)
+        found = [line for line in self.lines(out) if "recommendation" in line.lower()]
+        self.assertEqual(len(found), 1, out)
+        self.assertRegex(found[0], r"(?<![A-Za-z])A(?![A-Za-z])")
+        self.assertRegex(found[0], r"(?<![A-Za-z])C(?![A-Za-z])")
+        self.assertNotRegex(found[0], r"(?<![A-Za-z])B(?![A-Za-z])")
 
     def test_the_chat_form_puts_the_box_for_none_last_with_no_letter(self):
         # Scenario: The chat form of a card
@@ -941,6 +964,225 @@ class TestTheDecisionsFileOfACardDoneWhen(CardDecisionsCase):
         self.set_picks(entry_id, ["a", "d"])
         code, out = self.check()
         self.assertEqual(code, 1, out)
+
+
+class LeadsToCase(CardRoundCase):
+    """Helpers of fix round 1, finding F14: `pull --leads-to <id>=<value>` with the fake first on the PATH."""
+
+    def pull_leading(self, *pairs):
+        line = ["pull", "--run", str(self.run_dir)]
+        for pair in pairs:
+            line += ["--leads-to", pair]
+        return self.tool(*line)
+
+    def sent_question(self, read):
+        """Send a plain question of two options, recommended a, to the fake Inbox; the clock moves on after."""
+        inbox.InboxCase.use_fake(self, "ok", read)
+        code, out = self.ask_inbox()
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual((entry["kind"], entry["asked_in"]["via"]), ("question", "inbox"), out)
+        self.now = self.T_ANSWER
+        return entry["id"]
+
+    def entry(self, entry_id):
+        return next(e for e in self.entries() if e["id"] == entry_id)
+
+    def lines_naming(self, out, entry_id):
+        return [l for l in out.splitlines() if re.search(r"(?<!\w)%s(?!\w)" % re.escape(entry_id), l)]
+
+
+class TestAPullWritesWhatAnAnswerLedTo(LeadsToCase):
+    def test_a_card_with_two_ticked_boxes_is_settled_and_holds_leads_to_adr(self):
+        # Scenario: A card with a ticked box led to a decision record
+        # Fails when: pull --leads-to q1=adr on a sent card with two ticked labels does not settle it with the two letters, or leaves its leads_to other than adr
+        entry_id = self.sent_card("multi-two")
+        code, out = self.pull_leading("%s=adr" % entry_id)
+        self.assertEqual(code, 0, out)
+        entry = self.entry(entry_id)
+        self.assertEqual(entry["status"], "settled", out)
+        self.assertEqual(entry["answer"]["choice"], ["a", "c"])
+        self.assertEqual(entry["leads_to"], "adr")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_a_card_with_a_ticked_box_can_lead_to_the_glossary(self):
+        # Scenario: A card with a ticked box led to a decision record
+        # Fails when: pull --leads-to <id>=glossary, the other value that a card takes, is refused or leaves leads_to other than glossary
+        entry_id = self.sent_card("multi-one")
+        code, out = self.pull_leading("%s=glossary" % entry_id)
+        self.assertEqual(code, 0, out)
+        entry = self.entry(entry_id)
+        self.assertEqual((entry["status"], entry["answer"]["choice"]), ("settled", ["b"]), out)
+        self.assertEqual(entry["leads_to"], "glossary")
+
+    def test_a_question_with_a_picked_option_is_settled_and_holds_leads_to_rule(self):
+        # Scenario: A question led to a rule
+        # Fails when: pull --leads-to q1=rule on a sent question with a picked option does not settle it, or leaves its leads_to other than rule
+        entry_id = self.sent_question("pick-b-note")
+        code, out = self.pull_leading("%s=rule" % entry_id)
+        self.assertEqual(code, 0, out)
+        entry = self.entry(entry_id)
+        self.assertEqual(entry["status"], "settled", out)
+        self.assertEqual(entry["answer"]["choice"], "b")
+        self.assertEqual(entry["leads_to"], "rule")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_a_pull_with_no_leads_to_settles_a_card_with_leads_to_none(self):
+        # Scenario: A pull with no leads-to
+        # Guard: pull with no --leads-to keeps the leads_to that ask wrote, as it did before this round.
+        # Fails when: pull with no --leads-to settles a card and writes a leads_to other than none onto it
+        entry_id = self.sent_card("multi-two")
+        code, out = self.pull()
+        self.assertEqual(code, 0, out)
+        entry = self.entry(entry_id)
+        self.assertEqual(entry["status"], "settled", out)
+        self.assertEqual(entry["leads_to"], "none")
+
+    def test_a_leads_to_for_a_skipped_card_keeps_it_open_with_none_and_names_it(self):
+        # Scenario: A leads-to for a card that stays open
+        # Fails when: pull --leads-to q1=adr on a card that the owner skipped settles it, writes adr onto it, or prints no line that names q1 as not settled
+        entry_id = self.sent_card("multi-skipped")
+        code, out = self.pull_leading("%s=adr" % entry_id)
+        self.assertNotIn("Traceback", out)
+        entry = self.entry(entry_id)
+        self.assertEqual(entry["status"], "open", out)
+        self.assertIsNone(entry.get("answer"))
+        self.assertEqual(entry["leads_to"], "none")
+        named = self.lines_naming(out, entry_id)
+        self.assertTrue([l for l in named if re.search(r"\bnot settle", l)], out)
+
+    def test_a_leads_to_that_names_no_entry_exits_1_names_it_and_changes_no_entry(self):
+        # Scenario: A leads-to that names no entry
+        # Fails when: pull --leads-to q9=adr on a ledger with no entry q9 exits other than 1, does not name q9, or settles the sent card q1 all the same
+        entry_id = self.sent_card("multi-two")
+        self.assertNotEqual(entry_id, "q9")
+        before = self.files()
+        code, out = self.pull_leading("q9=adr")
+        self.assert_refused_naming(code, out, "q9")
+        self.assertEqual(self.files(), before)
+        self.assert_open(entry_id)
+
+    def test_a_leads_to_with_an_unknown_value_exits_1_names_the_value_and_changes_no_entry(self):
+        # Scenario: A leads-to with an unknown value
+        # Fails when: pull --leads-to q1=paper exits other than 1 (the usage error 2 of the parser included), does not name paper, or settles the card all the same
+        entry_id = self.sent_card("multi-two")
+        before = self.files()
+        code, out = self.pull_leading("%s=paper" % entry_id)
+        self.assert_refused_naming(code, out, "paper")
+        self.assertEqual(self.files(), before)
+        self.assert_open(entry_id)
+
+
+class MalformedDetailCase(CardCase):
+    """Helpers of fix round 1, findings F15 and F16: a card of the boxes a and b, with raw `--detail` items."""
+
+    def card_with_details(self, *items, **over):
+        defaults = dict(
+            phase="idea", scope="architecture", question=QUESTION, option=TWO_BOXES,
+            recommended="a", reason=REASON, predicted_answer="a", predicted_outcome=OUTCOME,
+            background=BACKGROUND, opened_by="idea", multi=True,
+        )
+        line = self.args("ask", defaults, **over)
+        for item in items:
+            line += ["--detail", item]
+        return self.tool(*line)
+
+    def assert_refused_and_unchanged(self, before, code, out, *words):
+        self.assert_refused_naming(code, out, *words)
+        self.assertEqual(self.files(), before)
+
+
+class TestAMalformedDetailOrListOfLettersIsRefused(MalformedDetailCase):
+    def test_a_detail_with_no_multi_is_refused_and_names_detail(self):
+        # Scenario: A detail with no card
+        # Fails when: ask with --detail a=text and no --multi writes a question, or its refusal does not name --detail
+        before = self.files()
+        code, out = self.ask(detail="a=passes all five tests")
+        self.assert_refused_and_unchanged(before, code, out, "--detail")
+
+    def test_a_detail_given_twice_for_a_box_is_refused_and_names_the_box(self):
+        # Scenario: A detail given twice
+        # Fails when: ask --multi with two --detail for the box b writes the card, keeping one of them, or the refusal does not name the box b
+        before = self.files()
+        code, out = self.card_with_details("b=first detail", "b=second detail")
+        self.assert_refused_and_unchanged(before, code, out)
+        self.assertRegex(out, r"(?<![A-Za-z])b(?![A-Za-z])")
+
+    def test_a_detail_for_a_letter_that_is_no_box_is_refused_and_names_the_detail(self):
+        # Scenario: A detail for a letter that is no box
+        # Fails when: ask --multi with the boxes a and b and --detail d=text drops the detail and writes the card, or the refusal does not name the detail
+        before = self.files()
+        code, out = self.card_with_details("d=only for the edge proxy")
+        self.assert_refused_and_unchanged(before, code, out, "d=only for the edge proxy")
+
+    def test_a_detail_whose_text_holds_a_line_break_is_refused(self):
+        # Scenario: A detail of two lines
+        # Fails when: ask --multi writes a card whose detail holds a line break inside its text
+        before = self.files()
+        code, out = self.card_with_details("a=first line\nsecond line")
+        self.assert_refused_and_unchanged(before, code, out)
+
+    def test_a_detail_with_no_equals_sign_is_refused(self):
+        # Scenario: A detail with no text
+        # Fails when: ask --multi with --detail a, which holds no equals sign and no text, writes the card
+        before = self.files()
+        code, out = self.card_with_details("a")
+        self.assert_refused_and_unchanged(before, code, out)
+
+    def test_a_detail_with_an_empty_text_is_refused(self):
+        # Scenario: A detail with no text
+        # Fails when: ask --multi with --detail a= writes the card with an empty detail for the box a
+        before = self.files()
+        code, out = self.card_with_details("a=")
+        self.assert_refused_and_unchanged(before, code, out)
+
+    def test_none_beside_a_recommended_letter_is_refused_and_says_to_give_letters_or_none_alone(self):
+        # Scenario: None beside a letter on a card that is asked
+        # Fails when: ask --multi with --recommended none,a writes the card, or its refusal does not say to give letters, or none alone
+        before = self.files()
+        code, out = self.card_with_details(recommended="none,a")
+        self.assert_refused_and_unchanged(before, code, out)
+        self.assertIn("letters", out.lower())
+        self.assertIn("none alone", out.lower())
+
+    def test_none_after_a_predicted_letter_is_refused_and_says_to_give_letters_or_none_alone(self):
+        # Scenario: None beside a letter on a card that is asked
+        # Fails when: ask --multi with --predicted-answer a,none writes the card, or its refusal does not say to give none alone
+        before = self.files()
+        code, out = self.card_with_details(predicted_answer="a,none")
+        self.assert_refused_and_unchanged(before, code, out)
+        self.assertIn("none alone", out.lower())
+
+    def test_an_empty_letter_between_two_commas_is_refused(self):
+        # Scenario: An empty letter
+        # Fails when: ask --multi with --predicted-answer a,,b drops the empty letter and writes the card with the letters a and b
+        before = self.files()
+        code, out = self.card_with_details(predicted_answer="a,,b")
+        self.assert_refused_and_unchanged(before, code, out)
+
+    def test_an_empty_letter_after_a_last_comma_is_refused(self):
+        # Scenario: An empty letter
+        # Fails when: ask --multi with --recommended a, and its comma at the end drops the empty letter and writes the card
+        before = self.files()
+        code, out = self.card_with_details(recommended="a,")
+        self.assert_refused_and_unchanged(before, code, out)
+
+    def test_a_recommended_letter_given_twice_counts_once(self):
+        # Scenario: A letter given twice
+        # Fails when: ask --multi with --recommended a,a stores the recommended letters as any list other than [a]
+        code, out = self.card(detail=None, recommended="a,a")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.entries()[-1]["recommended"], ["a"])
+
+    def test_a_picked_letter_given_twice_counts_once(self):
+        # Scenario: A letter given twice
+        # Fails when: answer --choice b,b --by owner on a card stores the picked letters as any list other than [b]
+        entry_id = self.card_id(detail=None, recommended="a,a")
+        code, out = self.pick(entry_id, choice="b,b")
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["status"], "settled", out)
+        self.assertEqual(entry["answer"]["choice"], ["b"])
 
 
 if __name__ == "__main__":

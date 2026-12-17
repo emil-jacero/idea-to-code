@@ -45,6 +45,7 @@ None.
 - `question-ledger`: an answer of the owner on a card may hold no why, and a card holds the detail of a box in place of a pro and a con.
 - `plannotator-inbox`: the form of a multi-choice card, and the cards of one level in one message; the form of a question block now names a question of one pick.
 - `verify-passes`: the review of a decision record accepts a record that the owner ticked.
+- `run-folder`: a capture of the Idea phase is written for a box that the owner ticks on a card, no longer on a yes to a capture question in the grill.
 
 ## Impact
 
