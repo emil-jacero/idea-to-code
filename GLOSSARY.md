@@ -29,8 +29,16 @@ A new pass of the Idea phase on a written or part-built change, started with `/i
 _Avoid_: Re-propose, replan
 
 **Ship**:
-The last phase of the flow. It archives the change, pushes the branch and marks the draft pull request ready for review. No step command starts it.
+The last phase of the flow. It runs the final review, pushes the branch and reads the checks of the host, archives the change, and marks the draft pull request ready for review. One command starts it, `/idea-to-code:ship <change>`.
 _Avoid_: Publish, land
+
+**Final review**:
+The first stage of Ship, where the session applies the result gate and the owner reviews the verified result. The owner sees it for every change while the gate is on, and an approval covers the commit that the review showed and no more.
+_Avoid_: Last review, sign-off
+
+**Merge round**:
+The round of the fix round that a finding of the check `merge` starts, when the working branch conflicts with the default branch. One fresh writer resolves the conflicted files, the session makes the one merge commit, and the next pass of verify follows. It is a round of its own, outside the count of three.
+_Avoid_: Rebase round, conflict fix
 
 **Migration**:
 The move of a repo that is set up from the version it holds to the version of the installed plugin. Setup runs it: the migration program rewrites `i2c.yaml`, and the session follows the migration guide for the rest.
@@ -57,7 +65,7 @@ A sub-agent of a pass of verify that runs one reading check, such as the code re
 _Avoid_: Reviewer, checker
 
 **Finding record**:
-One entry of `findings.yaml` in the change folder, written by a reader or the mechanical sub-agent with `findings.py add`, or by the session for a change to code or tests that the owner asks for at the result gate (check `result_gate`). Its kind is finding, lead, outside or answered, and a finding cites what it breaks.
+One entry of `findings.yaml` in the change folder, written by a reader or the mechanical sub-agent with `findings.py add`, or by the session for a change that the owner asks for at the final review (check `result_gate`), for a failed check of the host (check `host_check`) or for a conflict with the default branch (check `merge`). Its kind is finding, lead, outside or answered, and a finding cites what it breaks. It names a place, a file and a line, except an answered record and a finding of the check `host_check` or `merge`, which has none (a lead or an item outside the change of those checks still names one).
 _Avoid_: Issue, report line
 
 **Lead**:
@@ -81,7 +89,7 @@ A pass of verify whose readers read the whole diff of the change from the merge 
 _Avoid_: Complete pass, second round
 
 **Scoped pass**:
-A pass of verify whose readers read only the commits after the last commit of the pass before. The mechanical checks still run on the whole change.
+A pass of verify whose readers read only the commits after the last commit of the pass before, and nothing that the default branch brought in a merge. The mechanical checks still run on the whole change.
 _Avoid_: Partial pass, incremental pass
 
 **Departure**:

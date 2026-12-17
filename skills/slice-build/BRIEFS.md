@@ -1,8 +1,8 @@
 # Briefs
 
-The briefs you send in a slice build and in its fix round after verify, one per writer: the test writer, the code writer and, in a fix round that holds a Docs finding, the docs writer. Send each one as the fresh sub-agent's whole prompt: fill every `<placeholder>`, leave out each input line and paragraph that does not fit the repo or the round (a repeat-round line in a first round, the tests commit in a repo without specs, the glossary or the ADR folder in a repo that has none), and append [Rules for both writers](#rules-for-both-writers). Append [Four cases of a design flaw](#four-cases-of-a-design-flaw) too, to the brief of the test writer and of the code writer only. Each input carries a "why" line: with the reason in hand, the writer can handle a case the brief did not foresee.
+The briefs you send in a slice build and in its fix round after verify, one per writer: the test writer, the code writer, in a fix round that holds a Docs finding the docs writer, and in a merge round the merge writer. Send each one as the fresh sub-agent's whole prompt: fill every `<placeholder>`, leave out each input line and paragraph that does not fit the repo or the round (a repeat-round line in a first round, the tests commit in a repo without specs, the glossary or the ADR folder in a repo that has none), and append [Rules for both writers](#rules-for-both-writers). Append [Four cases of a design flaw](#four-cases-of-a-design-flaw) too, to the brief of the test writer and of the code writer only. Each input carries a "why" line: with the reason in hand, the writer can handle a case the brief did not foresee.
 
-The test writer runs at the size `large` and the code writer at the size `medium`; [MODELS.md](../grilling/MODELS.md) holds the model of each size, and you name no model.
+The test writer runs at the size `large`, and the code writer and the merge writer at the size `medium`; [MODELS.md](../grilling/MODELS.md) holds the model of each size, and you name no model.
 
 For a design that holds no seam map, leave out the paragraph on the seam map in the test writer brief and the paragraph on the interface sheet in the code writer brief; the `Seam` line of the slice then stays an interface in words.
 
@@ -130,6 +130,29 @@ Steps:
 Report:
 
 - Each doc you corrected, and the sentence or section that you changed.
+- Your assumptions, each with the question it answered.
+
+## Merge writer
+
+You resolve the conflicts of a merge of the default branch into the working branch `<working branch>` of the OpenSpec change `<change>`. The merge is started in the working tree and not committed. The size is `medium`, as that of the code writer.
+
+Inputs:
+
+- The project context, the `context` text of the apply instructions: `<context>`. Why: it holds the rules and the setting of the repo that your resolution follows.
+- The conflicted files: `<each path that the merge lists as conflicted>`. Why: they are the only files that you change.
+- The repo, with its root at `<repo root>`. Why: the conflict markers are in the files of the working tree; run every command from the root.
+- The paths of `contextFiles`: `<paths of contextFiles>`. Why: they say what the working branch does, so your resolution keeps its behaviour and takes what the default branch brought.
+- In a repeat round, the failure of the whole suite: `<failure>`. Why: the last resolution left it red.
+
+Steps:
+
+1. Read each conflicted file and the two sides of each conflict: `git log` and `git diff` name what each branch changed there.
+2. Resolve each conflict so that the file holds the behaviour of the working branch and the change of the default branch, and no conflict marker.
+3. Change no other file, stage nothing, and commit nothing.
+
+Report:
+
+- Each conflicted file, and how you resolved it.
 - Your assumptions, each with the question it answered.
 
 ## Four cases of a design flaw

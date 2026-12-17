@@ -11,11 +11,11 @@ left `main` at `merge_base`, its HEAD is `tip`, and `main` holds one commit more
 Expected values come from the fix-rounds, finding-records and debt-log specs of the change and
 from the interface sheet of design.md, The verify record tool and The debt tool:
 
-- `set --change <name> --id <F<n>> [--route <fix|test-first|owner|past-commit|docs>] [--outcome
-  <fixed|kept|answered|open>] [--type <type>] [--thread-id <id>] [--thread-name <name>]` writes
-  the route or the outcome of a record. The outcome `kept` needs `--type` and adds a debt entry
-  that names the record, with the thread. The thread goes to the debt entry only, and into no
-  file of the repo.
+- `set --change <name> --id <F<n>> [--route <fix|test-first|owner|past-commit|docs|merge>]
+  [--outcome <fixed|kept|answered|open>] [--type <type>] [--thread-id <id>] [--thread-name
+  <name>]` writes the route or the outcome of a record. The outcome `kept` needs `--type` and
+  adds a debt entry that names the record, with the thread. The thread goes to the debt entry
+  only, and into no file of the repo.
 - `findings.yaml` holds `findings`, each with `id`, `pass`, `check`, `kind`, `cites`, `why`,
   `where`, `introduced_by`, `type`, `route`, `outcome` and `debt`. A place stands at the `to`
   commit of its pass. It holds no thread of the Inbox.
@@ -26,6 +26,12 @@ from the interface sheet of design.md, The verify record tool and The debt tool:
 - Exit 2 is a refusal, with one line on stderr that starts with `findings:`, and nothing written:
   an unknown route, outcome or type, a missing type, an id that does not exist, a change folder
   that does not exist.
+- The route `merge` is the sixth route, slice S7 of phases-review-ship: a finding of the check
+  `merge` takes the route `merge` (fix-rounds delta spec of that change, A finding of the check
+  merge takes the route merge, and Each record of a round gets its route and its outcome), and the
+  refusal of a route that the tool does not take names each of the six routes, `merge` among
+  them. A finding of the check `merge` is MERGE_FINDING of maintainer/test_finding_records.py,
+  with no place.
 - A change to code or tests that the owner asks for at the result gate is a record of the kind
   `finding` of the last pass, with the check of the owner `result_gate`, that cites the owner's
   comment (the fix-rounds spec, requirement Each record of a round gets its route and its outcome,
@@ -57,10 +63,11 @@ Each test names its scenario and the wrong behaviour that makes it fail, in a `S
 import unittest
 
 from maintainer.test_debt_log import THREAD_ID, THREAD_NAME, thread_of
-from maintainer.test_finding_records import CODE_FINDING, OWNER_CHANGE, RecordCase
+from maintainer.test_finding_records import (CODE_FINDING, MERGE_FINDING, OWNER_CHANGE,
+                                             RecordCase, names)
 from maintainer.test_findings import CHANGE, DOCS_FIRST, DOCS_SECOND, RECORD_ID, TEST_FINDING
 
-ROUTES = ("fix", "test-first", "owner", "past-commit", "docs")
+ROUTES = ("fix", "test-first", "owner", "past-commit", "docs", "merge")
 OUTCOMES = ("fixed", "kept", "answered", "open")
 TYPES = ("security", "code", "test", "docs")
 
@@ -151,26 +158,37 @@ class TheRoutesOfARound(RouteCase):
         self.assertEqual(self.record(self.fix_id), dict(first, route="fix"))
         self.assertEqual(self.record(self.docs_id), second)
 
-    def test_each_of_the_five_routes_is_written_as_given(self):
+    def test_each_of_the_six_routes_is_written_as_given(self):
         # Scenario: The routes of a round
-        # Fails when: `set` refuses one of the five routes of the interface sheet (`fix`, `test-first`, `owner`, `past-commit`, `docs`), or writes it into the record as another text
+        # Fails when: `set` refuses one of the six routes (`fix`, `test-first`, `owner`, `past-commit`, `docs` and `merge`, the route of a finding of the check `merge`), or writes it into the record as another text
         ids = [self.fix_id, self.docs_id] + self.record_ids((TEST_FINDING, DOCS_SECOND,
-                                                             SIZE_FINDING))
+                                                             SIZE_FINDING, MERGE_FINDING))
         for record_id, route in zip(ids, ROUTES):
             with self.subTest(route=route):
                 self.set_done(record_id, route=route)
         self.assertEqual([self.record(record_id).get("route") for record_id in ids],
                          list(ROUTES), self.records())
 
-    def test_a_route_outside_the_five_is_refused_and_writes_nothing(self):
+    def test_a_route_outside_the_six_is_refused_and_writes_nothing(self):
         # Scenario: The routes of a round
-        # Fails when: `set` writes a route that is not one of the five, such as `review`, `Fix`, `test_first` or an empty one, or exits other than 2 for it, while it writes the route `fix`
+        # Fails when: `set` writes a route that is not one of the six, such as `review`, `Fix`, `test_first` or an empty one, or exits other than 2 for it, while it writes the route `fix`
         before = self.files()
         for route in ("review", "Fix", "test_first", ""):
             with self.subTest(route=route):
                 self.assertRefused(self.set(self.fix_id, route=route), before)
         self.set_done(self.fix_id, route="fix")
         self.assertEqual(self.record(self.fix_id).get("route"), "fix")
+
+    def test_the_refusal_of_a_route_close_to_merge_names_each_of_the_six_routes(self):
+        # Scenario: The routes of a round
+        # Done when of S7: `set` with a route that the tool does not take still exits 2, writes nothing, and names each route that the tool takes, `merge` among them.
+        # The edge: `Merge`, the first value out of the route `merge`, which the test of A conflict is resolved takes.
+        # Fails when: the refusal of the route `Merge` leaves out of its line on stderr one of the six routes, `merge` included, or exits other than 2, or changes `findings.yaml` or a file of the debt log, as if the tool matched the route `merge` loosely
+        before = self.files()
+        done = self.set(self.fix_id, route="Merge")
+        self.assertRefused(done, before)
+        missing = [route for route in ROUTES if not names(done.stderr, route)]
+        self.assertEqual(missing, [], "the refusal names not each route:\n" + self.where(done))
 
     def test_an_outcome_outside_the_four_is_refused_and_writes_nothing(self):
         # Scenario: The routes of a round
@@ -220,6 +238,29 @@ class AChangeThatTheOwnerAsksForAtTheResultGate(RouteCase):
         self.set_done(owner_id, outcome="open")
         self.assertEqual((self.record(owner_id).get("route"), self.record(owner_id).get("outcome")),
                          ("test-first", "open"), self.records())
+
+
+# ---------------------------------------------------------------------------
+# fix-rounds: A finding of the check merge takes the route merge (slice S7 of phases-review-ship)
+# ---------------------------------------------------------------------------
+
+
+class AConflictIsResolved(RouteCase):
+    """Pass 1 holds a finding of the check `merge` with no place, `merge_id`, as Ship records a
+    conflict with the default branch."""
+
+    def setUp(self):
+        super().setUp()
+        self.start_pass()
+        (self.merge_id,) = self.record_ids((MERGE_FINDING,))
+
+    def test_set_route_merge_on_a_finding_of_the_check_merge_writes_the_route_merge(self):
+        # Scenario: A conflict is resolved
+        # Done when of S7: `findings.py set --change <name> --id <id> --route merge` on a finding of the check `merge` exits 0 and the record holds the route `merge`.
+        # Fails when: `set --route merge` on the finding of the check `merge` is refused, so the session cannot write the route of the merge round into its record before the round starts, or leaves the record with another route than `merge`, or changes another field of the record
+        before = dict(self.record(self.merge_id))
+        self.set_done(self.merge_id, route="merge")
+        self.assertEqual(self.record(self.merge_id), dict(before, route="merge"), self.records())
 
 
 # ---------------------------------------------------------------------------

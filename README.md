@@ -1,7 +1,7 @@
 # Idea to Code
 
 Idea to Code takes an idea to merged code with a coding agent in four phases. The flow, its
-seventeen method skills, three step commands and the setup command ship as one plugin,
+seventeen method skills, four step commands and the setup command ship as one plugin,
 `idea-to-code`, for Claude Code and for the Google Antigravity CLI (`agy`).
 
 ![The four-phase path from an idea to main](diagrams/the-path-overview.svg)
@@ -11,8 +11,8 @@ seventeen method skills, three step commands and the setup command ship as one p
 **Core rules.**
 
 - **The owner decides.** The Idea phase asks the owner its questions ([how it asks](docs/reference/README.md#how-the-agent-asks-a-question)) and writes no change until its grill ends. The owner
-  reviews the plan gate after the Idea phase and the result gate after verify when their criteria trigger
-  (unless turned off).
+  reviews the plan gate after the Idea phase when its criteria trigger, and the result gate at the
+  final review of Ship, for every change (unless turned off).
 - **Thin slices, tests first and locked.** Build delivers one vertical slice at a time, commits
   failing tests first, and locks every test file against edits outside a tests commit.
 - **Fresh-session verify.** Verify runs without the context that wrote the code: the session that runs it starts sub-agents that run the checks, in a fresh session at `step` and in the session that built at `run`.
@@ -27,7 +27,7 @@ seventeen method skills, three step commands and the setup command ship as one p
 | [docs/reference/README.md](docs/reference/README.md) | Full normative reference in plain Markdown: the overview and its reading map, then one document per phase and one per other topic. Every rule lives there. |
 
 Set up a repo once with `/idea-to-code:setup`. Then start each phase with its command:
-`/idea-to-code:idea`, `/idea-to-code:build`, `/idea-to-code:verify`.
+`/idea-to-code:idea`, `/idea-to-code:build`, `/idea-to-code:verify`, `/idea-to-code:ship`.
 
 ## Set up
 
@@ -152,7 +152,7 @@ where direnv has loaded it.
 A repo set up before `i2c.yaml` holds its rules, commands and gate lines in the old places: rules
 sections in the repo guide or a rules file, and lines in the `context:` block of
 `openspec/config.yaml`. Setup and idea move each value into `i2c.yaml`, remove the
-old lines and make no commit. Build and verify stop there and name `/idea-to-code:setup`.
+old lines and make no commit. Build, verify and ship stop there and name `/idea-to-code:setup`.
 
 </details>
 
@@ -239,7 +239,7 @@ A repo whose `.claude/settings.json` names the marketplace with no `ref` adds `"
 
 ## The plugin
 
-The plugin holds seventeen method skills, three step commands and the setup command. It has no
+The plugin holds seventeen method skills, four step commands and the setup command. It has no
 agent and no MCP server. It has three hooks, which run in Claude Code only: one makes the summary
 of a compaction start with the state of the session, one tells the session after a compaction
 to read that state and the run files, and one saves each summary as a file in the run folder
@@ -252,15 +252,16 @@ rules from the repo guide (`AGENTS.md`, else `CLAUDE.md`).
 
 ### The step commands
 
-The three step commands and the setup command ship in the plugin: `/idea-to-code:idea`, `/idea-to-code:build`,
-`/idea-to-code:verify` and `/idea-to-code:setup`. A repo carries no command file. A step command is always written in full, because Claude Code has
+The four step commands and the setup command ship in the plugin: `/idea-to-code:idea`, `/idea-to-code:build`,
+`/idea-to-code:verify`, `/idea-to-code:ship` and `/idea-to-code:setup`. A repo carries no command file. A step command is always written in full, because Claude Code has
 a command of its own named `verify`.
 
 | Command | Argument | What it does |
 | --- | --- | --- |
 | `/idea-to-code:idea` | `[idea or run name]` | Looks up the facts, asks the owner its questions ([how it asks](docs/reference/README.md#how-the-agent-asks-a-question)), then writes the change folder in the same session and ends with the plan gate. |
 | `/idea-to-code:build` | `[change-name]` | Builds the change slice by slice, tests first. It pushes nothing. |
-| `/idea-to-code:verify` | `[change-name]` | Runs the test command, the check command and the test lock, applies `openspec/verify.md`, runs the code review, the smell check and OpenSpec's comparison, runs up to three fix rounds, and ends with the result gate. |
+| `/idea-to-code:verify` | `[change-name]` | Runs the test command, the check command and the test lock, applies `openspec/verify.md`, runs the code review, the smell check and OpenSpec's comparison, runs up to three fix rounds, and ends with its verdict. It applies no owner gate. |
+| `/idea-to-code:ship` | `[change-name]` | Takes a verified change to a pull request that is ready: the final review (the result gate), the push and the checks of the host, the archive, and the draft marked ready. The owner merges under the default merge rule. |
 | `/idea-to-code:setup` | `[choice]` | Sets up the repo and writes the choices of the project to `i2c.yaml`. On a repo that is set up, it changes one choice. It is no phase of a run, and it makes no commit. |
 
 Type a command to start its phase. A request in words to build a change, or a yes after the
@@ -299,7 +300,7 @@ on Claude Code 2.1.331), so those short names load Claude Code's skill in the sa
 | `idea-to-code:prototype` | Settles a design question with throwaway code. |
 | `idea-to-code:domain-modeling` | Writes a term or a decision record, on the owner's yes. |
 | `idea-to-code:codebase-design` | A reference: the words for deep modules and seams. |
-| `idea-to-code:slice-build` | Builds a change slice by slice, tests first; runs the fix round. |
+| `idea-to-code:slice-build` | Builds a change slice by slice, tests first; runs the fix round, which Ship also runs for a finding of the host checks, and the merge round; holds the ship tool. |
 | `idea-to-code:tdd` | The rules for good tests and the red-green loop. |
 | `idea-to-code:diagnosing-bugs` | A diagnosis loop for hard bugs and performance regressions. |
 | `idea-to-code:commit` | The rules for every commit. |
@@ -321,7 +322,7 @@ The skill `idea-to-code:chief-of-staff` makes one session the chief of staff of 
 <details>
 <summary>What stays in the repo</summary>
 
-The plugin holds the skills, the three step commands and the setup command of the
+The plugin holds the skills, the four step commands and the setup command of the
 [kit](docs/reference/setup.md#the-kit): what a repo carries, or names, so that the whole flow
 runs in a lone clone. A repo carries no command file. The other parts of the kit stay as files in
 the repo:
@@ -359,8 +360,9 @@ the flow from the first question to verify, end to end, on 2026-11-24. No real c
 **Words used here.**
 
 - The *owner* is the person who runs the flow and answers its questions.
-- An *owner gate* is a stop where the owner reviews the work when its criteria trigger: the plan
-  gate after the Idea phase, and the result gate after a passed verify.
+- An *owner gate* is a stop where the owner reviews the work: the plan gate after the Idea phase, when
+  its criteria trigger, and the result gate at the final review of Ship, for every change while the
+  gate is on.
 - The *test lock* is the check at verify that only a tests commit (or the one commit of a text-only slice) changes a test file: no other
   commit on the branch, and no uncommitted change, adds, changes, deletes or renames one.
 - A *profile* is one project's answers to the questions in `profiles/TEMPLATE.md`, a plan for
@@ -374,7 +376,7 @@ the flow from the first question to verify, end to end, on 2026-11-24. No real c
 | `docs/reference/` | The flow, in full, in eight documents: the overview (`README.md`), one document per phase and one per other topic. Every rule lives there. |
 | `workflow.html` | The page: a walkthrough of one change through the four phases, written by hand. |
 | `diagrams/` | The figures of the flow, one hand-written SVG file each. |
-| `skills/` | The skills, the three step commands and the setup command that run the flow, with their credits and licence. |
+| `skills/` | The skills, the four step commands and the setup command that run the flow, with their credits and licence. |
 | `examples/` | Example files for a new repo. `i2c.yaml` is a project config that shows every key with its default. `openspec-config.yaml` is an OpenSpec config with the flow's lines marked. `project-rules.md` is the template of the `## Text rules` section of a repo guide. `verify.md` is an example of a repo's verify rules file. `questions.yaml` is an example of a question ledger, the file that the agent writes in the Idea phase: a repo copies nothing from it. |
 | `profiles/TEMPLATE.md` | The questions that a project answers to adopt the flow. |
 | `.claude-plugin/` | The Claude Code plugin manifest and the marketplace file. |

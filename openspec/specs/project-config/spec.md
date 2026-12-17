@@ -49,14 +49,14 @@ A key of the `repo.commands` block, of the `repo.rules` block or of the `global`
 
 #### Scenario: No word cap in the file
 - **WHEN** `i2c.yaml` holds no `repo.rules.pull_request.word_cap`
-- **THEN** the pull request skill uses its default of 250 words
+- **THEN** the pull request skill uses its default of 250 words as the indicator of the length of a body
 
 #### Scenario: No model for a size
 - **WHEN** `i2c.yaml` holds `global.models.large` and no `global.models.medium`
 - **THEN** a medium sub-agent runs on the default model of the table
 
 ### Requirement: A check script checks the config file
-The plugin SHALL hold a check script that a skill runs as a command on a repo. The script SHALL fail and name the key when the file holds an unknown key, a value of the wrong kind or no value for a required key. It SHALL need only `python3` and a YAML parser. Setup SHALL run it after each write of the file. Each of the three step commands SHALL run it before its first other write, and SHALL stop when it fails.
+The plugin SHALL hold a check script that a skill runs as a command on a repo. The script SHALL fail and name the key when the file holds an unknown key, a value of the wrong kind or no value for a required key. It SHALL need only `python3` and a YAML parser. Setup SHALL run it after each write of the file. Each of the four step commands SHALL run it before its first other write, and SHALL stop when it fails.
 
 #### Scenario: A key with a typing error
 - **WHEN** `i2c.yaml` holds `repo.rules.pull_request.wordcap`
@@ -71,11 +71,15 @@ The plugin SHALL hold a check script that a skill runs as a command on a repo. T
 - **THEN** the step command writes nothing else and shows the messages of the script
 
 ### Requirement: Build, verify and a method skill alone stop at an old place
-Build, verify and a method skill that reads a rule (commit, pull request, code review, domain modeling) and runs outside the three step commands SHALL NOT convert. In a repo that holds an old place, each SHALL stop before any write and name `/idea-to-code:setup`.
+Build, verify, ship and a method skill that reads a rule (commit, pull request, code review, domain modeling) and runs outside the four step commands SHALL NOT convert. In a repo that holds an old place, each SHALL stop before any write and name `/idea-to-code:setup`.
 
 #### Scenario: Build finds old places
 - **WHEN** build starts in a repo whose OpenSpec config still holds a `Tests:` line in its `context:` block
 - **THEN** build writes nothing and names `/idea-to-code:setup`
+
+#### Scenario: Ship finds old places
+- **WHEN** Ship starts in a repo whose OpenSpec config still holds a `Tests:` line in its `context:` block
+- **THEN** Ship writes nothing and names `/idea-to-code:setup`
 
 ### Requirement: A key in both places is put to the owner
 When a key stands in `i2c.yaml` and in an old place with another value, the conversion SHALL put one question to the owner, and SHALL change neither value before the answer.
@@ -122,14 +126,14 @@ An old place is a rules section of the six in the repo guide or in a rules file,
 - **AND** the Idea phase names each file that changed and makes no commit
 
 ### Requirement: Idea, build and verify need the config file
-Idea, build and verify SHALL stop in a repo that holds no `i2c.yaml` and no rule in an old place. The stop SHALL name `/idea-to-code:setup`, and SHALL come before any other write. A method skill that runs outside the three step commands SHALL go on with its defaults in such a repo.
+Idea, build, verify and ship SHALL stop in a repo that holds no `i2c.yaml` and no rule in an old place. The stop SHALL name `/idea-to-code:setup`, and SHALL come before any other write. A method skill that runs outside the four step commands SHALL go on with its defaults in such a repo.
 
 #### Scenario: Idea in a repo with no config file
 - **WHEN** a person starts the Idea phase in a repo that holds no `i2c.yaml` and no rule in an old place
 - **THEN** the Idea phase writes no run folder and names `/idea-to-code:setup`
 
 #### Scenario: A method skill runs alone
-- **WHEN** a person asks for a commit in a repo that holds no `i2c.yaml`, outside the three step commands
+- **WHEN** a person asks for a commit in a repo that holds no `i2c.yaml`, outside the four step commands
 - **THEN** the commit skill writes the commit with its defaults
 
 ### Requirement: The check script warns of an unused OpenSpec skill
@@ -168,7 +172,7 @@ The file `i2c.yaml` SHALL hold the key `version`, the block `global`, and exactl
 - **THEN** the check script fails and names the key
 
 ### Requirement: The switches of a repo file
-A repo file SHALL hold these switches, each `on` or `off`: `global.plannotator`, `repo.specs`, `repo.side_steps`, `repo.gates.plan` and `repo.gates.result`. Each SHALL be required. The check script SHALL fail and name a switch that is missing or that holds another value.
+A repo file SHALL hold these switches, each `on` or `off`: `global.plannotator`, `repo.specs`, `repo.side_steps`, `repo.gates.plan` and `repo.gates.result`. Each SHALL be required. `repo.gates.result` SHALL switch the final review at Ship: with `on` the owner sees the final review, with `off` Ship shows none. The check script SHALL fail and name a switch that is missing or that holds another value.
 
 #### Scenario: A switch is missing
 - **WHEN** a repo file holds no `repo.side_steps`
@@ -177,6 +181,14 @@ A repo file SHALL hold these switches, each `on` or `off`: `global.plannotator`,
 #### Scenario: The switch of Plannotator is missing
 - **WHEN** a repo file holds every other required key and no `global.plannotator`
 - **THEN** the check script fails and names `global.plannotator`
+
+#### Scenario: The result gate is on
+- **WHEN** `repo.gates.result` is `on` and verify has passed a change
+- **THEN** Ship shows the final review to the owner before it pushes
+
+#### Scenario: The result gate is off
+- **WHEN** `repo.gates.result` is `off` and verify has passed a change
+- **THEN** Ship shows no final review and goes on
 
 ### Requirement: The keys of the global block
 The block `global` SHALL hold only the keys `plannotator`, `compaction_hooks` and `autonomy`, and the block `models`. `global.autonomy` SHALL be `step`, `run` or `chief`. `global.models` SHALL hold only `small`, `medium` and `large`, each the name of a model as text. In a repo file each key but `global.plannotator` SHALL be optional. In a workspace file each key SHALL be optional. The check script SHALL fail and name any other key, and any value that a key does not accept.
@@ -324,7 +336,7 @@ The check script SHALL compare the `version` of a file with the current version 
 - **THEN** the check script prints no line that starts with `news:`
 
 ### Requirement: A step command shows the news of the check script
-When the check script exits 0 and prints a line that starts with `news:`, each of the three step commands SHALL show that line in its first answer, and SHALL go on.
+When the check script exits 0 and prints a line that starts with `news:`, each of the four step commands SHALL show that line in its first answer, and SHALL go on.
 
 #### Scenario: A build in a repo that is behind
 - **WHEN** the build starts in a repo whose file is behind and still works

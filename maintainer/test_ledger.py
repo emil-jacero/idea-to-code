@@ -68,7 +68,7 @@ Slice S4 (claims check, claim update) assumptions:
 
 Slice S5 (event) assumptions:
 
-- `event --run <folder> --step idea|build|verify --event started|ended|stopped
+- `event --run <folder> --step idea|build|verify|ship --event started|ended|stopped
   [--note <text>] [--name <name>]`. The name of a new `run.yaml` is `--name` when given, else the
   base name of the run folder. `created` and the `at` of each event equal LEDGER_NOW. An unknown
   step or event value is a wrong call: exit 2, and the output names the value. `stopped` with no
@@ -154,8 +154,8 @@ TestEventsOfTheStepIdea:
   status `open`; exit 1 when one or more do, and the output names the id of each open entry (as a
   whole word) and no id of an entry that is not open. Exit 2 with no `questions.yaml`, and the
   output names `questions.yaml`. The tests build the ledgers of `settled` by hand, with a hash file.
-- `--phase` of `ask`, `choice` and `replace`, and `--step` of `event`, take `idea`, `build` and
-  `verify`. `explore` and `propose` exit 2 (a wrong call, as argparse refuses a value), the output
+- `--phase` of `ask`, `choice` and `replace`, and `--step` of `event`, take `idea`, `build`,
+  `verify` and (since phases-review-ship) `ship`. `explore` and `propose` exit 2 (a wrong call, as argparse refuses a value), the output
   names the value, and no file changes. `check` still takes `explore` and `propose` in a ledger.
 - `event` appends to a `run.yaml` that holds events of `explore` and `propose` as to any other.
 - The earlier tests that wrote the phase or the step `explore` or `propose` now write `idea`.
@@ -234,6 +234,22 @@ are in TestTheDecisionsFileFollowsTheLedger and TestAnIdInTheDecisionsFile:
   `decisions.md` in its output; it changes no file.
 - `lint` lists a hit in `decisions.md` as `decisions.md:<line>`, as it does for the other change
   files.
+
+Slice S1 of phases-review-ship (the step and the phase ship) assumptions; the tests are in
+TestEventsOfTheStepShip, TestWritesOfThePhaseShip and TestCheckOfThePhaseShip, and the
+expected values come from the ledger-tool and run-folder deltas of that change and the block
+The ledger tool of its interface sheet:
+
+- `event --step ship` takes `started`, `ended` and `stopped` as the other steps do, with the
+  same form of the event, and `stopped` still needs a note (exit 1, `run.yaml` unchanged).
+- The note of a final review that waits is `final review at <commit>`, and the tool keeps it as
+  given.
+- `ask` and `choice` take `--phase ship` with the fields that a complete question of the phase
+  idea holds; the entry holds `phase: ship`, and `check` exits 0 on the ledger after the write.
+- The old step and the old phases, `explore` and `propose`, and a value outside the values
+  (`shipping`), still exit 2 and name the value, and no file changes, once `ship` is taken: these
+  two tests are guards of the scenarios An old step is refused for a new event and An old phase
+  for a new write.
 """
 
 
@@ -5950,6 +5966,215 @@ class TestBlockCommandOfAPart(LedgerCase):
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertNotIn("unrecognized", result.stderr)
         self.assertEqual(result.stdout, "")
+
+
+
+# ---------------------------------------------------------------------------
+# phases-review-ship, slice S1: the step and the phase ship. The expected values come from the
+# ledger-tool and run-folder deltas of that change, and from the block The ledger tool of its
+# interface sheet.
+
+# The full hash of the head that a final review showed, as the note of the event names it.
+REVIEW_COMMIT = "4f1c2b9e8d7a6c5b4a3f2e1d0c9b8a7f6e5d4c3b"
+
+
+class TestEventsOfTheStepShip(LedgerCase):
+    """`event --step ship` on a run folder whose `run.yaml` holds the events of idea, build and
+    verify, as a run that reaches Ship holds them."""
+
+    def setUp(self):
+        super().setUp()
+        self.now = NOW
+        self.run_yaml = self.run_dir / "run.yaml"
+
+    def env(self):
+        env = super().env()
+        env["LEDGER_NOW"] = self.now
+        return env
+
+    def event(self, step, kind, note=None):
+        args = ["event", "--run", str(self.run_dir), "--step", step, "--event", kind]
+        if note is not None:
+            args += ["--note", note]
+        return self.tool(*args)
+
+    def data(self):
+        return norm(yaml.safe_load(self.run_yaml.read_text()))
+
+    def earlier_steps(self):
+        """The events of the three earlier steps, written with the tool; returns them."""
+        for step in ("idea", "build", "verify"):
+            for kind in ("started", "ended"):
+                code, out = self.event(step, kind)
+                self.assertEqual(code, 0, out)
+        self.now = LATER
+        return self.data()["events"]
+
+    def test_ship_started_appends_one_event_and_keeps_the_earlier_events(self):
+        """Scenario: Ship starts
+
+        Fails when: the tool refuses the step `ship` (exit 2), or writes the event `started` of
+        the step `ship` with another form, or changes or drops an earlier event of the run.
+        """
+        before = self.earlier_steps()
+        first_bytes = self.run_yaml.read_bytes()
+        code, out = self.event("ship", "started")
+        self.assertEqual(code, 0, out)
+        events = self.data()["events"]
+        self.assertEqual(len(events), len(before) + 1)
+        self.assertEqual(events[:-1], before)
+        self.assertEqual(events[-1], {"at": LATER, "step": "ship", "event": "started",
+                                      "note": None, "session": None})
+        self.assertTrue(self.run_yaml.read_bytes().startswith(first_bytes))
+
+    def test_ship_started_on_a_run_folder_with_no_run_yaml_creates_it(self):
+        """Scenario: Ship starts
+        The edge: a run folder with no `run.yaml`, which the tool creates.
+
+        Fails when: the tool takes the step `ship` only on a `run.yaml` that exists, or creates
+        the file without the name, the creation time or the one event `started` of `ship`.
+        """
+        code, out = self.event("ship", "started")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(
+            self.data(),
+            {"name": "run", "created": NOW,
+             "events": [{"at": NOW, "step": "ship", "event": "started", "note": None,
+                         "session": None}]},
+        )
+
+    def test_ship_ended_is_the_last_event(self):
+        """Scenario: Ship ends
+
+        Fails when: the tool refuses the event `ended` of the step `ship`, or the last event of
+        `run.yaml` after the call is not the event `ended` of the step `ship`.
+        """
+        self.earlier_steps()
+        code, out = self.event("ship", "started")
+        self.assertEqual(code, 0, out)
+        code, out = self.event("ship", "ended")
+        self.assertEqual(code, 0, out)
+        last = self.data()["events"][-1]
+        self.assertEqual((last["step"], last["event"]), ("ship", "ended"))
+        self.assertEqual(yaml.safe_load(self.run_yaml.read_text())["events"][-2]["step"], "ship")
+
+    def test_ship_stopped_at_the_final_review_names_the_commit_in_its_note(self):
+        """Scenario: Ship waits for the final review
+
+        Fails when: the tool refuses the event `stopped` of the step `ship`, or the last event
+        is not that event, or its note does not hold the commit of the review as given.
+        """
+        self.earlier_steps()
+        code, out = self.event("ship", "started")
+        self.assertEqual(code, 0, out)
+        note = "final review at %s" % REVIEW_COMMIT
+        code, out = self.event("ship", "stopped", note=note)
+        self.assertEqual(code, 0, out)
+        last = self.data()["events"][-1]
+        self.assertEqual((last["step"], last["event"]), ("ship", "stopped"))
+        self.assertEqual(last["note"], note)
+        self.assertIn(REVIEW_COMMIT, last["note"])
+
+    def test_ship_stopped_with_no_note_exits_1_and_leaves_run_yaml_byte_for_byte(self):
+        """Scenario: A step stops without a note
+        The edge: the step `ship`.
+
+        Fails when: the step `ship` is refused as a wrong call (exit 2) in place of the refusal
+        of a missing note (exit 1 that names `note`), or the tool writes a `stopped` of `ship`
+        with no note.
+        """
+        self.earlier_steps()
+        before = self.run_yaml.read_bytes()
+        code, out = self.event("ship", "stopped")
+        self.assertEqual(code, 1, out)
+        self.assertIn("note", out.lower())
+        self.assertEqual(self.run_yaml.read_bytes(), before)
+
+    def test_an_old_step_and_a_step_outside_the_values_are_still_refused(self):
+        """Scenario: An old step is refused for a new event
+        Guard: it passes before the code, and holds once the tool takes the step `ship`. Beside
+        the old steps it tries `shipping`, a value outside the values.
+
+        Fails when: the tool takes `explore`, `propose` or any other step once it takes `ship`,
+        so `--step explore` writes an event to `run.yaml`, or exits with another code than 2, or
+        the refusal does not name the value.
+        """
+        self.earlier_steps()
+        for step in OLD_PHASES + ("shipping",):
+            with self.subTest(step=step):
+                before = self.run_yaml.read_bytes()
+                code, out = self.event(step, "started")
+                self.assertEqual(code, 2, out)
+                self.assertIn(step, out)
+                self.assertEqual(self.run_yaml.read_bytes(), before)
+
+
+class TestWritesOfThePhaseShip(DecisionCase):
+    """`ask` and `choice` with `--phase ship`."""
+
+    def test_ask_with_the_phase_ship_writes_an_open_entry_of_the_phase_ship(self):
+        """Scenario: A question in Ship
+
+        Fails when: `ask` refuses the phase `ship` (exit 2), or the entry that it writes is not
+        open or does not hold `phase: ship`, or `check` fails on the ledger after the write.
+        """
+        code, out = self.ask(phase="ship")
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["status"], "open")
+        self.assertEqual(entry["phase"], "ship")
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_choice_with_the_phase_ship_writes_a_settled_entry_of_the_phase_ship(self):
+        """Scenario: A question in Ship
+        The edge: `choice` in place of `ask`, which writes a settled entry.
+
+        Fails when: `choice` refuses the phase `ship`, or its entry does not hold `phase: ship`,
+        or `check` fails on the ledger after the write.
+        """
+        code, out = self.choice(phase="ship")
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["status"], "settled")
+        self.assertEqual(entry["phase"], "ship")
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_ask_with_an_old_phase_or_a_phase_outside_the_values_is_still_refused(self):
+        """Scenario: An old phase for a new write
+        Guard: it passes before the code, and holds once `ask` takes the phase `ship`. Beside
+        the old phases it tries `shipping`, a value outside the values.
+
+        Fails when: `ask` takes `explore`, `propose` or any other phase once it takes `ship`, so
+        `--phase explore` writes an entry to the ledger, or exits with another code than 2, or
+        the refusal does not name the phase.
+        """
+        for phase in OLD_PHASES + ("shipping",):
+            with self.subTest(phase=phase):
+                before = self.files()
+                code, out = self.ask(phase=phase)
+                self.assertEqual(code, 2, out)
+                self.assertIn(phase, out)
+                self.assertEqual(self.files(), before)
+                self.assertEqual(self.entries(), [])
+
+
+class TestCheckOfThePhaseShip(PhaseLedgerCase):
+    """`check` on a ledger written by the test."""
+
+    def test_a_ledger_with_an_entry_of_the_phase_ship_passes_check(self):
+        """Scenario: An old ledger with the phase explore
+        The edge: the values of `phase` hold `ship`, beside `idea` and `verify`.
+
+        Fails when: `check` takes `ship` as an unknown value of `phase`, so a ledger with an
+        entry of Ship beside entries of the other phases exits 1.
+        """
+        self.write_ledger(ledger_entry("q1", "idea", "settled"),
+                          ledger_entry("q2", "verify", "settled"),
+                          ledger_entry("q3", "ship", "open"))
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
 
 
 if __name__ == "__main__":

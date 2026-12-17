@@ -155,7 +155,7 @@ The commands that start each phase and check each repo, and how the skills reach
 
 ### Commands
 
-**Which commands of its own does the project keep beside the plugin's step commands (`/idea-to-code:idea`, `/idea-to-code:build`, `/idea-to-code:verify`), such as a root command that picks the repo: what are they called, and where do they live?**
+**Which commands of its own does the project keep beside the plugin's step commands (`/idea-to-code:idea`, `/idea-to-code:build`, `/idea-to-code:verify`, `/idea-to-code:ship`), such as a root command that picks the repo: what are they called, and where do they live?**
 Configures [What a repo needs](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/setup.md#what-a-repo-needs-before-its-first-change).
 
 Answer:
@@ -182,7 +182,7 @@ Configures [The kit in every repo](https://github.com/emil-jacero/idea-to-code/b
 
 Answer:
 
-**The plugin holds the skills, the three step commands and the setup command. Which parts of the kit stay as files in each repo?**
+**The plugin holds the skills, the four step commands and the setup command. Which parts of the kit stay as files in each repo?**
 Configures [The kit](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/setup.md#the-kit).
 
 Answer:
@@ -258,7 +258,7 @@ Answer:
 Who merges, what may be pushed, and who starts the archive.
 
 **What is the merge rule: does the default hold (the owner merges, and the agent merges no pull request), or does `repo.rules.merge` in `i2c.yaml` say who merges, and when?**
-Configures [Stage 3: Merge](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/ship.md#stage-3-merge).
+Configures [Stage 4: Ready and merge](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/ship.md#stage-4-ready-and-merge).
 
 Answer:
 
@@ -272,7 +272,7 @@ Configures [Phase 4: Ship](https://github.com/emil-jacero/idea-to-code/blob/main
 
 Answer:
 
-**Who starts the archive, and how (Ship archives first, then pushes the branch and marks the draft ready for review)?**
+**Who starts the archive, and how (Ship pushes the branch and reads its checks first, then archives the change and marks the draft ready for review)?**
 Configures [Phase 4: Ship](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/ship.md#phase-4-ship).
 
 Answer:
@@ -293,8 +293,8 @@ Configures [The rules of every phase](https://github.com/emil-jacero/idea-to-cod
 
 Answer:
 
-**What is the word cap (`repo.rules.pull_request.word_cap`) and the language of a pull request body, where the project changes the defaults of the `pr` skill?**
-Configures [Stage 2: Pull request](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/ship.md#stage-2-pull-request).
+**What is the word number (`repo.rules.pull_request.word_cap`, an indicator and no hard rule) and the language of a pull request body, where the project changes the defaults of the `pr` skill?**
+Configures [Stage 2: Push and checks](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/ship.md#stage-2-push-and-checks).
 
 Answer:
 

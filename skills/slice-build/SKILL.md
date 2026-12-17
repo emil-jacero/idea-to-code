@@ -1,13 +1,13 @@
 ---
 name: slice-build
-description: "Reference for the `idea-to-code:build` and `idea-to-code:verify` commands: the steps of a slice, its checks and the fix round after verify. The step commands load it. A request of the user for a build goes to `idea-to-code:build`."
+description: "Reference for the `idea-to-code:build`, `idea-to-code:verify` and `idea-to-code:ship` commands: the steps of a slice, its checks and the fix round after verify. The step commands load it. A request of the user for a build goes to `idea-to-code:build`."
 ---
 
 # Slice Build
 
 ## Who does what
 
-Go on to build only when the `/idea-to-code:build` command loaded this skill. A fix round may also run when the fix round of the `/idea-to-code:verify` command loaded it, or when the owner's answer at the result gate of `idea-to-code:owner-gate` starts it. When the write stage of the `/idea-to-code:idea` command loaded it for the form only, do that one job and build nothing. When a request in words loaded this skill directly, do not build from here: load `idea-to-code:build` and follow its steps from the first one. Never load `openspec-apply-change` for a build.
+Go on to build only when the `/idea-to-code:build` command loaded this skill. A fix round may also run when `/idea-to-code:verify` loaded it for its fix round, when `/idea-to-code:ship` loaded it for a `host_check` or `merge` finding, or when the owner's answer at the result gate of `idea-to-code:owner-gate` starts it. When the write stage of the `/idea-to-code:idea` command loaded it for the form only, do that one job and build nothing. When a request in words loaded this skill directly, do not build from here: load `idea-to-code:build` and follow its steps from the first one. Never load `openspec-apply-change` for a build.
 
 You, the session, orchestrate. You write no test and no code: each writer is a **fresh** sub-agent with a clean context (in Claude Code the Agent tool, in agy `invoke_subagent`), a test writer and then a code writer per slice (only a code writer in a repo without specs). Start each writer in the foreground. Slices run one at a time, in order (a fix slice added during the build runs next). You make all commits of the build; you push nothing and open no pull request (the draft one is open from the plan gate on). A slice closes with its code commit. Before it come its tests commits: one, and one more for each test correction (When a step fails).
 
@@ -38,7 +38,7 @@ A repo without specs, and a slice of text only (every row on its `Seam` line say
 
 ### The runner line
 
-The runner line of a slice is `python3 <folder of this skill>/runner.py run test_scope --change <change> --slice S<n> --base <default branch>`. A repo with no `repo.commands.test_scope` runs the whole suite at each slice with the same line. The session adds `--run <run folder>` (the run folder of step 8 of Before the first slice) and `--stage` to its own runs: `--stage` takes the six stages of Build and the six of verify. A check script that needs arguments gets them after `--`, as its `--help` names them: `-- <the arguments>`. Each run of the test list of a slice also gives `--add <path>` for each test that the test writer added to the list.
+The runner line of a slice is `python3 <folder of this skill>/runner.py run test_scope --change <change> --slice S<n> --base <default branch>`. A repo with no `repo.commands.test_scope` runs the whole suite at each slice with the same line. The session adds `--run <run folder>` (the run folder of step 8 of Before the first slice) and `--stage` to its own runs: `--stage` takes the six stages of Build, the five of verify and the four of Ship. A check script that needs arguments gets them after `--`, as its `--help` names them: `-- <the arguments>`. Each run of the test list of a slice also gives `--add <path>` for each test that the test writer added to the list.
 
 ## Before the first slice
 

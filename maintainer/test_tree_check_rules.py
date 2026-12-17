@@ -26,10 +26,11 @@ LOCAL_PATH_LINE = "The notes stand in /home/someone/notes.txt on the laptop."
 # A made-up word for the private list; no file of the repo holds it.
 PRIVATE_WORD = "Zorblaxcorp"
 
-# The sentence of docs/reference/setup.md that names the three step commands (spec, "A missing
-# fixed phrase passes"). Its first words are enough to find it; it wraps over lines.
+# The sentence of docs/reference/setup.md that names the four step commands (spec, "A missing
+# fixed phrase passes"; the change phases-review-ship made it four). Its first words are enough to
+# find it; it wraps over lines.
 STEP_COMMANDS_SENTENCE = re.compile(
-    r"The\s+three\s+step\s+commands\s+and\s+the\s+setup\s+command\s+ship\s+in\s+the\s+plugin:"
+    r"The\s+four\s+step\s+commands\s+and\s+the\s+setup\s+command\s+ship\s+in\s+the\s+plugin:"
     r".*?named\s+`verify`\.", re.S)
 
 # A string of the retired list of the tree check before this change.
@@ -68,7 +69,7 @@ def remove_step_commands_sentence(copy: TreeCopy) -> None:
     path = copy.path("docs/reference/setup.md")
     text, count = STEP_COMMANDS_SENTENCE.subn("", path.read_text(encoding="utf-8"), count=1)
     if count != 1:
-        raise AssertionError("docs/reference/setup.md holds no sentence that names the three "
+        raise AssertionError("docs/reference/setup.md holds no sentence that names the four "
                              "step commands: the fixture is wrong")
     path.write_text(text, encoding="utf-8")
 
@@ -239,7 +240,7 @@ class TheTreeCheckFailsOnNoWording(Case):
         """Scenario: A missing fixed phrase passes.
 
         Fails when: the check of fixed phrases stays, so `docs/reference/setup.md` without
-        the sentence that names the three step commands gives a FAIL line at that file.
+        the sentence that names the four step commands gives a FAIL line at that file.
         """
         copy = TreeCopy(self)
         remove_step_commands_sentence(copy)
