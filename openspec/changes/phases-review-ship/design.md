@@ -167,7 +167,7 @@ Settled at Slices and tests.
 ## Slices
 
 ### S1: The ship command takes in a verified change
-Delivers: The owner starts Ship; A change that verify passed; A change with an open finding; A change with no pass; A code commit after the last pass; A commit of the change folder after the last pass; Ship meets a change that is not verified; A change name that is no plain name; Ship starts; A question in Ship; Ship ends; Ship waits for the final review; The folder of the ship command is missing; Another file in the folder of the ship command; The repo tree as it stands; A missing fixed phrase passes; Ship finds old places; A request to change the repo; A skill that asks the owner; A method skill runs alone
+Delivers: The owner starts Ship; A change that verify passed; A change with an open finding; A change with no pass; A code commit after the last pass; A commit of the change folder after the last pass; Ship meets a change that is not verified; A change name that is no plain name; Ship starts; A question in Ship; Ship ends; Ship waits for the final review; The folder of the ship command is missing; Another file in the folder of the ship command; The repo tree as it stands; A missing fixed phrase passes; Ship finds old places; A request to change the repo; A skill that asks the owner; A method skill runs alone; A file name that holds a command
 Seam: The ship tool; The ledger tool; The tree check; The skill texts
 May affect: maintainer/test_idea_skill.py, maintainer/test_tree_check_rules.py, maintainer/test_tree_check_files.py, maintainer/test_ledger.py, maintainer/test_workflow_html.py
 Depends on: none

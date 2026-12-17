@@ -43,6 +43,13 @@ Ship SHALL go on to the final review only when verify passed on what the working
 - **WHEN** Ship starts on a change for which `verified` exits 1
 - **THEN** Ship shows the line of the tool, names `/idea-to-code:verify <change>`, appends `stopped`, and applies no gate and pushes nothing
 
+### Requirement: Ship passes the text of a tool or of the owner as plain text
+Where Ship puts a text that comes from a tool, from git, from the host or from the owner into a command, as in the note of a `stopped` event or the why of a finding, it SHALL pass that text in single quotes, with each single quote inside it escaped, and never in double quotes: inside double quotes a shell still runs backticks and `$(...)`.
+
+#### Scenario: A file name that holds a command
+- **WHEN** the line of `verified` names a committed file whose name holds `$(...)`, and Ship appends `stopped` with a note that holds the line
+- **THEN** the note holds the name as text, and the shell of the session runs nothing from it
+
 ### Requirement: The final review is the first stage of Ship
 The stage Final review SHALL apply the result gate of the change, after it has shown the report of the last pass of verify. `repo.gates.result` SHALL stay the switch of the gate, and the owner's word SHALL still skip it for one change. The review SHALL keep the form of the result gate: with Plannotator on, a guided review with a verdict; with Plannotator off, a summary and one question in the chat.
 
