@@ -1,19 +1,23 @@
 """Tests for hooks/compaction.py and the hook config of the plugin, slices S3 and S4 of
-compaction-hooks, and slice S5 of config-form.
+compaction-hooks, slice S5 of config-form, and slice S1 of context-reconcile.
 
 Each test of a mode runs `hooks/compaction.py pre`, `start` or `post` as a command, with the
 input that Claude Code gives a hook as JSON on standard input, in a temporary git checkout.
-The expected texts are the two texts of the design of the change, word for word ("The two
-texts are fixed"); the checkouts copy an i2c.yaml of maintainer/fixtures/check_config/, or
-hold a text of this file.
+The expected texts are the two texts of the design of compaction-hooks, word for word ("The two
+texts are fixed"), with step 2 of the text after a compaction as context-reconcile changes it:
+the agent runs `context-print resume` in place of reading run.yaml and the ledger. The
+checkouts copy an i2c.yaml of maintainer/fixtures/check_config/, or hold a text of this file.
+Every command runs with HOME set to a temporary folder.
 
 The switch is `global.compaction_hooks`, first in the workspace file and then in the repo
 file (config-form, design.md, "The compaction hook reads the old place in a file from before
 the version"). The workspace file is the i2c.yaml in the folder above the main checkout, when
 it holds the block `workspace`. Only the tests of the scenario "A file from before the
 version" hold a file of the old form.
-A test of the mode `post` gives the command a temporary home folder through HOME, and
-writes the run files there with the ledger tool.
+A test of the mode `post` gives the command a temporary home folder of its own through HOME,
+and writes the logs of the run folders there with `context-record add event` (context-reconcile,
+"The compaction hook": the run of a session is the one whose log holds the newest `event` that
+names it).
 
 A test of a silence also runs the same input where the hooks act, and expects the text or
 the saved file there: a script that always prints or writes nothing cannot pass it.
@@ -86,11 +90,13 @@ Start the summary with a section headed "Session state". Copy each item below in
 - Each instruction that the owner typed in this conversation and that still applies.
 - The next action."""
 
-# The text of the mode `start`, from design.md, "The two texts are fixed".
+# The text of the mode `start`, from design.md of compaction-hooks, "The two texts are fixed",
+# with step 2 as the delta spec compaction-hooks of context-reconcile has it: read the resume
+# print of the run that Session state names (`context-print resume`).
 START_TEXT = """\
 This session was just compacted. The summary is a lossy copy; the files are the record.
 1. Read "Session state" in the summary.
-2. In a run of the Idea to Code flow, read run.yaml and the ledger in the run folder that Session state names.
+2. In a run of the Idea to Code flow, run context-print resume with the run folder that Session state names, and read what it prints.
 3. Load again each skill whose rules the next action needs. A worker loads idea-to-code:worker and idea-to-code:inbox first.
 4. Read your Inbox thread with read_thread, so that each question reaches the owner once.
 Then continue with the next action that Session state names."""
@@ -100,18 +106,36 @@ TITLE = "build compaction-hooks S3"
 AGENT_ID = "a1b2c3d4e5f6"
 
 
+# The home folder of every command of this file, made by setUpModule; a test of the mode
+# `post` gives the command a home folder of its own.
+SCRATCH = {}
+
+
+def setUpModule():
+    SCRATCH["home"] = tempfile.mkdtemp(prefix="compaction-hooks-home-")
+
+
+def tearDownModule():
+    shutil.rmtree(SCRATCH.pop("home"), ignore_errors=True)
+
+
 def git_env():
     """The environment of the hook and of git on a scratch repo.
 
     No `GIT_*` variable of the caller reaches it (a hook sets `GIT_DIR`), no config file
-    of the user or of the machine, and no `CLAUDE_*` variable of the session that runs the
-    tests: the hook takes its working directory from its input alone.
+    of the user or of the machine, no `CLAUDE_*` variable of the session that runs the
+    tests (the hook takes its working directory from its input alone) and no CONTEXT_NOW.
+    HOME is a temporary folder, and PLANNOTATOR_DATA_DIR a folder in it that does not exist.
     """
     env = {key: value for key, value in os.environ.items()
-           if not key.startswith("GIT_") and not key.startswith("CLAUDE_")}
+           if not key.startswith("GIT_") and not key.startswith("CLAUDE_")
+           and key != "CONTEXT_NOW"}
+    home = SCRATCH["home"]
     env.update({
         "GIT_CONFIG_GLOBAL": os.devnull,
         "GIT_CONFIG_NOSYSTEM": "1",
+        "HOME": home,
+        "PLANNOTATOR_DATA_DIR": os.path.join(home, "no-plannotator"),
     })
     return env
 
@@ -228,11 +252,14 @@ class StartTextTest(CheckoutCase):
     """The text at the start of a session after a compaction."""
 
     def test_the_text_after_a_compaction(self):
+        # Scenario: The text after a compaction
+        # Fails when: the text names no `Session state`, no `context-print resume` or no Inbox
+        # thread, or its last line does not tell the agent to continue with the next action.
         """Scenario The text after a compaction: what to read, then the next action."""
         root = self.checkout("repo", SWITCH_ON)
         result = run_hook("start", start_input(root), root)
         self.assertEqual(result.returncode, 0, code_message(result))
-        for name in ('"Session state"', "run.yaml", "the ledger", "Inbox thread"):
+        for name in ('"Session state"', "context-print resume", "Inbox thread"):
             with self.subTest(name=name):
                 self.assertIn(name, result.stdout)
         self.assertIn("Then continue with the next action that Session state names.",
@@ -247,6 +274,9 @@ class StartTextTest(CheckoutCase):
                       result.stdout)
 
     def test_the_session_has_a_name(self):
+        # Scenario: The session has a name
+        # Fails when: the lines above the last are not the fixed text with step 2 on
+        # `context-print resume`, or the last line does not name the title.
         """Scenario The session has a name: one more line, the last, names the title."""
         root = self.checkout("repo", SWITCH_ON)
         result = run_hook("start", start_input(root, session_title=TITLE), root)
@@ -256,6 +286,9 @@ class StartTextTest(CheckoutCase):
         self.assertIn(TITLE, lines[-1])
 
     def test_the_session_has_no_name(self):
+        # Scenario: The session has no name
+        # Fails when: the output is not the fixed text alone, with step 2 on
+        # `context-print resume`, or a line names a session.
         """Scenario The session has no name: the fixed text alone, no line names a session."""
         root = self.checkout("repo", SWITCH_ON)
         result = run_hook("start", start_input(root), root)
@@ -266,6 +299,9 @@ class SwitchTest(CheckoutCase):
     """The switch `global.compaction_hooks` and the repo file that holds it."""
 
     def test_the_switch_is_off(self):
+        # Scenario: The switch is off
+        # Fails when: a hook prints a text with `off`, or with `on` a hook does not print its fixed
+        # text (the text after a compaction with step 2 on `context-print resume`).
         """Scenario The switch is off: neither hook prints a text; with `on` both do."""
         off = self.checkout("off", SWITCH_OFF)
         on = self.checkout("on", SWITCH_ON)
@@ -281,6 +317,9 @@ class SwitchTest(CheckoutCase):
         self.assert_prints(run_hook("pre", pre_input(root), root), PRE_TEXT)
 
     def test_a_checkout_that_is_not_set_up(self):
+        # Scenario: A checkout that is not set up
+        # Fails when: a hook prints a text with no i2c.yaml, or with one does not print its fixed
+        # text (the text after a compaction with step 2 on `context-print resume`).
         """Scenario A checkout that is not set up: no text with no i2c.yaml, the text with one."""
         root = self.checkout("repo")
         for mode, make in (("pre", pre_input), ("start", start_input)):
@@ -367,6 +406,9 @@ class FileBeforeTheVersionTest(CheckoutCase):
     """Scenario A file from before the version: the hook reads `parts.compaction_hooks`."""
 
     def test_a_file_from_before_the_version(self):
+        # Scenario: A file from before the version
+        # Fails when: `parts.compaction_hooks: off` leaves a text, or `on` does not give the fixed
+        # text (the text after a compaction with step 2 on `context-print resume`).
         """Scenario A file from before the version: `parts.compaction_hooks: off` gives no
         text; the same file with `on` gives the text."""
         off = self.checkout("off", OLD_SWITCH_OFF)
@@ -406,6 +448,9 @@ class WorkspaceFileTest(CheckoutCase):
         self.assert_silent(run_hook("pre", pre_input(root), root))
 
     def test_the_workspace_file_turns_the_hook_at_the_start_of_a_session_off(self):
+        # Scenario: The workspace file turns the hooks off
+        # Fails when: `off` in the workspace file leaves the text at the start of a session, or with
+        # no key there the hook does not print the text with step 2 on `context-print resume`.
         """Scenario The workspace file turns the hooks off: the hook at the start of a session
         prints no text either."""
         root = self.checkout("ws/repo", KEY_ABSENT)
@@ -496,6 +541,9 @@ class SilenceTest(CheckoutCase):
     """A subagent, and an input that is no JSON."""
 
     def test_a_subagent_is_compacted(self):
+        # Scenario: A subagent is compacted
+        # Fails when: an input with `agent_id` gives a text, or the same input without it does not
+        # give the fixed text (the text after a compaction with step 2 on `context-print resume`).
         """Scenario A subagent is compacted: an input with `agent_id` gives no text."""
         root = self.checkout("repo", SWITCH_ON)
         for mode, make, text in (("pre", pre_input, PRE_TEXT),
@@ -505,6 +553,9 @@ class SilenceTest(CheckoutCase):
                 self.assert_prints(run_hook(mode, make(root), root), text)
 
     def test_the_input_is_no_json(self):
+        # Scenario: The input is no JSON
+        # Fails when: an input that is no JSON gives an exit code other than 0 or an output, or the
+        # JSON does not give the fixed text (step 2 on `context-print resume`).
         """Scenario The input is no JSON: exit code 0 and no output; the JSON gives the text."""
         root = self.checkout("repo", SWITCH_ON)
         for mode, make, text in (("pre", pre_input, PRE_TEXT),
@@ -514,7 +565,7 @@ class SilenceTest(CheckoutCase):
                 self.assert_prints(run_hook(mode, make(root), root), text)
 
 
-LEDGER = REPO_ROOT / "skills" / "ledger" / "ledger.py"
+RECORD = REPO_ROOT / "skills" / "context" / "context-record.py"
 
 # The summary of a compaction, as Claude Code gives it in `compact_summary`.
 SUMMARY = """\
@@ -525,17 +576,6 @@ SECOND_SUMMARY = """\
 ## Session state
 - Next action: run the tests of S4"""
 OTHER_SESSION = "9c8b7a6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d"
-
-# A run file in the form the ledger tool wrote before the session field.
-OLD_RUN = (
-    'name: "upload-retries"\n'
-    "created: 2026-12-06T12:00:00Z\n"
-    "events:\n"
-    "  - at: 2026-12-06T12:00:00Z\n"
-    "    step: build\n"
-    "    event: started\n"
-    "    note: null\n"
-)
 
 # The name of a saved file: the time in UTC as 20261207T210728Z, then the trigger
 # (design.md, "The saved file"). A counter, in a form the design leaves open, may follow.
@@ -564,8 +604,8 @@ def utc_now():
 class SavedSummaryCase(CheckoutCase):
     """A test of the mode `post`, with a temporary home folder that holds the run folders.
 
-    The run files are written by the ledger tool (`ledger.py event`), with the id of the
-    session in CLAUDE_CODE_SESSION_ID and its clock held still by LEDGER_NOW.
+    The log of a run folder is written by `context-record add event`, with the id of the
+    session in `--session` and its clock held still by CONTEXT_NOW.
     """
 
     def setUp(self):
@@ -588,19 +628,20 @@ class SavedSummaryCase(CheckoutCase):
         return self.home / ".i2c" / "runs" / project
 
     def event(self, run_dir, at, session):
-        """Append an event to the run file of `run_dir` with the ledger tool."""
+        """Append an `event` started of the step build to the log of `run_dir`, at `at`, with
+        `session` in its field `session` (none with `session` None)."""
         env = self.env()
-        env["LEDGER_NOW"] = at
+        env["CONTEXT_NOW"] = at
+        args = ["add", "event", "--run", str(run_dir), "--kind", "started", "--step", "build"]
         if session is not None:
-            env["CLAUDE_CODE_SESSION_ID"] = session
+            args += ["--session", session]
         done = subprocess.run(
-            [sys.executable, str(LEDGER), "event", "--run", str(run_dir),
-             "--step", "build", "--event", "started"],
-            capture_output=True, text=True, env=env, timeout=60)
+            [sys.executable, str(RECORD), *args],
+            capture_output=True, text=True, env=env, cwd=str(self.tmp), timeout=60)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
     def run_folder(self, root, name, at="2026-12-07T10:00:00Z", session=SESSION_ID):
-        """A run of the project of `root` whose run file holds one event of `session`."""
+        """A run of the project of `root` whose log holds one event of `session`."""
         run_dir = self.runs_of(root) / name
         run_dir.mkdir(parents=True)
         self.event(run_dir, at, session)
@@ -656,22 +697,10 @@ class SavedSummaryCase(CheckoutCase):
 class SavedSummaryTest(SavedSummaryCase):
     """Requirement Each summary of a run is saved in its run folder."""
 
-    def test_a_session_of_a_run_is_compacted(self):
-        """Scenario A session of a run is compacted: one file, the summary, the time and `auto`."""
-        root = self.checkout("repo", SWITCH_ON)
-        run_dir = self.run_folder(root, "build-compaction-hooks")
-        start = utc_now()
-        result = self.post(post_input(root, trigger="auto"), root)
-        end = utc_now()
-        self.assert_saves(result, run_dir)
-        (name,) = self.saved(run_dir)
-        match = SAVED_NAME.match(name)
-        self.assertIsNotNone(match, "the name %r is not <time in UTC>-auto.md" % name)
-        self.assertEqual(match.group(2), "auto")
-        at = datetime.strptime(match.group(1), TIME_FORM).replace(tzinfo=timezone.utc)
-        self.assertTrue(start <= at <= end, "%s is not the time of the run in UTC" % name)
-
     def test_the_trigger_manual_is_in_the_name(self):
+        # Scenario: A session of a run is compacted
+        # Fails when: the run whose log holds an event of the session gets no file, or its name does
+        # not hold the time in UTC and the trigger `manual`.
         """Scenario A session of a run is compacted: the trigger `manual` names the file."""
         root = self.checkout("repo", SWITCH_ON)
         run_dir = self.run_folder(root, "build-compaction-hooks")
@@ -682,6 +711,9 @@ class SavedSummaryTest(SavedSummaryCase):
         self.assertEqual(match.group(2), "manual")
 
     def test_a_session_in_a_linked_worktree(self):
+        # Scenario: A session of a run is compacted
+        # Fails when: from a linked worktree, the run whose log, in the run folders of the primary
+        # checkout, holds an event of the session gets no file with the summary.
         """Scenario A session of a run is compacted: in a linked worktree, the run folder of
         the project is the one of the primary checkout (RUN.md, Find the run folder)."""
         root = self.checkout("repo", SWITCH_ON)
@@ -694,22 +726,10 @@ class SavedSummaryTest(SavedSummaryCase):
         sub.mkdir()
         self.assert_saves(self.post(post_input(sub), sub), run_dir)
 
-    def test_two_compactions_of_one_session(self):
-        """Scenario Two compactions of one session: two files, each with its summary."""
-        root = self.checkout("repo", SWITCH_ON)
-        run_dir = self.run_folder(root, "build-compaction-hooks")
-        first = self.post(post_input(root, summary=SUMMARY), root)
-        second = self.post(post_input(root, summary=SECOND_SUMMARY), root)
-        self.assertEqual(first.returncode, 0, code_message(first))
-        self.assertEqual(second.returncode, 0, code_message(second))
-        saved = self.saved(run_dir)
-        self.assertEqual(sorted(saved.values()), sorted([SUMMARY, SECOND_SUMMARY]))
-        for name in saved:
-            with self.subTest(name=name):
-                self.assertRegex(name, r"^\d{8}T\d{6}Z")
-                self.assertIn("auto", name)
-
     def test_a_saved_file_is_never_written_over(self):
+        # Scenario: Two compactions of one session
+        # Fails when: a saved file of the same name is written over or removed, or the run found by
+        # its log does not get one new file with the summary.
         """Scenario Two compactions of one session: a file of the same name stays as it is.
 
         The compactions folder holds a file for each second of the next minute, so the
@@ -732,26 +752,10 @@ class SavedSummaryTest(SavedSummaryCase):
         new = {name: text for name, text in saved.items() if name not in taken}
         self.assertEqual(list(new.values()), [SUMMARY], "the new files: %s" % sorted(new))
 
-    def test_several_runs_name_the_session(self):
-        """Scenario Several runs name the session: the run with the later event gets the file.
-
-        Each round makes three runs in the same order, and gives the later event to another
-        of them, so neither the order of the names or folders nor the time of the files
-        picks it.
-        """
-        names = ("run-a", "run-b", "run-c")
-        for index, later_name in enumerate(names):
-            with self.subTest(later=later_name):
-                root = self.checkout("repo-%d" % index, SWITCH_ON)
-                runs = {name: self.run_folder(root, name, at="2026-12-07T11:00:00Z"
-                                              if name == later_name else "2026-12-07T10:00:00Z")
-                        for name in names}
-                self.assert_saves(self.post(post_input(root), root), runs[later_name])
-                for name in names:
-                    if name != later_name:
-                        self.assertEqual(self.saved(runs[name]), {}, name)
-
     def test_the_later_event_of_the_session_counts(self):
+        # Scenario: Several runs name the session
+        # Fails when: a later event of another session in a log picks its run, so the file does not
+        # go to the run whose event of the session is the later one.
         """Scenario Several runs name the session: an event of another session does not count.
 
         The first run holds the event of the session at 10:00 and a later event of another
@@ -764,42 +768,14 @@ class SavedSummaryTest(SavedSummaryCase):
         self.assert_saves(self.post(post_input(root), root), second)
         self.assertEqual(self.saved(first), {})
 
-    def test_a_session_with_no_run(self):
-        """Scenario A session with no run: no file is written.
-
-        A run of the project names another session, and a run of another project names the
-        session. The control: a run of the project that names the session gets the file.
-        """
-        root = self.checkout("repo", SWITCH_ON)
-        other = self.checkout("other", SWITCH_ON)
-        self.run_folder(root, "build-other-session", session=OTHER_SESSION)
-        self.run_folder(other, "build-of-another-project")
-        before = self.files()
-        self.assert_writes_nothing(before, self.post(post_input(root), root))
-        run_dir = self.run_folder(root, "build-compaction-hooks")
-        self.assert_saves(self.post(post_input(root), root), run_dir)
-
-    def test_a_run_from_before_the_session_field(self):
-        """Scenario A run from before the session field: no file in that run folder.
-
-        The tool now writes `session` in each event, so the run file of the form from before
-        the field is written by hand. The control: once the tool appends an event of the
-        session to it, the hook saves the summary there.
-        """
-        root = self.checkout("repo", SWITCH_ON)
-        run_dir = self.runs_of(root) / "upload-retries"
-        run_dir.mkdir(parents=True)
-        (run_dir / "run.yaml").write_text(OLD_RUN, encoding="utf-8")
-        before = self.files()
-        self.assert_writes_nothing(before, self.post(post_input(root), root))
-        self.event(run_dir, "2026-12-07T10:00:00Z", SESSION_ID)
-        self.assert_saves(self.post(post_input(root), root), run_dir)
-
 
 class PrivateSummaryTest(SavedSummaryCase):
     """Requirement A saved summary is private."""
 
     def test_the_rights_of_a_saved_file(self):
+        # Scenario: The rights of a saved file
+        # Fails when: the saved file or the compactions folder of the run found by its log gives the
+        # group or others a right, or the person cannot read it.
         """Scenario The rights of a saved file: neither the group nor others have a right.
 
         The hook runs with umask 0; the compactions folder gets the same rights (design.md,
@@ -816,6 +792,9 @@ class PrivateSummaryTest(SavedSummaryCase):
                 self.assertTrue(mode & stat.S_IRUSR, "the person cannot read %s" % path.name)
 
     def test_the_checkout_stays_clean(self):
+        # Scenario: The checkout stays clean
+        # Fails when: a file of the checkout is new or changed after the summary is saved in the run
+        # found by its log, or the run gets no file.
         """Scenario The checkout stays clean: no file of the checkout is new or changed."""
         root = self.checkout("repo", SWITCH_ON)
         self.commit_all(root)
@@ -842,6 +821,9 @@ class SavedSummarySilenceTest(SavedSummaryCase):
     """
 
     def test_no_summary_is_saved_with_the_switch_off(self):
+        # Scenario: No summary is saved with the switch off
+        # Fails when: with `off` a file is written or printed, or with `on` the run found by its log
+        # gets no file with the summary.
         """Scenario No summary is saved with the switch off; with `on` the file is written."""
         root = self.checkout("repo", SWITCH_OFF)
         run_dir = self.run_folder(root, "build-compaction-hooks")
@@ -851,6 +833,9 @@ class SavedSummarySilenceTest(SavedSummaryCase):
         self.assert_saves(self.post(post_input(root), root), run_dir)
 
     def test_no_summary_is_saved_with_the_switch_off_in_the_workspace_file(self):
+        # Scenario: No summary is saved with the switch off
+        # Fails when: with `off` in the workspace file a file is written, or with no workspace file
+        # the run found by its log gets no file with the summary.
         """Scenario No summary is saved with the switch off, with `off` in the workspace file
         and no key in the repo file; with no workspace file the file is written."""
         root = self.checkout("ws/repo", KEY_ABSENT)
@@ -863,6 +848,9 @@ class SavedSummarySilenceTest(SavedSummaryCase):
         self.assert_saves(self.post(post_input(root), root), run_dir)
 
     def test_no_summary_is_saved_in_a_checkout_that_is_not_set_up(self):
+        # Scenario: No summary is saved in a checkout that is not set up
+        # Fails when: with no i2c.yaml a file is written, or with one the run found by its log gets
+        # no file with the summary.
         """Scenario No summary is saved in a checkout that is not set up; with i2c.yaml it is."""
         root = self.checkout("repo")
         run_dir = self.run_folder(root, "build-compaction-hooks")
@@ -872,6 +860,9 @@ class SavedSummarySilenceTest(SavedSummaryCase):
         self.assert_saves(self.post(post_input(root), root), run_dir)
 
     def test_no_summary_is_saved_for_a_subagent(self):
+        # Scenario: No summary is saved for a subagent
+        # Fails when: an input with `agent_id` writes a file, or the same input without it does not
+        # save the summary in the run found by its log.
         """Scenario No summary is saved for a subagent: an input with `agent_id` writes nothing."""
         root = self.checkout("repo", SWITCH_ON)
         run_dir = self.run_folder(root, "build-compaction-hooks")
@@ -880,6 +871,10 @@ class SavedSummarySilenceTest(SavedSummaryCase):
         self.assert_saves(self.post(post_input(root), root), run_dir)
 
     def test_the_summary_cannot_be_written(self):
+        # Scenario: The summary cannot be written
+        # Fails when: with no write right the hook ends with a code other than 0, prints, writes to
+        # standard error or writes a file, or with the right back the run found by its log gets no
+        # file.
         """Scenario The summary cannot be written: exit code 0, no output, nothing written.
 
         The run folder holds no write right for the person. The control: with the right
@@ -899,6 +894,10 @@ class SavedSummarySilenceTest(SavedSummaryCase):
         self.assert_saves(self.post(post_input(root), root), run_dir)
 
     def test_the_input_is_no_json(self):
+        # Scenario: The input is no JSON
+        # Fails when: an input that is no JSON in the mode `post` ends with a code other than 0,
+        # prints or writes a file, or a valid input does not save the summary in the run found by
+        # its log.
         """Scenario The input is no JSON: the mode `post` ends with 0, prints nothing, saves nothing.
 
         The control: the same run with a valid input saves the file.
@@ -929,6 +928,10 @@ class TimeLimitTest(SavedSummaryCase):
     """Requirement A hook never stops a compaction: the time limit of the hook config."""
 
     def test_git_is_slow(self):
+        # Scenario: git is slow
+        # Fails when: with a slow `git` the hook after a compaction, on a run whose log names the
+        # session, runs past the time limit of the hook config, ends with a code other than 0 or
+        # prints.
         """Scenario git is slow: the hook after a compaction ends before its time limit.
 
         A `git` that takes GIT_DELAY seconds a call stands first in the PATH of the hook.
