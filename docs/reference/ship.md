@@ -156,7 +156,7 @@ Ship marks nothing ready, appends `stopped` and tells the owner, who goes on by 
 | Runs | Always |
 | Goes in | The change with an approved final review, the working branch and its draft pull request. |
 | Who acts | The agent. |
-| Checks | `ship.py merge`: the branch merges with the default branch. `pr` counts the prose words of the body, searches it for a bare `@`, and checks the breaking footer on a `!` title and that the body of a run's pull request starts with the box of `ledger.py block` with nothing above it. The push check of the owner gate. `ship.py checks`: the checks of the host. |
+| Checks | `ship.py merge`: the branch merges with the default branch. `pr` counts the prose words of the body with a command, searches it for a bare `@`, and checks the breaking footer on a `!` title and that the body of a run's pull request starts with the box of `ledger.py block` with nothing above it. The push check of the owner gate. `ship.py checks`: the checks of the host. |
 | Comes out | The pushed working branch, whose pull request has green checks or none, or a finding and a way back to verify. |
 | Stops for the owner | Checks that still run after four waits; a push that did not arrive (`ship.py checks` exits 2 with `not pushed`: the session appends `stopped` and stops); a host that the tool cannot ask and an owner who does not say the checks are green. |
 

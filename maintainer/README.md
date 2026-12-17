@@ -90,7 +90,7 @@ with `#` is a comment. Without the file, both scripts say so in one line and run
 
 ## Save new answers for the fixtures of the library check
 
-The tests of the script replay saved answers, in `maintainer/fixtures/library-check/`, one folder for each case.
+The tests of the script `skills/library-check/library_check.py` replay saved answers, in `maintainer/fixtures/library-check/`, one folder for each case.
 
 1. Run the script with no `--answers`, on a public library, with an `--out` outside the repo.
 2. Copy `<out>/answers/` to `maintainer/fixtures/library-check/<system>-<name>-<version>/`.
