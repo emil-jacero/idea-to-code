@@ -1,0 +1,492 @@
+passes:
+- number: 1
+  kind: full
+  base: origin/main
+  rules: openspec/verify.md
+  from: 9099c470f6e3b9bd871a7cf264364e8229b424ee
+  to: ec2c1f93b9534c428927b3026b7358a9f7ec0db0
+  at: '2026-12-17T13:46:28Z'
+  ran:
+  - verify_rules
+  - adr
+  - smell
+  - code_review
+  - decisions
+  - openspec
+  - unasked
+  - docs
+  - test
+  - check
+  - test_lock
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - retired_name
+  - removed_link
+  - past_commits
+  notes:
+  - 'openspec/verify.md holds only its template: the user-story check and the rules
+    section stand inside comments, so no rule or check is in force (already logged
+    as debt D1, D54)'
+  - 'ADR-001 passes all seven review questions (Q1 by the owner''s tick on the ADR
+    card); two leads. F1 and F2 name fb2c86a as introduced-by in error: the ADR came
+    in b238957.'
+  - 'No CWE Top 25 weakness: plannotator runs with a list of arguments, the thread
+    id is checked before it names a file. The Done when tests are eager by the slice-build
+    standard and were not flagged.'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, i2c.yaml repo.rules.decision_records'
+  - decisions.md holds no Changed in the build section; each of the 33 decisions read
+    against the diff
+  - 19/19 tasks; all ledger-tool scenarios have tests; text rules of the cards found
+    in LEVELS.md and the pointing skills; openspec/verify.md holds no active rule;
+    one WARNING (design divergence on leads_to after pull).
+  - Code of ledger.py and the skill text of the cards read against the specs, tasks,
+    interface sheet and Done when lines; the delegated answer left off the ADR card
+    reads as the definition of an answer of the owner, so it is not recorded.
+  - Read the touched docs and searched the repo for the phrases of the design's Changed
+    list, the kind multi, the read of repo.glossary and decision_home, and the CREDITS
+    table.
+  - Read the touched docs and searched the repo for the phrases of the Changed list,
+    the kind multi, the reads of repo.glossary and decision_home, and the CREDITS
+    table.
+  - docs tool exited 0 with no line
+  - docs tool exited 0 with no line
+  - no past records
+findings:
+- id: F1
+  pass: 1
+  check: adr
+  kind: lead
+  cites: null
+  why: The Y-statement's facing part names a gap of the tool (cards the ledger tool
+    could not record) rather than a quality concern, as the template's facing slot
+    asks; traceability, the real concern, appears only in the drivers.
+  where: docs/adr/001-ledger-records-multi-choice-cards.md:6
+  introduced_by: fb2c86a
+  type: docs
+  route: null
+  outcome: null
+  debt: D161
+- id: F2
+  pass: 1
+  check: adr
+  kind: lead
+  cites: null
+  why: Considered Options omits recording a card as one single-pick entry per box
+    with the existing entry kind, an option the context suggests (the tool knew one
+    kind of question) and one that would weigh differently on the drivers One way
+    to the record and size of the tool; naming it and why it lost would make review
+    question 2 pass beyond doubt.
+  where: docs/adr/001-ledger-records-multi-choice-cards.md:20
+  introduced_by: fb2c86a
+  type: docs
+  route: null
+  outcome: null
+  debt: D162
+- id: F3
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code: make_card repeats most of make_question (the --replaces
+    check, parent_of, the background, stakes, stopped and holds-up checks, the asked_in
+    line), so a later rule on an asked entry must be written twice.'
+  where: skills/ledger/ledger.py:740
+  introduced_by: 5172e95
+  type: code
+  route: null
+  outcome: null
+  debt: D163
+- id: F4
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Repeated Switches: the test entry.get("kind") == "multi" or isinstance(choice,
+    list) stands in ten places (render_chat, render_inbox, answer_args, settle, cmd_replace,
+    cmd_check, answer_words, decided_text, why_text, decision_block), so a third kind
+    of entry means a hunt through the file.'
+  where: skills/ledger/ledger.py:540
+  introduced_by: 5172e95
+  type: code
+  route: null
+  outcome: null
+  debt: D164
+- id: F5
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Primitive Obsession: card_answer_args returns either the string "contradicts"
+    or a SimpleNamespace, which cmd_pull tells apart with answer == "contradicts",
+    and it joins the letters into "a,c" only for settle_card to split them again with
+    parse_letters.'
+  where: skills/ledger/ledger.py:955
+  introduced_by: a5c1085
+  type: code
+  route: null
+  outcome: null
+  debt: D165
+- id: F6
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code: render_card_chat and render_card_inbox copy the
+    frame of render_chat and render_inbox, the Stakes, Stopped and Holds up loop included,
+    which now stands four times.'
+  where: skills/ledger/ledger.py:677
+  introduced_by: 5172e95
+  type: code
+  route: null
+  outcome: null
+  debt: D166
+- id: F7
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Mystery Guest: the pull tests name only a read mode such as multi-two-note,
+    while the ticked labels, the note and the words live in the fake, whose constants
+    MULTI_NOTE, MULTI_WORDS and UNKNOWN_LABEL the test file copies as NOTE, WORDS
+    and UNKNOWN_LABEL by hand.'
+  where: maintainer/test_ledger_card.py:623
+  introduced_by: f0f7656
+  type: test
+  route: null
+  outcome: null
+  debt: D167
+- id: F8
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Assertion Roulette: test_a_card_with_three_boxes_writes_one_open_entry_of_the_kind_multi
+    makes eleven assertions with no message, so a failure does not say which field
+    of the entry broke.'
+  where: maintainer/test_ledger_card.py:151
+  introduced_by: '9805960'
+  type: test
+  route: null
+  outcome: null
+  debt: D168
+- id: F9
+  pass: 1
+  check: code_review
+  kind: finding
+  cites: 'GLOSSARY.md, Reader: _Avoid_: Reviewer, checker'
+  why: The user story names the verify sub-agent that reviews a decision record a
+    reviewer, a word the glossary says to avoid for a reader.
+  where: openspec/changes/idea-adr-and-glossary/proposal.md:33
+  introduced_by: b238957
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F10
+  pass: 1
+  check: code_review
+  kind: outside
+  cites: 'GLOSSARY.md, Reader: _Avoid_: Reviewer, checker'
+  why: A line that the change rewrote keeps the older words 'the reviewer all read
+    it' for the verify reader, a word the glossary says to avoid; the words predate
+    the change.
+  where: skills/domain-modeling/SKILL.md:78
+  introduced_by: null
+  type: docs
+  route: null
+  outcome: null
+  debt: D169
+- id: F11
+  pass: 1
+  check: decisions
+  kind: finding
+  cites: 'decisions.md, Architecture design, agent: How does verify''s ADR review
+    know that the owner picked a decision record? The record of decisions of the change
+    shows the ADR card with its picks, and the review passes its first question for
+    a picked record'
+  why: 'The rule asks the new ADR card with ask --multi --replaces on the old card,
+    and the tool then prints only the new card in decisions.md, so the ticks of the
+    other decisions of the old card vanish from it and verify''s ADR review can no
+    longer see that the owner picked those records (replayed in a scratch ledger:
+    a card with X and Y ticked, asked again for Y2, leaves decisions.md with Y2 alone).'
+  where: skills/idea/LEVELS.md:157
+  introduced_by: a80bdaf
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F12
+  pass: 1
+  check: decisions
+  kind: finding
+  cites: 'decisions.md, Program design, owner: Does each box of a card carry a mark
+    of my recommendation? Plain labels and the Recommended line only (ledger q26:
+    stakes What every card looks like, predicted outcome The card that the tool prints
+    holds plain labels and one Recommended line)'
+  why: The chat form of a card puts (recommended) after the label of each recommended
+    box, beside the Recommendation line, while the owner's answer asked for plain
+    labels and the recommendation line only on every card that the tool prints; the
+    interface sheet of design.md scoped plain labels to the Inbox form alone.
+  where: skills/ledger/ledger.py:648
+  introduced_by: 5172e95
+  type: code
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F13
+  pass: 1
+  check: decisions
+  kind: lead
+  cites: null
+  why: 'ask --multi accepts --opened-by with an entry id and writes a card whose parent
+    is that entry (replayed: opened_by q2), so the choice that a card names no entry
+    as its parent rests on the text of LEVELS.md alone and the tool could refuse any
+    parent but idea.'
+  where: skills/ledger/ledger.py:755
+  introduced_by: 5172e95
+  type: code
+  route: null
+  outcome: null
+  debt: D170
+- id: F14
+  pass: 1
+  check: openspec
+  kind: finding
+  cites: 'design.md, Interface sheet, The rules of the two cards, A tick: The entry
+    of the card takes --leads-to adr or --leads-to glossary when a box was ticked.'
+  why: A card that pull settles from the Inbox keeps leads_to none even when a box
+    was ticked, so the design rule that a card with a ticked box takes leads_to adr
+    or glossary holds only for a card answered in the chat, and the Inbox is the default
+    path.
+  where: skills/ledger/ledger.py:957
+  introduced_by: a5c1085
+  type: code
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F15
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'Searched the ledger-tool requirements A multi-choice card is an entry of
+    the ledger and A malformed multi-choice card is refused, tasks 1.4 and 1.1, the
+    Refusals of ask --multi in the interface sheet and the Done when of S1: the refusal
+    list names --pro, --con, no background, a missing prediction, the label None of
+    these, the dash, two boxes with one label and a recommended or predicted letter
+    that names no box, and none names a refusal of --detail.'
+  why: ask refuses --detail with no --multi, and ask --multi refuses a --detail given
+    twice, a --detail on a letter that is no box, and a malformed or multi-line --detail,
+    each with exit 1; nothing in the change asks for these refusals.
+  where: skills/ledger/ledger.py:604
+  introduced_by: 5172e95
+  type: null
+  route: owner
+  outcome: answered
+  debt: null
+- id: F16
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'Searched the ledger-tool requirements A multi-choice card is an entry of
+    the ledger, A malformed multi-choice card is refused and A multi-choice card is
+    settled with its picks, tasks 1.4 and 1.5, and the interface sheet: only answer
+    has none together with a letter as a refusal, ask --multi lists only a letter
+    that names no box, and no line asks for a repeated letter to be merged.'
+  why: parse_letters makes ask --multi refuse --recommended or --predicted-answer
+    that holds none together with a letter or an empty letter (a,,b), and silently
+    drops a repeated letter (a,a gives [a]) on ask and on answer; nothing in the change
+    asks for these.
+  where: skills/ledger/ledger.py:587
+  introduced_by: 5172e95
+  type: null
+  route: owner
+  outcome: answered
+  debt: null
+- id: F17
+  pass: 1
+  check: unasked
+  kind: lead
+  cites: null
+  why: ask --multi --phase build --replaces with no --predicted-answer passes need_predictions
+    and then refuses in parse_letters with the message predicted answer None holds
+    an empty letter, so a late replacing card is refused where a late replacing question
+    is not, with a message that names None.
+  where: skills/ledger/ledger.py:751
+  introduced_by: 5172e95
+  type: code
+  route: null
+  outcome: null
+  debt: D171
+- id: F18
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/idea/LEVELS.md:143 (a80bdaf): the glossary card comes at the end
+    of each of the four levels; LEVELS.md:151: start no later level and no write stage
+    while a card is open'
+  why: The table of Stage 6 Slices and tests says the stage stops for the owner at
+    nothing, but the glossary card now ends each of the four levels that brought a
+    new term, Slices and tests included, and stops the run until the owner answers.
+  where: docs/reference/idea.md:526
+  introduced_by: a80bdaf
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F19
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/idea/LEVELS.md:143 (a80bdaf): the glossary card comes at the end
+    of each of the four levels, Program design included'
+  why: The table of Stage 5 Program design lists its stops for the owner as a point
+    with two real options and a new library, and leaves out the glossary card, which
+    now ends Program design when it brought a new term; the Architecture design row
+    of the same commit names the cards.
+  where: docs/reference/idea.md:442
+  introduced_by: a80bdaf
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F20
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/idea/LEVELS.md:162 (a80bdaf): side work includes a record of a term
+    or of a decision outside the cards; LEVELS.md:129: the Idea phase offers the write
+    only on a card'
+  why: Side work still lists a record of a term or a decision as a branch for which
+    the grill pauses at its level, but in the Idea phase a term or a decision record
+    is now offered only on a card at the end of a level, and LEVELS.md now names as
+    side work only a record outside the cards.
+  where: docs/reference/idea.md:283
+  introduced_by: a80bdaf
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F21
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/grilling/LEDGER.md:76 (5172e95): recommended and predicted_answer
+    of a card are lists of letters; skills/ledger/ledger.py make_card writes entry
+    predicted_answer'
+  why: The comment of the entry form says predicted_answer is only for kind question,
+    but an entry of the new kind multi holds predicted_answer too, as a list of letters.
+  where: skills/grilling/LEDGER.md:55
+  introduced_by: 5172e95
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F22
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/idea/LEVELS.md:145 (a80bdaf): a repo whose i2c.yaml holds no repo.glossary
+    gets no glossary card'
+  why: The key table says repo.glossary is read by domain-modeling alone, but the
+    idea command now reads it to decide whether a run sends a glossary card.
+  where: skills/setup/CONFIG.md:41
+  introduced_by: a80bdaf
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F23
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/idea/LEVELS.md:139 (a80bdaf): send the ADR card only in a repo that
+    names repo.adr_folder or repo.rules.decision_records.decision_home'
+  why: The block repo.rules.decision_records is said to be read by domain-modeling
+    alone, but the idea command now reads repo.rules.decision_records.decision_home
+    to decide whether a run sends the ADR card.
+  where: skills/setup/CONFIG.md:153
+  introduced_by: a80bdaf
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F24
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/grilling/SKILL.md:8 (a80bdaf): Four exceptions, the two cards of
+    the Idea phase among them; skills/CREDITS.md:9: record every later change to an
+    upstream skill in that table'
+  why: The Local changes row of the adapted grilling skill says the question form
+    holds for every question except three named kinds, but the change added the two
+    cards of the Idea phase as a fourth exception and did not record it.
+  where: skills/CREDITS.md:80
+  introduced_by: a80bdaf
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F25
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/domain-modeling/SKILL.md:58,78,86 and skills/domain-modeling/ADR-FORMAT.md:98
+    (a80bdaf); skills/CREDITS.md:9: record every later change to an upstream skill
+    in that table'
+  why: The Local changes row of the adapted domain-modeling skill does not record
+    that in the Idea phase a term and a decision now wait for a card, that the five
+    tests now set the recommended boxes, or that the first Review question of ADR-FORMAT.md
+    now passes for a record the owner ticked.
+  where: skills/CREDITS.md:79
+  introduced_by: a80bdaf
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F26
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'openspec/changes/idea-adr-and-glossary/specs/idea-phase/spec.md:95: the
+    session asks no capture question after the answer; skills/idea/LEVELS.md:129 (a80bdaf)'
+  why: 'The scenario A term is captured in the grill starts when the owner answers
+    yes to a capture question in the grill, which no longer happens: the grill now
+    asks no capture question and offers the term on the glossary card, and no delta
+    spec of the change updates run-folder.'
+  where: openspec/specs/run-folder/spec.md:132
+  introduced_by: a80bdaf
+  type: docs
+  route: owner
+  outcome: answered
+  debt: null
+- id: F27
+  pass: 1
+  check: docs
+  kind: lead
+  cites: null
+  why: The Product design row says the stage stops for each question of the grill
+    at this level, while the Architecture design row now names the cards apart; a
+    reader may take the glossary card, which can end Product design too, as not a
+    stop, so the rows could name the cards alike.
+  where: docs/reference/idea.md:175
+  introduced_by: fb2c86a
+  type: docs
+  route: null
+  outcome: null
+  debt: D172
+- id: F28
+  pass: 1
+  check: docs
+  kind: lead
+  cites: null
+  why: The sentence that offers to write files use the question form stands right
+    after the new exception for the cards; in the Idea phase the offer to write a
+    term or a decision record is now a card, so the sentence could say elsewhere,
+    as skills/grilling/SKILL.md:41 now does.
+  where: docs/reference/README.md:166
+  introduced_by: fb2c86a
+  type: docs
+  route: null
+  outcome: null
+  debt: D173

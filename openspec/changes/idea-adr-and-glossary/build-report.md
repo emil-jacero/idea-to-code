@@ -184,3 +184,55 @@ Check command: `python3 -I -B maintainer/check_tree.py`, through the runner, bef
 | Set-up | 154.7 |
 | Whole suite and docs | 154.5 |
 | Whole suite and docs | 153.2 |
+
+## Fix round
+
+Base: origin/main. The merge base of the branch is `9099c47`.
+
+### Round 1, after pass 1
+
+Pass 1, full, `9099c47..ec2c1f9`: 15 findings of the change, 12 leads (debt entries D161 to D168 and D170 to D173) and 1 item outside the change (F10, debt entry D169). The tests, the check command and the test lock passed.
+
+| Finding | Route | Outcome | Where it is done |
+| --- | --- | --- | --- |
+| F9: the proposal names the reader of verify a reviewer | fix | fixed | `e98b922`: "As a reader in verify" in `proposal.md` |
+| F11: a replaced decision asked its new ADR card with `--replaces`, which hid the ticks of the old card | fix | fixed | `e98b922`: the bullet of Both cards in `skills/idea/LEVELS.md` sends a card of its own with no `--replaces` |
+| F12: the chat form of a card marks a recommended box | owner, then test first | fixed | The owner answered plain labels in the chat too. `27c1cd7` holds the requirement The chat form of a multi-choice card as it reads now, and one red test; `e98b922`: `render_card_chat` prints plain labels and one recommendation line |
+| F14: a card that `pull` settles keeps `leads_to: none` | owner, then test first | fixed | The owner answered teach `pull`. `27c1cd7` holds the requirement A pull writes what an answer led to and seven tests (six red, one guard); `e98b922`: `pull --leads-to <id>=<value>` |
+| F15: `ask` refuses a malformed `--detail` | owner | answered | The owner kept the refusals. `27c1cd7` holds the requirement A malformed detail or list of letters is refused and six tests of it |
+| F16: `ask --multi` is strict on a list of letters, and a letter given twice counts once | owner | answered | The owner kept all three. `27c1cd7` holds the same requirement and six tests of it |
+| F18, F19, F20: `docs/reference/idea.md` leaves the glossary card out of the stops of two levels, and Side work names a record of a term | docs | fixed | `7a3aa4b` |
+| F21: a comment of `skills/grilling/LEDGER.md` says a predicted answer is only for a question | docs | fixed | `7a3aa4b` |
+| F22, F23: `skills/setup/CONFIG.md` names one reader of `repo.glossary` and of the decision records | docs | fixed | `7a3aa4b`: the idea command stands beside the domain-modeling skill |
+| F24, F25: `skills/CREDITS.md` does not record the change of the grilling and domain-modeling skills | docs | fixed | `7a3aa4b` |
+| F26: a scenario of the main spec `run-folder` starts with a capture question in the grill | owner | answered | The owner answered correct it in this change. `27c1cd7` holds a new delta spec `specs/run-folder/spec.md`: the scenario A term is captured in the grill starts with a tick on a glossary card |
+
+The owner's answers, 2026-12-17, in the thread of the run:
+
+- F12: plain labels in the chat too. The session had recommended to keep the mark, which a single question carries in the chat. The owner's note: "minimized rendering issues for the harness". A single question keeps its mark.
+- F14: teach `pull` in this change. The session had recommended to correct the design line. The owner's note: "It is probably better in the longterm".
+- F15, F16 and F26: the recommended option each.
+
+A choice of the session in this round: the form of the new option. `pull --leads-to <id>=<value>`, once for each entry, for a card and a question alike. An id that names no entry and a value that `check` refuses exit 1 and change no entry. An entry that the pull does not settle keeps its `leads_to`, and the output names it. The session told the owner the form after the answer.
+
+Commits of the round, in the order of its writers:
+
+- `27c1cd7` test(ledger): cover plain chat labels, pull leads-to and refusals (tests commit, `Tests-For: verify`). It carries the spec edits of the answers: the delta spec of ledger-tool, the new delta spec of run-folder, the interface sheet of the design and the proposal.
+- `e98b922` fix(ledger): plain chat labels, pull leads-to and the replaced card (fix commit).
+- `7a3aa4b` docs(reference): name the cards at each level and pull leads-to (docs commit).
+
+The test writer of the round (size large): 20 new or changed tests in `maintainer/test_ledger_card.py`, 79 in the file. Red check, by hand: 7 tests red for the right reason. One guard test, `test_a_pull_with_no_leads_to_settles_a_card_with_leads_to_none`, guards the scenario A pull with no leads-to. Thirteen tests pass before the code, twelve on the behaviour that the owner kept and one on the recommendation line of the chat form. The guard test and each of the thirteen failed on its assertion under a break of `skills/ledger/ledger.py`, and the file was restored from a copy and compared after each break.
+
+Its assumptions: a pull that settles a named entry exits 0; the output names an entry that the pull did not settle on a line with its id and the words not settled; a refused `pull --leads-to` leaves the ledger files unchanged; a detail given twice is named by the letter of its box.
+
+The code writer of the round (size medium): its assumptions are that a `--leads-to` with no `=` and two for one id are refused with exit 1 before any write, that a named entry which is settled already gets the same line as one left open, and that `pull` exits 0 when a named entry is only left open. The spec names none of the three. Its first run of the whole suite failed five tests on the size limit of `skills/ledger/SKILL.md` (24,014 bytes of body against 24,000); it shortened its own bullet, and the suite passed. It also corrected "the reviewer" on a line of `skills/domain-modeling/SKILL.md`, the item F10 outside the change. No disputed test, no departure, no bug left.
+
+The docs writer of the round (size medium): F18 to F25, the leads F27 and F28 of the same reader, the row of Architecture design in `docs/reference/idea.md`, and the bullet on cards of `docs/reference/README.md` for the three things that the fix commit changed. The session read its text and found one false sentence: it gave the chat form a `Recommended:` line, where the tool prints a `Recommendation:` line that names letters. A second docs writer corrected that sentence before the docs commit.
+
+Checks of the round: the test lock against `27c1cd7` passed, by hand. The whole suite passed before the fix commit and after the docs commit (50 files passed, 0 failed, 0 errored), and the check command passed before each commit that is no tests commit (10 checks, 0 failures).
+
+Leads that stay with the owner, each with a debt entry: F1 and F2 (the wording of the decision record), F3 to F8 (smells of code and of tests), F13 (`ask --multi` takes an entry as its parent) and F17 (a replacing card in build or verify is refused with no predicted answer; the flow asks a card only in the Idea phase).
+
+### Answers
+
+No record line: the round holds no answer on an offending commit, on a past commit or on a base failure.
