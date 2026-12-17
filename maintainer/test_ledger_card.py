@@ -1,0 +1,489 @@
+"""Tests of the multi-choice card of skills/ledger/ledger.py (change idea-adr-and-glossary, slice S1).
+
+Each test runs `python3 skills/ledger/ledger.py <command> --run <folder> ...` on a temp run folder
+and reads the exit code, the output and the ledger, as maintainer/test_ledger.py does. The
+expected values come from the ledger-tool spec of the change and the block The multi-choice entry
+of the ledger tool of its interface sheet.
+
+Assumptions of this file (the spec and the design leave them open; the code writer follows them):
+
+- `ask --multi` takes `--option <letter>=<label>` and `--detail <letter>=<text>`, each repeated,
+  and every other option of `ask` by its name. `--recommended` and `--predicted-answer` take
+  letters with commas between them, or `none`.
+- The entry holds `kind: multi`, `options` as the boxes in their order, `details` as a map of a
+  letter to its text (a box with no detail holds null or no key), `recommended` and
+  `predicted_answer` as lists of letters, and no `pros` and no `cons` (absent or null).
+- A refusal exits 1, prints no Python traceback, and leaves questions.yaml and its hash file
+  byte for byte the same. The tests read stdout and stderr together.
+- The Inbox form holds one choice line per box, `- [ ] <label>` or `- [ ] <label> — <detail>`,
+  then `- [ ] None of these`, as the block of the interface sheet shows. The tests do not read
+  the join of the labels on the `Recommended:` line, which the interface sheet hides: they read
+  which labels the line names.
+- The chat form holds a line with `**<LETTER>. <label>` for each box, and `(recommended)` on the
+  line of each recommended box. The box `None of these` stands on one line before the last, with
+  no letter. The last line that is not empty asks for the letters, and holds the words `letter`
+  and `none`.
+- An answer with no why holds `why: null` or no key `why`.
+- `check` prints a warning as a line that starts with `warning:`.
+"""
+
+import re
+import unittest
+
+from maintainer import test_ledger as base
+
+QUESTION = "Which of your Architecture design answers become a decision record?"
+BACKGROUND = "Three answers of the owner settled the shape of the upload service. A record keeps the reason of each for later readers."
+BOXES = {
+    "a": "Retries live in the config",
+    "b": "One queue per tenant",
+    "c": "Uploads go through the gateway",
+}
+TWO_BOXES = {"a": BOXES["a"], "b": BOXES["b"]}
+DETAIL = "passes all five tests"
+REASON = "The first and the third pass all five tests."
+OUTCOME = "Two decision records in docs/adr"
+NOTE = "The queue is an operations choice, not a record."
+WORDS = "Write one record that holds the retries and the gateway."
+NONE_BOX = "None of these"
+
+
+class CardCase(base.DecisionCase):
+    """Helpers for `ask --multi` and for the answer of a card."""
+
+    def card(self, **over):
+        defaults = dict(
+            phase="idea", scope="architecture", question=QUESTION, option=BOXES,
+            detail={"a": DETAIL}, recommended="a,c", reason=REASON,
+            predicted_answer="a,c", predicted_outcome=OUTCOME,
+            background=BACKGROUND, opened_by="idea", multi=True,
+        )
+        values = {**defaults, **over}
+        details = values.pop("detail", None) or {}
+        line = self.args("ask", values)
+        for letter, text in details.items():
+            line += ["--detail", "%s=%s" % (letter, text)]
+        return self.tool(*line)
+
+    def card_id(self, **over):
+        code, out = self.card(**over)
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["kind"], "multi", out)
+        return entry["id"]
+
+    def pick(self, entry_id, **over):
+        defaults = dict(id=entry_id, choice="a,c", by="owner")
+        return self.tool(*self.args("answer", defaults, **over))
+
+    def assert_refused_naming(self, code, out, *words):
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("Traceback", out)
+        for word in words:
+            self.assertIn(word, out)
+
+    def assert_names_letter_d(self, out):
+        self.assertRegex(out, r"(?<![A-Za-z])d(?![A-Za-z])")
+
+    def assert_open(self, entry_id):
+        entry = next(e for e in self.entries() if e["id"] == entry_id)
+        self.assertEqual(entry["status"], "open")
+        self.assertIsNone(entry.get("answer"))
+
+    @staticmethod
+    def lines(out):
+        return [line.rstrip() for line in out.splitlines() if line.strip()]
+
+    def choice_lines(self, out):
+        return [line for line in self.lines(out) if line.startswith("- [ ] ")]
+
+    def recommended_lines(self, out):
+        return [line for line in self.lines(out) if line.startswith("Recommended:")]
+
+
+class TestACardIsAnEntryOfTheLedger(CardCase):
+    def test_a_card_with_three_boxes_writes_one_open_entry_of_the_kind_multi(self):
+        # Scenario: A card with three boxes
+        # Fails when: ask --multi writes no entry of the kind multi, or its boxes, the detail, the recommended letters as a list or the time of the clock are wrong
+        code, out = self.card()
+        self.assertEqual(code, 0, out)
+        entries = self.entries()
+        self.assertEqual(len(entries), 1)
+        entry = entries[0]
+        self.assertEqual(entry["status"], "open")
+        self.assertEqual(entry["kind"], "multi")
+        self.assertEqual(list(entry["options"].items()), list(BOXES.items()))
+        self.assertEqual(entry["details"]["a"], DETAIL)
+        self.assertIsNone(entry["details"].get("b"))
+        self.assertEqual(entry["recommended"], ["a", "c"])
+        self.assertEqual(entry["predicted_answer"], ["a", "c"])
+        self.assertEqual(entry["asked"], self.T_ASK)
+        self.assertIsNone(entry.get("pros"))
+        self.assertIsNone(entry.get("cons"))
+        self.assertIsNone(entry.get("answer"))
+
+    def test_a_card_with_three_boxes_prints_the_question_and_the_three_labels(self):
+        # Scenario: A card with three boxes
+        # Fails when: the output of ask --multi lacks the question or a label of a box
+        code, out = self.card()
+        self.assertEqual(code, 0, out)
+        for text in (QUESTION, *BOXES.values()):
+            self.assertIn(text, out)
+
+    def test_a_card_that_recommends_no_box_holds_an_empty_list(self):
+        # Scenario: A card that recommends no box
+        # Fails when: --recommended none is refused, or is stored as the word none or as null in place of an empty list
+        code, out = self.card(option=TWO_BOXES, detail=None, recommended="none", predicted_answer="a")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.entries()[-1]["recommended"], [])
+
+    def test_a_card_with_no_background_is_refused_and_writes_nothing(self):
+        # Scenario: A card with no background
+        # Fails when: a card with no background is written, or the refusal does not name the background
+        before = self.files()
+        code, out = self.card(option=TWO_BOXES, detail=None, recommended="a", predicted_answer="a", background=None)
+        self.assert_refused_naming(code, out)
+        self.assertIn("background", out.lower())
+        self.assertEqual(self.files(), before)
+
+
+class TestAMalformedCardIsRefused(CardCase):
+    def two_boxes(self, **over):
+        values = dict(option=TWO_BOXES, detail=None, recommended="a", predicted_answer="a")
+        values.update(over)
+        return self.card(**values)
+
+    def test_a_card_with_a_pro_is_refused_and_writes_nothing(self):
+        # Scenario: A card with a pro
+        # Fails when: ask --multi takes a --pro, or its refusal does not name --pro
+        before = self.files()
+        code, out = self.two_boxes(pro={"a": "The count changes with no release"})
+        self.assert_refused_naming(code, out, "--pro")
+        self.assertEqual(self.files(), before)
+
+    def test_a_card_with_a_con_is_refused_and_writes_nothing(self):
+        # Scenario: A card with a pro
+        # Fails when: ask --multi takes a --con, or its refusal does not name --con
+        before = self.files()
+        code, out = self.two_boxes(con={"b": "Each tenant needs its own queue"})
+        self.assert_refused_naming(code, out, "--con")
+        self.assertEqual(self.files(), before)
+
+    def test_a_box_named_none_of_these_is_refused_and_writes_nothing(self):
+        # Scenario: A box named None of these
+        # Fails when: a box with the label None of these is written, or the refusal does not name the label
+        before = self.files()
+        code, out = self.two_boxes(option={"a": BOXES["a"], "b": NONE_BOX})
+        self.assert_refused_naming(code, out, NONE_BOX)
+        self.assertEqual(self.files(), before)
+
+    def test_a_box_named_none_of_these_in_small_letters_is_refused(self):
+        # Scenario: A box named None of these
+        # Fails when: the label none of these in another letter case is taken as a box
+        before = self.files()
+        code, out = self.two_boxes(option={"a": BOXES["a"], "b": "none of these"})
+        self.assert_refused_naming(code, out)
+        self.assertIn("none of these", out.lower())
+        self.assertEqual(self.files(), before)
+
+    def test_two_boxes_with_one_label_are_refused_and_write_nothing(self):
+        # Scenario: Two boxes with one label
+        # Fails when: two boxes with the same label are written, or the refusal does not name the label
+        before = self.files()
+        code, out = self.two_boxes(option={"a": BOXES["b"], "b": BOXES["b"]})
+        self.assert_refused_naming(code, out, BOXES["b"])
+        self.assertEqual(self.files(), before)
+
+    def test_a_label_that_holds_the_dash_of_the_detail_is_refused_and_writes_nothing(self):
+        # Scenario: A label that holds the dash of the detail
+        # Fails when: a label that holds a dash with a space on each side is written, or the refusal does not name the label
+        label = "Retries — with backoff"
+        before = self.files()
+        code, out = self.two_boxes(option={"a": label, "b": BOXES["b"]})
+        self.assert_refused_naming(code, out, label)
+        self.assertEqual(self.files(), before)
+
+    def test_a_label_that_holds_a_dash_with_no_spaces_is_taken(self):
+        # Scenario: A label that holds the dash of the detail
+        # Fails when: a dash with no space on each side of it is refused as the dash of the detail
+        label = "Retries—backoff"
+        code, out = self.two_boxes(option={"a": label, "b": BOXES["b"]})
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.entries()[-1]["options"]["a"], label)
+
+    def test_a_recommended_letter_that_names_no_box_is_refused_and_writes_nothing(self):
+        # Scenario: A recommended letter that names no box
+        # Fails when: --recommended a,d on the boxes a and b is written, or the refusal does not name the letter d
+        before = self.files()
+        code, out = self.two_boxes(recommended="a,d")
+        self.assert_refused_naming(code, out)
+        self.assert_names_letter_d(out)
+        self.assertEqual(self.files(), before)
+
+    def test_a_predicted_letter_that_names_no_box_is_refused_and_writes_nothing(self):
+        # Scenario: A recommended letter that names no box
+        # Fails when: --predicted-answer a,d on the boxes a and b is written, or the refusal does not name the letter d
+        before = self.files()
+        code, out = self.two_boxes(predicted_answer="a,d")
+        self.assert_refused_naming(code, out)
+        self.assert_names_letter_d(out)
+        self.assertEqual(self.files(), before)
+
+
+class TestTheInboxFormOfACard(CardCase):
+    def test_a_card_that_recommends_none_names_the_box_for_none(self):
+        # Scenario: A card that recommends none names the box for none
+        # Fails when: the block of a card that recommends no box lacks the last box None of these, or its Recommended line is not Recommended: None of these
+        code, out = self.card(option=TWO_BOXES, detail=None, recommended="none", predicted_answer="a", format="inbox")
+        self.assertEqual(code, 0, out)
+        choices = self.choice_lines(out)
+        self.assertEqual(len(choices), 3, out)
+        self.assertEqual(choices[-1], "- [ ] " + NONE_BOX)
+        self.assertEqual(self.recommended_lines(out), ["Recommended: " + NONE_BOX])
+
+    def test_the_inbox_form_is_one_question_multi_block(self):
+        # Scenario: The Inbox form of a card
+        # Fails when: ask --multi --format inbox prints no :::question-multi block, more than one block, or a plain :::question block
+        code, out = self.card(format="inbox")
+        self.assertEqual(code, 0, out)
+        lines = self.lines(out)
+        self.assertEqual(lines[0], ":::question-multi")
+        self.assertEqual(lines[-1], ":::")
+        self.assertEqual([line for line in lines if line.startswith(":::question")], [":::question-multi"])
+        self.assertIn(QUESTION, lines)
+        self.assertIn(BACKGROUND, lines)
+
+    def test_the_inbox_form_holds_four_plain_choice_lines_with_the_detail_after_the_label(self):
+        # Scenario: The Inbox form of a card
+        # Fails when: a choice line holds a mark of the recommendation, the detail does not stand after its label, a box is out of order, or the last box is not None of these
+        code, out = self.card(format="inbox")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.choice_lines(out), [
+            "- [ ] Retries live in the config — passes all five tests",
+            "- [ ] One queue per tenant",
+            "- [ ] Uploads go through the gateway",
+            "- [ ] None of these",
+        ])
+
+    def test_the_inbox_form_names_the_first_and_the_third_label_on_one_recommended_line(self):
+        # Scenario: The Inbox form of a card
+        # Fails when: the block holds no Recommended line or two, or the line does not name the first and the third label, or names the second
+        code, out = self.card(format="inbox")
+        self.assertEqual(code, 0, out)
+        recommended = self.recommended_lines(out)
+        self.assertEqual(len(recommended), 1, out)
+        self.assertIn(BOXES["a"], recommended[0])
+        self.assertIn(BOXES["c"], recommended[0])
+        self.assertNotIn(BOXES["b"], recommended[0])
+        self.assertNotIn(NONE_BOX, recommended[0])
+
+    def test_the_inbox_form_holds_no_pros_and_no_cons_line(self):
+        # Scenario: The Inbox form of a card
+        # Fails when: the block of a card holds a Pros: or a Cons: line
+        code, out = self.card(format="inbox")
+        self.assertEqual(code, 0, out)
+        self.assertEqual([line for line in self.lines(out) if line.startswith(("Pros:", "Cons:"))], [])
+
+    def test_the_inbox_form_holds_the_why_and_the_stakes_lines(self):
+        # Scenario: The Inbox form of a card
+        # Fails when: the block lacks the Why line with the reason, or the Stakes, Stopped and Holds up lines of the entry
+        code, out = self.card(
+            format="inbox", stakes="Program design waits for this card",
+            stopped="The next level", holds_up="The plan of the slices",
+        )
+        self.assertEqual(code, 0, out)
+        lines = self.lines(out)
+        for line in ("Why: " + REASON, "Stakes: Program design waits for this card",
+                     "Stopped: The next level", "Holds up: The plan of the slices"):
+            self.assertIn(line, lines)
+
+
+class TestTheChatFormOfACard(CardCase):
+    def line_of(self, lines, text):
+        found = [i for i, line in enumerate(lines) if text in line]
+        self.assertEqual(len(found), 1, (text, lines))
+        return found[0]
+
+    def test_the_chat_form_lists_the_boxes_with_their_letters_and_marks_the_recommended(self):
+        # Scenario: The chat form of a card
+        # Fails when: a box lacks its letter, a box is out of order, A or C is not marked as recommended, or B is
+        code, out = self.card(detail=None)
+        self.assertEqual(code, 0, out)
+        lines = self.lines(out)
+        a, b, c = (self.line_of(lines, "**%s. %s" % (letter.upper(), BOXES[letter])) for letter in "abc")
+        self.assertLess(a, b)
+        self.assertLess(b, c)
+        self.assertIn("(recommended)", lines[a])
+        self.assertNotIn("(recommended)", lines[b])
+        self.assertIn("(recommended)", lines[c])
+
+    def test_the_chat_form_puts_the_box_for_none_last_with_no_letter(self):
+        # Scenario: The chat form of a card
+        # Fails when: the chat form lacks the box None of these after the last box, gives it a letter, or marks it as recommended
+        code, out = self.card(detail=None)
+        self.assertEqual(code, 0, out)
+        lines = self.lines(out)
+        c = self.line_of(lines, "**C. " + BOXES["c"])
+        none = self.line_of(lines[:-1], NONE_BOX)
+        self.assertGreater(none, c)
+        self.assertNotIn("**D.", out)
+        self.assertNotIn("(recommended)", lines[none])
+
+    def test_the_chat_form_ends_with_a_line_that_asks_for_the_letters_or_none(self):
+        # Scenario: The chat form of a card
+        # Fails when: the last line of the chat form does not ask for the letters of the boxes to tick, or for none
+        code, out = self.card(detail=None)
+        self.assertEqual(code, 0, out)
+        last = self.lines(out)[-1].lower()
+        self.assertIn("letter", last)
+        self.assertIn("none", last)
+
+
+class TestACardIsSettledWithItsPicks(CardCase):
+    def test_two_boxes_are_picked_with_a_note(self):
+        # Scenario: Two boxes are picked
+        # Fails when: answer --choice a,c settles no card, or its answer does not hold the letters a and c as a list, the note as the why and the time
+        entry_id = self.card_id()
+        self.now = self.T_ANSWER
+        code, out = self.pick(entry_id, choice="a,c", why=NOTE)
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["status"], "settled")
+        answer = entry["answer"]
+        self.assertEqual(answer["choice"], ["a", "c"])
+        self.assertEqual(answer["why"], NOTE)
+        self.assertEqual(answer["by"], "owner")
+        self.assertEqual(answer["at"], self.T_ANSWER)
+
+    def test_no_box_is_picked(self):
+        # Scenario: No box is picked
+        # Fails when: answer --choice none is refused, or its answer holds the word none or null in place of an empty list
+        entry_id = self.card_id()
+        code, out = self.pick(entry_id, choice="none")
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["status"], "settled")
+        self.assertEqual(entry["answer"]["choice"], [])
+
+    def test_a_pick_against_the_recommendation_with_no_why_is_settled_with_no_why(self):
+        # Scenario: A pick with no why
+        # Fails when: an owner pick on a card that departs from the recommendation is refused for a missing why, or gets a why that the owner did not give
+        entry_id = self.card_id(option=TWO_BOXES, detail=None, recommended="a", predicted_answer="a")
+        code, out = self.pick(entry_id, choice="b")
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["status"], "settled")
+        self.assertEqual(entry["answer"]["choice"], ["b"])
+        self.assertIsNone(entry["answer"].get("why"))
+
+    def test_a_picked_letter_that_names_no_box_is_refused_and_the_card_stays_open(self):
+        # Scenario: A picked letter that names no box
+        # Fails when: answer --choice a,d on a card with the boxes a and b settles it, or the refusal does not name the letter d
+        entry_id = self.card_id(option=TWO_BOXES, detail=None, recommended="a", predicted_answer="a")
+        before = self.files()
+        code, out = self.pick(entry_id, choice="a,d")
+        self.assert_refused_naming(code, out)
+        self.assert_names_letter_d(out)
+        self.assertEqual(self.files(), before)
+        self.assert_open(entry_id)
+
+    def test_none_together_with_a_letter_is_refused_and_the_card_stays_open(self):
+        # Scenario: A picked letter that names no box
+        # Fails when: answer --choice none,a settles a card, as none and a box at once
+        entry_id = self.card_id(option=TWO_BOXES, detail=None, recommended="a", predicted_answer="a")
+        before = self.files()
+        code, out = self.pick(entry_id, choice="none,a")
+        self.assert_refused_naming(code, out)
+        self.assertEqual(self.files(), before)
+        self.assert_open(entry_id)
+
+    def test_a_card_answered_by_the_agent_is_refused_and_stays_open(self):
+        # Scenario: A card answered by the agent
+        # Fails when: answer --by agent settles a card
+        entry_id = self.card_id()
+        before = self.files()
+        code, out = self.pick(entry_id, choice="a", by="agent")
+        self.assert_refused_naming(code, out)
+        self.assertEqual(self.files(), before)
+        self.assert_open(entry_id)
+
+    def test_a_card_answered_by_a_rule_is_refused_and_stays_open(self):
+        # Scenario: A card answered by the agent
+        # Fails when: answer --by rule settles a card
+        entry_id = self.card_id()
+        before = self.files()
+        code, out = self.pick(entry_id, choice="a", by="rule", rule="AGENTS.md")
+        self.assert_refused_naming(code, out)
+        self.assertEqual(self.files(), before)
+        self.assert_open(entry_id)
+
+    def test_a_delegated_answer_settles_a_card(self):
+        # Scenario: A card answered by the agent
+        # Fails when: answer --by delegated on a card is refused along with the agent and the rule
+        entry_id = self.card_id()
+        code, out = self.pick(entry_id, choice="a", by="delegated")
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["status"], "settled")
+        self.assertEqual(entry["answer"]["by"], "delegated")
+        self.assertEqual(entry["answer"]["choice"], ["a"])
+
+    def test_the_owner_answers_a_card_in_words(self):
+        # Scenario: The owner answers a card in words
+        # Fails when: answer --choice other --text on a card is refused, or its answer lacks the choice other or the words
+        entry_id = self.card_id()
+        code, out = self.pick(entry_id, choice="other", text=WORDS)
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["status"], "settled")
+        self.assertEqual(entry["answer"]["choice"], "other")
+        self.assertEqual(entry["answer"]["text"], WORDS)
+
+    def test_other_with_no_words_is_refused_and_the_card_stays_open(self):
+        # Scenario: The owner answers a card in words
+        # Fails when: answer --choice other with no --text settles a card
+        entry_id = self.card_id()
+        before = self.files()
+        code, out = self.pick(entry_id, choice="other")
+        self.assert_refused_naming(code, out)
+        self.assertEqual(self.files(), before)
+        self.assert_open(entry_id)
+
+
+class TestTheCheckReadsACard(CardCase):
+    def test_a_sound_card_passes_the_check_with_no_warning(self):
+        # Scenario: A sound card passes the check
+        # Fails when: check fails on an entry of the kind multi, or warns that the owner answer of a card holds no why
+        entry_id = self.card_id()
+        code, out = self.pick(entry_id, choice="a,c")
+        self.assertEqual(code, 0, out)
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        warnings = [line for line in self.lines(out) if line.lower().startswith("warning")]
+        self.assertEqual([line for line in warnings if re.search(r"\b%s\b" % re.escape(entry_id), line)], [])
+
+
+class TestDoneWhen(CardCase):
+    def test_a_card_is_written_printed_answered_and_checked(self):
+        # Done when of slice S1: ask --multi --format inbox, answer --choice a,c --by owner, check.
+        # Scenario: A sound card passes the check
+        # Fails when: ask --multi --format inbox writes no open entry of the kind multi or no block whose last box is None of these, answer --choice a,c --by owner does not settle it with no why, or check does not exit 0
+        code, out = self.card(format="inbox")
+        self.assertEqual(code, 0, out)
+        entries = self.entries()
+        self.assertEqual(len(entries), 1)
+        self.assertEqual((entries[0]["kind"], entries[0]["status"]), ("multi", "open"))
+        self.assertEqual(self.lines(out)[0], ":::question-multi")
+        self.assertEqual(self.choice_lines(out)[-1], "- [ ] " + NONE_BOX)
+        code, out = self.pick(entries[0]["id"], choice="a,c")
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["status"], "settled")
+        self.assertEqual(entry["answer"]["choice"], ["a", "c"])
+        self.assertIsNone(entry["answer"].get("why"))
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+
+if __name__ == "__main__":
+    unittest.main()

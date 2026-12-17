@@ -4,18 +4,18 @@ claims:
   - id: "c1"
     claim: "The Inbox returns the picks of a multi-choice card as a list of the picked labels, so the session can tell which terms or decisions the owner ticked"
     mark: true
-    source: "skills/ledger/ledger.py:788"
-    read_at: "3e2ec9f"
+    source: "skills/ledger/ledger.py:784"
+    read_at: "fde7c87"
   - id: "c2"
     claim: "Today a decision is offered as an ADR one at a time, right after the owner's answer to an architecture question, and only when five tests all hold; a decision that fails a test gets no offer and the owner sees no question"
     mark: true
     source: "skills/domain-modeling/SKILL.md:82"
-    read_at: "3e2ec9f"
+    read_at: "fde7c87"
   - id: "c3"
     claim: "Today a term is offered one at a time, as one capture question per message, when the grill settles it"
     mark: true
     source: "skills/domain-modeling/SKILL.md:76"
-    read_at: "3e2ec9f"
+    read_at: "fde7c87"
   - id: "c4"
     claim: "The ADR template is TEMPLATE.md of the ADR folder, else the form of the folder's newest ADR, else the built-in short MADR form with a Y-statement"
     mark: true
@@ -25,12 +25,12 @@ claims:
     claim: "The Inbox has a multi-choice card, the block question-multi, which takes any number of picks and a Recommended line that names several labels"
     mark: true
     source: "skills/inbox/SKILL.md:43"
-    read_at: "3e2ec9f"
+    read_at: "fde7c87"
   - id: "c6"
     claim: "The ledger tool prints only single-pick question blocks and settles an entry from the first picked label, so a multi-choice card has no ledger form today"
     mark: true
-    source: "skills/ledger/ledger.py:560"
-    read_at: "3e2ec9f"
+    source: "skills/ledger/ledger.py:562"
+    read_at: "fde7c87"
   - id: "c7"
     claim: "The grilling skill allows one question per message with two to four options, and names three exceptions: a quiz question, the tidy question of the debt skill and the gap questions of the test strategy document"
     mark: true
@@ -39,8 +39,8 @@ claims:
   - id: "c8"
     claim: "Three specs state the behaviour that the idea changes: the offers follow the places (project-config), captures wait in the run folder (run-folder) and the form of a question block (plannotator-inbox)"
     mark: true
-    source: "openspec/specs/project-config/spec.md:281"
-    read_at: "3e2ec9f"
+    source: "openspec/specs/project-config/spec.md:293"
+    read_at: "fde7c87"
   - id: "c9"
     claim: "Verify's ADR review raises a finding on an ADR that does not pass the five tests, so an ADR that the owner picked against the tests would fail verify today"
     mark: true
@@ -50,17 +50,17 @@ claims:
     claim: "No test under maintainer/ reads the text of the domain-modeling skill"
     mark: true
     source: "maintainer/test_ledger.py:1"
-    read_at: "3e2ec9f"
+    read_at: "fde7c87"
   - id: "c11"
     claim: "This repo names an ADR folder (docs/adr, which holds no ADR and no template) and a decision home (docs/decisions.md); the skill writes a picked decision into the ADR folder when the repo names one"
-    mark: true
-    source: "skills/domain-modeling/SKILL.md:108"
-    read_at: "3e2ec9f"
+    mark: false
+    source: "docs/adr/001-ledger-records-multi-choice-cards.md:1"
+    read_at: "fde7c87"
   - id: "c12"
     claim: "Two unmerged changes touch the same ground: context-leads writes drafts of decision records and glossary terms into captures/ of the run folder, and phases-review-ship edits skills/domain-modeling/SKILL.md and GLOSSARY.md"
-    mark: true
-    source: "docs/design/capture-system.md:1"
-    read_at: "3e2ec9f"
+    mark: false
+    source: "openspec/specs/ship-phase/spec.md:1"
+    read_at: "fde7c87"
   - id: "c13"
     claim: "A full read of a thread returns every picked label of a multi-choice question in the list answer.selected, in the words of the label"
     mark: true
@@ -85,17 +85,17 @@ claims:
     claim: "The requirement A question needs its background and a pro and a con per option of the spec ledger-tool holds the text that the change modifies"
     mark: true
     source: "openspec/specs/ledger-tool/spec.md"
-    read_at: "3e2ec9f"
+    read_at: "fde7c87"
   - id: "c18"
     claim: "The requirement An owner answer holds its why of the spec ledger-tool holds the text that the change modifies"
     mark: true
     source: "openspec/specs/ledger-tool/spec.md"
-    read_at: "3e2ec9f"
+    read_at: "fde7c87"
   - id: "c19"
     claim: "The requirement A pull keeps the rule of the why of the spec ledger-tool holds the text that the change modifies"
     mark: true
     source: "openspec/specs/ledger-tool/spec.md"
-    read_at: "3e2ec9f"
+    read_at: "fde7c87"
   - id: "c20"
     claim: "The requirement Each owner answer holds its why of the spec question-ledger holds the text that the change modifies"
     mark: true
@@ -110,7 +110,7 @@ claims:
     claim: "The requirement The form of a question block of the spec plannotator-inbox holds the text that the change modifies"
     mark: true
     source: "openspec/specs/plannotator-inbox/spec.md"
-    read_at: "3e2ec9f"
+    read_at: "fde7c87"
 critical:
   - behaviour: "A multi-choice card is an entry of the ledger"
     criterion: "public-contract"

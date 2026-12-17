@@ -634,6 +634,8 @@ def make_question(data, args, replaces):
 
 
 def cmd_ask(args):
+    if args.multi:
+        raise NotImplementedError("not implemented")
     refuse_archive(args.run)
     need_predictions(args, args.phase in ("build", "verify") and args.replaces is not None)
     with Locked(args.run):
@@ -2010,6 +2012,8 @@ def build_parser():
                      help="where the question is asked; inbox sends it with plannotator")
     sub.add_argument("--thread", help="the Inbox thread, for --via inbox; default: the base name of the run folder")
     sub.add_argument("--project", help="the project path of the Inbox message; default: the current directory")
+    sub.add_argument("--multi", action="store_true", help="write a multi-choice card")
+    sub.add_argument("--detail", action="append", metavar="LETTER=TEXT", help="the detail of a box of a card")
     sub.set_defaults(func=cmd_ask)
 
     sub = commands.add_parser("cards", help="print the question blocks of the open entries not yet sent")
