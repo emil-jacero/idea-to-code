@@ -10,10 +10,10 @@ Each slice is a slice of text only. The wording of each edit stands in `design.m
 
 ## 2. The review briefs and the commit title
 
-- [ ] 2.1 Remove "Under 400 words." from both briefs of `skills/code-review/SKILL.md`; verify that a search of `skills/` for "400 words" has no hit.
-- [ ] 2.2 Add the sentence on the length of a title to point (b) of the standards brief in `skills/code-review/SKILL.md`; verify that the brief still orders a Past commit finding for every other commit rule.
-- [ ] 2.3 Reword the count order and the `Subject:` default in `skills/commit/SKILL.md` into the guideline; verify that a search of the file for "wc -m" and for "under 72" has no hit.
-- [ ] 2.4 Change the example value of `repo.rules.commit.subject` in `examples/i2c.yaml`; verify that the test command passes and that `python3 skills/setup/check_config.py` accepts a copy of the example as before.
+- [x] 2.1 Remove "Under 400 words." from both briefs of `skills/code-review/SKILL.md`; verify that a search of `skills/` for "400 words" has no hit.
+- [x] 2.2 Add the sentence on the length of a title to point (b) of the standards brief in `skills/code-review/SKILL.md`; verify that the brief still orders a Past commit finding for every other commit rule.
+- [x] 2.3 Reword the count order and the `Subject:` default in `skills/commit/SKILL.md` into the guideline; verify that a search of the file for "wc -m" and for "under 72" has no hit.
+- [x] 2.4 Change the example value of `repo.rules.commit.subject` in `examples/i2c.yaml`; verify that the test command passes and that `python3 skills/setup/check_config.py` accepts a copy of the example as before.
 
 ## 3. The question rule, the glossary lookup and the definition of scope
 
