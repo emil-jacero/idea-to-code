@@ -28,7 +28,7 @@ HASH_NAME = "questions.yaml.sha256"
 LOCK_NAME = ".ledger.lock"
 CALL_TIMEOUT = 60  # seconds to wait for `plannotator inbox call`
 
-PHASES = ("idea", "build", "verify")  # the phase or step of a new write
+PHASES = ("idea", "build", "verify", "ship")  # the phase or step of a new write
 # `check` and `run.yaml` also read the values of a run made before the Idea phase existed.
 OLD_PHASES = ("explore", "propose")
 READ_PHASES = OLD_PHASES + PHASES

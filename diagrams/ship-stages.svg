@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="dg" viewBox="0 0 560 224" width="700" height="280" role="img" aria-labelledby="ship-stages-title ship-stages-desc">
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" viewBox="0 0 560 292" width="700" height="365" role="img" aria-labelledby="ship-stages-title ship-stages-desc">
 <title id="ship-stages-title">The stages of Ship</title>
-<desc id="ship-stages-desc">Three stages of Ship, top to bottom. After Merge, a review finding that is still open sends the session back to Pull request.</desc>
+<desc id="ship-stages-desc">Four stages of Ship, top to bottom: Final review, Push and checks, Archive and Ready and merge. Before the archive, a finding of the final review, a red check of the host or a conflict with the default branch sends the session back to verify, and then to Final review again. After the archive, a red check or a conflict stops for the owner, who tells the same session to go on or marks the pull request ready by hand.</desc>
 <style>
 :root {
   --bg: #f3f5f7; --surface: #ffffff; --ink: #15202b; --ink-soft: #364250;
@@ -43,14 +43,16 @@
 .d-loop { fill: none; stroke: var(--ink-soft); stroke-width: 1.6; stroke-linejoin: round; }
 </style>
 <defs><marker id="ship-stages-arrow" viewBox="0 0 8 6" refX="5" refY="3" markerWidth="8" markerHeight="6" markerUnits="userSpaceOnUse" orient="auto"><path class="d-arrowhead" d="M0 0L8 3L0 6z"/></marker></defs>
-<rect class="d-bg" x="0" y="0" width="560" height="224" rx="8"/>
+<rect class="d-bg" x="0" y="0" width="560" height="292" rx="8"/>
 
 <path class="d-flow" d="M 270 64 V 89" marker-end="url(#ship-stages-arrow)"/>
 <path class="d-flow" d="M 270 132 V 157" marker-end="url(#ship-stages-arrow)"/>
-<path class="d-loop" d="M 170 180 H 148 Q 142 180 142 174 V 118 Q 142 112 148 112 H 167" marker-end="url(#ship-stages-arrow)"/>
-<text class="d-text" text-anchor="end" x="132" y="150">finding open</text>
+<path class="d-flow" d="M 270 200 V 225" marker-end="url(#ship-stages-arrow)"/>
+<path class="d-loop" d="M 170 112 H 148 Q 142 112 142 106 V 50 Q 142 44 148 44 H 167" marker-end="url(#ship-stages-arrow)"/>
+<text class="d-text" text-anchor="end" x="132" y="76">back to verify</text>
 
-<g class="d-stage"><rect class="d-box" x="170" y="24" width="200" height="40" rx="6"/><text class="d-label" x="270" y="49" text-anchor="middle">Archive</text></g>
-<g class="d-stage"><rect class="d-box" x="170" y="92" width="200" height="40" rx="6"/><text class="d-label" x="270" y="117" text-anchor="middle">Pull request</text></g>
-<g class="d-stage"><rect class="d-box" x="170" y="160" width="200" height="40" rx="6"/><text class="d-label" x="270" y="185" text-anchor="middle">Merge</text></g>
+<g class="d-stage"><rect class="d-box" x="170" y="24" width="200" height="40" rx="6"/><text class="d-label" x="270" y="49" text-anchor="middle">Final review</text></g>
+<g class="d-stage"><rect class="d-box" x="170" y="92" width="200" height="40" rx="6"/><text class="d-label" x="270" y="117" text-anchor="middle">Push and checks</text></g>
+<g class="d-stage"><rect class="d-box" x="170" y="160" width="200" height="40" rx="6"/><text class="d-label" x="270" y="185" text-anchor="middle">Archive</text></g>
+<g class="d-stage"><rect class="d-box" x="170" y="228" width="200" height="40" rx="6"/><text class="d-label" x="270" y="253" text-anchor="middle">Ready and merge</text></g>
 </svg>

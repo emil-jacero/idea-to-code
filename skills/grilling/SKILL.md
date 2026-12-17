@@ -5,7 +5,7 @@ description: Grill the owner, one lettered question per message. Use when the us
 
 # Grilling
 
-One home for how you ask the owner. A grill stress-tests a plan, a decision or an idea until you and the owner share one picture of it. The background rule and the question template hold for every question a command or skill puts to the owner, whether it comes from a grill or not. Two exceptions: a quiz or exercise question in a lesson of a teaching skill tests the learner, so it keeps that skill's own form, with no recommendation; and the questions on the gaps of the test strategy document, which the `idea-to-code:idea` command sends together in one message (`LEVELS.md`, The gaps of the test strategy document). A request for an input that is missing, such as the idea or what to build, is not a decision: ask it in one plain sentence.
+One home for how you ask the owner. A grill stress-tests a plan, a decision or an idea until you and the owner share one picture of it. The background rule and the question template hold for every question a command or skill puts to the owner, whether it comes from a grill or not. Three exceptions: a quiz or exercise question in a lesson of a teaching skill tests the learner, so it keeps that skill's own form, with no recommendation; the question of tidy in the `idea-to-code:debt` skill, which has one box for each proposed close and takes several picks; and the questions on the gaps of the test strategy document, which the `idea-to-code:idea` command sends together in one message (`LEVELS.md`, The gaps of the test strategy document). A request for an input that is missing, such as the idea or what to build, is not a decision: ask it in one plain sentence.
 
 ## The tree
 

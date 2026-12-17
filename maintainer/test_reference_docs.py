@@ -19,15 +19,17 @@ OVERVIEW = REFERENCE / "README.md"
 
 # The four phases and their 23 stages, in order (spec of idea-stages-and-ledger, "Each
 # phase document holds its stages in order"; the change build-stages-and-tests gave Build its
-# stage 5 Whole suite and docs, and made Trouble a branch and no stage).
+# stage 5 Whole suite and docs, and made Trouble a branch and no stage; the change
+# phases-review-ship gave Verify five stages, with no stage Result gate and hand-off, and Ship
+# four, from Final review to Ready and merge).
 PHASES = (
     ("Idea", ("Intake", "Facts", "Product design", "Architecture design", "Program design",
               "Slices and tests", "Write", "Checks and gate")),
     ("Build", ("Intake", "Set-up", "Tests first", "Code", "Whole suite and docs",
                "Report and hand-off")),
-    ("Verify", ("Intake", "Repo checks", "Review", "Report and verdict", "Fix round",
-                "Result gate and hand-off")),
-    ("Ship", ("Archive", "Pull request", "Merge")),
+    ("Verify", ("Intake", "Mechanical checks", "Reading checks", "Report and verdict",
+                "Fix round")),
+    ("Ship", ("Final review", "Push and checks", "Archive", "Ready and merge")),
 )
 
 STAGES_HEADING = "## The phases and their stages"

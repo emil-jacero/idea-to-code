@@ -29,7 +29,7 @@ critical:                       # the behaviours of the change that are critical
     dropped_at: null
 entries:
   - id: q3
-    phase: idea                 # idea | build | verify
+    phase: idea                 # idea | build | verify | ship
     scope: program-design       # product | architecture | program-design | flow | slices
     kind: question              # question (put to the owner) | choice (your own)
     status: settled             # open | settled | dropped | replaced

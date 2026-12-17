@@ -20,8 +20,8 @@ one *entry* (an OpenSpec change).
 
 **Where it joins the path.** Questions 1 and 2 of [the track
 question](idea.md#the-track-question); the entry line in the proposal ([The change
-folder](idea.md#the-change-folder)) and in the pull request body ([Stage 2: Pull
-request](ship.md#stage-2-pull-request)); and the store corrections
+folder](idea.md#the-change-folder)) and in the pull request body ([Stage 2: Push and
+checks](ship.md#stage-2-push-and-checks)); and the store corrections
 ([Corrections](#corrections)).
 
 **Without it.** The track question drops its first two questions; proposals name no entry line;
@@ -77,7 +77,7 @@ on the git host that names the repos of one piece of work, in merge order.
 open items and pick the next step of one ([The list and the pick](#the-list-and-the-pick)); the
 run of the workspace that writes the item ([Writing the item](#writing-the-item)); question 3 of
 [the track question](idea.md#the-track-question); `Part of` in the proposal and in the pull request
-([Stage 2: Pull request](ship.md#stage-2-pull-request)); the link, the tick and the close in the
+([Stage 2: Push and checks](ship.md#stage-2-push-and-checks)); the link, the tick and the close in the
 last phase ([While the changes run](#while-the-changes-run), [Tick and close](#tick-and-close));
 and any [store correction](#corrections).
 
@@ -245,7 +245,7 @@ own.
 
 **When a project needs it.** A release tool versions from squash-merged pull request titles.
 
-**Where it joins the path.** [Stage 3: Merge](ship.md#stage-3-merge) and
+**Where it joins the path.** [Stage 4: Ready and merge](ship.md#stage-4-ready-and-merge) and
 [After main](ship.md#after-main).
 
 **Without it.** One merge rule covers every pull request, and commit types carry no release
@@ -255,7 +255,7 @@ The title type decides whether a pull request cuts a release (`feat` and `fix` d
 `test` do not; `repo.rules.release.releases` in `i2c.yaml` holds the full list). With no
 `repo.rules.release.releases` key, the type carries no release meaning: it follows the kind of the
 edit. Where `repo.rules.merge` allows it, the agent merges a pull
-request that cuts no release as [Stage 3: Merge](ship.md#stage-3-merge) says.
+request that cuts no release as [Stage 4: Ready and merge](ship.md#stage-4-ready-and-merge) says.
 
 > [!IMPORTANT]
 > **Owner:** A pull request whose title cuts a release waits for the owner's approval. The owner
@@ -331,14 +331,16 @@ with its library sheet ([The four topics](idea.md#the-four-topics-of-program-des
 
 ## Owner gates
 
-**When a project needs it.** The owner wants to review the plan before the build, or the verified
-change before Ship, only when criteria show that a look matters.
+**When a project needs it.** The owner wants to review the plan before the build, when criteria show
+that a look matters, and the verified result at the final review of Ship.
 
 **Where it joins the path.** Idea (the *plan gate*,
 [Stage 8: Checks and gate](idea.md#stage-8-checks-and-gate)), build
-([Stage 2: Set-up](build.md#stage-2-set-up)), verify (the *result gate*,
-[Stage 6: Result gate and hand-off](verify.md#stage-6-result-gate-and-hand-off)), and Ship
-([Stage 2: Pull request](ship.md#stage-2-pull-request)).
+([Stage 2: Set-up](build.md#stage-2-set-up)), and Ship (the *result gate*, applied at the *final review*,
+[Stage 1: Final review](ship.md#stage-1-final-review), and the push check of
+[Stage 2: Push and checks](ship.md#stage-2-push-and-checks)). Verify applies no gate.
+The one push that makes no push check is the archive commit of Ship: the merge test and `ship.py unseen --change`, which
+Ship runs before the archive, stand in its place ([Stage 3: Archive](ship.md#stage-3-archive)).
 
 **Without it.** No owner gate runs; the owner still decides at every stop on the path.
 
@@ -347,22 +349,34 @@ An *owner gate* is a soft check that `owner-gate`
 `repo.gates` keys of `i2c.yaml` turn each gate on or off (`repo.gates.plan`, `repo.gates.result`),
 and `global.plannotator` switches Plannotator. The owner can override either gate for a single change.
 
-When a gate is on, the agent evaluates its criteria; if none holds, the gate passes and the work
-goes on. The default criteria (the repo guide may add more):
+When a gate is on, the agent evaluates its criteria. At the plan gate at `step`, if none holds, the gate passes and
+the work goes on; at `run`, a plan gate that is on shows the plan anyway, with the outcome `reviewed` and the
+source `autonomy`. The plan gate of a refine that a requirement of the final review started is the exception at
+`step`: while the plan gate is on, it shows the changed plan at every value of the autonomy, also when none of
+its criteria holds, and at `step` its record holds the outcome `reviewed` and the source `owner`, never `passed`. At the result gate, the owner sees the review for every change while the gate is on: the criteria
+decide what its overview puts first, and never whether the owner looks. When none holds, the outcome is
+`reviewed` with the source `always`. The default criteria (the repo guide may add more):
 
 | Owner gate | The owner looks when |
 | --- | --- |
 | The plan gate | the plan rests on an assumption; or the change touches a public contract or is breaking |
-| The result gate | verify needed a fix round; or the final report names a disputed test, a bug or a stop; or a lead or an Owner finding is still in the report |
+| The result gate | always, while the gate is on; the overview puts first: verify needed a fix round; or the final report names a disputed test, a bug or a stop; or a lead or an Owner finding is still in the report; or the build or verify replaced a decision of Product design or Architecture design |
 
-The result gate reads `build-report.md` (and asks the owner if it is missing, unless another
-criterion already triggers the review), and surfaces every recorded test-lock or past-commit answer. With Plannotator on, the owner reviews each gate as a guided review
+The result gate also lists each open lead of the change with its entry in the debt log, and asks no question about
+a lead; a lead that the owner names and asks to have fixed before the change ships becomes a finding of the check
+`result_gate`. It reads `build-report.md` (and asks the owner if it is missing, unless another
+criterion already triggers the review), and surfaces every recorded test-lock or past-commit answer. Its report to the owner also lists each replaced choice of Program design, with its old and its new decision, also when no criterion held. With Plannotator on, the owner reviews each gate as a guided review
 in the Inbox and the agent waits; with it off, the agent shows a summary with one question in the chat.
 
 > [!IMPORTANT]
-> **Owner:** The owner answers with: approve; approve with line comments (applied before the work goes
-> on; code or test changes run one more fix round and verify); or send feedback (a new guided review). The agent
-> never approves for the owner; while the owner is away, the work waits.
+> **Owner:** The owner answers with: approve; approve with line comments; or send feedback (a new guided
+> review). At the result gate, each comment takes one of three roads, and the agent changes no code, test or doc
+> by itself: a change to code, a test or a doc is a finding of the check `result_gate`, which runs one more fix
+> round and the next pass of verify ([The rounds](verify.md#the-rounds)), and the owner then gets a review of the new
+> commits; a new or a changed requirement is a refine of the built change with the Idea command, whose plan gate shows the changed plan; a requirement that
+> the owner puts off with the word "later" goes to a card on the Board, or to a line in the last report of Ship, and
+> the change ships without it. An approval covers the commit that the review showed and no more. The agent never
+> approves for the owner; while the owner is away, the work waits.
 
 At `run`, the plan gate carries one question beside its review: build now, or park. An unanswered
 question counts as build now. A parked change waits on its pushed branch with its draft pull
@@ -372,7 +386,11 @@ The agent records each gate's outcome in `gates.json` inside the change folder (
 OpenSpec validate and archive on OpenSpec 2.1.1, and archived with the change). Build reads it
 before the first slice and does not start while an enabled plan gate lacks an outcome. The plan
 record is committed before the plan push, and after the result gate the agent commits
-`gates.json` alone as the gate's commit. The exact JSON fields and allowed values are in
+`gates.json` alone as the gate's commit. The result record holds the field `commit`, the full hash of the head that
+the last approved review showed, and the outcome `reviewed` with the source `always` for a review that ran with no
+criterion. The approval of one commit is what `ship.py unseen` reads: a commit of code after it is shown to the owner
+in a review of its own before the push, and a commit that holds only `gates.json`, or a merge of the default branch,
+needs no review ([The ship tool](ship.md#the-ship-tool)). A record with no `commit` still counts as an outcome. The exact JSON fields and allowed values are in
 [`skills/owner-gate/SKILL.md#the-record`](../../skills/owner-gate/SKILL.md#the-record).
 
 ## A chief of staff

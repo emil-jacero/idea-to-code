@@ -39,9 +39,9 @@ the map.
 | `#the-verify-rules-file` | The verify rules file | `verify.md#the-verify-rules-file` |
 | `#the-fix-round` | The fix round | `verify.md#the-fix-round` |
 | `#step-5-pull-request-and-archive` | Step 5: Pull request and archive | `ship.md#phase-4-ship` |
-| `#the-pull-request` | The pull request | `ship.md#stage-2-pull-request` |
-| `#the-archive` | The archive | `ship.md#stage-1-archive` |
-| `#the-merge` | The merge | `ship.md#stage-3-merge` |
+| `#the-pull-request` | The pull request | `ship.md#stage-2-push-and-checks` |
+| `#the-archive` | The archive | `ship.md#stage-3-archive` |
+| `#the-merge` | The merge | `ship.md#stage-4-ready-and-merge` |
 | `#after-main` | After main | `ship.md#after-main` |
 | `#3-other-roads` | 3. Other roads | `other-roads.md#other-roads` |
 | `#a-small-change` | A small change | `other-roads.md#a-small-change` |

@@ -29,7 +29,8 @@ The **autonomy** of a run is how far the session drives the run by itself. Read 
 - At `run`, when the build stops on a design flaw, the session starts the refine of the change by itself, with `/idea-to-code:idea <change>` and no word of the owner. The grill of the refine still asks the owner each question.
 - At `run`, when the plan gate of the refine has its outcome and the owner did not park the change, the session resumes the build by itself, with no word of the owner.
 - At `step`, when the build stops on a design flaw, the session names `/idea-to-code:idea <change>` and stops: it starts no refine and no build.
-- When verify has passed and the result gate has its outcome, the session runs Ship: it archives the change, pushes the working branch and marks the draft pull request ready for review, with no word of the owner between them.
+- When verify has passed, the session starts Ship by itself, in the same session, with no word of the owner.
+- After the final review of Ship has its outcome, Ship pushes the working branch, waits for the checks of the host, archives the change and marks the draft pull request ready for review, with no word of the owner between them.
 - The run ends when the draft pull request is marked ready for review.
 - The session stops at each owner gate that waits for the owner and at each decision of the owner.
 
@@ -43,29 +44,30 @@ The **autonomy** of a run is how far the session drives the run by itself. Read 
 
 ## Verify after a build
 
-- At `run`, a session that built starts one fresh sub-agent by itself, and the sub-agent runs the checks of verify and writes the report.
-- The brief of the fresh sub-agent names the change, the working branch and the verify command, and nothing of the build.
-- The session shows the report of the sub-agent word for word.
-- The session changes no word of the report and runs no check itself.
-- A worker starts the fresh sub-agent for verify too, and runs no check of verify in its own session.
-- When the report holds a finding, the session runs the fix round, and starts a new fresh sub-agent for the second pass.
-- When the report holds no finding, the session applies the result gate itself, and no sub-agent applies it.
+- At `run`, a session that built starts the sub-agents of the first pass of verify by itself, one mechanical sub-agent and one reader for each reading check, and runs no check of that pass itself.
+- The brief of each sub-agent names the change, the working branch, the pass and its commits, and nothing of the build.
+- The session shows the report that `findings.py report` prints to the owner word for word.
+- The session changes no word of the report and runs no check of a pass itself.
+- A worker starts the sub-agents of verify too, and runs no check of a pass in its own session. In a fix round it runs the red check, the test-file check, the whole suite and the test and check commands, as in every session.
+- When verify has not passed (the verdict of [Report and verdict](../verify/SKILL.md)), the session runs a fix round, up to three, and starts new sub-agents for each next pass. A finding still open after the third round goes to the owner, and no fourth round starts before the answers.
+- When verify has passed (the verdict of [Report and verdict](../verify/SKILL.md)), verify applies no result gate, and no sub-agent gives a gate its outcome. At `run` the session starts Ship, and at `step` it names `/idea-to-code:ship <change>` and starts no Ship.
 - At `step`, the build ends by naming verify for a fresh session of the owner, and the session starts no sub-agent and no verify.
 
 ## At chief
 
 - At `chief`, the chief of staff starts one worker session per run, and the run of each worker is at `run`.
-- A worker runs the Idea phase up to the plan gate, and after the plan gate it builds, unless the owner parked the change.
+- A worker runs the Idea phase up to the plan gate, and after the plan gate it builds, unless the owner parked the change. It goes on through verify to Ship, which stops at the final review for the owner and then marks the draft pull request ready.
 - A run that a session other than a worker starts in a repo at `chief` is at `run` too.
 - In `agy`, and with Plannotator off, `chief` acts as `run`.
 
 ## One run in write work per session
 
-- A session holds at most one run in write work: the write stage, build or verify.
+- A session holds at most one run in write work: the write stage, build, verify or Ship.
 - A grill writes only the run folder of the run.
 - A session holds more grills and threads for reading beside its write work, and writes no file of the repo for them.
 - A new run in write work goes to another session, which the session names to the owner, or at `chief` to a new worker.
 - A second write stage in a session that holds a run writes no change folder and names the `/idea-to-code:idea` command for another session.
+- A session that runs Ship for a change and is asked to build a second change builds nothing for it, and names the build command for another session.
 
 ## What stays with the owner
 
@@ -74,5 +76,5 @@ The **autonomy** of a run is how far the session drives the run by itself. Read 
 - The session never gives an outcome to an owner gate in place of the owner.
 - Nothing but the plan commits is pushed before the result gate has its outcome.
 - The session marks no draft pull request ready before the result gate has its outcome.
-- After a fix round at `run`, the result gate shows the result to the owner, and nothing is marked ready before the owner's answer.
+- At `run`, with the result gate on, the final review of Ship shows the result to the owner, also after a fix round. The session pushes no code of the build and marks no pull request ready for review before the owner's answer.
 - The merge of the pull request follows the merge rule of the repo: when the merge rule says that the owner merges, the session merges nothing.

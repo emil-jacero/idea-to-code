@@ -29,8 +29,16 @@ A new pass of the Idea phase on a written or part-built change, started with `/i
 _Avoid_: Re-propose, replan
 
 **Ship**:
-The last phase of the flow. It archives the change, pushes the branch and marks the draft pull request ready for review. No step command starts it.
+The last phase of the flow. It runs the final review, pushes the branch and reads the checks of the host, archives the change, and marks the draft pull request ready for review. One command starts it, `/idea-to-code:ship <change>`.
 _Avoid_: Publish, land
+
+**Final review**:
+The first stage of Ship, where the session applies the result gate and the owner reviews the verified result. The owner sees it for every change while the gate is on, and an approval covers the commit that the review showed and no more.
+_Avoid_: Last review, sign-off
+
+**Merge round**:
+The round of the fix round that a finding of the check `merge` starts, when the working branch conflicts with the default branch. One fresh writer resolves the conflicted files, the session makes the one merge commit, and the next pass of verify follows. It is a round of its own, outside the count of three.
+_Avoid_: Rebase round, conflict fix
 
 **Migration**:
 The move of a repo that is set up from the version it holds to the version of the installed plugin. Setup runs it: the migration program rewrites `i2c.yaml`, and the session follows the migration guide for the rest.
@@ -51,6 +59,38 @@ _Avoid_: Test set, affected tests
 **Command runner**:
 The script `runner.py` of the slice-build skill. It runs a command of `repo.commands` by its key, logs the run with its time in the run folder, builds the test list of a slice, and prints the numbers of the build report.
 _Avoid_: Test runner, task runner
+
+**Reader**:
+A sub-agent of a pass of verify that runs one reading check, such as the code review or the check for unasked work, and records what it finds. The mechanical sub-agent is the one beside the readers that runs the mechanical checks.
+_Avoid_: Reviewer, checker
+
+**Finding record**:
+One entry of `findings.yaml` in the change folder, written by a reader or the mechanical sub-agent with `findings.py add`, or by the session for a change that the owner asks for at the final review (check `result_gate`), for a failed check of the host (check `host_check`) or for a conflict with the default branch (check `merge`). Its kind is finding, lead, outside or answered, and a finding cites what it breaks. It names a place, a file and a line, except an answered record and a finding of the check `host_check` or `merge`, which has none (a lead or an item outside the change of those checks still names one).
+_Avoid_: Issue, report line
+
+**Lead**:
+A record of a smell or a suggestion that cites no written rule. The report lists it, it does not keep verify from passing, and it goes to the debt log.
+_Avoid_: Warning, nit
+
+**Debt log**:
+The file `debt.yaml` under `<home>/.i2c/debt/<project>/`, outside every repo, with the open and picked entries of debt that no change has fixed, and `debt.archive.yaml` beside it for the closed ones. The debt tool `debt.py` writes both, and the debt skill tidies, sorts and picks up the entries.
+_Avoid_: Backlog, tech-debt list
+
+**Picked entry**:
+An entry of the debt log that a piece of work has taken. It holds the state `picked`, the branch of the work and the thread of the run that picked it, and stays in `debt.yaml` until a ticked proposal of tidy closes it or puts it back to open.
+_Avoid_: Claimed entry, entry in progress
+
+**Tidy**:
+The step of the debt skill that proposes closes for the owner's yes: an entry that repeats an older one, an entry whose place is gone or whose problem no longer stands, and a picked entry whose work merged or stopped.
+_Avoid_: Cleanup, prune
+
+**Full pass**:
+A pass of verify whose readers read the whole diff of the change from the merge base. The first pass is full, and a later pass is full when the last full pass recorded at least `repo.verify.full_pass_at` findings.
+_Avoid_: Complete pass, second round
+
+**Scoped pass**:
+A pass of verify whose readers read only the commits after the last commit of the pass before, and nothing that the default branch brought in a merge. The mechanical checks still run on the whole change.
+_Avoid_: Partial pass, incremental pass
 
 **Departure**:
 A writer's change of a choice of the agent in `decisions.md`, with its reason. The writer lists it in its report, and the session records it in the ledger before the code commit. A writer departs from no answer of the owner.

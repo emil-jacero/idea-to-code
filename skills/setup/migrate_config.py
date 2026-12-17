@@ -25,7 +25,7 @@ examples/workspace-guide.md gives them. Without `--kind` the kind of the file st
 is not empty is printed, and it is removed only with `--yes`.
 
 A file from before the version goes through the step to version 1, which moves each key, and
-the steps to versions 2, 3, 4, 5 and 6. The program writes it anew, with `version: 6` as its first line. A
+the steps to versions 2, 3, 4, 5, 6 and 7. The program writes it anew, with `version: 7` as its first line. A
 file of version 1 or above needs no move: the program changes the number on the line of the
 version and keeps each other byte of the file, each comment and each line end included.
 
@@ -828,6 +828,22 @@ class StepToSix:
         return new
 
 
+# The step to version 7.
+
+
+class StepToSeven:
+    """Version 7 changes no key: the state of the file stays, and its version becomes 7."""
+
+    def __init__(self, old, root, given, report, spelling=None):
+        self.old = old
+        self.needs = []
+
+    def run(self):
+        new = dict(self.old)
+        new["version"] = 7
+        return new
+
+
 # The steps of the program: one entry for each version, in order. The current version is the
 # number of the last entry.
 STEPS = [
@@ -837,6 +853,7 @@ STEPS = [
     (4, StepToFour),
     (5, StepToFive),
     (6, StepToSix),
+    (7, StepToSeven),
 ]
 CURRENT_VERSION = STEPS[-1][0]
 
@@ -1300,7 +1317,7 @@ def migrate(path, args):
             report.append("%d comment line%s at the top of the old file stay below the version"
                           % (len(top), "" if len(top) == 1 else "s"))
     else:
-        # A file with a version is not written anew, and the steps to versions 2, 3, 4, 5 and 6 use no given
+        # A file with a version is not written anew, and the steps to versions 2, 3, 4, 5, 6 and 7 use no given
         # value: each one gets the note.
         report.extend(not_needed_notes(given))
     for line in report:

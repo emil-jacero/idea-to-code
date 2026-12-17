@@ -1,0 +1,11 @@
+# The workspace of the platform repos.
+version: 6
+
+global:
+  plannotator: on    # each repo below reads the Inbox
+
+workspace:
+  openspec_store: platform-enhancements
+  tracker:
+    kind: issues
+    place: "example-org/.github"

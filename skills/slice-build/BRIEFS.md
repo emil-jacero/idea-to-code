@@ -1,8 +1,8 @@
 # Briefs
 
-The two briefs you send in a slice build and in its fix round after verify, one per writer. Send each one as the fresh sub-agent's whole prompt: fill every `<placeholder>`, leave out each input line and paragraph that does not fit the repo or the round (a repeat-round line in a first round, the tests commit in a repo without specs, the glossary or the ADR folder in a repo that has none), and append [Rules for both writers](#rules-for-both-writers). Append [Four cases of a design flaw](#four-cases-of-a-design-flaw) too, to the brief of the test writer and of the code writer only. Each input carries a "why" line: with the reason in hand, the writer can handle a case the brief did not foresee.
+The briefs you send in a slice build and in its fix round after verify, one per writer: the test writer, the code writer, in a fix round that holds a Docs finding the docs writer, and in a merge round the merge writer. Send each one as the fresh sub-agent's whole prompt: fill every `<placeholder>`, leave out each input line and paragraph that does not fit the repo or the round (a repeat-round line in a first round, the tests commit in a repo without specs, the glossary or the ADR folder in a repo that has none), and append [Rules for both writers](#rules-for-both-writers). Append [Four cases of a design flaw](#four-cases-of-a-design-flaw) too, to the brief of the test writer and of the code writer only. Each input carries a "why" line: with the reason in hand, the writer can handle a case the brief did not foresee.
 
-The test writer runs at the size `large` and the code writer at the size `medium`; [MODELS.md](../grilling/MODELS.md) holds the model of each size, and you name no model.
+The test writer runs at the size `large`, and the code writer and the merge writer at the size `medium`; [MODELS.md](../grilling/MODELS.md) holds the model of each size, and you name no model.
 
 For a design that holds no seam map, leave out the paragraph on the seam map in the test writer brief and the paragraph on the interface sheet in the code writer brief; the `Seam` line of the slice then stays an interface in words.
 
@@ -74,7 +74,7 @@ Inputs:
 - The slice's `tasks.md` section `## <n>.`: `<its text>`. Why: the session ticks a task at the code commit only when your report gives its place, so each task must be done and named in the report.
 - In a repeat round, the finding of the failed check: `<finding>`. Why: the last round changed a test file, which is now restored, left the test command red, or failed the check command.
 - In a repeat round after a failed check command, that command: `<check command>`. Why: the commit runs it, and it failed on the last round's code; run it too before you report.
-- In the fix round after verify, the findings: `<each finding and what it cites>`, and the diff command of the change, `<diff command>`. Why: each cites a task, a requirement, a scenario or a repo standard the change does not meet yet; fix each one at what it cites, and at every other place of the diff that breaks the same rule or holds the same stale text, and nothing more. A review names one place, and the next verify finds the others.
+- In the fix round after verify, the findings: `<each finding and what it cites>`, and the diff command of the change, `<diff command>`. Why: each cites a task, a requirement, a scenario or a repo standard the change does not meet yet; fix each one at what it cites, and at every other place of the diff that breaks the same rule, and nothing more. A review names one place, and the next pass finds the others, but a scoped pass reads only the new commits. A stale sentence in a doc is for the docs writer: change no doc.
 - After a hand-back or a dispute ruling, the question, the answer (the owner's, or the rulings on the disputed tests) and the files the last writer left in the tree: `<question>`, `<answer>`, `<paths>`. Why: the answer settles what stopped the last writer; build on its files or replace them.
 
 Put this paragraph into the brief only where the design of the change holds a seam map and an interface sheet. The paragraph: the names on the sheet are the names of the code; use them for each function, command, option and key that the sheet lists.
@@ -116,6 +116,7 @@ Inputs:
 - The paths of `contextFiles`: `<paths of contextFiles>`. Why: they say what the change does and why.
 - The diff command of the build, `<diff command>`, from the default branch to `HEAD`. Why: the whole diff shows each behaviour, command, flag, key and file that the change added, changed or removed.
 - The repo, with its root at `<repo root>`. Why: the docs are files of the repo; run every command from the root.
+- In a fix round after verify, each Docs finding: `<id, place, why and cites of each>`, and the lists New, Changed, Retired and Removed of the `## Docs` section of the change's `design.md`: `<the four lists>`; in a repo with no such section, the findings alone. The diff command of the change then runs from the merge base. Why: each finding names a sentence that the change made false; correct it at its place and at every place of the diff that holds the same stale text, and the lists say where the plan settled that the docs need work.
 - In a second pass, the failure of the test command or of the check command: `<failure>`. Why: the docs commit of the first pass left it red.
 
 Steps:
@@ -129,6 +130,29 @@ Steps:
 Report:
 
 - Each doc you corrected, and the sentence or section that you changed.
+- Your assumptions, each with the question it answered.
+
+## Merge writer
+
+You resolve the conflicts of a merge of the default branch into the working branch `<working branch>` of the OpenSpec change `<change>`. The merge is started in the working tree and not committed. The size is `medium`, as that of the code writer.
+
+Inputs:
+
+- The project context, the `context` text of the apply instructions: `<context>`. Why: it holds the rules and the setting of the repo that your resolution follows.
+- The conflicted files: `<each path that the merge lists as conflicted>`. Why: they are the only files that you change.
+- The repo, with its root at `<repo root>`. Why: the conflict markers are in the files of the working tree; run every command from the root.
+- The paths of `contextFiles`: `<paths of contextFiles>`. Why: they say what the working branch does, so your resolution keeps its behaviour and takes what the default branch brought.
+- In a repeat round, the failure of the whole suite: `<failure>`. Why: the last resolution left it red.
+
+Steps:
+
+1. Read each conflicted file and the two sides of each conflict: `git log` and `git diff` name what each branch changed there.
+2. Resolve each conflict so that the file holds the behaviour of the working branch and the change of the default branch, and no conflict marker.
+3. Change no other file, stage nothing, and commit nothing.
+
+Report:
+
+- Each conflicted file, and how you resolved it.
 - Your assumptions, each with the question it answered.
 
 ## Four cases of a design flaw

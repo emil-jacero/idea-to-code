@@ -114,7 +114,7 @@
 <text class="d-chip-agent-text" x="110" y="362.5" text-anchor="middle">AGENT</text>
 <text class="d-chip-owner-text" x="192" y="362.5" text-anchor="middle">OWNER</text>
 
-<text class="d-label" x="52" y="397">Findings: <tspan class="d-text">one fix round</tspan></text>
+<text class="d-label" x="52" y="397">Findings: <tspan class="d-text">up to three fix rounds</tspan></text>
 <text class="d-pass" x="52" y="418">a verified change</text>
 
 <text class="d-num" x="36" y="450.5" text-anchor="middle">4</text>

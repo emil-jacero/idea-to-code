@@ -1,0 +1,108 @@
+# Spec Delta
+
+## Purpose
+
+Defines how verify runs its checks: mechanical checks in full on every pass, one fresh reader for each reading check, full and scoped passes by a count, and the leads of the first pass.
+
+## ADDED Requirements
+
+### Requirement: Verify runs in six stages
+Verify SHALL run in six stages, in this order: Intake, Mechanical checks, Reading checks, Report and verdict, Fix round, and Result gate and hand-off. Only the stage Fix round SHALL run only when the report of a pass holds a finding.
+
+#### Scenario: The verify skill names the six stages
+- **WHEN** the text of the verify skill is read
+- **THEN** it names the six stages in this order, and names no stage Repo checks
+
+### Requirement: The session starts one sub-agent for the mechanical checks and one reader per reading check
+On every pass, the session SHALL start one fresh sub-agent for the mechanical checks and one fresh reader for each reading check, side by side. The session SHALL run no check itself. Each sub-agent SHALL record what it finds with the record tool, and SHALL mark its check as run.
+
+#### Scenario: A pass starts its sub-agents
+- **WHEN** a pass of verify starts
+- **THEN** the session starts the mechanical sub-agent and one reader for each reading check of the pass, and runs no check itself
+
+#### Scenario: The checks of each kind
+- **WHEN** the text of the verify skill is read
+- **THEN** it names as mechanical the test command, the check command, the slice check, the test lock, the examples of the docs, the two docs checks by machine, the `Scenario:` and `Fails when:` lines, the libraries and the answered past commits
+- **AND** it names as reading checks the code review, the smell check, unasked work, the docs, the ADRs, the decisions, the verify rules of the repo, OpenSpec's comparison, and on the first pass the leads
+
+### Requirement: A later pass reads the whole diff only after a full pass with many findings
+The first pass SHALL read the whole diff of the change. A later pass SHALL be full when the last full pass recorded at least `repo.verify.full_pass_at` findings of the change, 3 when the key is absent. Otherwise it SHALL be scoped: its readers SHALL read only the commits since the last pass. A lead and an item outside the change SHALL NOT count.
+
+#### Scenario: The first pass
+- **WHEN** the first pass of a change starts
+- **THEN** it is full, and its readers read the diff from the merge base of the default branch to `HEAD`
+
+#### Scenario: A pass after a full pass with three findings
+- **WHEN** the last full pass recorded three findings of the change, and a fix round has ended
+- **THEN** the next pass is full
+
+#### Scenario: A pass after a full pass with two findings
+- **WHEN** the last full pass recorded two findings of the change and four leads, and a fix round has ended
+- **THEN** the next pass is scoped, and its readers read only the commits after the last commit of the pass before
+
+#### Scenario: A repo that sets its own count
+- **WHEN** `i2c.yaml` holds `repo.verify.full_pass_at: 1`, and the last full pass recorded one finding of the change
+- **THEN** the next pass is full
+
+### Requirement: A scoped pass runs the mechanical checks in full
+On a scoped pass, the mechanical sub-agent SHALL run each mechanical check on the whole change, as on a full pass.
+
+#### Scenario: A scoped pass runs the test command
+- **WHEN** a scoped pass starts
+- **THEN** the mechanical sub-agent runs the test command and the two docs checks by machine on the whole change
+
+### Requirement: The lead tools run once per change, on the first pass
+Where `i2c.yaml` names `repo.commands.coverage` or `repo.commands.planted_bugs`, one lead reader SHALL run each named command through the runner on the first pass, with the base commit, and SHALL judge its output with the diff. Each changed line that no test ran and each planted bug that no test noticed, that the reader keeps, SHALL be a lead. The exit code of a lead tool SHALL decide nothing.
+
+#### Scenario: The first pass of a repo with a coverage command
+- **WHEN** the first pass runs in a repo whose `i2c.yaml` names `repo.commands.coverage`
+- **THEN** the lead reader runs that command with the base commit as its last word, and records each line it keeps as a lead
+
+#### Scenario: A later pass runs no lead tool
+- **WHEN** the second pass of a change starts
+- **THEN** no lead reader starts, and neither lead tool runs
+
+#### Scenario: A repo with no lead tool
+- **WHEN** `i2c.yaml` names neither `repo.commands.coverage` nor `repo.commands.planted_bugs`
+- **THEN** no lead reader starts
+
+#### Scenario: A lead tool that exits non-zero
+- **WHEN** the planted-bug command exits 2 because some planted bugs went unnoticed
+- **THEN** the exit code is no finding, and the lead reader judges the bugs that the command printed
+
+### Requirement: Verify runs the examples of the docs on every pass
+Where `i2c.yaml` names `repo.commands.doc_examples`, the mechanical sub-agent SHALL run it through the runner on every pass. A failure SHALL be a finding.
+
+#### Scenario: A failing example of the docs
+- **WHEN** the command of `repo.commands.doc_examples` exits 1
+- **THEN** the report holds a finding of the check of the examples
+
+#### Scenario: No command for the examples
+- **WHEN** `i2c.yaml` names no `repo.commands.doc_examples`
+- **THEN** the mechanical sub-agent runs no examples, and records no finding for them
+
+### Requirement: The decisions reader holds the code to the decisions of the change
+The decisions reader SHALL read the decisions of the change and the diff of its pass. Code that breaks an answer of the owner SHALL be a finding. Code that departs from a choice of the agent SHALL be a finding when no entry of the ledger of the phase build or verify replaces that choice.
+
+#### Scenario: Code that breaks an answer of the owner
+- **WHEN** the owner answered that the runner adds the base as the last word, and the code puts the base in the middle of the command
+- **THEN** the report holds a finding of the decisions check that cites that answer
+
+#### Scenario: A departure with no entry
+- **WHEN** the code stores its records in another file than the choice of the agent names, and no entry of the ledger replaces that choice
+- **THEN** the report holds a finding of the decisions check that cites that choice
+
+#### Scenario: A departure that the ledger records
+- **WHEN** an entry of the phase build replaces a choice of the agent, and the code follows the new entry
+- **THEN** the decisions check records no finding for it
+
+### Requirement: A changed decision of Product design or Architecture design opens the result gate
+The result gate SHALL hold the criterion `changed-decision` when the ledger of the change holds an entry of the phase build or verify that replaces an entry of Product design or Architecture design. A replaced choice of Program design SHALL be listed in the summary of the gate, and SHALL hold no criterion.
+
+#### Scenario: A changed decision of Product design
+- **WHEN** an entry of the phase build replaces an answer of Product design, and verify has passed
+- **THEN** the result gate holds the criterion `changed-decision` and shows the old and the new decision to the owner
+
+#### Scenario: A changed choice of Program design
+- **WHEN** the only entry of the phase build replaces a choice of Program design, and no other criterion holds
+- **THEN** the result gate holds no criterion `changed-decision`, and its summary lists the changed choice

@@ -33,8 +33,8 @@ A *migration* takes a repo from the version that its `i2c.yaml` holds to the cur
 setup command runs the migration program, `skills/setup/migrate_config.py`, and follows the
 migration guide, [`skills/setup/MIGRATE.md`](../../skills/setup/MIGRATE.md). The program moves each
 key that is the same in every repo, applies one step for each version up to the current one, writes
-the whole file or nothing, and changes nothing on a second run. For a file of version 1, 2, 3, 4 or 5 whose keys
-already have the form of version 6 (the steps to versions 2 to 6 change no key of a file that exists) it changes only the
+the whole file or nothing, and changes nothing on a second run. For a file of version 1, 2, 3, 4, 5 or 6 whose keys
+already have the form of version 7 (the steps to versions 2 to 7 change no key of a file that exists) it changes only the
 number on the line of the version. It exits 0 when the file is current or migrated, 1 when
 it cannot migrate the file (no valid YAML, a file ahead of the plugin, a key that the old form did
 not know, an old file that misses a switch of `parts`, a given value of the wrong kind, a new file
@@ -56,7 +56,7 @@ A repo set up before `i2c.yaml` holds rules, commands and gate lines in the *old
 sections in the repo guide or in a rules file, and lines in the `context:` of
 `openspec/config.yaml`. Setup and the idea command convert such a repo
 ([`skills/setup/CONVERT.md`](../../skills/setup/CONVERT.md)): they move each value into `i2c.yaml`,
-remove the old lines, make no commit, and name each changed file. Build, verify and a method
+remove the old lines, make no commit, and name each changed file. Build, verify, ship and a method
 skill that runs outside a step command stop there, and name the setup command.
 
 ### Setting up a workspace
@@ -151,7 +151,12 @@ a folder that an earlier setup set up as the wrong kind
 ([Setting up a workspace](#setting-up-a-workspace)). The migration to version 5 changes no key of a
 file that exists: it adds none of the four keys of version 5, and the owner adds one where the repo
 has the part. The migration to version 6 changes no key of a file that exists either: it adds no
-`workspace.tracker`, and the owner adds one where the workspace has a tracker. With `--kind
+`workspace.tracker`, and the owner adds one where the workspace has a tracker. The migration to version 7 changes no key of a file that exists either: it adds none of
+the four keys of verify, and the session asks the owner three questions, one for each of the three new commands, with
+none as an answer, and writes a key only for a command that the owner names (it recommends a command that the repo
+already shows); the session removes from `openspec/verify.md` the
+two checks that the older template wrote, the code review and the check for unasked work, because verify runs both with
+readers of their own. With `--kind
 workspace` it moves a `repo.tracker` to `workspace.tracker`, and with `--kind repo` the reverse.
 
 A *config check* in the repo's [check command](#the-repos-own-files) refuses an unparseable
@@ -210,7 +215,8 @@ The repo also carries:
   the choices that a workspace file may state for each repo: Plannotator, the compaction hooks, the
   [autonomy](../../skills/grilling/AUTONOMY.md) and the models. The block `repo` holds the choices
   of one repo: the specs and side-step switches, the places (glossary, ADR folder, OpenSpec store,
-  tracker), the owner gates (`repo.gates`), the commands (`repo.commands`) and the rules of the
+  tracker), the owner gates (`repo.gates`), the commands (`repo.commands`), the settings of verify
+  (`repo.verify`) and the rules of the
   project (`repo.rules`: commit, release, pull request, merge, decision records, written
   standards). A file holds exactly one of `repo` and `workspace`. The block `workspace` is for the
   folder that holds the main checkouts of several repos, and holds two optional keys,
@@ -224,12 +230,20 @@ The repo also carries:
   `Mentions:`, `repo.rules.release.tags` and `repo.rules.release.publishing` (their defaults are bans), and
   the owner is asked to write a rule, remove the point, or stop. Template:
   [`examples/project-rules.md`](../../examples/project-rules.md);
-- written standards ([The verify rules file](verify.md#the-verify-rules-file));
+- written standards (read by the code review of verify, [Stage 3: Reading checks](verify.md#stage-3-reading-checks));
 - a *check command* (`repo.commands.check`, run by `commit` before every commit that is not a tests
   commit) and a test command (`repo.commands.test`);
 - where the repo runs the tests of a slice by their own list, `repo.commands.test_scope`: the command
   as a list of words (`command`) and how it takes a test (`each`: `path` or `folder`). Without the
   key, a slice runs the whole suite;
+- where the repo has the part, the three commands of verify, each optional: `repo.commands.coverage`, a coverage
+  tool, and `repo.commands.planted_bugs`, a planted-bug (mutation) tool, whose output the reader of the leads judges, and
+  `repo.commands.doc_examples`, which runs the examples that the docs hold. Each is a command as text that is not
+  empty, and an absent key turns its step off. The runner gives a lead tool the merge base as its last argument.
+  `repo.verify.full_pass_at` is a whole number of 1 or more: a later pass of verify reads the whole diff again when the
+  last full pass recorded at least that many findings of the change (3 when absent). Setup asks for the three
+  commands and offers none as an answer; the owner adds `full_pass_at` when 3 does not fit
+  ([Phase 3: Verify](verify.md#passes-finding-records-and-the-debt-log));
 - where the repo has a property-based test tool, `repo.property_tool`, its name;
 - where used, a *test strategy document* (`repo.test_strategy`, the path of the document), described
   below;
@@ -257,7 +271,7 @@ test writer read the document
 
 The *kit* is what a repo carries or names so that the whole flow runs in a lone clone:
 
-- the kit skills ([The skills](#the-skills)), the three step commands and the setup command,
+- the kit skills ([The skills](#the-skills)), the four step commands and the setup command,
   installed through the `idea-to-code` plugin
   ([Install, repo setup and update](#install-repo-setup-and-update));
 - `openspec/verify.md` with the verify guard line ([Steering verify](#steering-verify)), and the
@@ -266,8 +280,8 @@ The *kit* is what a repo carries or names so that the whole flow runs in a lone 
   ([Stage 3: Tests first](build.md#stage-3-tests-first)) and an optional *text hook* that blocks
   commit or pull request text that breaks a rule.
 
-Each step command adds what the flow needs at its phase. The three step commands and the setup command ship in the plugin: `/idea-to-code:idea`, `/idea-to-code:build`,
-`/idea-to-code:verify` and `/idea-to-code:setup`. A repo carries no command
+Each step command adds what the flow needs at its phase. The four step commands and the setup command ship in the plugin: `/idea-to-code:idea`, `/idea-to-code:build`,
+`/idea-to-code:verify`, `/idea-to-code:ship` and `/idea-to-code:setup`. A repo carries no command
 file. A step command is always written in full, because Claude Code has a command of its own named
 `verify`.
 
@@ -285,7 +299,7 @@ installed from
 | `prototype` | Settles a design question with throwaway code. | idea, side step | adapted |
 | `domain-modeling` | Writes a term or a decision record, on the owner's yes. | idea | adapted |
 | `codebase-design` | A reference: the words for deep modules and seams; loaded before the first block of the interface sheet. | idea, build | adapted |
-| `slice-build` | Builds a change slice by slice, tests first; runs the fix round. | build, verify | own |
+| `slice-build` | Builds a change slice by slice, tests first; runs the fix round, which Ship also runs for a finding of the check `host_check`, and the merge round for a finding of the check `merge`; holds the ship tool. | build, verify, ship | own |
 | `tdd` | The rules for good tests and the red-green loop. | build, outside a change | adapted |
 | `diagnosing-bugs` | A diagnosis loop for hard bugs and performance regressions. | build, a bug | adapted |
 | `commit` | The rules for every commit. | every commit | own |
@@ -294,8 +308,8 @@ installed from
 | `owner-gate` | Applies the two owner gates, and records the outcome. | idea to ship, with owner gates | own |
 | `library-check` | Fetches the public facts of a library and writes its library sheet. | idea, side step | own |
 | `improve-codebase-architecture` | Finds modules to deepen. | before idea | upstream, not shipped |
-| The three step commands | Start idea, build and verify. | idea to verify | own |
-| `worker` | Rules of a worker session. | idea to verify | own |
+| The four step commands | Start idea, build, verify and ship. | idea to ship | own |
+| `worker` | Rules of a worker session. | idea to ship | own |
 | `chief-of-staff` | Starts a worker session for each request it hands out. | before idea | own |
 | The setup command | Sets up a repo, and writes the choices of the project to `i2c.yaml`. | before idea | own |
 | OpenSpec's generated skills | Explore; write, check and archive the change files. | idea, verify, ship | OpenSpec |
@@ -311,7 +325,7 @@ The kit skills are `slice-build` and the skills it loads (`tdd`, `grilling`, `co
 `diagnosing-bugs`, `codebase-design`, `owner-gate`, `code-review`, `domain-modeling`, `pr`,
 `prototype`, `research`). `improve-codebase-architecture` is installed from upstream if wanted.
 
-The plugin `idea-to-code` holds sixteen method skills, three step commands and the setup command
+The plugin `idea-to-code` holds seventeen method skills, four step commands and the setup command
 ([The kit](#the-kit), [The kit in every repo](optional-parts.md#the-kit-in-every-repo)). In the
 plugin, a skill's full name starts with the plugin's name, for example `idea-to-code:commit`. These
 documents use the short names. With the plugin, a short skill name in prose means the plugin's

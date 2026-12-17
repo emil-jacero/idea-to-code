@@ -81,11 +81,11 @@ python3 ledger.py autonomy show --run "<run folder>"
 - `drop`: set an open entry to dropped when an answer makes it pointless. A settled entry exits 1.
 - `settled`: list each open entry and each settled entry that waits for a second look (it holds `second_look`), one line each that says `open` or `second look`, and exit 1 when it lists one. Exit 0 when no entry is open and none waits. It exits 2 when the run folder holds no `questions.yaml`. It writes nothing.
 - `check`: confirm that the ledger parses, holds no broken link and matches its hash, and that a `decisions.md` beside it equals the print of the ledger (a hand edit fails, and a ledger with no `decisions.md` passes). Run it before a step ends, and before the write stage moves the ledger.
-- `event`: append `started`, `ended` or `stopped` of a step (`idea`, `build` or `verify`) to `run.yaml`. `stopped` needs `--note` that says what the run waits for. It writes `session` as the last key of the event: the value of `CLAUDE_CODE_SESSION_ID`, or `null`. The first event creates `run.yaml`; `--name` sets its name.
+- `event`: append `started`, `ended` or `stopped` of a step (`idea`, `build`, `verify` or `ship`) to `run.yaml`. `stopped` needs `--note` that says what the run waits for. It writes `session` as the last key of the event: the value of `CLAUDE_CODE_SESSION_ID`, or `null`. The first event creates `run.yaml`; `--name` sets its name.
 
 ## The phases
 
-A new write takes `idea`, `build` or `verify` as `--phase` or `--step`. A ledger or `run.yaml` from before the Idea phase may hold `explore` or `propose`: read those as the Idea phase. `check` still accepts them and `event` still reads them; a new write with either exits 2 and writes nothing.
+A new write takes `idea`, `build`, `verify` or `ship` as `--phase` or `--step`. A ledger or `run.yaml` from before the Idea phase may hold `explore` or `propose`: read those as the Idea phase. `check` still accepts them and `event` still reads them; a new write with either exits 2 and writes nothing.
 
 ## The why
 
