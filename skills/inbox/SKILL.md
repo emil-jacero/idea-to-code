@@ -33,6 +33,8 @@ The one home of the rules on Plannotator. Every other skill points here where it
 
 ## The question block
 
+- A question of a run is in the log before it is sent (the `idea-to-code:context` skill). Send the open questions of a round with the output of `context-print cards --run <run folder>`: it is the `body` of the message, and the `idempotency_key:` line that it prints on standard error is the `idempotency_key` of the send, so a rerun posts once. The print writes the lines below from the records, so no block is written by hand.
+- Before you act on a reply, run `context-inbox read --run <run folder>`: it copies the linked threads into the log, writes each answer of the owner as an `answer` and each sent card as a `status` `sent`. With the hooks on it has already run, and it finds nothing new.
 - All questions of a round that can be asked now go in one Inbox message, one block each, and a question that waits on running work goes in a later message.
 - Each choice has a plain label with no letter in it.
 - A block opens with a background of one to three sentences in plain English for a reader who has seen nothing.
@@ -71,9 +73,9 @@ The one home of the rules on Plannotator. Every other skill points here where it
 
 ## The thread
 
-- The thread of a run carries the run name, a short title of at most 3 words and 24 characters, with no project part. The run folder takes the kebab form of the run name (`ledger.py name`), and the Board card takes the title.
-- The Idea phase starts the thread with that name and a Board card with a link to it before it makes the run folder, then records the thread with `ledger.py thread` once the folder exists, as Start the run of its skill says. A later session that creates or joins the thread of a run records it the same way, and again when it learns the thread id.
-- When the owner started the thread, the thread keeps the owner's name when it passes `ledger.py name`. A name that fails the check is a title to shorten: ask the name question of the Idea phase, and rename the thread with `rename_thread` to the answer.
+- The thread of a run carries the run name, a short title of at most 3 words and 24 characters, with no project part. The run folder takes the kebab form of the run name (`context-print name --title "<title>"`), and the Board card takes the title. The change and its branch take the same kebab form, and the thread keeps the run name as the owner typed it.
+- The Idea phase starts the thread with that name and a Board card with a link to it before it makes the run folder, then records the thread with `context-record add event --kind thread --thread <thread id> --name "<thread name>" --run <run folder>` once the folder exists, at its first send, as Start the run of its skill says. A later session that creates or joins the thread of a run records it the same way, and again when it learns the thread id.
+- When the owner started the thread, the thread keeps the owner's name when `context-print name --title "<name>"` accepts it. A name that fails the check is a title to shorten: ask the name question of the Idea phase, and rename the thread with `rename_thread` to the answer.
 - When the name does not hold (the thread that the owner started still has no name after the first reply), the session renames it with `rename_thread` to the run name.
 
 ## The Board

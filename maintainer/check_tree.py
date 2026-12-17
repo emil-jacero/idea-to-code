@@ -959,16 +959,8 @@ OLD_TOOL_LEFT_OUT = ("skills/context/context-convert.py", "skills/setup/MIGRATE.
 OLD_TOOL_ALLOWED = (
     "docs/reference/",
     "README.md",
-    "skills/build/",
-    "skills/chief-of-staff/SKILL.md",
     "skills/CREDITS.md",
-    "skills/debt/",
-    "skills/inbox/",
     "skills/ledger/",
-    "skills/owner-gate/",
-    "skills/pr/",
-    "skills/ship/",
-    "skills/slice-build/",
     "skills/verify/",
 )
 
