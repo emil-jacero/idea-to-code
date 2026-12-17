@@ -1,0 +1,250 @@
+passes:
+- number: 1
+  kind: full
+  base: main
+  rules: openspec/verify.md
+  from: 91cb192bda8f0823f963c60c70da0e649bbdd4d9
+  to: 2d39a0a7a912c9d4949156dfc086a39558e2dec1
+  at: '2026-12-17T18:55:37Z'
+  ran:
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  - verify_rules
+  - smell
+  - unasked
+  - code_review
+  - openspec
+  - decisions
+  - docs
+  notes:
+  - no finding
+  - no finding
+  - no finding
+  - no finding
+  - no finding
+  - no finding
+  - no finding
+  - no finding
+  - no finding
+  - 'openspec/verify.md holds no live rule or check: its user-story check and its
+    repo rules are all inside HTML comments'
+  - Diff is Markdown and YAML only; no executable code, no test code, no CWE surface.
+  - Two rewordings that no task asks for, both cuts for the byte limit; every other
+    edit of the diff matches a task, a spec or the Docs section
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - 19/19 tasks done; 9 ADDED/MODIFIED requirements and 1 RENAMED checked by reading
+    the skill text; design followed; 2 scenario divergences recorded
+  - Held the diff to 12 owner answers, 9 agent choices and 1 slice choice; decisions.md
+    has no Changed in the build section. All kept except the unscoped question rule
+    in the grilling description.
+  - 'Read the touched docs and searched the repo for each item of the four lists of
+    design.md ## Docs; verify.md, README.md, ship.md and MODELS.md match the change.'
+findings:
+- id: F1
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Shotgun Surgery / Duplicated Code: one rule, where the glossary lives,
+    is restated word for word in eight skill files instead of linked to one home,
+    so the next change to it repeats the same scattered edit (hunk: ''the file of
+    `repo.glossary` in `i2c.yaml`, else `GLOSSARY.md` or the glossary file the repo
+    guide names'').'
+  where: skills/tdd/SKILL.md:10
+  introduced_by: 78566fa
+  type: docs
+  route: null
+  outcome: null
+  debt: D183
+- id: F2
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code: the size of each sub-agent role stands both in the
+    Roles column of MODELS.md and again in READERS.md, BRIEFS.md and DESIGN-IT-TWICE.md,
+    so moving one role (as this change did for the mechanical sub-agent, ''runs at
+    the size `small`'') needs edits in two places that can drift.'
+  where: skills/slice-build/READERS.md:5
+  introduced_by: fa8ab77
+  type: docs
+  route: null
+  outcome: null
+  debt: D184
+- id: F3
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'design.md Non-Goals: ''No rewording of a skill beyond the places that this
+    design names.''; searched tasks 1.1 to 4.8, every spec under specs/, and the Done
+    when lines of S1 to S4 (S3 names only the glossary words of this file)'
+  why: The diff cuts the words 'in i2c.yaml' after repo.commands.test, repo.commands.check
+    and repo.commands.test_files, an edit that no task, requirement, scenario or Done
+    when line asks for and that the Non-Goal of the design rules out; the build report
+    lists it only as an assumption, made to bring the file under the 24,000-byte limit,
+    and no owner answered it.
+  where: skills/slice-build/SKILL.md:35
+  introduced_by: 78566fa
+  type: null
+  route: owner
+  outcome: answered
+  debt: null
+- id: F4
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'design.md Non-Goals: ''No rewording of a skill beyond the places that this
+    design names.''; searched tasks 1.1 to 4.8 (4.5 asks only for the reference to
+    LEDGER.md), every spec under specs/, and the Done when lines of S1 to S4'
+  why: Beyond the path that task 4.5 replaces, the decisions bullet rewords five places
+    ('the form of the file' to 'the form', 'says that no choice' to 'says no choice',
+    'start the file' to 'start it', 'says that the owner gave no note' to 'says the
+    owner gave none', 'each box that was not picked' to 'each box not picked'), which
+    no task, requirement, scenario or Done when line asks for; the build report lists
+    it only as an assumption made for the byte limit, and no owner answered it.
+  where: skills/ledger/SKILL.md:73
+  introduced_by: 8a3aa5c
+  type: null
+  route: owner
+  outcome: answered
+  debt: null
+- id: F5
+  pass: 1
+  check: openspec
+  kind: finding
+  cites: 'sub-agent-models, Requirement: The table of sizes sorts the roles by type
+    of task (a role whose size differs SHALL stand in the table as an exception),
+    Scenario: The one exception'
+  why: 'The row Judge of the table of sizes does not name the reader of a library
+    check as its exception: the exception stands in a sentence below the table, while
+    the requirement says such a role stands in the table and the scenario says the
+    row Judge names it.'
+  where: skills/grilling/MODELS.md:13
+  introduced_by: fa8ab77
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F6
+  pass: 1
+  check: openspec
+  kind: finding
+  cites: 'pull-request, Requirement: The prose words of a body are counted with a
+    command (SHALL NOT count by reading), Scenario: A count before the pull request
+    is created'
+  why: The pr skill names the count command but has the report name the count only
+    when it is over the Word cap, and says nothing against counting by reading, while
+    the scenario wants the report to name the number that the command printed on every
+    count.
+  where: skills/pr/SKILL.md:78
+  introduced_by: 8a3aa5c
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F7
+  pass: 1
+  check: decisions
+  kind: finding
+  cites: 'Owner answer, Product design: ''How does the grilling skill state the rule
+    one question per message?'' - ''For the chat only, and the Inbox sends the questions
+    of a round together'''
+  why: The description of the grilling skill still states the rule with no scope ('Grill
+    the owner, one lettered question per message.'), so the skill states it for every
+    channel in the line that each session sees before it loads the body, which the
+    owner's answer limits to the chat and whose rejected option warns that a model
+    may then send one Inbox message for each question.
+  where: skills/grilling/SKILL.md:3
+  introduced_by: null
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F8
+  pass: 1
+  check: decisions
+  kind: lead
+  cites: null
+  why: The line that the diff edits still sums up the grilling form as 'one lettered
+    question per message' with no scope, beside the grilling skill that now limits
+    that rule to the chat; pointing to the form alone, or saying 'in the chat', would
+    keep a capture offer with Plannotator on from reading as one Inbox message for
+    each question.
+  where: skills/domain-modeling/SKILL.md:58
+  introduced_by: 8a3aa5c
+  type: docs
+  route: null
+  outcome: null
+  debt: D185
+- id: F9
+  pass: 1
+  check: docs
+  kind: finding
+  cites: '78566fa made code-review, codebase-design, diagnosing-bugs, pr, slice-build
+    and tdd read the file of repo.glossary first (skills/tdd/SKILL.md:10, skills/setup/CONFIG.md
+    row repo.glossary); design.md Docs, Changed: the glossary is read from repo.glossary
+    first'
+  why: The profile template says the kit skills read GLOSSARY.md or the file the repo
+    guide names, but the skills now read the file of repo.glossary in i2c.yaml first.
+  where: profiles/TEMPLATE.md:212
+  introduced_by: 78566fa
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F10
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 50eae2a removed Under 400 words from both briefs and added the title-length
+    sentence to the standards brief (skills/code-review/SKILL.md:46); skills/CREDITS.md:9
+    says to record every later change to an upstream skill in that table; design.md
+    Docs, Changed names the code-review row and 400 words
+  why: The code-review row of the Local changes table records neither the removal
+    of the sentence Under 400 words from both briefs nor the new sentence that the
+    length of a title is never a finding.
+  where: skills/CREDITS.md:77
+  introduced_by: 50eae2a
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F11
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 78566fa scoped the rule to the chat, with the questions of a round in one
+    Inbox message under Plannotator, and defined a choice of scope (skills/grilling/SKILL.md:21
+    and :39); skills/CREDITS.md:9 says to record every later change to an upstream
+    skill in that table
+  why: The grilling row still says the form is one lettered question per message for
+    every question, and records neither the new Inbox scope of that rule nor the definition
+    of a choice of scope.
+  where: skills/CREDITS.md:80
+  introduced_by: 78566fa
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F12
+  pass: 1
+  check: docs
+  kind: finding
+  cites: fa8ab77 added the size line to skills/codebase-design/DESIGN-IT-TWICE.md:23;
+    skills/CREDITS.md:9 says to record every later change to an upstream skill in
+    that table
+  why: The codebase-design row records the DESIGN-IT-TWICE.md changes but not the
+    new line that each design-it-twice sub-agent runs at the size medium.
+  where: skills/CREDITS.md:76
+  introduced_by: fa8ab77
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null

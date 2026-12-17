@@ -86,3 +86,52 @@ No slice has a test list: every slice is a slice of text only.
 | Whole suite and docs | 151.8 |
 
 The whole suite ran three times: before the first slice, after the last slice and after the docs commit. Each run: 50 test files passed, 0 failed, 0 errored.
+
+## Fix round
+
+Round 1 of the verify run, after pass 1 (full, nine findings, three leads).
+
+### Findings
+
+- F3, unasked: the cut of the words "in `i2c.yaml`" in `skills/slice-build/SKILL.md`, made for the size limit. Route: owner. Outcome: answered. The owner keeps the cut.
+- F4, unasked: the five cuts of words in `skills/ledger/SKILL.md`, made for the size limit. Route: owner. Outcome: answered. The owner keeps the cuts.
+- F5, openspec: the row Judge of the table of sizes did not name its exception. Route: fix. Outcome: fixed in `07ea42a`.
+- F6, openspec: the pr skill named the count only over the `Word cap:` and did not forbid a count by reading. Route: fix. Outcome: fixed in `07ea42a`.
+- F7, decisions: the description line of the grilling skill stated the question rule with no scope. Route: owner, then fix. Outcome: fixed in `07ea42a`.
+- F9, docs: `profiles/TEMPLATE.md` named the old glossary lookup. Route: docs. Outcome: fixed in `fab068c`.
+- F10, docs: the code-review row of `skills/CREDITS.md`. Route: docs. Outcome: fixed in `fab068c`.
+- F11, docs: the grilling row of `skills/CREDITS.md`. Route: docs. Outcome: fixed in `fab068c`.
+- F12, docs: the codebase-design row of `skills/CREDITS.md`. Route: docs. Outcome: fixed in `fab068c`.
+
+### Questions put to the owner
+
+- Do the word cuts for the size limit stay? Answer: Keep the cuts. The design names both cuts under The size limit of a skill file, and the tasks 3.6 and 4.10 hold them. They stand in the design and the tasks and not in a spec, because a cut of words is no behaviour of the plugin.
+- Does the description line of the grilling skill get the chat scope too? Answer: Scope the line. The ledger holds the answer in place of the earlier choice on the wording of the rule, and the design and task 3.5 name the two sentences.
+
+### A correction of the plan by the session
+
+The spec of the sizes says that the row Judge names the exception, and the design put the exception in a sentence below the table. The session changed the design to follow the spec, with task 1.4, and asked no question for it. The design also says now that the report of the pr skill names the counted number at every count, as the spec of the pull request says, with task 4.9.
+
+### Commits
+
+- `07ea42a` fix(skills): close the findings of verify pass 1. It carries the edits of the design and the tasks, the ledger and `decisions.md`. Its trailer is `Text-Only: verify`.
+- `fab068c` docs(reference): correct the docs that verify pass 1 found stale.
+
+### Writers
+
+- Code writer: no departure, no bug fixed, no bug left. One assumption: the sentence of the pr skill on the count points at the section Sections for the command (question: how does the sentence name the place of the command). The session sent one sentence back for a clearer wording before the commit.
+- Docs writer: beyond the four findings it added what the credits file missed after a check of every row against the diff: the commit skill, the library-check skill, the domain-modeling skill, the pr skill and `MODELS.md`. It corrected one sentence of `docs/reference/ship.md` that the fix commit left incomplete. Assumptions: a local file such as `MODELS.md` gets an entry as the other new local files do (question: do these belong in the credits); a change of a link alone gets no entry (question: which changes are a difference worth a record).
+
+### Leads
+
+- F1: the glossary lookup is restated in eight skill files. Debt entry D183.
+- F2: the size of a role stands in `MODELS.md` and in three more files. Debt entry D184.
+- F8: the domain-modeling skill summed up the grilling form with no scope. The fix of F7 added the words "in the chat" there. Debt entry D185.
+
+### Checks
+
+The whole suite passed after the fix commit and after the docs commit (50 test files each time), and the check command passed at both commits.
+
+Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules
+
+Check command: python3 -I -B maintainer/check_tree.py, passed at the fix commit (10 checks, 0 failed)
