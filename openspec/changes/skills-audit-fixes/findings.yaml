@@ -91,6 +91,52 @@ passes:
     README.md, verify.md, MODELS.md, CONFIG.md, maintainer/README.md, profiles/TEMPLATE.md
     and the CREDITS rows match; ship.md note on the word count is stale after the
     pr fix
+- number: 3
+  kind: scoped
+  base: main
+  rules: openspec/verify.md
+  from: 811eaa5bbdc5eb4fed24a6dea7c51bfa05466ceb
+  to: 258a5aed943619a9b096905c0c0174695f74160d
+  at: '2026-12-17T20:18:59Z'
+  ran:
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  - verify_rules
+  - decisions
+  - unasked
+  - docs
+  - smell
+  - code_review
+  - openspec
+  notes:
+  - 'openspec/verify.md holds no active rule or check: every item sits in an HTML
+    comment'
+  - Held the ship.md note of e1f7a79 and the fix round 2 report to the owner answer
+    on counting PR body words with a command and the agent choice of one sed and wc
+    -w line; both kept, no departure
+  - The ship.md note now says what the pull-request spec requirement on counting with
+    a command (and its scenario), task 4.9, the S4 Done when line and the Docs Changed
+    item on prose words ask; the old note already held the indicator and go-on wording.
+    The build-report and findings.yaml edits are run records, not behaviour.
+  - Read ship.md in full and searched docs, skills, profiles and examples for the
+    word number, word_cap and prose-word count; the ship.md note now matches skills/pr/SKILL.md
+    and no other doc is stale
+  - 'Diff is Markdown and YAML records only; no executable or test code, no CWE surface.
+    One lead: the ship.md note is a third copy of the pr count rule.'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - 24/24 tasks done; the one implementation edit of the scope (docs/reference/ship.md
+    note, e1f7a79) matches the pull-request spec requirement and scenario, design
+    The small edits and Docs Changed item, and the pr skill (count every body with
+    a command, name the printed number at every count); F16 fixed as recorded; build-report
+    round 2 and findings.yaml records agree; no other doc ties the count to a body
+    over the word number
 findings:
 - id: F1
   pass: 1
@@ -378,3 +424,32 @@ findings:
   route: null
   outcome: null
   debt: D188
+- id: F18
+  pass: 3
+  check: past_commits
+  kind: answered
+  cites: null
+  why: '07ea42a carries the trailer Text-Only: verify on a commit that closes no slice
+    of text; the owner answered keep'
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F19
+  pass: 3
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code (Shotgun Surgery): the note now restates the count
+    rule of skills/pr/SKILL.md:38 in full (''counts the prose words of every body
+    with a command, never by reading, and names the printed number in its report at
+    every count''), a third copy beside the two of F13, and F16 shows this copy has
+    drifted once already; a link to The body of the pr skill would leave one home.'
+  where: docs/reference/ship.md:221
+  introduced_by: e1f7a79
+  type: docs
+  route: null
+  outcome: null
+  debt: D189
