@@ -43,6 +43,13 @@ acme/tools#41 to #43, written by `context-artifacts scan --no-stamp`, and CONTEX
 maintainer/fixtures/context/artifacts/gh-sleep at 4.5 seconds per call, run as `<python> -I -S <stub> <calls file>
 4.5`; it prints the state `MERGED` for `pr view`, so each mention takes one call. Three calls take 13.5 seconds, past
 the timeout 10 of `stop`.
+
+Slice S18 of change context-reconcile (The capture tests do not depend on a busy machine): a test that is not about
+the budget runs with CONTEXT_BUDGET_FACTOR set to 10, which widens each budget of the hook, so a read is not cut
+short when another session loads the machine. The budget tests keep the real budgets, with the variable unset,
+because they measure the time of a hook against its timeout: BudgetTest, SlowGhStopTest, HookEventsDoneWhenTest
+and RealBudgetTest (REAL_BUDGET_TESTS). The variable is in UNSET, so the environment of the person who runs the
+suite never reaches a test. WidenedBudgetTest and WidenedEveryBudgetTest set the factor themselves.
 """
 import json
 import os
@@ -54,6 +61,7 @@ import sys
 import tempfile
 import time
 import unittest
+import unittest.mock
 
 # The test runner runs this file alone, after every other file has ended (change context-reconcile, slice S13):
 # its budget tests measure the time of the hook, which the load of the other files changes.
@@ -73,13 +81,23 @@ GH_STUB = os.path.join(FIXTURES, "artifacts", "gh")
 CONFIG_NO_KEY = os.path.join(ROOT, "maintainer", "fixtures", "check_config", "valid", "i2c.yaml")
 HOOK_CONFIG = os.path.join(ROOT, ".claude-plugin", "hooks.json")
 SESSION = "5d1c9e2a-0b7f-4a3e-8c6d-2f4e1a9b7c30"
-UNSET = ("CONTEXT_NOW", "CONTEXT_GH", "CONTEXT_MODEL", "PLANNOTATOR_DATA_DIR", "XDG_CONFIG_HOME")
+# The test setting that widens the budgets of the hooks (change context-reconcile, slice S18).
+FACTOR = "CONTEXT_BUDGET_FACTOR"
+UNSET = ("CONTEXT_NOW", "CONTEXT_GH", "CONTEXT_MODEL", "PLANNOTATOR_DATA_DIR", "XDG_CONFIG_HOME", FACTOR)
 
 # The summary that the stub model reports in one-like.json.
 SUMMARY = "The owner likes short commit titles with a scope"
 
 # The command of the capture hooks: python3, then the script under the root of the plugin.
 CAPTURE_SCRIPT = re.compile(r"^\$\{?CLAUDE_PLUGIN_ROOT\}?/skills/context/context-capture\.py$")
+
+
+def factor_env(env, factor):
+    """The environment of a hook with CONTEXT_BUDGET_FACTOR set to `factor`, or unset when `factor` is None."""
+    env.pop(FACTOR, None)
+    if factor is not None:
+        env[FACTOR] = factor
+    return env
 
 
 def read_config():
@@ -185,6 +203,8 @@ class ProposeEventCase(unittest.TestCase):
         self.model_command = shlex.join([sys.executable, MODEL_STUB, self.calls, ONE_LIKE])
         env["CONTEXT_MODEL"] = self.model_command
         env["CONTEXT_GH"] = shlex.join([sys.executable, GH_STUB, self.gh_calls, "fail", "acme/tools#42"])
+        # A test that is not about the budget widens the budgets, so a busy machine does not cut a read short.
+        env[FACTOR] = "10"
         return env
 
     def git(self, *args):
@@ -710,6 +730,10 @@ class BudgetTest(HookEventCase):
     """Scenario "A hook stops at its budget and writes nothing partial": the Inbox holds the 30 new messages of
     maintainer/fixtures/context/capture/many, each of which the reader hands to the extractor."""
 
+    def env(self):
+        # A budget test: the real budgets.
+        return factor_env(super().env(), None)
+
     def herd_artifacts(self):
         return [r for r in self.of_type("artifact") if r["body"].get("normalized", "").startswith("notes/herd-")]
 
@@ -817,6 +841,10 @@ class HookEventsDoneWhenTest(HookEventCase):
     print; `propose` writes one proposal. `stop`, `end` and `propose` print nothing (interface sheet: "otherwise
     nothing"). The async `propose` has the default timeout, so its time is not checked."""
 
+    def env(self):
+        # It checks each event against its timeout: the real budgets.
+        return factor_env(super().env(), None)
+
     def test_each_event_on_its_fixture(self):
         """Fails when an event exits other than 0, runs past its timeout, leaves a part of a record, misses the
         records its scenarios name, or prints other than its one line."""
@@ -858,7 +886,8 @@ class SlowGhStopTest(HookEventCase):
         env = super().env()
         env["CONTEXT_GH"] = shlex.join([sys.executable, "-I", "-S", GH_SLEEP,
                                         os.path.join(self.tmp, "gh-sleep-calls.jsonl"), "4.5"])
-        return env
+        # A budget test: the real budgets.
+        return factor_env(env, None)
 
     def test_the_stop_event_exits_0_within_10_seconds_with_whole_records_and_the_mentions_left_pending(self):
         """Fails when the stop event hands no budget to the stamp, so it asks gh for every pending mention and runs
@@ -879,6 +908,213 @@ class SlowGhStopTest(HookEventCase):
         for place, state in newest.items():
             with self.subTest(place=place):
                 self.assertIn(state, ("pending", "merged"), newest)
+
+
+# Slice S18 of change context-reconcile (The capture tests do not depend on a busy machine).
+
+class BudgetFactorCase(HookEventCase):
+    """The scratch of HookEventCase, with CONTEXT_BUDGET_FACTOR set to `factor` (None: unset)."""
+
+    factor = None
+
+    def env(self):
+        return factor_env(super().env(), self.factor)
+
+    def herd_artifacts(self):
+        return [r for r in self.of_type("artifact") if r["body"].get("normalized", "").startswith("notes/herd-")]
+
+    def herd_paths(self):
+        return sorted(r["body"]["normalized"] for r in self.herd_artifacts())
+
+    def pending_mentions(self):
+        """Three pending mentions acme/tools#41 to #43, written by `context-artifacts scan --no-stamp`."""
+        scan = subprocess.run([sys.executable, ARTIFACTS, "scan", "--run", self.run_dir, "--source",
+                               "tool:context-record", "--author", "owner", "--no-stamp"],
+                              input="Look at %s later." % ", ".join(SLOW_PLACES), capture_output=True, text=True,
+                              env=self.env(), cwd=self.repo, timeout=60)
+        self.assertEqual(scan.returncode, 0, scan.stderr)
+        for place in SLOW_PLACES:
+            self.assertEqual([r["body"].get("state") for r in self.artifacts(place)], ["pending"], place)
+
+    def newest_states(self):
+        return {place: self.artifacts(place)[-1]["body"].get("state") for place in SLOW_PLACES}
+
+
+EVERY_HERD_PATH = ["notes/herd-%02d.md" % n for n in range(1, MANY_COUNT + 1)]
+
+
+class WidenedBudgetTest(BudgetFactorCase):
+    """Scenario "A widened budget reads every message": the Inbox holds the 30 new messages of
+    maintainer/fixtures/context/capture/many, and CONTEXT_BUDGET_FACTOR is 10."""
+
+    factor = "10"
+
+    def test_the_end_event_exits_0_and_the_log_holds_an_artifact_record_for_each_of_the_30_messages(self):
+        """Scenario: A widened budget reads every message
+        Fails when: the end event keeps its real budget of 1.5 s under a factor of 10, so the read stops before
+        the 30th message."""
+        self.link()
+        self.append_overlay(MANY)
+        done = self.hook("end", END)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assert_whole_records()
+        self.assertEqual(self.herd_paths(), EVERY_HERD_PATH)
+
+
+class WidenedEveryBudgetTest(BudgetFactorCase):
+    """Done when: CONTEXT_BUDGET_FACTOR widens every budget of context-capture. With a factor of 10, the budget of
+    `prompt` (1 s) reads the 30 messages of `many`, which its real budget cuts short as the one of `end` does; and
+    the budget of `stop`, and the one of the stamp after the proposer of `propose`, outlast three calls of the slow
+    stub gh of 4.5 s each (13.5 s, past the real budget of 8 s that SlowGhStopTest measures). The budget of
+    `compact` (8 s) reads the 30 messages in its real budget on a machine with no load, so no test here tells it
+    widened. The prompt test sets the factor 100 (see there)."""
+
+    factor = "10"
+
+    def env(self):
+        env = super().env()
+        if getattr(self, "slow_gh", False):
+            env["CONTEXT_GH"] = shlex.join([sys.executable, "-I", "-S", GH_SLEEP,
+                                            os.path.join(self.tmp, "gh-sleep-calls.jsonl"), "4.5"])
+        return env
+
+    def test_the_prompt_event_reads_every_message(self):
+        """Done when: CONTEXT_BUDGET_FACTOR widens every budget of context-capture (the budget of `prompt`).
+        Fails when: the prompt event keeps its real budget of 1 s under a factor of 10, so the read stops before
+        the 30th message."""
+        # A factor of 100: on a loaded machine the 30 extractor calls took up to 12 s, past 10 times 1 s.
+        self.factor = "100"
+        self.link()
+        self.append_overlay(MANY)
+        done = self.hook("prompt", PROMPT_PATH)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assert_whole_records()
+        self.assertEqual(self.herd_paths(), EVERY_HERD_PATH)
+
+    def test_the_stop_event_stamps_every_pending_mention(self):
+        """Done when: CONTEXT_BUDGET_FACTOR widens every budget of context-capture (the budget of `stop`).
+        Fails when: the stop event keeps its real budget of 8 s under a factor of 10, so the stamp leaves a mention
+        pending after three gh calls of 4.5 s."""
+        self.slow_gh = True
+        self.pending_mentions()
+        done = self.hook("stop", STOP)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assert_whole_records()
+        self.assertEqual(self.newest_states(), {place: "merged" for place in SLOW_PLACES})
+
+    def test_the_stamp_after_the_proposer_stamps_every_pending_mention(self):
+        """Done when: CONTEXT_BUDGET_FACTOR widens every budget of context-capture (the budget of `stop` that the
+        stamp after the proposer of `propose` gets).
+        Fails when: the stamp after the proposer keeps the real budget of 8 s under a factor of 10, so it leaves a
+        mention pending after three gh calls of 4.5 s."""
+        self.slow_gh = True
+        self.pending_mentions()
+        done = self.hook("propose", TYPED)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertTrue(self.model_calls(), "the stub model was not called; the hook said:\n%s" % done.stderr)
+        self.assert_whole_records()
+        self.assertEqual(self.newest_states(), {place: "merged" for place in SLOW_PLACES})
+
+
+class RealBudgetTest(BudgetFactorCase):
+    """Scenarios "With no factor the budget is the real one" and "A factor that is not a number": the Inbox of
+    WidenedBudgetTest, with CONTEXT_BUDGET_FACTOR unset or set to a value that is no number above 1. These tests
+    check a budget, so they measure real time."""
+
+    def end_under_the_real_budget(self):
+        self.fresh()
+        self.link()
+        self.append_overlay(MANY)
+        done, seconds = self.timed("end", END)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertLess(seconds, 2.0)
+        self.assert_whole_records()
+        self.assertEqual(len(self.reactions()), 1, "the end event ran no reader")
+        self.assertLess(len(self.herd_artifacts()), MANY_COUNT, "the end event read every message")
+
+    def test_with_the_factor_unset_the_end_event_keeps_its_real_budget(self):
+        """Scenario: With no factor the budget is the real one
+        Fails when: the end event with CONTEXT_BUDGET_FACTOR unset runs past 2 s, runs no reader, or reads every one
+        of the 30 messages (a budget widened by a default factor)."""
+        self.factor = None
+        self.end_under_the_real_budget()
+
+    def test_with_the_factor_fast_the_end_event_keeps_its_real_budget(self):
+        """Scenario: A factor that is not a number
+        Fails when: the end event with CONTEXT_BUDGET_FACTOR set to `fast` exits other than 0 (a factor read as a
+        number that fails), runs past 2 s, runs no reader, or reads every one of the 30 messages."""
+        self.factor = "fast"
+        self.end_under_the_real_budget()
+
+    def test_an_empty_factor_or_one_not_above_1_keeps_the_real_budget(self):
+        """Scenario: A factor that is not a number (the rule of the requirement: unset, empty, not a number, or
+        not above 1 changes no budget; its other side, 10, is WidenedBudgetTest).
+        Fails when: an empty factor, or the factor 1, 0.5 or -2, widens the budget of `end`, makes the hook
+        fail, or shrinks the budget so that the reader does not run."""
+        for factor in ("", "1", "0.5", "-2"):
+            with self.subTest(factor=factor):
+                self.factor = factor
+                self.end_under_the_real_budget()
+
+
+class TimeoutsStayTest(unittest.TestCase):
+    """Scenario "The timeouts stay": the hook config of the plugin, read as a file."""
+
+    def test_the_timeouts_are_5_10_10_and_2_and_no_entry_names_the_factor(self):
+        """Scenario: The timeouts stay
+        Fails when: an entry of `prompt`, `stop`, `compact` or `end` holds another timeout, or any entry of the
+        hook config names CONTEXT_BUDGET_FACTOR."""
+        config = read_config()
+        found = {}
+        for event in ("UserPromptSubmit", "Stop", "PreCompact", "SessionEnd"):
+            for _group, hook in capture_hooks(config, event):
+                found[event_word(hook)] = hook
+        self.assertEqual({word: found[word].get("timeout") for word in ("prompt", "stop", "compact", "end")},
+                         {"prompt": 5, "stop": 10, "compact": 10, "end": 2})
+        for event, groups in config.get("hooks", {}).items():
+            for group in groups:
+                with self.subTest(event=event):
+                    self.assertNotIn(FACTOR, json.dumps(group))
+        with open(HOOK_CONFIG, encoding="utf-8") as f:
+            self.assertNotIn(FACTOR, f.read())
+
+
+# The tests of this file that check a budget or a timeout, and so run with CONTEXT_BUDGET_FACTOR unset (tasks 18.3).
+REAL_BUDGET_TESTS = ("BudgetTest", "SlowGhStopTest", "HookEventsDoneWhenTest", "RealBudgetTest")
+
+
+class FactorOfEachTestDoneWhenTest(unittest.TestCase):
+    """Done when: every test of this file but the budget tests runs with the budgets widened (CONTEXT_BUDGET_FACTOR
+    10), and the budget tests run with the variable unset, whatever the environment of the person who runs the
+    suite holds. It builds the environment of each test case of this file that runs a hook, with no scratch."""
+
+    def env_of(self, case):
+        method = next(name for name in dir(case) if name.startswith("test"))
+        test = case(method)
+        for name in ("home", "data", "calls", "gh_calls", "tmp", "run_dir", "repo"):
+            setattr(test, name, os.path.join(os.sep, "scratch", name))
+        return test.env()
+
+    def test_each_test_but_the_budget_tests_widens_the_budgets(self):
+        """Done when: every test of maintainer/test_context_capture.py but the budget tests runs with the budgets
+        widened, and the budget tests run with the variable unset.
+        Fails when: a test that is not about the budget runs with no factor of 10, or a budget test runs with the
+        factor set, as when the factor of the person who runs the suite reaches it."""
+        cases = [case for case in globals().values()
+                 if isinstance(case, type) and issubclass(case, ProposeEventCase)
+                 and any(name.startswith("test") for name in dir(case))]
+        names = {case.__name__ for case in cases}
+        for name in REAL_BUDGET_TESTS:
+            self.assertIn(name, names)
+        with unittest.mock.patch.dict(os.environ, {FACTOR: "3"}):
+            for case in cases:
+                with self.subTest(case=case.__name__):
+                    env = self.env_of(case)
+                    if case.__name__ in REAL_BUDGET_TESTS:
+                        # Only the value of the factor in a failure: the environment holds the runner's secrets.
+                        self.assertEqual(env.get(FACTOR), None)
+                    elif case.__name__ not in ("WidenedBudgetTest", "WidenedEveryBudgetTest"):
+                        self.assertEqual(env.get(FACTOR), "10")
 
 
 if __name__ == "__main__":
