@@ -833,5 +833,428 @@ class DoneWhenS2Test(FixtureCase):
                 self.assertEqual((check.returncode, check.stdout), (0, ""), message(check))
 
 
+# ---------------------------------------------------------------------------------------------
+# Slice S3: the converter refuses what it cannot convert. A run folder that the converter refuses
+# comes from maintainer/fixtures/context/convert-refused/ (beside convert/, so that the Done when of
+# S2 does not try to convert it); the other folders come from convert/. Made-up text throughout.
+#
+# Assumptions of S3:
+# - "One line on standard error for each cause" (task 3.2) means that one refusal names every
+#   cause the converter finds in the run, each on its own line, as the core's Refused does ("all
+#   causes in one Refused, one per line"): two entries that map to no type are both named, and an
+#   entry that maps to no type and an event of a step it cannot map are both named.
+# - "Names the entry" means the old id of the entry stands on a line of standard error.
+# - "Lists the steps it found in the run file" means each step that an event of the run file names
+#   stands on standard error, the steps it can map among them.
+# - "Writes no file" and "no write" mean that the run folder holds the same files with the same
+#   bytes before and after the call.
+# - The `source.ref` of a record is what its `source` holds after the first colon, and the source
+#   kind what stands before it (REFERENCE.md: `<kind>:<ref>`).
+
+REFUSED = ROOT / "maintainer" / "fixtures" / "context" / "convert-refused"
+HOME_MARK = "HOME_FOLDER"
+INBOX_WORDS = "eels under the willow"
+SETTLED_ASKED_AT = "2026-11-02T09:10:00Z"
+SETTLED_ANSWERED_AT = "2026-11-02T09:20:00Z"
+
+
+def snapshot(folder):
+    """Each file under `folder`, by its path relative to it, with its bytes."""
+    folder = Path(folder)
+    return {str(p.relative_to(folder)): p.read_bytes() for p in sorted(folder.rglob("*")) if p.is_file()}
+
+
+def source_parts(record):
+    """(kind, ref) of the source of a record."""
+    kind, _, ref = (record.get("source") or "").partition(":")
+    return kind, ref
+
+
+class RefusedCase(FixtureCase):
+
+    def refused(self, name):
+        """A copy of a fixture folder of convert-refused/ in the scratch home."""
+        run_dir = self.home / ".i2c" / "runs" / "-scratch-project" / name
+        run_dir.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(REFUSED / name, run_dir)
+        return run_dir
+
+    def assertNoWrite(self, run_dir, before, done):
+        self.assertEqual(snapshot(run_dir), before,
+                         "the run folder changed: a file was written or changed\n" + message(done))
+
+
+class StepRefusedTest(RefusedCase):
+    """Requirement An old step maps to the Idea phase or is refused."""
+
+    def test_an_event_of_a_step_it_cannot_map(self):
+        """Scenario: An event of a step it cannot map
+        Fails when: a run file with an event of the step `runbook-run` is converted (exit other than
+        1), a `log.jsonl` exists after the call, or standard error does not list each step that the
+        run file names (`idea` and `runbook-run`).
+
+        Guard, delivered early by S1 and S2.
+        """
+        run_dir = self.refused("runbook-step")
+        before = snapshot(run_dir)
+        done = self.convert(run_dir)
+        self.assertEqual(done.returncode, 1, message(done))
+        self.assertFalse((run_dir / "log.jsonl").exists(), message(done))
+        for step in ("idea", "runbook-run"):
+            with self.subTest(step=step):
+                self.assertTrue(re.search(r"\b%s\b" % re.escape(step), done.stderr),
+                                "standard error does not list the step %s:\n%s" % (step, done.stderr))
+        self.assertNoWrite(run_dir, before, done)
+
+
+class SourceAndTimeTest(ConvertCase):
+    """Requirement Each record keeps the old id and the old time."""
+
+    def test_the_old_id_in_the_source(self):
+        """Scenario: The old id in the source
+        Fails when: a record made from the old entry `q1` or `q2` does not hold `questions.yaml#`
+        and that id as the `ref` of its source, or its source kind is not `tool`.
+
+        Guard, delivered early by S1.
+        """
+        records = self.converted()
+        by_ask = {r["body"].get("ask"): r for r in records if r.get("type") == "question"}
+        settled, waiting = by_ask[SETTLED_ASK], by_ask[OPEN_ASK]
+        answer = naming(records, settled, "answer")
+        self.assertEqual(len(answer), 1, answer)
+        self.assertEqual([source_parts(r) for r in (settled, answer[0], waiting)],
+                         [("tool", "questions.yaml#q1"), ("tool", "questions.yaml#q1"),
+                          ("tool", "questions.yaml#q2")])
+
+    def test_the_old_time_in_at(self):
+        """Scenario: The old time in at
+        Fails when: the `question` record of the entry asked at 09:10 and answered at 09:20 does not
+        hold the time it was asked in `at`, or its `answer` record does not hold the later time.
+
+        Guard, delivered early by S1.
+        """
+        records = self.converted()
+        question = [r for r in records if r.get("type") == "question" and r["body"].get("ask") == SETTLED_ASK]
+        self.assertEqual(len(question), 1, question)
+        answer = naming(records, question[0], "answer")
+        self.assertEqual(len(answer), 1, answer)
+        self.assertEqual((question[0].get("at"), answer[0].get("at")),
+                         (SETTLED_ASKED_AT, SETTLED_ANSWERED_AT))
+
+
+class OldFilesTest(FixtureCase):
+    """Requirement The converter changes no old file and reads no Inbox save."""
+
+    def test_the_old_files_stay(self):
+        """Scenario: The old files stay
+        Fails when: after a conversion `questions.yaml`, `questions.yaml.sha256` or `run.yaml` of the
+        run folder holds other bytes than before, or is gone.
+
+        Guard, delivered early by S1.
+        """
+        old = ("questions.yaml", "questions.yaml.sha256", "run.yaml")
+        before = {name: (self.run_dir / name).read_bytes() for name in old}
+        self.converted()
+        for name in old:
+            with self.subTest(file=name):
+                self.assertTrue((self.run_dir / name).is_file(), "%s is gone" % name)
+                self.assertEqual((self.run_dir / name).read_bytes(), before[name])
+
+    def test_the_inbox_saves_are_left_out(self):
+        """Scenario: The Inbox saves are left out
+        Fails when: a record of the log came from `inbox/heron-thread.json` (its source kind is
+        `inbox`, its source names the save, or a record holds the words of a message of the save),
+        the converter writes other records than for the same run with no save, or the save changes.
+
+        Guard, delivered early by S1.
+        """
+        run_dir = self.fixture("inbox-save")
+        save = (run_dir / "inbox" / "heron-thread.json").read_bytes()
+        records = self.converted(run_dir)
+        for record in records:
+            with self.subTest(record=record.get("id")):
+                kind, ref = source_parts(record)
+                self.assertNotEqual(kind, "inbox")
+                self.assertNotIn("heron-thread", ref)
+                self.assertNotIn(INBOX_WORDS, json.dumps(record))
+        counts = {}
+        for record in records:
+            counts[record.get("type")] = counts.get(record.get("type"), 0) + 1
+        self.assertEqual(counts, COUNTS)
+        self.assertEqual((run_dir / "inbox" / "heron-thread.json").read_bytes(), save)
+
+
+class SecondConversionTest(RefusedCase):
+    """Requirement A run that already has a log is refused."""
+
+    def test_a_second_conversion(self):
+        """Scenario: A second conversion
+        Fails when: the second run on one run folder exits other than 1, does not name `log.jsonl`
+        on standard error, or changes a byte of the log that the first run wrote (or any other file
+        of the run folder).
+
+        Guard, delivered early by S1.
+        """
+        first = self.convert()
+        self.assertEqual(first.returncode, 0, message(first))
+        before = snapshot(self.run_dir)
+        second = self.convert()
+        self.assertEqual(second.returncode, 1, message(second))
+        self.assertIn("log.jsonl", second.stderr)
+        self.assertNoWrite(self.run_dir, before, second)
+
+
+class LedgerRefusedTest(RefusedCase):
+    """Requirement An old ledger that does not convert is refused."""
+
+    def test_a_ledger_that_does_not_parse(self):
+        """Scenario: A ledger that does not parse
+        Fails when: the converter on a `questions.yaml` that is not valid YAML exits other than 1,
+        does not name `questions.yaml` on standard error, or leaves a `log.jsonl`.
+
+        Guard, delivered early by S1.
+        """
+        run_dir = self.refused("not-yaml")
+        before = snapshot(run_dir)
+        done = self.convert(run_dir)
+        self.assertEqual(done.returncode, 1, message(done))
+        self.assertIn("questions.yaml", done.stderr)
+        self.assertFalse((run_dir / "log.jsonl").exists(), message(done))
+        self.assertNoWrite(run_dir, before, done)
+
+    def test_a_record_that_maps_to_no_type(self):
+        """Scenario: A record that maps to no type
+        Fails when: the converter turns the entry `q3` of the kind `hunch`, the last of the ledger,
+        into a record or skips it (exit other than 1), does not name `q3` on standard error, or
+        writes any record at all (the records of `q1` and `q2`, which come first and map, included).
+
+        Guard, delivered early by S1.
+        """
+        run_dir = self.refused("unmapped-kind")
+        before = snapshot(run_dir)
+        done = self.convert(run_dir)
+        self.assertEqual(done.returncode, 1, message(done))
+        self.assertTrue(re.search(r"\bq3\b", done.stderr), "standard error names no q3:\n" + done.stderr)
+        self.assertFalse((run_dir / "log.jsonl").exists(), message(done))
+        self.assertNoWrite(run_dir, before, done)
+
+    def test_each_record_that_maps_to_no_type_is_named(self):
+        """Scenario: A record that maps to no type (two such entries: one line for each cause)
+        Fails when: the converter stops at the first entry that maps to no type and names only it:
+        standard error must name `q2` (kind `hunch`) and `q3` (kind `note`), each on a line of its
+        own, with exit 1 and no write.
+        """
+        run_dir = self.refused("unmapped-kinds")
+        before = snapshot(run_dir)
+        done = self.convert(run_dir)
+        self.assertEqual(done.returncode, 1, message(done))
+        q2 = [line for line in done.stderr.splitlines() if re.search(r"\bq2\b", line)]
+        q3 = [line for line in done.stderr.splitlines() if re.search(r"\bq3\b", line)]
+        self.assertTrue(q2, "standard error names no q2:\n" + done.stderr)
+        self.assertTrue(q3, "standard error names no q3:\n" + done.stderr)
+        self.assertTrue(set(q2).isdisjoint(q3), "q2 and q3 share a line:\n" + done.stderr)
+        self.assertNoWrite(run_dir, before, done)
+
+    def test_an_entry_and_a_step_are_both_named(self):
+        """Scenario: A record that maps to no type; An event of a step it cannot map (both in one run)
+        Fails when: the converter stops at the first of two causes: standard error must name the
+        entry `q3` of the kind `hunch` and list the step `runbook-run` of the run file, with exit 1
+        and no write.
+        """
+        run_dir = self.refused("unmapped-kind")
+        shutil.copyfile(REFUSED / "runbook-step" / "run.yaml", run_dir / "run.yaml")
+        before = snapshot(run_dir)
+        done = self.convert(run_dir)
+        self.assertEqual(done.returncode, 1, message(done))
+        self.assertTrue(re.search(r"\bq3\b", done.stderr), "standard error names no q3:\n" + done.stderr)
+        self.assertIn("runbook-run", done.stderr)
+        self.assertNoWrite(run_dir, before, done)
+
+
+class DryRunTest(ConvertCase):
+    """Requirement A dry run writes nothing."""
+
+    def test_a_dry_run(self):
+        """Scenario: A dry run
+        Fails when: `--dry-run` exits other than 0, prints no line with the count of a record type
+        that a conversion of the fixture writes (want 1, question 2, answer 1, event 2), or writes a
+        file into the run folder (`log.jsonl`, `log.lock` or any other).
+
+        Guard, delivered early by S1.
+        """
+        before = snapshot(self.run_dir)
+        done = self.command(CONVERT, "--dry-run")
+        self.assertEqual(done.returncode, 0, message(done))
+        lines = done.stdout.splitlines()
+        for kind, count in COUNTS.items():
+            with self.subTest(type=kind):
+                self.assertTrue(
+                    any(re.search(r"\b%s\b" % kind, line) and re.search(r"\b%d\b" % count, line)
+                        for line in lines),
+                    "no line of the output gives the count %d of %s:\n%s" % (count, kind, done.stdout))
+        self.assertFalse((self.run_dir / "log.jsonl").exists())
+        self.assertEqual(snapshot(self.run_dir), before)
+
+
+class MissingTest(ConvertCase):
+    """Requirement A wrong call and a missing file are exit 2."""
+
+    def test_no_run_folder(self):
+        """Scenario: No run folder
+        Fails when: a `--run` that names no folder gives an exit other than 2, or makes the folder.
+
+        Guard, delivered early by S1.
+        """
+        missing = self.home / ".i2c" / "runs" / "-scratch-project" / "no-such-run"
+        done = self.convert(missing)
+        self.assertEqual(done.returncode, 2, message(done))
+        self.assertFalse(missing.exists())
+
+    def test_a_wrong_call(self):
+        """Scenario: No run folder (the requirement: a wrong call is exit 2 too)
+        Fails when: a call with no `--run`, or with an option the converter does not know, exits
+        other than 2 or writes a log.
+
+        Guard, delivered early by S1.
+        """
+        for args in ([], ["--run", str(self.run_dir), "--force"]):
+            with self.subTest(args=args):
+                done = subprocess.run([sys.executable, str(CONVERT), *args], capture_output=True, text=True,
+                                      env=clean_env(self.home), cwd=str(self.tmp), timeout=120)
+                self.assertEqual(done.returncode, 2, message(done))
+                self.assertFalse((self.run_dir / "log.jsonl").exists())
+
+    def test_no_ledger(self):
+        """Scenario: No ledger
+        Fails when: a run folder that holds `run.yaml` and no `questions.yaml`, with no `--ledger`,
+        gives an exit other than 2, standard error does not name `questions.yaml`, or a log is written.
+
+        Guard, delivered early by S1.
+        """
+        (self.run_dir / "questions.yaml").unlink()
+        done = self.convert()
+        self.assertEqual(done.returncode, 2, message(done))
+        self.assertIn("questions.yaml", done.stderr)
+        self.assertFalse((self.run_dir / "log.jsonl").exists())
+
+
+class ChangeFolderLedgerTest(ConvertCase):
+    """Requirement A ledger of a change folder can be named."""
+
+    def test_a_ledger_in_the_change_folder(self):
+        """Scenario: A ledger in the change folder
+        Fails when: `--ledger openspec/changes/heron-count/questions.yaml` on a run folder that holds
+        only `run.yaml` is refused, or the log in the run folder does not hold the records of that
+        ledger (the idea, both questions, the answer) and of that run file (both events), or a log is
+        written beside the ledger in the change folder.
+
+        Guard, delivered early by S1.
+        """
+        repo = self.tmp / "repo"
+        change = repo / "openspec" / "changes" / "heron-count"
+        change.mkdir(parents=True)
+        (self.run_dir / "questions.yaml").replace(change / "questions.yaml")
+        (self.run_dir / "questions.yaml.sha256").unlink()
+        self.assertEqual(sorted(p.name for p in self.run_dir.iterdir()), ["run.yaml"])
+        done = self.command(CONVERT, "--ledger", "openspec/changes/heron-count/questions.yaml", cwd=repo)
+        self.assertEqual(done.returncode, 0, message(done))
+        records = self.records()
+        self.assertIn((IDEA, True), [(r["body"].get("text"), r["body"].get("idea"))
+                                     for r in records if r.get("type") == "want"])
+        self.assertEqual(sorted(r["body"].get("ask") for r in records if r.get("type") == "question"),
+                         sorted([SETTLED_ASK, OPEN_ASK]))
+        self.assertEqual(len(of_type(records, "answer")), 1)
+        self.assertEqual([(r["body"].get("kind"), r.get("at")) for r in of_type(records, "event")],
+                         [("started", STARTED_AT), ("ended", ENDED_AT)])
+        self.assertFalse((change / "log.jsonl").exists())
+
+
+class HomePathTest(FixtureCase):
+    """Requirement No home path stands in a converted log: every path under the home folder, in
+    every field of every record, and no path outside it."""
+
+    def home_run(self):
+        run_dir = self.fixture("home-path")
+        ledger = run_dir / "questions.yaml"
+        ledger.write_text(ledger.read_text(encoding="utf-8").replace(HOME_MARK, str(self.home)),
+                          encoding="utf-8")
+        return run_dir, self.converted(run_dir)
+
+    def test_a_path_in_an_old_field(self):
+        """Scenario: A path in an old field
+        Fails when: the evidence folder under the home folder is not written `<home>/evidence/...`
+        in the record of the entry, or a line of the log still holds the home folder.
+
+        Guard, delivered early by the core of change 1 (its home path rewrite).
+        """
+        run_dir, records = self.home_run()
+        question = self.single(records, "q1", "question")
+        self.assertIn("<home>/evidence/01-stone-tally", question["body"].get("evidence") or [])
+        text = (run_dir / "log.jsonl").read_text(encoding="utf-8")
+        for home in {str(self.home), str(self.home.resolve())}:
+            self.assertNotIn(home, text)
+
+    def test_every_field_with_a_home_path(self):
+        """Scenario: A path in an old field (each field: a claim's source, a mark's why, a background,
+        the rule of an answer, an evidence folder)
+        Fails when: a path under the home folder in one of these fields of the fixture is not
+        written with `<home>/` in place of the home folder.
+
+        Guard, delivered early by the core of change 1 (its home path rewrite).
+        """
+        _, records = self.home_run()
+        question = self.single(records, "q1", "question")
+        answer = naming(records, question, "answer")
+        self.assertEqual(len(answer), 1, answer)
+        found = {
+            "claim source": self.single(records, "c1", "claim")["body"].get("source"),
+            "critical why": of_type(records, "critical")[0]["body"].get("why"),
+            "background": question["body"].get("background"),
+            "answer rule": answer[0]["body"].get("rule"),
+        }
+        expected = {
+            "claim source": "<home>/notes/pond/fish.md:3",
+            "critical why": "The count in <home>/notes/count.md cannot be made again.",
+            "background": "The notes in <home>/notes/pond.md say the pond is quiet at dawn.",
+            "answer rule": "<home>/rules/counting.md",
+        }
+        for field, value in expected.items():
+            with self.subTest(field=field):
+                self.assertIn(value, found[field] or "")
+
+    def test_a_path_outside_the_home_folder_stays(self):
+        """Scenario: A path in an old field (the other side: a path that is not under the home folder)
+        Fails when: the evidence folder `/opt/heron/evidence/02-reeds`, which is not under the home
+        folder, is rewritten or lost.
+
+        Guard, delivered early by the core of change 1 (its home path rewrite).
+        """
+        _, records = self.home_run()
+        question = self.single(records, "q1", "question")
+        self.assertIn("/opt/heron/evidence/02-reeds", question["body"].get("evidence") or [])
+
+
+class DoneWhenS3Test(RefusedCase):
+    """Done when of slice S3: the converter refuses a second run, a ledger that does not parse and a
+    record that maps to no type with exit 1 and no write, and leaves each old file as it was."""
+
+    def test_done_when_each_refusal_writes_nothing(self):
+        """Scenario: Done when
+        Fails when: one of the three refusals exits other than 1, or the run folder after it holds
+        another file or other bytes than before (a log, a lock, a changed ledger, hash or run file).
+
+        Guard, delivered early by S1.
+        """
+        second = self.copy_run(self.home / ".i2c" / "runs" / "-scratch-project" / "second")
+        first = self.convert(second)
+        self.assertEqual(first.returncode, 0, message(first))
+        for run_dir in (second, self.refused("not-yaml"), self.refused("unmapped-kind")):
+            with self.subTest(run=run_dir.name):
+                before = snapshot(run_dir)
+                done = self.convert(run_dir)
+                self.assertEqual(done.returncode, 1, message(done))
+                self.assertNoWrite(run_dir, before, done)
+
+
 if __name__ == "__main__":
     unittest.main()
