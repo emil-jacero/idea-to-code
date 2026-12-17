@@ -2,7 +2,7 @@
 
 The design of a change is settled in four levels, from the most abstract to the most concrete: Product design, Architecture design, Program design, and Slices and tests. They are the stages 3 to 6 of the Idea phase that `SKILL.md` names. Each level builds on the settled levels above it. `SKILL.md` runs the grill through these levels in step 4.
 
-| Level | Scope of its entries | What it settles |
+| Level | Scope of its records | What it settles |
 | --- | --- | --- |
 | Product design | `product` | What the change does for its user, and what it leaves out |
 | Architecture design | `architecture` | The parts, their boundaries and the technology that the change rests on, and the seam of each part |
@@ -12,34 +12,35 @@ The design of a change is settled in four levels, from the most abstract to the 
 ## The order
 
 - Ask the open decisions of a level only when no decision of a level above it is open. Among the questions that the frontier of the grill allows, the level that stands highest in the table goes first.
-- A level with no decision that needs the owner makes no stop. Settle its own choices yourself with `ledger.py choice`, and go on to the next level with no question and no request for approval. The session stops for the owner at an open decision and at the plan gate, and nowhere else between two levels.
+- A level with no decision that needs the owner makes no stop. Settle its own choices yourself, each a `decision` written with `context-record add decision`, and go on to the next level with no question and no request for approval. The session stops for the owner at an open decision and at the plan gate, and nowhere else between two levels.
 - Ask a point of Program design (the file or package that holds a part, a type and its fields, a function signature, the call path) only as The topics of Program design below says.
-- In Slices and tests, read the `CUT.md` of the `idea-to-code:grilling` skill, cut the change into slices as it says, and record the cut as one entry of the scope `slices`, with `--opened-by` the entry whose answer opened it. Each slice takes its seam from the seam map, as The seam map below says.
+- In Slices and tests, read the `CUT.md` of the `idea-to-code:grilling` skill, cut the change into slices as it says, and record the cut as one record of the scope `slices`, with `--opened-by` the record whose answer opened it. Each slice takes its seam from the seam map, as The seam map below says.
 
-## The entries of a level
+## The records of a level
 
-- Each entry names the entry whose answer opened it: run `ledger.py ask` and `ledger.py choice` with `--opened-by <id>` of that entry. An entry that no answer opened names `idea`, with `--opened-by idea`.
-- Each entry takes the scope of its level, the level that it is asked at: `--scope product`, `--scope architecture`, `--scope program-design` or `--scope slices`.
+- Each `question` and each `decision` names the record whose answer opened it: run `context-record add question` and `context-record add decision` with `--opened-by <id>` of that record. A record that no answer opened names the `want` of the idea, with `--opened-by` its id.
+- Each record takes the scope of its level, the level that it is asked at: `--scope product`, `--scope architecture`, `--scope program-design` or `--scope slices`.
+- A choice of the agent is a `decision` with its reason, and every decision of the agent can hold a doubt (The doubts below).
 
 ## A wrong decision of a level above
 
-- A level that finds a decision of a level above it wrong replaces that decision at its own level, never at the level where the flaw showed: run `ledger.py replace` on the settled entry, and ask the owner only when the replaced decision was an owner decision.
-- The replacing entry takes the scope of the replaced decision, so a wrong decision of Architecture design that Program design finds gets a replacing entry with `--scope architecture`.
-- The replacing entry takes the parent of the replaced entry, and `--opened-by` changes it only when another entry opened the new decision.
+- A level that finds a decision of a level above it wrong replaces that decision at its own level, never at the level where the flaw showed: write a `decision` or a `question` with `--replaces <id>` of the settled record, and ask the owner only when the replaced decision was an owner decision.
+- The replacing record takes the scope of the replaced decision, so a wrong decision of Architecture design that Program design finds gets a replacing record with `--scope architecture`.
+- The replacing record takes the parent of the replaced record, and `--opened-by` changes it only when another record opened the new decision.
 - The grill goes on at the level of the replaced decision: settle that level again, and ask no question of a level above it.
 
 ## The second look
 
-- Each decision that the replaced one opened gets a second look: when the replacement is settled with another answer, the tool marks each settled entry that the replaced decision opened, through each earlier replacement of it, with `second_look`, and `ledger.py settled` lists it as waiting.
-- The second look comes before another choice or question of the lower level: run `ledger.py settled`, and give each marked entry its look first.
-- Keep a marked choice with `ledger.py keep --id <id> --why "<one sentence>"`, or replace it with `ledger.py replace`: keep it when it still stands on the new answer, and replace it when it does not.
-- A kept choice asks the owner nothing.
-- A marked choice by a rule or a delegated one is kept in the same way: with `keep`, or replaced.
-- A marked answer of the owner is asked again as a question that replaces it: run `ledger.py replace` with the same options and the earlier answer as the recommendation.
-- The session never keeps an answer of the owner by itself, and `keep` refuses it.
+- Each decision that the replaced record opened gets a second look: when the replacement is settled with another answer, `context-record check --settled` lists each decision that the replaced record opened, through each earlier replacement of it, as `decision waits for a second look`.
+- The second look comes before another choice or question of the lower level: run `context-record check --settled --run <run folder>`, and give each listed decision its look first.
+- Keep a marked decision with `context-record add status --about <decision id> --state kept --why "<one sentence>"`, or replace it with a `decision` that has `--replaces`: keep it when it still stands on the new answer, and replace it when it does not.
+- A kept decision asks the owner nothing.
+- A marked decision by a rule or a delegated one is kept in the same way: with a `status` `kept`, or replaced.
+- A marked answer of the owner is asked again as a `question` with `--replaces`, with the same options and the earlier answer as the recommendation.
+- The session never keeps an answer of the owner by itself.
 - The write stage starts only when the owner has answered each marked answer of the owner.
-- When the owner gives the same answer again, the replacement marks nothing and no entry waits for a second look.
-- Keep or replace each marked choice before the write stage starts.
+- When the owner gives the same answer again, the replacement marks nothing and no decision waits for a second look.
+- Keep or replace each marked decision before the write stage starts.
 
 ## Critical behaviours
 
@@ -52,18 +53,18 @@ At Product design, the session marks each behaviour of the change that is critic
 
 A repo adds criteria of the project in its test strategy document, as lines under its section `Criteria of a critical behaviour`; a mark may take its criterion from that section.
 
-A mark names one requirement of the change, one criterion and one sentence why. Write it with `ledger.py critical add --behaviour "<name of the requirement>" --criterion <money|lost-data|security|public-contract> --why "<one sentence>"`, where `--criterion` also takes a criterion of the project, spelled as the test strategy document spells it. The session asks the owner nothing for a mark. When no behaviour of the change meets a criterion, the session writes no mark, and `decisions.md` says that no behaviour of the change is marked as critical.
+A mark names one requirement of the change, one criterion and one sentence why. Write it with `context-record add critical --behaviour "<name of the requirement>" --criterion <money|lost-data|security|public-contract> --why "<one sentence>"`, where `--criterion` also takes a criterion of the project, spelled as the test strategy document spells it. The session asks the owner nothing for a mark. When no behaviour of the change meets a criterion, the session writes no mark, and `decisions.md` says that no behaviour of the change is marked as critical.
 
 ## The seam map
 
 The session settles the seams at Architecture design, after the parts of the change are settled and before a choice of Program design. Read the `SEAM.md` of the `idea-to-code:grilling` skill when the parts are settled, and settle the seam of each part as it says.
 
-- Each seam entry has the scope `architecture`.
+- Each seam record has the scope `architecture`.
 - Where `repo.test_strategy` names a test strategy document, read it when Architecture design starts: the seam map and the critical marks take their kinds of test, their stand-ins and their criteria of the project from it. A repo with no `repo.test_strategy` has no such document, and the session works as it does without one.
-- A seam row takes the kinds of test and the stand-ins of the document where they fit its part. A row that differs from the document says why in its ledger entry.
+- A seam row takes the kinds of test and the stand-ins of the document where they fit its part. A row that differs from the document says why in its record.
 - After the seams are settled, run the gap check of `SEAM.md`.
 - The stage Slices and tests asks no seam.
-- A run that resumes keeps a settled seam entry of the scope `slices`, and settles that seam no second time.
+- A run that resumes keeps a settled seam record of the scope `slices`, and settles that seam no second time.
 
 ## The gaps of the test strategy document
 
@@ -73,10 +74,10 @@ At Architecture design, after the seams are settled and the critical marks are p
 
 - Ask the owner one question per gap, each with the edit that the session proposes: the row or the line that would fill the gap, written out in the question.
 - Put the questions on all the gaps of the change in one message, in the Inbox with Plannotator on and in the chat with it off. This is one of the two batches that the one question per message of the `idea-to-code:grilling` skill allows, the other being the two cards of one level. Send the questions on the gaps together, and keep each gap its own question inside that message.
-- Record each question with `ledger.py ask` and `--phase idea`, as every question to the owner.
+- Write each question with `context-record add question`, as every question to the owner.
 - Keep an accepted edit as a capture in `captures/` of the run folder, with `Target: <path of the document>` as its first line, and under it the row or the line as the owner accepted it. A declined edit leaves no capture.
 - The write stage writes the capture into the document, and the plan commit holds it: the session edits the document of the checkout at no point during the grill.
-- A critical mark whose criterion comes from an accepted edit waits too, because `ledger.py critical add` takes a criterion of the project only from the document in the checkout. The write stage adds that mark after it has written the capture of the criterion, as step 8 of `WRITE.md` says.
+- A critical mark whose criterion comes from an accepted edit waits too, because `context-record add critical` takes a criterion of the project only from the document in the checkout. The write stage adds that mark after it has written the capture of the criterion, as step 8 of `WRITE.md` says.
 
 A repo with no `repo.test_strategy` has no document, so the session asks no question on a document and offers none to start.
 
@@ -87,7 +88,7 @@ Program design works through four topics: interfaces, libraries, errors, and lay
 - Interfaces: the result is the interface sheet, one block for each seam of the seam map that is an interface.
 - Libraries: the result is the Libraries section of the design, and the library check of Side work below runs for each library that the change adds or whose version it changes, except where the `idea-to-code:library-check` skill says that the check does not run.
 - Errors: the result is the errors on the interface sheet, in the block of the part that can fail.
-- Layout and names: the result is choices in the ledger.
+- Layout and names: the result is decisions in the log.
 - The session loads the `idea-to-code:codebase-design` skill before it settles the first block of the interface sheet.
 
 The config file switches each topic: `repo.program_design.interfaces`, `repo.program_design.libraries`, `repo.program_design.errors` and `repo.program_design.layout_and_names`, each `on` or `off`, and `on` when the key is absent. A topic that is `on` runs as above.
@@ -95,12 +96,12 @@ The config file switches each topic: `repo.program_design.interfaces`, `repo.pro
 When a topic is `off`:
 
 - The session decides the topic alone, on its own authority.
-- The session records each point of the topic, with two real options or not, as a choice of its own with `ledger.py choice`, and asks the owner nothing on it.
+- The session records each point of the topic, with two real options or not, as a `decision` of its own, and asks the owner nothing on it.
 - The result of the topic still stands in the plan, where the list above puts it.
 - A point of the five kinds of decision of the owner (scope, a public contract, a breaking change, a security trade-off, a new dependency) still goes to the owner as a question.
 - A library new to the repo stays a question to the owner with its library sheet, as it is with the topic `on`.
 
-A point of a topic is a question to the owner only when it has two real options and no written rule settles it. The files of the written standards of the repo count as written rules: the guide of the repo, a decision record, the glossary, a spec, and each file of the list of written standards. A point that one of them settles is a choice by that rule: run `ledger.py choice --by rule --rule <file>`, naming the file of the standard that settles it, and ask the owner nothing. Otherwise, with only one sensible option, record a choice of your own with `ledger.py choice` and ask the owner nothing.
+A point of a topic is a question to the owner only when it has two real options and no written rule settles it. The files of the written standards of the repo count as written rules: the guide of the repo, a decision record, the glossary, a spec, and each file of the list of written standards. A point that one of them settles is a choice by that rule: write the `decision` with `--by rule --rule <file>`, naming the file of the standard that settles it, and ask the owner nothing. One option is then enough. Otherwise, with only one sensible option, record a `decision` of your own and ask the owner nothing.
 
 ### The topic libraries
 
@@ -119,10 +120,10 @@ After an answer of the owner on a point of a topic of Program design, read `KEEP
 
 ## The doubts
 
-- At the end of Program design, run `ledger.py doubt --id <id> --text "<one sentence>"` on the choices of your own that you are least sure of: at least one and at most five.
+- At the end of Program design, mark the decisions of your own that you are least sure of with a doubt: at least one and at most five. Write a `decision` that `--replaces` the decision, with the same options and pick and `--doubt "<one sentence>"`.
 - Each doubt is one sentence on what could make the choice wrong.
-- Every settled entry that the agent answered can take a doubt, whichever command wrote it, a replacing entry included.
-- With no choice of the agent, because every decision was the owner's, the session marks nothing and writes no doubt.
+- Every decision of the agent can take a doubt, a replacing decision included.
+- With no decision of the agent, because every decision was the owner's, the session marks nothing and writes no doubt.
 
 ## The cards
 
@@ -162,8 +163,8 @@ A card is one multi-choice question that ends a level: the ADR card for decision
 A prototype, a research run and a diagnosis of a bug are side work, and so is a record of a term or of a decision outside the cards. Side work is a branch from the level that needs it, and it is no stage. Run it as the `idea-to-code:grilling` skill says, and go on at that level with the finding.
 
 - A research run or a runnable check gets its own folder before it starts, as The folder of a side step in the `RUN.md` of the `idea-to-code:grilling` skill says.
-- While the research runs in the background, its entry keeps the status `open`, and you ask the other open points of the level meanwhile.
-- When the finding is back, it settles the point at its level: write the finding into the entry of the point, in the level where the point was opened, and go on.
+- While the research runs in the background, its question stays open, and you ask the other open points of the level meanwhile.
+- When the finding is back, it settles the point at its level: name the folder of the finding in the `evidence` of the record of the point, in the level where the point was opened, and go on.
 - A logic demo or a UI prototype pauses the grill until its finding is back.
 - The library check of the `idea-to-code:library-check` skill is side work of Program design. It runs in a folder of the evidence of the run that you name before the check starts, and it runs before the question on the library.
 - When `repo.side_steps` is `off` in `i2c.yaml`, run no side work: put each open assumption to the owner as one question at its level.
