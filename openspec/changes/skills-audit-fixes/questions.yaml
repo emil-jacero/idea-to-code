@@ -124,8 +124,8 @@ claims:
   - id: "c25"
     claim: "Open draft pull requests of other runs change files under skills/: the context system (six parts) and the guided review"
     mark: true
-    source: "the list of open pull requests of the repo, read again at the write stage"
-    read_at: "91cb192"
+    source: "the list of open pull requests of the repo, read again before the first slice"
+    read_at: "4f191d8"
   - id: "c26"
     claim: "The change modifies the requirement Each sub-agent of the flow has a size"
     mark: true

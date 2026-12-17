@@ -20,6 +20,8 @@ Show this to the user, then immediately proceed to Step 2. The user reads and th
 
 Spawn 3+ sub-agents in parallel, each with a fresh context window. Each must produce a **radically different** interface for the deepened module.
 
+Each runs at the size `medium`; [MODELS.md](../grilling/MODELS.md) holds the model of that size, and you name no model.
+
 Prompt each sub-agent with a separate technical brief (file paths, coupling details, dependency category from [DEEPENING.md](DEEPENING.md), what sits behind the seam). The brief is independent of the user-facing problem-space explanation in Step 1. Give each agent a different design constraint:
 
 - Agent 1: "Minimize the interface: aim for 1 to 3 entry points max. Maximise leverage per entry point."

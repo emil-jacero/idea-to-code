@@ -4,9 +4,9 @@ Each slice is a slice of text only. The wording of each edit stands in `design.m
 
 ## 1. The sizes of the sub-agents
 
-- [ ] 1.1 Replace the table of `skills/grilling/MODELS.md` with the table of five types of task, and add the sentence on the exception and the sentence on why Judge is `large`; verify that the table holds five rows and that each role of the old table stands in one row or in the exception.
-- [ ] 1.2 Name the size `small` for the mechanical sub-agent in `skills/verify/SKILL.md` and `skills/slice-build/READERS.md`; verify with a search of `skills/` for "mechanical sub-agent" that no hit names `medium`.
-- [ ] 1.3 Name the size `medium` for the sub-agents of design-it-twice in `skills/codebase-design/DESIGN-IT-TWICE.md`, with the link to `MODELS.md`; verify that the check command passes, which proves the link.
+- [x] 1.1 Replace the table of `skills/grilling/MODELS.md` with the table of five types of task, and add the sentence on the exception and the sentence on why Judge is `large`; verify that the table holds five rows and that each role of the old table stands in one row or in the exception.
+- [x] 1.2 Name the size `small` for the mechanical sub-agent in `skills/verify/SKILL.md` and `skills/slice-build/READERS.md`; verify with a search of `skills/` for "mechanical sub-agent" that no hit names `medium`.
+- [x] 1.3 Name the size `medium` for the sub-agents of design-it-twice in `skills/codebase-design/DESIGN-IT-TWICE.md`, with the link to `MODELS.md`; verify that the check command passes, which proves the link.
 
 ## 2. The review briefs and the commit title
 
