@@ -127,13 +127,15 @@ About: exactly a `question` (`about: [question]`). States a status may set: none
 | Field | Type | Required | Allowed values | Meaning |
 | --- | --- | --- | --- | --- |
 | `choice` | string | no | a label of the question (`context-record` checks it) | The picked label. `context-inbox` joins several picks with a comma and a space, and does not check them. |
+| `picks` | list of strings | no | labels of a card, or `None of these` alone | The ticked boxes of a card (a question of the kind `multi`), in the order of the boxes. `context-record answer --pick` writes it and checks it against the card; `context-inbox` writes it from the ticks of the Inbox. |
 | `other` | string | no | any | The answerer's own words, when no label fits. |
-| `why` | string | no | any | The reason. Needed when the owner picks a label other than the recommended one (see question). |
+| `why` | string | no | any | The reason: of a chat answer, of a delegated answer or of a rule. Needed when the owner picks a label other than the recommended one and gives no `note` (see question). A card needs none. |
+| `note` | string | no | any | The owner's note from the Inbox, verbatim, on an answer of any kind of question. `context-inbox` writes it, with the same words as `quote`. A note meets the need of a why. `context-record answer` takes no `--note`. |
 | `quote` | string | no | any | The owner's words as said. Required by `context-record` when `by` is `owner`. `context-inbox` leaves it out when the card has no note. |
 | `rule` | string | no | any | Name of the rule, with `by` `rule`. |
 | `delegated` | boolean | no | true or false | True when an agent answered for the owner under the autonomy rule. |
 
-Exactly one of `choice` and `other` is set by `context-record answer`; the type file does not require either.
+Exactly one of `choice` (`picks` on a card) and `other` is set by `context-record answer`; the type file does not require either.
 
 ### artifact
 
@@ -248,7 +250,7 @@ About: any record. States a status may set: `kept`.
 | `evidence` | list of strings | no | any | Paths of evidence folders. |
 | `rule` | string | no | any | Name of the rule, with `by` `rule`. |
 
-Replay: `replace_field: replaces`. The `second_look` rule fills `second_looks`: a decision whose `opened_by` record was replaced, and whose newest replacement was settled by an `answer`, waits for a second look when that answer's label (`choice`, else `other`) differs from the label of the newest answer of the replaced record, or when the replaced record has no answer. It waits until a status `kept` names it or a later decision replaces it.
+Replay: `replace_field: replaces`. The `second_look` rule fills `second_looks`: a decision whose `opened_by` record was replaced, and whose newest replacement was settled by an `answer`, waits for a second look when that answer's label (`choice`, else `other`, else the set of `picks`) differs from the label of the newest answer of the replaced record, or when the replaced record has no answer. It waits until a status `kept` names it or a later decision replaces it.
 
 ### event
 
@@ -345,9 +347,12 @@ About: any record. States a status may set: `sent`, `dropped`.
 | `background` | string | yes | any | What the owner needs to know to answer. |
 | `choice` | group | unless `kind` is `text` | list of groups; sub-fields below | The options. |
 | `choice.label` | string | yes | any | The label of an option. |
-| `choice.pro` | string | no | any | What speaks for it. |
-| `choice.con` | string | no | any | What speaks against it. |
-| `recommended` | string | no | a `label` of `choice` | The label the asker recommends. |
+| `choice.detail` | string | no | any, one line | The detail of a box. A card only (`kind` `multi`); any other kind refuses it. |
+| `choice.pro` | string | no | any | What speaks for it. Not on a card. |
+| `choice.con` | string | no | any | What speaks against it. Not on a card. |
+| `recommended` | string | no | a `label` of `choice` | The label the asker recommends. Not on a card. |
+| `recommended_picks` | list of strings | on a card | labels of `choice`, or `None of these` alone | The labels the asker recommends on a card. A card needs it; another kind refuses it. |
+| `predicted_picks` | list of strings | no | the same | The labels the agent expects on a card. Another kind refuses it. |
 | `why` | string | no | any | The reason for the recommendation. |
 | `kind` | string | no | `single`, `multi`, `text` | The form of the answer. |
 | `stakes` | string | no | any | What is at stake. |
@@ -357,15 +362,17 @@ About: any record. States a status may set: `sent`, `dropped`.
 | `opened_by` | string | no | a record id | The record that opened it. Added to `about`. |
 | `replaces` | string | no | a record id | The question it replaces. Added to `about`. |
 | `evidence` | list of strings | no | any | Paths of evidence folders. |
-| `predicted` | string | no | any | The label the agent expects. |
+| `predicted` | string | no | any | The label the agent expects. Not on a card. |
 
 Replay:
 
 - `replace_field: replaces`.
 - `open` rule, list `open_questions`: a question is open until an `answer` names it, a status `dropped` names it, or a later question replaces it.
-- `lacks` rule, list `needs_why`: a question needs a why when the newest `answer` that names it is by `owner`, has a `choice` that differs from the question's `recommended`, and has no `why`.
+- `lacks` rule, list `needs_why`: a question needs a why when the newest `answer` that names it is by `owner`, has a `choice` that differs from the question's `recommended`, and has neither a `why` nor a `note`.
 
 `context-record add question` refuses a question whose first line (see `first_line_key`) equals that of an open question of the run.
+
+A **card** is a question of the kind `multi`: the owner ticks none, one or several boxes. `add question --kind multi` takes a `--detail` after each `--choice` and `--recommended-picks` (and `--predicted-picks`) once for each label. The type file refuses, with exit 1, nothing written, each cause on a line of standard error: on a card a `pro`, a `con`, a `recommended`, a `predicted`, or no `recommended_picks`; a box labelled `None of these` in any case (the label stands once, in the type file: the prints add that box last); a label that holds a dash with a space on each side, which the Inbox reads as the start of the detail; two boxes with one label; a pick that is no label; `None of these` beside another label; and a `detail`, `recommended_picks` or `predicted_picks` on a question of another kind. A question that replaces a card is written as a card again.
 
 ### status
 
@@ -435,8 +442,12 @@ A type file is `skills/context/context_core/types/<name>.yaml`. `types()` loads 
 | `min` | For an integer field: the lowest value. |
 | `at_most` | For an integer field: the name of another integer field of the body that the value may not exceed. |
 | `required_when_above` | Map of body field to a whole number: the field is required when a named field holds a whole number above it. |
+| `only_when` | Map of body field to value: the field may be set only when every named field has its value (`detail`, `recommended_picks` and `predicted_picks` of `question` hold `{kind: multi}`). Also a sub-field of a group. |
+| `not_when` | Map of body field to value: the field is refused when any named field has its value (`pro`, `con`, `recommended` and `predicted` hold `{kind: multi}`). Also a sub-field of a group. |
+| `labels_of` | For a list field: the name of a group field. Each item must be a label of the group, or the group's reserved label alone; no item stands twice. |
 | `label_of` | Name of a group field: the value must be one of its labels. Checked only when the group itself passes its checks. |
 | `names` | The value `about`: the value of the field is a record id and is added to `about`. |
+| `label_rules` | For a group: `when` (a map of body field to value; the rules apply only then), `reserved` (a label that no item may take, in any case, and that a `labels_of` list may hold alone), `distinct` (no label twice) and `avoid` (strings that no label may hold). |
 | `fields` | For a group: the sub-fields (name to spec, with `required` and string values only). The first sub-field is the label of an item. A key of an item that is no sub-field is kept and not checked. |
 
 ### Replay rules
@@ -446,8 +457,8 @@ Each rule has a `rule` kind and the name of the list (`list`) or map (`map`) of 
 | Kind | Keys | What it does |
 | --- | --- | --- |
 | `open` | `list`, `until` (types), `states`, `replaced` | A record of the type goes in `list` until a record of a type in `until` names it, a status sets a state in `states`, or (with `replaced`) a later record replaces it. |
-| `lacks` | `list`, `of`, `by`, `field`, `differs_from`, `lacks` | A record goes in `list` when the newest record of type `of` that names it is by `by`, has a `field` value that differs from the record's `differs_from` field (both set and non-empty), and leaves the field `lacks` empty. |
-| `second_look` | `list`, `link`, `settled_by`, `label` (fields), `states`, `replaced` | A record goes in `list` when the record its `link` field names was replaced, and the newest replacement was settled by a record of type `settled_by` whose label (the first set field of `label`) differs from the label of the newest such record of the replaced record, or the replaced record has no such record. Left out when a state in `states` was set on it or (with `replaced`) it was replaced. |
+| `lacks` | `list`, `of`, `by`, `field`, `differs_from`, `lacks` | A record goes in `list` when the newest record of type `of` that names it is by `by`, has a `field` value that differs from the record's `differs_from` field (both set and non-empty), and leaves the field `lacks` empty. `lacks` is one field or a list of fields, any one of which meets the need (`[why, note]` for `question`). |
+| `second_look` | `list`, `link`, `settled_by`, `label` (fields), `states`, `replaced` | A record goes in `list` when the record its `link` field names was replaced, and the newest replacement was settled by a record of type `settled_by` whose label (the first set field of `label`; a list is the set of its items, so the same picks in another order are no difference) differs from the label of the newest such record of the replaced record, or the replaced record has no such record. Left out when a state in `states` was set on it or (with `replaced`) it was replaced. |
 | `chain` | `map`, `field` | The map holds, for the first record of each chain of records of the type, the newest value of `field`. |
 
 ### Checks the core applies to a body
@@ -528,6 +539,16 @@ All four are Python files in `skills/context/`. Exit codes common to all: 0 done
 ### 5.1 context-record
 
 Writes records and checks a log.
+
+#### answer
+
+```
+context-record answer <question id> --run <run folder> (--by owner | --delegated | --by agent | --by rule)
+    (--choice <label or letter> | --pick <label or letter or none> ... | --other <text>)
+    [--why <text>] [--quote <text>] [--rule <name>] [--phase <phase>] [--source <kind>:<ref>]
+```
+
+On a question of one pick, `--choice` or `--other`. On a card, `--pick` once for each ticked box (a label as written wins over a letter), or `--pick none` alone, or `--other`; the answer holds `picks` in the order of the boxes, or `None of these` alone. A card needs no why. Exit 1, nothing written, for: `--choice` on a card (standard error names `--pick`), `--pick` on another kind (names `--choice`), `--by agent` with no `--delegated` or `--by rule` on a card (names the owner and the delegated answer: only those settle a card), `none` beside a box (names `None of these`), and a pick that names no box (lists the labels). The answer takes no `--note`: the note of the owner comes from the Inbox, and the reader writes it.
 
 #### add
 
@@ -682,7 +703,7 @@ context-print decisions --run <run folder> [--out <file>]
 
 The print is Markdown: the title `# Decisions` and a line that says the context tool printed it; `## Least confident` (a `### <ask>` block with the decided label and `**Doubt:**` for each decision of the agent that holds a doubt, or `The agent made no decision of its own.`); `## Changed in the build` (only when an item that replaces another was made in phase `build` or `verify`: for each, `- **Before:**` with the newest answer of the replaced record, or the `pick` of a replaced `decision`, printed only when that record has one, then `- **Now:**` and `- **Decided by:**`); then one section for each level `Product design`, `Architecture design`, `Program design`, `Slices and tests` (scopes `product`, `architecture`, `program-design`, `slices`; the scope `flow` has no section), each a table `Decision | Decided | By` and, for each item, a block: `### <ask>`, the decided label, `**Why:**`, `**Kept:**` (the `why` of a status `kept`, only when it has one) and `**Not chosen:**` with a line `- <label>[: <con>]` for each option that was not picked. A `---` line stands between two blocks of a level. A level with none prints `This level holds no decision.` Product design ends with `### Critical behaviours`, a table `Behaviour | Criterion | Why | Marked by` or `No behaviour of this change is marked as critical.`
 
-An item is a `question` with an answer or a `decision`, with a `scope` of a level, that no later record replaced. A question shows its newest answer. The decisions of the agent are the items that are a `decision` by `agent` (a delegated answer is no decision of the agent); `Least confident` lists those with a doubt.
+An item is a `question` with an answer or a `decision`, with a `scope` of a level, that no later record replaced. A question shows its newest answer. A settled card stands with its picks in Decided and in the quoted line (`; ` between two, `None of these`, or the words of `other`), a `**Note:**` line with the note of the answer or `The owner gave no note.`, a `**Why:**` line only when the answer holds a why, and `**Not picked:**` with each box not picked, no con. Any other item whose answer holds a note has a `**Note:**` line after its `**Why:**` line. A card is never a decision of the agent. The decisions of the agent are the items that are a `decision` by `agent` (a delegated answer is no decision of the agent); `Least confident` lists those with a doubt.
 
 | Exit | Cause |
 | --- | --- |
@@ -727,9 +748,11 @@ context-print cards --run <run folder> [--chat]
 | Flag | Meaning |
 | --- | --- |
 | `--run` | The run folder. Required. |
-| `--chat` | Prints the chat form: the ask, the background, and the choices lettered `a.`, `b.`, ... with `Pros:` and `Cons:`, then `Recommended:` and `Why:`. Prints no key. |
+| `--chat` | Prints the chat form: the ask, the background, and the choices lettered `a.`, `b.`, ... with `Pros:` and `Cons:`, then `Recommended:` and `Why:`. Prints no key. A card has its own chat form (below). |
 
 Without `--chat`, prints one Inbox question block (`:::question` to `:::`, a blank line between two blocks) for each open question that has no status `sent`: the ask on one line, the background, a `- [ ] <label>` line for each choice with `Pros:` and `Cons:`, `Recommended:` and `Why:` (only with choices and a recommended label), then `Stakes:`, `Stopped:`, `Holds up:`. A line whose field is empty is left out. After the blocks it writes `idempotency_key: <16 hex characters>` on standard error: the first 16 characters of the SHA-256 of the question ids, joined by newlines. A question of `kind` text has no choice lines. With no waiting question, nothing is printed and the exit is 0.
+
+A card (a question of the kind `multi`) is printed as a `:::question-multi` block: the ask, the background, a `- [ ] <label>` line for each box (`- [ ] <label> — <detail>` with a detail), `- [ ] None of these`, a blank line, `Recommended: <labels>` (`A`, `A and B`, `A, B and C`; `None of these` for a card that recommends no box), `Why:`, `Stakes:`, `Stopped:`, `Holds up:` and `:::`. It holds no `Pros:` or `Cons:` line. The chat form of a card letters the boxes `a.`, `b.`, ..., puts the detail on the line under its box, puts `None of these` last with no letter, then `Recommended:` and `Why:`, and ends with the line `Answer with the letters of the boxes to tick, or with none.` The key covers cards and questions alike.
 
 Exit: 0 done; 1 the text holds a home path; 2 a wrong call or no run folder.
 
@@ -818,8 +841,9 @@ A read starts from the first line again when a file is smaller than at the last 
 | --- | --- | --- |
 | A message whose reaction was settled and delivered | `interaction` `reaction`, `of` the message id, `reaction` the label; source `inbox:<message id>#<seq>` | `owner` |
 | A card (question line) whose first line matches an open question, answered or not | `status` `sent` on the question, `ref` the card id `<message id>/<key>`; source `inbox:<message id>/<key>#<seq>` | `tool` |
-| That card, with its answer sent (`sent_reply_id` set, not skipped, a pick or own words given) | `answer`: `choice` (picks joined) or `other`, `why` and `quote` from the note (both left out with no note); source `inbox:<message id>/<key>#<seq>` | `owner` |
-| A card answered after its question was settled | `interaction` `late-answer`, `of` the card, `pick`, `text` the note; names the newest question of that first line. When its pick differs from the settled answer, or the question has no answer, also a `status` `fault` (part `inbox`, `card`, `why`) that names the question and the settled answer | `owner`, `tool` |
+| That card, with its answer sent (`sent_reply_id` set, not skipped, a pick or own words given) | `answer`: `choice` (picks joined) or `other`, `note` and `quote` from the owner's note (both left out with no note; never `why`); on a card (a question of the kind `multi`) `picks` in place of `choice`: the ticked labels in the order of the boxes, or `None of these` alone; source `inbox:<message id>/<key>#<seq>` | `owner` |
+| A card of boxes whose ticks are no clear set (a ticked label that is no box, or `None of these` beside a box), answer sent | `status` `fault`, part `inbox`, `card`, `why` the cause, `about` the card; no answer, and the card stays open; exit 1 | `tool` |
+| A card answered after its question was settled | `interaction` `late-answer`, `of` the card, `pick` (the picks of a card with `; ` between two), `text` the owner's note; names the newest question of that first line. When its pick differs from the settled answer (the picks of a card as a set), or the question has no answer, also a `status` `fault` (part `inbox`, `card`, `why`) that names the question and the settled answer | `owner`, `tool` |
 | A card answered whose first line is the batch card of a proposal of the run (`Keep this as a <type>: <summary>?`, as `context-print batch` prints it) | `confirm` by `owner`, `about` the newest proposal of that first line, only while it still waits (a later card of the same proposal in the same or a later read writes nothing). A pick gives `keep` true and `output`: `keep as it is` gives `none`, `keep, and make it a rule` `rule`, `... a check` `check`, `... a decision record` `decision-record`, `... a glossary term` `glossary-term`; `drop` gives `keep` false and no `output`. The note is the `why`. Own words (a card answered with words and no pick) give `keep` true, the words as `why`, and `type` when the words hold exactly one of the whole words `want`, `like`, `correction`, `decision`, `claim`, in any case. A card with no sent answer writes nothing and no `status` `sent`. A batch card is never a fault, and a card of an open question with the same first line is matched as that question | `owner` |
 | A card answered with no matching question, open or settled | `status` `fault`, part `inbox`, `card` | `tool` |
 | A sent, not removed annotation | `interaction` `comment` (on message text, `words` the selected words) or `annotation` (on a file of a guided review or of an attachment; `of` the file and lines or `<attachment id>:<path>`), `text` the note; source `inbox:<annotation id>#<seq>`. Not written when the newest line of the annotation in the read is removed | `owner` |

@@ -4,9 +4,13 @@ about: [question]
 fields:
   choice:
     type: string
+  picks:
+    type: list
   other:
     type: string
   why:
+    type: string
+  note:
     type: string
   quote:
     type: string

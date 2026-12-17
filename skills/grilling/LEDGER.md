@@ -20,10 +20,23 @@ The log starts in the run folder, at `<run folder>/log.jsonl`, outside the repo,
    - `predicted`, the label you expect, when you expect one.
 3. Show the question from `context-print cards` (the card, with Plannotator on) or `context-print cards --chat` (the lettered text), in the form of The question in SKILL.md: the same options in the same order and the same recommendation. The record and the question never differ.
 4. Record the answer with `context-record answer <question id> --by owner --choice <label or letter> --why "<reason>" --quote "<the owner's words>"`. The owner's words that pick no label go in `--other`. "You decide" is `--delegated` with your choice. An answer on the Inbox is read by `context-inbox read`.
-5. An owner answer needs a why. When the owner picked another option than the recommended one and gave none, the command prints a line that says so: ask the owner for the why, and record it with a later answer.
+5. An owner answer needs a why or a note. When the owner picked another option than the recommended one and gave neither, the command prints a line that says so: ask the owner for the why, and record it with a later answer. The owner's note from the Inbox is kept in `note` on every kind of question, with the owner's words in `quote`, and it meets the need of a why: the reader of the Inbox writes it, and `context-record answer` takes no `--note`. `why` stays the reason: the reason of a chat answer, of a delegated answer or of a rule.
 6. Write each question that the answer opens with `--opened-by <id>`, and retire each open question that the answer makes pointless with `context-record add status --about <id> --state dropped`.
 
 Thoughts that the answer taught you, and the document that an offer of the `idea-to-code:domain-modeling` skill wrote for it (`KEEP.md`, `ADR-FORMAT.md`), go into the `--why` of the answer or the `evidence` of the record that they inform. An answer that changes the idea is a `want` with `--idea`, by `owner`, that holds the new wording and the quote.
+
+### A card
+
+A card is a question of the kind `multi`: the owner ticks none, one or several boxes. Write it with `context-record add question --kind multi`, with these differences from a question of one pick:
+
+- Each `--choice` is a box, with an optional one-line `--detail` after it. No box holds a `--pro` or a `--con`, and the card holds no `recommended` and no `predicted`.
+- No box is labelled `None of these` (in any case): the prints add that box last on every card. No label holds a dash with a space on each side, which the Inbox reads as the start of the detail, and no two boxes hold one label.
+- `--recommended-picks` is given once for each recommended label, and a card needs it: `None of these` alone when no box is recommended. `--predicted-picks` takes the labels you expect, in the same form. A pick that is no label, or `None of these` beside another label, is refused.
+- `--detail`, `--recommended-picks` and `--predicted-picks` on a question of another kind are refused. A refusal exits 1 and writes nothing.
+- Show the card from `context-print cards`, as the `:::question-multi` block, or from `context-print cards --chat`: the boxes lettered, then `None of these`, and the line that asks for letters or none.
+- Record the answer with `context-record answer <card id> --by owner --pick <label or letter> ... --quote "<the owner's words>"`, one `--pick` for each ticked box, or `--pick none` alone, or `--other` for words that tick nothing. The answer holds `picks` in the order of the boxes. A card needs no why, and the answer of a card from the Inbox holds the owner's note in `note`. `--choice` on a card, `--pick` on a question of one pick, `none` beside a box and a pick that names no box are refused.
+- Only an answer by the owner or a delegated answer (`--delegated --pick ...`) settles a card; an answer by the agent or by a rule is refused.
+- A card is asked again as a question with `replaces`, written as a card again: the old card stays in the log and `decisions.md` shows the new card alone. A card settled with another set of picks marks the decisions that the old card opened for a second look; the same set in another order marks nothing.
 
 ## Your own choice
 
@@ -75,6 +88,8 @@ The sections stand in this order: `## Least confident`, `## Changed in the build
 - `## Least confident`: each decision of the agent that holds a doubt, with its question, what was decided and the doubt, or a line that says the agent made no decision of its own.
 - `## Changed in the build`: stands only when a record of the phase `build` or `verify` replaces another. It names the decision before, the decision now and who decided.
 - A level section opens with the table `| Decision | Decided | By |` and holds a line that says so when the level has no decision. Below the table each decision stands under a `###` title with its decided label, a `**Why:**` line, a `**Kept:**` line after a second look, and the options that were not chosen with their cons.
+- A decision whose answer holds the owner's note carries a `**Note:**` line after its `**Why:**` line.
+- A settled card stands as a decision too. The cell Decided and the quoted line hold the picked labels with `; ` between two, or `None of these`, or the owner's words. The `**Note:**` line holds the note of the owner, or says that the owner gave no note, and a `**Why:**` line stands only when the answer holds a why. A `**Not picked:**` list takes the place of `**Not chosen:**` and holds each box that was not picked, with no con. A card is never a decision of the agent, so `## Least confident` never lists one.
 - `## Product design` ends with `### Critical behaviours`: the table `| Behaviour | Criterion | Why | Marked by |`, or the line that says no behaviour is marked as critical. A critical mark is `context-record add critical` with `behaviour` (a requirement name of the change), `criterion` and `why`; an owner correction of a mark is a `status` `dropped` on it.
 
 ## After the plan

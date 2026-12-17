@@ -12,6 +12,12 @@ its change folder) and `run.yaml` of the run folder, and writes `<run folder>/lo
   entry kind question   a `question` (`thoughts` folded into `background`; `predicted_outcome`, `observed`
                         and `leads_to` dropped); a settled or replaced one with an answer also an `answer`
                         that names it: by owner, by agent with `delegated` for `delegated`, by rule with `rule`
+  entry kind multi      a card: a `question` of the kind `multi` (options to boxes, `details` to the `detail` of a
+                        box, `recommended` and `predicted_answer` as lists of letters to `recommended_picks`
+                        and `predicted_picks`, an empty list to `None of these`; a pro or a con is refused);
+                        a settled or replaced one also an `answer` by owner, or by agent with `delegated`,
+                        whose `picks` are the labels of the answer's letters in the order of the boxes
+                        (an empty list is `None of these`) and whose old `why` stays its `why`
   entry kind choice     a `decision` (a `con` for each option not picked), by agent or by rule; a question
                         settled by the agent is a `decision` too; the fields the type has no field for
                         (pros, con of the pick, recommended, predicted, thoughts, background, stakes,
@@ -65,7 +71,7 @@ CLAIM_KEYS = ("id", "claim", "mark", "source", "read_at")
 CRITICAL_KEYS = ("behaviour", "criterion", "criterion_from", "why", "by", "at",
                  "dropped_by", "dropped_why", "dropped_at")
 ENTRY_KEYS = ("id", "type", "phase", "scope", "kind", "status", "opened_by", "replaces", "asked", "asked_in",
-              "question", "background", "options", "pros", "cons", "recommended", "reason", "stakes", "stopped",
+              "question", "background", "options", "details", "pros", "cons", "recommended", "reason", "stakes", "stopped",
               "holds_up", "predicted_answer", "predicted_outcome", "answer", "thoughts", "evidence", "leads_to",
               "doubt", "second_look", "kept", "observed")
 ANSWER_KEYS = ("choice", "text", "why", "by", "rule", "at")
@@ -75,6 +81,7 @@ EVENT_KEYS = ("at", "step", "event", "note", "session")
 # their words follow its reason.
 CHOICE_FOLDED = ("background", "stakes", "stopped", "holds_up", "thoughts")
 # The background of an old question that was written before the field: the type requires one.
+NONE_OF_THESE = context_core.types()["question"]["fields"]["choice"]["label_rules"]["reserved"]
 NO_BACKGROUND = "The old ledger kept no background for this question."
 
 
@@ -190,6 +197,20 @@ def asked_in_of(value, what):
     return ("asked in the chat" if value["via"] == "chat" else None, "/".join(parts) or None)
 
 
+def card_labels(entry, letters, what):
+    """The labels of the letters of a card, in the order of its boxes, or `None of these` alone for an empty list."""
+    if not isinstance(letters, list) or not all(isinstance(x, str) for x in letters):
+        raise Stop(1, "%s: the letters of a card are no list" % what)
+    options = entry.get("options")
+    if not isinstance(options, dict):
+        raise Stop(1, "%s: a card holds no boxes" % what)
+    for letter in letters:
+        label_of(entry, letter, what)
+    if len(set(letters)) != len(letters):
+        raise Stop(1, "%s: the letters of a card name a box twice" % what)
+    return [str(text) for letter, text in options.items() if letter in letters] or [NONE_OF_THESE]
+
+
 def plan_answer(plan, entry, index, asked, phase, source, what):
     """The `answer` of a settled or replaced question, or None when the entry holds no answer."""
     answer = entry.get("answer")
@@ -203,7 +224,12 @@ def plan_answer(plan, entry, index, asked, phase, source, what):
         raise Stop(1, "%s: an answer by %r maps to no record in this version" % (what, by))
     at = max(clock(answer.get("at"), what + " answer"), asked)
     reply = {}
-    if answer.get("choice") == "other":
+    if entry.get("kind") == "multi":
+        if by == "rule":
+            raise Stop(1, "%s: a card answered by a rule maps to no record: only the owner or a delegated answer "
+                          "settles a card" % what)
+        reply["picks"] = card_labels(entry, answer.get("choice"), what + " answer")
+    elif answer.get("choice") == "other":
         if not text_of(answer.get("text")):
             raise Stop(1, "%s: the answer other holds no words" % what)
         reply["other"] = answer["text"]
@@ -226,7 +252,7 @@ def plan_entry(plan, entry, idea_index, ids):
     what = "%s#%s" % (LEDGER, entry.get("id"))
     only_keys(entry, ENTRY_KEYS, what)
     kind = entry.get("kind")
-    if kind not in ("question", "choice"):
+    if kind not in ("question", "choice", "multi"):
         raise Stop(1, "%s: an entry of the kind %r maps to no record in this version" % (what, kind))
     status = entry.get("status")
     if status not in ("open", "settled", "replaced", "dropped"):
@@ -239,9 +265,11 @@ def plan_entry(plan, entry, idea_index, ids):
     asked_in = asked_in_of(entry.get("asked_in"), what)
     answer = entry.get("answer")
     decided = isinstance(answer, dict) and answer.get("by") in ("agent",) + (("rule",) if kind == "choice" else ())
-    is_decision = kind == "choice" or decided
+    is_decision = kind == "choice" or (decided and kind != "multi")
     if is_decision:
         index = plan_choice(plan, entry, what, asked, source, phase, options, cons, asked_in)
+    elif kind == "multi":
+        index = plan_card(plan, entry, what, asked, source, phase, options, cons)
     else:
         index = plan_question(plan, entry, what, asked, source, phase, options, cons)
     # The links: opened_by and replaces name the new record of the old entry.
@@ -275,12 +303,38 @@ def plan_entry(plan, entry, idea_index, ids):
             status_item(plan, "kept", index, "agent", at, source, phase, keep.get("why"),
                         "%s#%s" % (LEDGER, after) if text_of(after) else None)
     # The mark `second_look` has no record: the replay finds the second look from the links.
-    if kind == "question" and status in ("settled", "replaced"):
+    if kind in ("question", "multi") and status in ("settled", "replaced"):
         if not isinstance(answer, dict):
             raise Stop(1, "%s: a settled entry holds no answer" % what)
     if not is_decision:
         plan_answer(plan, entry, index, asked, phase, source, what)
     return index
+
+
+def plan_card(plan, entry, what, asked, source, phase, options, cons):
+    """A card: a `question` of the kind `multi`, with the boxes, the details and the picks as labels."""
+    if not isinstance(options, dict) or not options:
+        raise Stop(1, "%s: a card holds no boxes" % what)
+    if any(text_of(x) for x in (entry.get("pros") or {}).values()) or any(text_of(x) for x in cons.values()):
+        raise Stop(1, "%s: a card holds a pro or a con, which maps to no record in this version" % what)
+    details = entry.get("details") or {}
+    background = "\n\n".join(t for t in (entry.get("background"), entry.get("thoughts")) if text_of(t))
+    body = {"ask": entry.get("question"), "background": background or NO_BACKGROUND, "kind": "multi", "choice": []}
+    for letter, text in options.items():
+        item = {"label": str(text)}
+        if text_of(details.get(letter)):
+            item["detail"] = details[letter]
+        body["choice"].append(item)
+    body["recommended_picks"] = card_labels(entry, entry.get("recommended") or [], what + " recommended")
+    if entry.get("predicted_answer") is not None:
+        body["predicted_picks"] = card_labels(entry, entry["predicted_answer"] or [], what + " predicted_answer")
+    for old, new in (("reason", "why"), ("stakes", "stakes"), ("stopped", "stopped"),
+                     ("holds_up", "holds_up"), ("scope", "scope")):
+        if text_of(entry.get(old)):
+            body[new] = entry[old]
+    if entry.get("evidence"):
+        body["evidence"] = evidence_of(entry["evidence"])
+    return plan.add("question", body, "agent", asked, source, phase)
 
 
 def plan_question(plan, entry, what, asked, source, phase, options, cons):

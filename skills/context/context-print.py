@@ -27,7 +27,17 @@ file and prints nothing. It exits 1, writing nothing, when decisions of the agen
 
 cards prints one Inbox question block for each open question not yet sent, with the line
 `idempotency_key: <key>` on standard error; with --chat it prints the lettered chat form and no key. It
-prints nothing when no question waits.
+prints nothing when no question waits. A multi-choice card (a question of the kind `multi`) is printed as a
+`:::question-multi` block: a `- [ ] <label>` line for each box, with ` \u2014 <detail>` after a box that holds a
+detail, the box `None of these` last, `Recommended: <labels>` (`A`, `A and B`, `A, B and C`, or `None of these`
+for a card that recommends no box), `Why:`, `Stakes:`, `Stopped:` and `Holds up:`. Its chat form letters the
+boxes, puts the detail on the line under its box, puts `None of these` last with no letter, and ends with the
+line `Answer with the letters of the boxes to tick, or with none.`
+
+In `decisions` a settled card stands with its picks (`; ` between two, or `None of these`, or the owner's
+own words), a `**Note:**` line with the owner's note or `The owner gave no note.`, a `**Why:**` line only when
+the answer holds a why, and `**Not picked:**` with each box not picked. Any other decision whose answer holds a
+note carries a `**Note:**` line after its `**Why:**` line.
 
 batch prints one Inbox question block for each proposal of the phase that no `confirm` names (the phase
 is `--phase`, by default the step of the newest `started` event). Its first line is `Keep this as a <type>:
@@ -166,7 +176,7 @@ def _inbox_line(r, by_id):
     if r.get("type") == "answer":
         asked = by_id.get((r.get("about") or [None])[0])
         ask = _first_line(body_of(asked).get("ask", "")) if asked else "(unknown question)"
-        given = _one_line(b.get("choice") or b.get("other") or b.get("text"))
+        given = _one_line("; ".join(b["picks"]) if b.get("picks") else b.get("choice") or b.get("other") or b.get("text"))
         return "- answer to %s: %s" % (ask, given)
     kind = b.get("kind") or b.get("state") or r.get("type")
     detail = _one_line(b.get("reaction") or b.get("text") or b.get("note") or b.get("why"))
@@ -269,7 +279,7 @@ def _cell(text):
 
 
 def _settled(records, state):
-    """The settled items that stand: each a dict with ask, scope, decided, by, why, doubt, others, before, phase."""
+    """The settled items that stand: each a dict with ask, scope, decided, by, why, note, doubt, others, before, phase."""
     by_id = {r.get("id"): r for r in records}
 
     def answers_of(ident):
@@ -283,6 +293,8 @@ def _settled(records, state):
 
     def label(answer):
         b = body_of(answer)
+        if isinstance(b.get("picks"), list) and b["picks"]:
+            return "; ".join(_one_line(x) for x in b["picks"])
         return _one_line(b.get("choice") or b.get("other"))
 
     items = []
@@ -291,11 +303,15 @@ def _settled(records, state):
         if ident in state.replaced_by or b.get("scope") not in dict(LEVELS):
             continue
         item = {"ask": _one_line(b.get("ask")), "kept": kept.get(ident, ""), "scope": b["scope"], "phase": r.get("phase"),
-                "options": b.get("choice") if isinstance(b.get("choice"), list) else [], "doubt": "", "before": None, "is_decision": False}
+                "options": b.get("choice") if isinstance(b.get("choice"), list) else [], "doubt": "", "before": None, "is_decision": False,
+                "card": False, "note": "", "picks": []}
         if r.get("type") == "question" and answers_of(ident):
             newest = answers_of(ident)[-1]
-            item.update(decided=label(newest), by=newest.get("by"), why=_one_line(body_of(newest).get("why")),
-                        picked=label(newest))
+            answer = body_of(newest)
+            item.update(decided=label(newest), by=newest.get("by"), why=_one_line(answer.get("why")),
+                        picked=label(newest), note=_one_line(answer.get("note")),
+                        card=b.get("kind") == "multi",
+                        picks=[_one_line(x) for x in answer.get("picks") or []])
         elif r.get("type") == "decision":
             item["is_decision"] = True
             item.update(decided=_one_line(b.get("pick")), by=r.get("by"), why=_one_line(b.get("reason")),
@@ -368,9 +384,24 @@ def render_decisions(records):
             lines.append("| %s | %s | %s |" % (_cell(i["ask"]), _cell(i["decided"]), i["by"]))
         for number, i in enumerate(rows):
             lines += [""] + (["---", ""] if number else [])
-            lines += ["### %s" % i["ask"], "", "> %s" % i["decided"], "", "**Why:** %s" % i["why"]]
+            lines += ["### %s" % i["ask"], "", "> %s" % i["decided"]]
+            if i["card"]:
+                # A card needs no why: its Why line stands only when the answer holds one.
+                lines += ["", "**Note:** %s" % (i["note"] or "The owner gave no note.")]
+                if i["why"]:
+                    lines += ["", "**Why:** %s" % i["why"]]
+            else:
+                lines += ["", "**Why:** %s" % i["why"]]
+                if i["note"]:
+                    lines += ["", "**Note:** %s" % i["note"]]
             if i["kept"]:
                 lines += ["", "**Kept:** %s" % i["kept"]]
+            if i["card"]:
+                others = [o for o in i["options"] if isinstance(o, dict) and _one_line(o.get("label"))
+                          and _one_line(o.get("label")) not in i["picks"]]
+                if others:
+                    lines += ["", "**Not picked:**", ""] + ["- %s" % _one_line(o["label"]) for o in others]
+                continue
             others = [o for o in i["options"] if isinstance(o, dict) and _one_line(o.get("label")) != i["picked"]]
             if others:
                 lines += ["", "**Not chosen:**", ""]
@@ -424,10 +455,69 @@ def _choices(question):
     return [c for c in choices if isinstance(c, dict) and _one_line(c.get("label"))]
 
 
+def _none_label():
+    """The label of the box for none, which the prints add last: the type file of `question` holds it."""
+    return context_core.types()["question"]["fields"]["choice"]["label_rules"]["reserved"]
+
+
+def _join_names(names):
+    """`A`, `A and B`, `A, B and C`."""
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def _recommended_picks(question):
+    """The line `Recommended: ...` of a card: its recommended labels, or the box for none."""
+    picks = [_one_line(x) for x in body_of(question).get("recommended_picks") or [] if _one_line(x)]
+    return "Recommended: %s" % _join_names(picks or [_none_label()])
+
+
+def render_multi_card(question):
+    """One Inbox `:::question-multi` block: the ask, the background, a box for each choice (`- [ ] <label>`, or
+    `- [ ] <label> \u2014 <detail>`), the box for none, `Recommended:`, `Why:`, then Stakes, Stopped and Holds up."""
+    b = body_of(question)
+    lines = [":::question-multi", _one_line(b.get("ask")), ""]
+    if _one_line(b.get("background")):
+        lines += [str(b["background"]).strip(), ""]
+    for c in _choices(question):
+        detail = _one_line(c.get("detail"))
+        lines.append("- [ ] %s%s" % (_one_line(c["label"]), " \u2014 " + detail if detail else ""))
+    lines += ["- [ ] %s" % _none_label(), "", _recommended_picks(question)]
+    if _one_line(b.get("why")):
+        lines.append("Why: %s" % _one_line(b["why"]))
+    for label, key in (("Stakes", "stakes"), ("Stopped", "stopped"), ("Holds up", "holds_up")):
+        if _one_line(b.get(key)):
+            lines.append("%s: %s" % (label, _one_line(b[key])))
+    lines.append(":::")
+    return "\n".join(lines) + "\n"
+
+
+CHAT_CARD_LAST = "Answer with the letters of the boxes to tick, or with none."
+
+
+def render_multi_chat_card(question):
+    """A card in the chat form: the boxes lettered from a with the detail on the line under, the box for none last
+    with no letter, `Recommended:` and `Why:`, and the line that asks for letters or none."""
+    b = body_of(question)
+    lines = [_one_line(b.get("ask")), ""]
+    if _one_line(b.get("background")):
+        lines += [str(b["background"]).strip(), ""]
+    for number, c in enumerate(_choices(question)):
+        lines.append("%s. %s" % (chr(ord("a") + number % 26), _one_line(c["label"])))
+        if _one_line(c.get("detail")):
+            lines.append("   %s" % _one_line(c["detail"]))
+    lines += [_none_label(), "", _recommended_picks(question)]
+    if _one_line(b.get("why")):
+        lines.append("Why: %s" % _one_line(b["why"]))
+    lines += ["", CHAT_CARD_LAST]
+    return "\n".join(lines) + "\n"
+
+
 def render_card(question):
     """One Inbox question block in the form of the inbox skill: the ask first, then the background,
     each label with its Pros and Cons, Recommended and Why, then the Stakes, Stopped and Holds up lines."""
     b = body_of(question)
+    if b.get("kind") == "multi":
+        return render_multi_card(question)
     lines = [":::question", _one_line(b.get("ask")), ""]
     if _one_line(b.get("background")):
         lines += [str(b["background"]).strip(), ""]
@@ -451,6 +541,8 @@ def render_card(question):
 def render_chat_card(question):
     """One question in the chat form: the ask, the background and the choices lettered from a."""
     b = body_of(question)
+    if b.get("kind") == "multi":
+        return render_multi_chat_card(question)
     lines = [_one_line(b.get("ask")), ""]
     if _one_line(b.get("background")):
         lines += [str(b["background"]).strip(), ""]

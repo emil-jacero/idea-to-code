@@ -961,9 +961,6 @@ OLD_TOOL_ALLOWED = (
     "README.md",
     "skills/CREDITS.md",
     "skills/ledger/",
-    # The multi-choice card of #73 calls the old tool here until slice S17 ports it.
-    "skills/idea/LEVELS.md",
-    "skills/inbox/SKILL.md",
 )
 
 
