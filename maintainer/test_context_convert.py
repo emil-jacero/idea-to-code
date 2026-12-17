@@ -16,6 +16,18 @@ Assumptions:
 - The count line of a type is a line that holds the type name and its count as words; the
   interface sheet gives no other form ("Output: one line for each record type with its count").
 - A question record holds the old `question` as `ask` (the map: "the old question as `ask`").
+
+Slice S2 adds one fixture run folder for each old form under maintainer/fixtures/context/convert/
+(made-up text; the folder name says the form) and the tests of the classes below DoneWhenTest.
+Its assumptions:
+- An old item with no id (the idea, an older wording, a critical mark, an event, a claim of an
+  older ledger) is named by a `source` of the old file (`tool:questions.yaml#...` or
+  `tool:run.yaml#...`), one source for each item; the spec gives the form only for an old id.
+- A choice of the agent is a `decision` and no `question` (the map: "An entry of kind `choice`:
+  A `decision`").
+- The `thread` block of `run.yaml` becomes an `event` of the kind `thread` with `name` and the
+  old `id` as `thread`, and a block of `run.yaml` that no record type holds (`part`) is refused by
+  name (requirement: "The converter keeps every entry of an old ledger").
 """
 import json
 import os
@@ -33,7 +45,8 @@ CONVERT = CONTEXT / "context-convert.py"
 RECORD = CONTEXT / "context-record.py"
 PRINT = CONTEXT / "context-print.py"
 HOOK = ROOT / "hooks" / "compaction.py"
-SMALL = ROOT / "maintainer" / "fixtures" / "context" / "convert" / "small"
+FIXTURES = ROOT / "maintainer" / "fixtures" / "context" / "convert"
+SMALL = FIXTURES / "small"
 COMPACTION = ROOT / "maintainer" / "fixtures" / "context" / "compaction"
 SWITCH_ON = ROOT / "maintainer" / "fixtures" / "check_config" / "compaction_hooks_stated_on" / "i2c.yaml"
 
@@ -231,6 +244,419 @@ class DoneWhenTest(ConvertCase):
         self.assertEqual([p.read_text(encoding="utf-8").rstrip("\n") for p in saved],
                          [payload["compact_summary"]])
         self.assertFalse((unconverted / "compactions").exists())
+
+
+# ---------------------------------------------------------------------------------------------
+# Slice S2: the converter maps every old form. Each test converts one fixture folder of
+# maintainer/fixtures/context/convert/; the expected values are the made-up text of that folder.
+
+OWNER_WHY = "A count at dawn sees each fish once."
+MARK_ASK = "Which mark does the heron use to keep the count?"
+STONE = "A tally on a stone"
+STONE_REASON = "A stone keeps the tally through rain."
+STONE_DOUBT = "A flood may cover the stone."
+BEHAVIOUR = "The count of the fish"
+FAKE_SESSION = "00000000-0000-4000-8000-00000000a001"
+
+
+def from_old(records, old_id, type_=None):
+    """The records whose source names the old id `old_id` of the ledger, of `type_` when given."""
+    return [r for r in records if r.get("source") == "tool:questions.yaml#%s" % old_id
+            and (type_ is None or r.get("type") == type_)]
+
+
+def naming(records, record, type_):
+    """The records of `type_` whose `about` names `record`."""
+    return [r for r in records if r.get("type") == type_ and record["id"] in (r.get("about") or [])]
+
+
+def of_type(records, type_):
+    return [r for r in records if r.get("type") == type_]
+
+
+class FixtureCase(ConvertCase):
+    """A scratch home; each test copies the fixture folder of the form it converts."""
+
+    def fixture(self, name):
+        run_dir = self.home / ".i2c" / "runs" / "-scratch-project" / name
+        run_dir.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(FIXTURES / name, run_dir)
+        return run_dir
+
+    def single(self, records, old_id, type_):
+        found = from_old(records, old_id, type_)
+        self.assertEqual(len(found), 1, "the %s records of %s: %r" % (type_, old_id, found))
+        return found[0]
+
+
+class EveryEntryTest(FixtureCase):
+    """Requirement The converter keeps every entry of an old ledger."""
+
+    def test_every_old_entry_has_its_record(self):
+        """Scenario: Every old entry has its record
+        Fails when: an old entry, claim, mark, event or the idea of the fixture is named by the
+        source of no record (dropped in silence or refused), or the counts that the converter
+        prints do not add up to the records of the log, type by type.
+        """
+        run_dir = self.fixture("every-entry")
+        done = self.convert(run_dir)
+        self.assertEqual(done.returncode, 0, message(done))
+        records = self.records(run_dir)
+        sources = [r.get("source") for r in records]
+        for old_id in ("q1", "q2", "q3", "c1", "c2"):
+            with self.subTest(old=old_id):
+                self.assertIn("tool:questions.yaml#%s" % old_id, sources)
+        for type_, many, prefix in (("want", 1, "tool:questions.yaml#"), ("critical", 1, "tool:questions.yaml#"),
+                                    ("event", 3, "tool:run.yaml#")):
+            with self.subTest(type=type_):
+                found = of_type(records, type_)
+                self.assertEqual(len(found), many, found)
+                self.assertTrue(all(r["source"].startswith(prefix) for r in found), found)
+                self.assertEqual(len({r["source"] for r in found}), many, "one source for each old item")
+        actual = {}
+        for record in records:
+            actual[record["type"]] = actual.get(record["type"], 0) + 1
+        printed = {}
+        for line in done.stdout.splitlines():
+            names = [t for t in actual if re.search(r"\b%s\b" % t, line)]
+            numbers = re.findall(r"\b\d+\b", line)
+            if len(names) == 1 and len(numbers) == 1:
+                printed[names[0]] = int(numbers[0])
+        self.assertEqual(printed, actual, "the printed counts:\n%s" % done.stdout)
+        self.assertEqual(sum(printed.values()), len(records))
+
+    def test_a_thread_block_becomes_a_thread_event(self):
+        """Scenario: Every old entry has its record (the `thread` block of run.yaml)
+        Fails when: the `thread` block of run.yaml is dropped in silence, or becomes no `event`
+        of the kind `thread` with its name and its id, so the resume print shows no thread.
+        """
+        run_dir = self.fixture("thread")
+        records = self.converted(run_dir)
+        threads = [r["body"] for r in of_type(records, "event") if r["body"].get("kind") == "thread"]
+        self.assertEqual([(b.get("name"), b.get("thread")) for b in threads],
+                         [("Heron count", "msg_000000heron0000000000009")])
+        resume = self.command(PRINT, "resume", run_dir=run_dir)
+        self.assertEqual(resume.returncode, 0, message(resume))
+        lines = resume.stdout.splitlines()
+        self.assertIn("Threads:", lines)
+        self.assertIn("- msg_000000heron0000000000009 Heron count", lines)
+
+    def test_a_block_that_no_type_holds_is_refused_by_name(self):
+        """Scenario: Every old entry has its record (a block of run.yaml that no type holds)
+        Fails when: the `part` block of run.yaml, which no record type holds, is dropped in
+        silence (exit 0, or a log is written), or the refusal does not name `part`.
+        """
+        run_dir = self.fixture("part")
+        done = self.convert(run_dir)
+        self.assertEqual(done.returncode, 1, message(done))
+        self.assertRegex(done.stderr, r"\bpart\b")
+        self.assertFalse((run_dir / "log.jsonl").exists())
+
+
+class OldFormTest(FixtureCase):
+    """The requirements of the map: the idea, the questions, the choices, the links, the claims,
+    the critical marks, the events and the autonomy."""
+
+    def test_an_event_of_an_old_step(self):
+        """Scenario: An event of an old step
+        Guard (delivered early by S1).
+        Fails when: a `started` event of the step `explore` or `propose` becomes an event of
+        another step than `idea`, or is refused.
+        """
+        records = self.converted(self.fixture("old-steps"))
+        self.assertEqual([(r["body"].get("kind"), r["body"].get("step")) for r in of_type(records, "event")],
+                         [("started", "idea"), ("started", "idea")])
+
+    def test_a_ledger_with_older_wordings(self):
+        """Scenario: A ledger with older wordings
+        Fails when: the two older wordings of `idea_history` do not become two `want` records
+        after the `want` with `idea` true, an older wording takes `idea` true (so the resume
+        shows an old wording), or the run is refused.
+        """
+        run_dir = self.fixture("idea-history")
+        records = self.converted(run_dir)
+        wants = [(i, r) for i, r in enumerate(records) if r.get("type") == "want"]
+        ideas = [(i, r) for i, r in wants if r["body"].get("idea") is True]
+        self.assertEqual([r["body"].get("text") for _, r in ideas],
+                         ["A heron counts the fish and the frogs of the pond"])
+        older = [(i, r) for i, r in wants if r["body"].get("idea") is not True]
+        self.assertEqual(sorted(r["body"].get("text") for _, r in older),
+                         ["A heron counts the fish", "A heron counts the fish of the pond once a day"])
+        self.assertTrue(all(i > ideas[0][0] for i, _ in older), "an older wording stands before the idea")
+        resume = self.command(PRINT, "resume", run_dir=run_dir)
+        self.assertIn("Idea: A heron counts the fish and the frogs of the pond", resume.stdout.splitlines())
+
+    def test_a_settled_question(self):
+        """Scenario: A settled question
+        Guard (delivered early by S1).
+        Fails when: the entry that the owner settled with the letter a and a why gives no
+        `question`, or no `answer` by `owner` that names it with the label of a as `choice` and
+        the why.
+        """
+        records = self.converted(self.copy_run(self.home / ".i2c" / "runs" / "-scratch-project" / "settled"))
+        question = self.single(records, "q1", "question")
+        answers = naming(records, question, "answer")
+        self.assertEqual([(a.get("by"), a["body"].get("choice"), a["body"].get("why")) for a in answers],
+                         [("owner", "At dawn", OWNER_WHY)])
+
+    def test_an_answer_in_the_owners_words(self):
+        """Scenario: An answer in the owner's words
+        Guard (delivered early by S1).
+        Fails when: an answer with the letter `other` does not hold the owner's words as
+        `other`, or holds a `choice`.
+        """
+        records = self.converted(self.fixture("answer-other"))
+        answer = naming(records, self.single(records, "q1", "question"), "answer")
+        self.assertEqual(len(answer), 1, answer)
+        self.assertEqual(answer[0]["body"].get("other"), "Count them when the mist lifts")
+        self.assertNotIn("choice", answer[0]["body"])
+
+    def test_a_delegated_answer(self):
+        """Scenario: A delegated answer
+        Fails when: an old answer `by: delegated` is refused, or becomes an `answer` that is not
+        by `agent` or does not hold `delegated` true.
+        """
+        records = self.converted(self.fixture("answer-delegated"))
+        answer = naming(records, self.single(records, "q1", "question"), "answer")
+        self.assertEqual([(a.get("by"), a["body"].get("delegated"), a["body"].get("choice")) for a in answer],
+                         [("agent", True, "At noon")])
+
+    def test_a_rule_answer(self):
+        """Scenario: A rule answer
+        Fails when: an old answer `by: rule` is refused, or becomes an `answer` that is not by
+        `rule` or does not hold the file of the rule as `rule`.
+        """
+        records = self.converted(self.fixture("answer-rule"))
+        answer = naming(records, self.single(records, "q1", "question"), "answer")
+        self.assertEqual([(a.get("by"), a["body"].get("rule")) for a in answer],
+                         [("rule", "docs/rules/counting.md")])
+
+    def test_the_fields_that_no_reader_used(self):
+        """Scenario: The fields that no reader used
+        Fails when: the words of `thoughts` are not in the `background` of the question (or the
+        old background is lost), or a record keeps `thoughts`, `predicted_outcome`, `observed` or
+        `leads_to` as a field, or a line of the log holds their words.
+        """
+        run_dir = self.fixture("unused-fields")
+        records = self.converted(run_dir)
+        background = self.single(records, "q1", "question")["body"].get("background") or ""
+        self.assertIn("The owner counts by the light, not by the clock.", background)
+        self.assertIn("The pond is quiet at dawn and busy at noon.", background)
+        for record in records:
+            for key in ("thoughts", "predicted_outcome", "observed", "leads_to"):
+                self.assertNotIn(key, record["body"], record)
+        log = (run_dir / "log.jsonl").read_text(encoding="utf-8")
+        self.assertNotIn("One requirement on the hour of the count", log)
+        self.assertNotIn("The count ran at dawn for a week", log)
+
+    def test_a_choice_of_the_agent(self):
+        """Scenario: A choice of the agent
+        Fails when: an entry of the kind `choice` by the agent is refused, becomes a `question`,
+        or its `decision` is not by `agent` or lacks the old question as `ask`, the label of the
+        pick, the reason, the doubt, each option as a choice, a `con` for each option not picked
+        (and none on the pick), the scope or the evidence folder.
+        """
+        records = self.converted(self.fixture("choice-agent"))
+        self.assertEqual(from_old(records, "q1", "question"), [])
+        decision = self.single(records, "q1", "decision")
+        body = decision["body"]
+        self.assertEqual(decision.get("by"), "agent")
+        self.assertEqual((body.get("ask"), body.get("pick"), body.get("reason"), body.get("doubt"), body.get("scope")),
+                         (MARK_ASK, STONE, STONE_REASON, STONE_DOUBT, "program-design"))
+        self.assertEqual([(c.get("label"), c.get("con")) for c in body.get("choice") or []],
+                         [(STONE, None), ("A notch in a reed", "A reed breaks in the wind"),
+                          ("A song of numbers", "A song is forgotten by noon")])
+        self.assertEqual(body.get("evidence"), ["evidence/01-stone-tally"])
+
+    def test_a_converted_run_resumes_with_its_decisions(self):
+        """Scenario: A converted run resumes (the decisions with their why)
+        Fails when: the resume print of a converted run with a choice of the agent shows no
+        `Decisions:` line, or not the decision with its pick and its reason.
+        """
+        run_dir = self.fixture("choice-agent")
+        self.converted(run_dir)
+        resume = self.command(PRINT, "resume", run_dir=run_dir)
+        self.assertEqual(resume.returncode, 0, message(resume))
+        lines = resume.stdout.splitlines()
+        self.assertIn("Decisions:", lines)
+        self.assertIn("- %s: %s, because %s" % (MARK_ASK, STONE, STONE_REASON), lines)
+
+    def test_a_choice_by_a_rule(self):
+        """Scenario: A choice by a rule
+        Fails when: an entry of the kind `choice` by a rule is refused, or its `decision` is not
+        by `rule` or does not hold the file of the rule as `rule`.
+        """
+        records = self.converted(self.fixture("choice-rule"))
+        decision = self.single(records, "q1", "decision")
+        self.assertEqual((decision.get("by"), decision["body"].get("rule"), decision["body"].get("pick")),
+                         ("rule", "docs/rules/tally.md", STONE))
+
+    def test_a_sent_question(self):
+        """Scenario: A sent question
+        Fails when: an entry with `asked_in` of an Inbox send is refused, or gives no `status`
+        `sent` on its `question`, or the `ref` of that status lacks the message id or the key.
+        """
+        records = self.converted(self.fixture("sent"))
+        statuses = naming(records, self.single(records, "q1", "question"), "status")
+        self.assertEqual([s["body"].get("state") for s in statuses], ["sent"])
+        ref = statuses[0]["body"].get("ref") or ""
+        self.assertIn("msg_000000heron0000000000001", ref)
+        self.assertIn("q-heron001", ref)
+
+    def test_a_replaced_entry(self):
+        """Scenario: A replaced entry
+        Fails when: an entry that replaces another is refused, or its new record does not hold
+        the id of the new record of the replaced entry in `replaces`.
+        """
+        records = self.converted(self.fixture("replaced"))
+        old = self.single(records, "q1", "question")
+        new = self.single(records, "q2", "question")
+        self.assertEqual(new["body"].get("replaces"), old["id"])
+
+    def test_a_dropped_entry(self):
+        """Scenario: A dropped entry
+        Fails when: a dropped entry is refused, gives no record, or gives no `status` `dropped`
+        that names its record.
+        """
+        records = self.converted(self.fixture("dropped"))
+        statuses = naming(records, self.single(records, "q1", "question"), "status")
+        self.assertEqual([s["body"].get("state") for s in statuses], ["dropped"])
+
+    def test_a_kept_entry(self):
+        """Scenario: A kept entry
+        Fails when: an entry with two keeps in `kept` is refused, or its `decision` does not get
+        two `status` `kept` records, one for each keep with the why of that keep.
+        """
+        records = self.converted(self.fixture("kept"))
+        statuses = naming(records, self.single(records, "q2", "decision"), "status")
+        self.assertEqual([(s["body"].get("state"), s["body"].get("why")) for s in statuses],
+                         [("kept", "The mark does not hang on the hour of the count."),
+                          ("kept", "A stone keeps the tally at any hour.")])
+
+    def test_an_entry_that_waits_for_a_second_look(self):
+        """Scenario: An entry that waits for a second look
+        Fails when: the `second_look` mark is refused, is written as a record or a field, or
+        `context-record check --settled` does not find the second look of the decision from the
+        links of the converted log.
+        """
+        run_dir = self.fixture("second-look")
+        records = self.converted(run_dir)
+        decision = self.single(records, "q2", "decision")
+        self.assertEqual(naming(records, decision, "status"), [])
+        for record in records:
+            self.assertNotIn("second_look", record["body"], record)
+        check = self.command(RECORD, "check", "--settled", run_dir=run_dir)
+        self.assertIn("%s: decision waits for a second look" % decision["id"], check.stdout.splitlines(),
+                      message(check))
+
+    def test_a_claim_of_each_mark(self):
+        """Scenario: A claim of each mark
+        Fails when: a claim is refused or dropped, or a `claim` record lacks its mark (`true`,
+        `false` or `open`), its source or its `read_at` commit.
+        """
+        records = self.converted(self.fixture("claims"))
+        claims = {r["body"].get("claim"): (r["body"].get("mark"), r["body"].get("source"), r["body"].get("read_at"))
+                  for r in of_type(records, "claim")}
+        self.assertEqual(claims, {
+            "The pond holds one kind of fish": ("true", "pond/fish.md:3", "1a2b3c4"),
+            "The heron counts at night": ("false", "pond/heron.md:7", "1a2b3c4"),
+            "The heron sees in the dark": ("open", "evidence/02-heron-eyes", "5d6e7f8"),
+        })
+        self.assertEqual(len(of_type(records, "claim")), 3)
+
+    def test_a_claim_with_no_id(self):
+        """Scenario: A claim of each mark (a claim of an older ledger, with no id)
+        Fails when: a claim with no `id`, the form of the older ledgers, is refused or dropped.
+        """
+        records = self.converted(self.fixture("claim-no-id"))
+        self.assertEqual([(r["body"].get("claim"), r["body"].get("mark")) for r in of_type(records, "claim")],
+                         [("The pond holds one kind of fish", "true")])
+
+    def test_a_mark_that_stands(self):
+        """Scenario: A mark that stands
+        Fails when: a mark of the list `critical` is refused, or gives no `critical` record by
+        `agent` with the behaviour, the criterion and the why, or gets a `status` on it.
+        """
+        records = self.converted(self.fixture("critical-stands"))
+        marks = of_type(records, "critical")
+        self.assertEqual([(m.get("by"), m["body"].get("behaviour"), m["body"].get("criterion"), m["body"].get("why"))
+                          for m in marks],
+                         [("agent", BEHAVIOUR, "lost-data", "A lost count cannot be made again.")])
+        self.assertEqual(naming(records, marks[0], "status"), [])
+
+    def test_a_mark_that_the_owner_dropped(self):
+        """Scenario: A mark that the owner dropped
+        Fails when: a mark with `dropped_by: owner` is refused, or gives no `critical` record, or
+        no `status` `dropped` by `owner` that names it and holds the why of the drop.
+        """
+        records = self.converted(self.fixture("critical-dropped"))
+        marks = of_type(records, "critical")
+        self.assertEqual([m["body"].get("behaviour") for m in marks], [BEHAVIOUR])
+        statuses = naming(records, marks[0], "status")
+        self.assertEqual([(s.get("by"), s["body"].get("state"), s["body"].get("why")) for s in statuses],
+                         [("owner", "dropped", "A count is made again the next dawn, so none is lost.")])
+
+    def test_a_stopped_event_with_its_note(self):
+        """Scenario: A stopped event with its note
+        Guard (delivered early by S1).
+        Fails when: a `stopped` event with the note `plan gate` gives no `event` of the kind
+        `stopped` that holds that note.
+        """
+        records = self.converted(self.fixture("stopped"))
+        stopped = [r["body"] for r in of_type(records, "event") if r["body"].get("kind") == "stopped"]
+        self.assertEqual([b.get("note") for b in stopped], ["plan gate"])
+
+    def test_the_session_of_an_event(self):
+        """Scenario: The session of an event
+        Guard (delivered early by S1).
+        Fails when: an old event that holds the id of a session gives an `event` record that does
+        not hold that id as `session`.
+        """
+        records = self.converted(self.fixture("stopped"))
+        self.assertEqual([r["body"].get("session") for r in of_type(records, "event")],
+                         [FAKE_SESSION, FAKE_SESSION])
+
+    def test_a_run_with_an_autonomy(self):
+        """Scenario: A run with an autonomy
+        Fails when: the `autonomy` block of run.yaml is refused or dropped, gives other than one
+        `event` of the kind `autonomy` with the value `run`, or `context-print autonomy` does not
+        print `run` from the run.
+        """
+        run_dir = self.fixture("autonomy")
+        records = self.converted(run_dir)
+        autonomy = [r["body"].get("value") for r in of_type(records, "event") if r["body"].get("kind") == "autonomy"]
+        self.assertEqual(autonomy, ["run"])
+        shown = self.command(PRINT, "autonomy", run_dir=run_dir)
+        self.assertEqual((shown.returncode, shown.stdout.strip()), (0, "run (run)"), message(shown))
+
+    def test_a_run_with_no_autonomy(self):
+        """Scenario: A run with no autonomy
+        Guard (delivered early by S1).
+        Fails when: a run file with no `autonomy` block gives an `event` of the kind `autonomy`.
+        """
+        records = self.converted()
+        self.assertEqual([r for r in of_type(records, "event") if r["body"].get("kind") == "autonomy"], [])
+
+
+class DoneWhenS2Test(FixtureCase):
+    """Done when of slice S2: each old form has a fixture, and the converter turns it into records
+    that the check accepts."""
+
+    def test_done_when_each_fixture_converts_and_passes_the_check(self):
+        """Scenario: Done when
+        Fails when: a fixture folder of an old form (every folder under
+        maintainer/fixtures/context/convert/ but `part`, which holds a block no type holds) is
+        refused by the converter, or its log is refused by `context-record check`.
+        """
+        names = sorted(p.name for p in FIXTURES.iterdir() if p.is_dir() and p.name != "part")
+        self.assertGreaterEqual(len(names), 21, names)
+        for name in names:
+            with self.subTest(fixture=name):
+                run_dir = self.fixture(name)
+                done = self.convert(run_dir)
+                self.assertEqual(done.returncode, 0, message(done))
+                check = self.command(RECORD, "check", run_dir=run_dir)
+                self.assertEqual((check.returncode, check.stdout), (0, ""), message(check))
 
 
 if __name__ == "__main__":

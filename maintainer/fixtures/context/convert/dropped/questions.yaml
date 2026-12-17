@@ -1,0 +1,38 @@
+idea: "A heron counts the fish of the pond once a day"
+idea_history: []
+claims: []
+critical: []
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "dropped"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-11-02T09:10:00Z"
+    question: "Does the heron count the frogs too?"
+    background: "The pond is quiet at dawn and busy at noon."
+    options:
+      a: "Yes, as a second count"
+      b: "No, only the fish"
+    pros:
+      a: "One walk gives two counts"
+      b: "The count stays simple"
+    cons:
+      a: "The walk takes longer"
+      b: "The frogs stay uncounted"
+    recommended: "b"
+    reason: "The idea names the fish alone."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "One requirement on the hour of the count"
+    answer: null
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
