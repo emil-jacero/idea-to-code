@@ -48,7 +48,10 @@ Slice S18 of change context-reconcile (The capture tests do not depend on a busy
 the budget runs with CONTEXT_BUDGET_FACTOR set to 10, which widens each budget of the hook, so a read is not cut
 short when another session loads the machine. The budget tests keep the real budgets, with the variable unset,
 because they measure the time of a hook against its timeout: BudgetTest, SlowGhStopTest, HookEventsDoneWhenTest
-and RealBudgetTest (REAL_BUDGET_TESTS). The variable is in UNSET, so the environment of the person who runs the
+and RealBudgetTest (REAL_BUDGET_TESTS). One event of BudgetTest is the exception: in
+test_the_next_stop_event_writes_the_records_that_were_left, the end event keeps the real budget, which cuts the read
+short, and the stop event after it runs with the factor 10, because it only has to go on with the read, and the
+real stop budget of 8 s can end before 30 extractor calls on a busy machine. The variable is in UNSET, so the environment of the person who runs the
 suite never reaches a test. WidenedBudgetTest and WidenedEveryBudgetTest set the factor themselves.
 """
 import json
@@ -734,6 +737,13 @@ class BudgetTest(HookEventCase):
         # A budget test: the real budgets.
         return factor_env(super().env(), None)
 
+    def widened_hook(self, event, fixture):
+        """`hook`, with CONTEXT_BUDGET_FACTOR set to 10 for this one event: an event that only has to go on with a
+        read, whose time the test does not measure."""
+        return subprocess.run([sys.executable, CAPTURE, event], input=json.dumps(self.payload(fixture)),
+                              capture_output=True, text=True, env=factor_env(self.env(), "10"), cwd=self.repo,
+                              timeout=60)
+
     def herd_artifacts(self):
         return [r for r in self.of_type("artifact") if r["body"].get("normalized", "").startswith("notes/herd-")]
 
@@ -751,13 +761,16 @@ class BudgetTest(HookEventCase):
         self.assertLess(len(self.herd_artifacts()), MANY_COUNT, "the end event read every message")
 
     def test_the_next_stop_event_writes_the_records_that_were_left(self):
-        """Fails when a read cut short at the budget of `end` does not go on at the next event, or writes a
+        """The end event runs with the real budget, which cuts the read short; the stop event after it runs with
+        CONTEXT_BUDGET_FACTOR set to 10, so that it can read the rest of the 30 messages on a busy machine.
+        Fails when a read cut short at the budget of `end` does not go on at the next event, or writes a
         record twice."""
         self.link()
         self.append_overlay(MANY)
         cut = self.hook("end", END)
         self.assertEqual(cut.returncode, 0, cut.stderr)
-        done = self.hook("stop", STOP)
+        self.assertLess(len(self.herd_artifacts()), MANY_COUNT, "the end event read every message")
+        done = self.widened_hook("stop", STOP)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assert_whole_records()
         found = sorted(r["body"]["normalized"] for r in self.herd_artifacts())
