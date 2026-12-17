@@ -310,6 +310,67 @@ passes:
   - no finding
   - no finding
   - no finding
+- number: 7
+  kind: scoped
+  base: main
+  rules: openspec/verify.md
+  from: 7fa17f1896293d9ea5d5a3dd4c06356cee24f478
+  to: 4f95263f5bf51ced23f1432a84df26c19d3ed743
+  at: '2026-12-17T10:44:23Z'
+  ran:
+  - verify_rules
+  - unasked
+  - smell
+  - openspec
+  - code_review
+  - decisions
+  - docs
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - 'openspec/verify.md holds only its template (unchanged by the change and by round
+    6): the user-story check and the rules section stand inside comments, so no rule
+    or check is in force; F51 (D137) stands unchanged and is not recorded again'
+  - Read the scoped patch of 7fa17f1..4f95263 (e097cd6, 4f95263) whole; the ship.md
+    sentence (escape of a quote, --why and --cites) maps to the ship-phase requirement
+    Ship passes the text of a tool or of the owner as plain text, design.md:99 and
+    :126 (--cites of a Ship finding is text of the host) and the owner answer Fix
+    both on F102; the design.md:122 note in single quotes maps to the same requirement
+    and F103/F104; i2c.yaml untouched (F100 kept, D157); no finding
+  - Read the scoped patch of 7fa17f1..4f95263 (e097cd6, 4f95263) and docs/reference/ship.md
+    whole; the box sentence now holds each condition of skills/ship/SKILL.md:27 (single
+    quotes, the escape of a quote, the --why and --cites of a finding), the escape
+    is correct for a POSIX shell, design.md:122 quotes its note; round 6 holds no
+    code or test file; F101 (D156) unchanged and not recorded again
+  - 'Scoped to 7fa17f1..4f95263: tasks 37 of 37; design.md:122 now writes the waiting
+    note in single quotes, as items 3 and 6 of Final review in skills/ship/SKILL.md
+    and the ship-phase requirement Ship passes the text of a tool or of the owner
+    as plain text ask; docs/reference/ship.md:56 holds each condition of that requirement
+    and the escape of skills/ship/SKILL.md:27; no command in the change folder shows
+    text of a tool, git, the host or the owner in double quotes (only fixed --stage
+    names, the F104 record and shell variables of a try-out script)'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records;
+    scoped patch of 7fa17f1..4f95263 (e097cd6, 4f95263) and its two commit messages
+    held to AGENTS.md, openspec/config.yaml, CODING_STANDARDS.md, GLOSSARY.md and
+    the commit defaults: no breach'
+  - 'decisions: the two commits of round 6 (e097cd6, 4f95263) hold to decisions.md
+    (the note of a waiting review in run.yaml, which skill holds which rule, the diff
+    of a scoped pass) and to the answers of round 6 on F100 and on F102 to F104; neither
+    answer changes what an entry settled (no entry names full_pass_at or quoting),
+    so no ledger entry was owed; ledger check, settled and lint exit 0'
+  - 'Read the scoped patch of 7fa17f1..4f95263 whole; the sentence of docs/reference/ship.md:55-58
+    holds each condition of skills/ship/SKILL.md:27 and of the ship-phase requirement
+    on plain text and says no more; design.md:122 matches the three single-quoted
+    notes of Final review; searched docs, README.md, workflow.html, GLOSSARY.md and
+    the change folder for the quoting rule and for commands with outside text in double
+    quotes: one item outside the change (F105)'
 findings:
 - id: F1
   pass: 1
@@ -2078,3 +2139,20 @@ findings:
   route: docs
   outcome: fixed
   debt: null
+- id: F105
+  pass: 7
+  check: docs
+  kind: outside
+  cites: CWE-78; the single-quote rule stands only in skills/ship/SKILL.md:27
+  why: 'Outside the change and not in the debt log, the shape of F101 at another place:
+    the reference overview shows `ledger.py name --title "<title>"` and `thread --name
+    "<name>"` with the run name in double quotes, as skills/ledger/SKILL.md:51-52
+    does, while skills/idea/SKILL.md:39 takes that name from the words of the owner,
+    so a name that holds `$(...)` runs in the shell of an Idea session; round 6 did
+    not touch these lines.'
+  where: docs/reference/README.md:259
+  introduced_by: null
+  type: security
+  route: null
+  outcome: null
+  debt: D158
