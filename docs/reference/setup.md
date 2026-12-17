@@ -33,8 +33,8 @@ A *migration* takes a repo from the version that its `i2c.yaml` holds to the cur
 setup command runs the migration program, `skills/setup/migrate_config.py`, and follows the
 migration guide, [`skills/setup/MIGRATE.md`](../../skills/setup/MIGRATE.md). The program moves each
 key that is the same in every repo, applies one step for each version up to the current one, writes
-the whole file or nothing, and changes nothing on a second run. For a file of version 1, 2, 3, 4, 5 or 6 whose keys
-already have the form of version 7 (the steps to versions 2 to 7 change no key of a file that exists) it changes only the
+the whole file or nothing, and changes nothing on a second run. For a file of version 1, 2, 3, 4, 5, 6 or 7 whose keys
+already have the form of version 8 (the steps to versions 2 to 8 change no key of a file that exists) it changes only the
 number on the line of the version. It exits 0 when the file is current or migrated, 1 when
 it cannot migrate the file (no valid YAML, a file ahead of the plugin, a key that the old form did
 not know, an old file that misses a switch of `parts`, a given value of the wrong kind, a new file
@@ -157,7 +157,8 @@ none as an answer, and writes a key only for a command that the owner names (it 
 already shows); the session removes from `openspec/verify.md` the
 two checks that the older template wrote, the code review and the check for unasked work, because verify runs both with
 readers of their own. With `--kind
-workspace` it moves a `repo.tracker` to `workspace.tracker`, and with `--kind repo` the reverse.
+workspace` it moves a `repo.tracker` to `workspace.tracker`, and with `--kind repo` the reverse. The migration to version 8 changes no key of a file that exists
+either: it adds no `global.capture`, and the owner adds it where a proposal should not wait for a confirmation.
 
 A *config check* in the repo's [check command](#the-repos-own-files) refuses an unparseable
 config, an unknown artifact key under `rules`, or a rule that is not plain text (`openspec
