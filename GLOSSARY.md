@@ -69,7 +69,7 @@ One entry of `findings.yaml` in the change folder, written by a reader or the me
 _Avoid_: Issue, report line
 
 **Lead**:
-A record of a smell or a suggestion that cites no written rule. The report lists it, it does not keep verify from passing, and it goes to the debt log.
+A record of a smell or a suggestion that cites no written rule. The report lists it, it does not keep verify from passing, and it goes to the debt log. The run's context log keeps a note of it, a `lead` record that names its debt entry and has no state.
 _Avoid_: Warning, nit
 
 **Debt log**:
@@ -131,6 +131,3 @@ _Avoid_: ADR offer
 **Glossary card**:
 The multi-choice question at the end of a design level that brought a new term. It lists each new term with its definition, and each ticked box goes into the glossary.
 _Avoid_: Term offer
-**Lead**:
-Anything a verify pass saw and did not act on: a smell, a suggestion, or a finding or bug that the owner chose to leave. It is kept as a record type of the context log. It has the states open, planned, fixed, sent, kept and dropped: a lead with no status is open.
-_Avoid_: to-do

@@ -961,7 +961,6 @@ OLD_TOOL_ALLOWED = (
     "README.md",
     "skills/CREDITS.md",
     "skills/ledger/",
-    "skills/verify/",
 )
 
 
