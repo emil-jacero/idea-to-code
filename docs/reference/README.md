@@ -163,7 +163,7 @@ Every question to the owner uses the *question form*: one question per message i
 message per round ([inbox skill](../../skills/inbox/SKILL.md)). Four exceptions: a quiz or exercise question of a teaching skill keeps that skill's own form; the question of tidy in the debt skill has one box for each proposed close and takes several picks; the two cards of the Idea phase, the ADR card and the glossary card ([Glossary and decision records](idea.md#glossary-and-decision-records)), are multi-choice questions with one box for each term or decision and a last box `None of these`; and the questions on the gaps of the test strategy
 document go together in one message, in the chat too ([The gaps of the test strategy document](idea.md#the-gaps-of-the-test-strategy-document)). The question form holds a numbered heading, plain-English background (naming decisions in words, never by
 id), two to four lettered options with concrete examples and pros/cons, a sourced recommendation,
-and a `Next:` prompt. Offers to write files and picks among findings use it too; a
+and a `Next:` prompt. Elsewhere, offers to write files and picks among findings use it too; a
 missing input is asked in one plain sentence.
 [`skills/grilling/SKILL.md`](../../skills/grilling/SKILL.md) holds the exact template. In the Idea phase,
 each question goes to the *question ledger* first
@@ -247,9 +247,14 @@ replaces an earlier settlement.
   `--recommended` list of letters or `none`; the tool adds the last box `None of these`, and a
   label holds no mark of the recommendation. `answer --choice a,c` settles it with the picked
   letters, or `--choice none`, and the note of the owner is its why, though a card needs none.
-  `pull` settles a card that went to the Inbox from its ticked labels. `decisions.md` lists the
+  In the chat, a card shows a letter and a plain label for each box and one `Recommendation:` line
+  that names the letters of the recommended boxes; in the Inbox block the line is `Recommended:`
+  and names the labels. No label holds a mark of the recommendation. `pull` settles a card that
+  went to the Inbox from its ticked labels, and `pull --leads-to <id>=<value>`, once for each
+  entry, writes the document that an answer led to onto an entry that it settles. `decisions.md` lists the
   picked labels and the boxes under `**Not picked:**`. `replace` refuses a card: `ask --multi
-  --replaces` asks it again.
+  --replaces` asks the same card again as a whole. A decision that a later answer replaced gets a
+  new ADR card of its own, written with no `--replaces`, so the earlier card keeps its ticks.
 - **Before and after asking:** the agent writes the entry first (options, recommendation,
   predicted answer and observable predicted outcome) and asks from it so the two never drift;
   after the answer, it records what was decided, what it learned, and any newly opened questions.

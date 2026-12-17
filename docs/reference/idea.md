@@ -172,7 +172,7 @@ there. It rewrites the change files, commits them on the change's own branch and
 | Who acts | Both: the agent asks; the owner decides. |
 | Checks | No script check. The grill's stop rule ends the questions ([The grill](#the-grill)). |
 | Comes out | Entries of the scope `product` in the question ledger: what the change does for its user, and what it leaves out; and a mark on each critical behaviour of the change. |
-| Stops for the owner | Each question of the grill at this level. |
+| Stops for the owner | Each question of the grill at this level, and the glossary card of the level when it brought a new term. |
 
 1. The grill asks the owner one question per message, or one Inbox message per round with
    Plannotator on, in the question form
@@ -281,7 +281,7 @@ is only one track (one change in one repo), so the agent skips the question.
 ### Side work
 
 Side work is a branch from the level that needs it, and no stage: a side step, a record of a term or
-a decision, or a diagnosis of a bug. The grill pauses at that level, runs it, and goes on there with
+a decision outside the cards, or a diagnosis of a bug. The grill pauses at that level, runs it, and goes on there with
 the finding. With `repo.side_steps` `off`, each open assumption is one question at its level.
 `diagnosing-bugs` ([`skills/diagnosing-bugs/SKILL.md`](../../skills/diagnosing-bugs/SKILL.md)) runs
 apart from the phase, because it writes loop code ([A bug](other-roads.md#a-bug)). The library
@@ -375,7 +375,7 @@ check of Program design is side work too ([The library check](#the-library-check
 | Who acts | Both: the agent asks; the owner decides. |
 | Checks | No script check. |
 | Comes out | Entries of the scope `architecture`: the parts, their boundaries and the technology that the change rests on; and the seam map, one row for each part. |
-| Stops for the owner | Each question of the grill at this level, a row of the seam map with a real alternative included, and the cards of the level. |
+| Stops for the owner | Each question of the grill at this level, a row of the seam map with a real alternative included, the ADR card, and the glossary card when the level brought a new term. |
 
 1. The grill asks the open decisions of this level only when no decision of Product design is open.
    Each entry names its parent and takes the scope `architecture`.
@@ -439,7 +439,7 @@ strategy document gets no such question
 | Who acts | Both: the agent decides, and asks only when two real options exist or a library is new to the repo. |
 | Checks | No script check. |
 | Comes out | Entries of the scope `program-design`: the interface sheet, the libraries of the change, the errors, and the files and names inside a part; and a doubt on each of the least sure choices of the agent. |
-| Stops for the owner | A point with two real options that no written rule settles, and a library that is new to the repo. |
+| Stops for the owner | A point with two real options that no written rule settles, a library that is new to the repo, and the glossary card of the level when it brought a new term. |
 
 1. Program design works through four topics: interfaces, libraries, errors, and layout and names.
    Each topic leaves its result in the plan ([The four topics](#the-four-topics-of-program-design)).
@@ -523,7 +523,7 @@ repo, or into `CODING_STANDARDS.md` where that list is empty
 | Who acts | The agent: it cuts the change and takes the seam of each slice from the seam map. |
 | Checks | No script check. |
 | Comes out | The cut, one entry of the scope `slices`; and for each slice the rows of the seam map that its tests go through. |
-| Stops for the owner | None. This stage asks no seam question. |
+| Stops for the owner | The glossary card of the level, when it brought a new term. This stage asks no seam question. |
 
 1. The agent makes the *cut*: slices that each make at least one scenario true and leave the tests
    green ([`skills/grilling/CUT.md`](../../skills/grilling/CUT.md)).

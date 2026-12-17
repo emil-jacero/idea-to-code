@@ -52,7 +52,7 @@ entries:
     stakes: null                # what hangs on the question, or null
     stopped: null               # what it stops, or null; needs stakes
     holds_up: null              # what it holds up, or null; needs stakes
-    predicted_answer: a         # only for kind: question
+    predicted_answer: a         # kind: question; a card holds a list of letters
     predicted_outcome: "One slice, and no change to the public config schema"
     answer:
       choice: b                 # a letter, or other
