@@ -1,0 +1,11 @@
+diff --git a/skills/inbox/SKILL.md b/skills/inbox/SKILL.md
+--- a/skills/inbox/SKILL.md
++++ b/skills/inbox/SKILL.md
+@@ -49,6 +49,7 @@
+ ## The Board
+ 
+ - One Board card per run, linked to the thread; the run card goes to In review with a "You:" line while a gate waits.
++- While a gate waits for a verdict, its review carries one action item with a `Stopped:` line, so that the thread stands under "Stopped on you"; the session closes the item when the verdict arrives.
+ - The card of a parked run leaves In review and names its draft pull request.
+ - Each background side step gets a card that the session makes when the side step starts and closes when it reports.
+ - A side step whose finding needs a decision of the owner puts its card in In review, with a "You:" line.

@@ -1,0 +1,196 @@
+passes:
+- number: 1
+  kind: full
+  base: main
+  rules: openspec/verify.md
+  from: aee3266510d69b80501fa7eaa1968a5987ff4d84
+  to: 3cb7208ed403da614e46afa5134ecaf0b6965c82
+  at: '2026-12-17T12:51:07Z'
+  ran:
+  - verify_rules
+  - unasked
+  - decisions
+  - smell
+  - docs
+  - openspec
+  - code_review
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - 'openspec/verify.md holds only the template: the user-story check and the repo
+    rules section stand inside HTML comments, so no rule or check is on; AGENTS.md:
+    the diff changes no key of i2c.yaml and no file that setup writes (no examples/
+    file, no i2c.yaml), and no added line outside the change folder nor commit message
+    holds an @ before a word'
+  - Each added sentence of skills/inbox/SKILL.md, skills/owner-gate/SKILL.md and docs/reference
+    (idea.md, optional-parts.md, ship.md) maps to a requirement or scenario of specs/plannotator-inbox/spec.md,
+    to tasks 1.1-1.2 (the Interface sheet points they name) or to the Docs list of
+    design.md
+  - Each of the 15 decisions of decisions.md holds in skills/inbox/SKILL.md, skills/owner-gate/SKILL.md
+    and the reference docs; no Changed in the build entries
+  - 'Only code in the diff is the evidence script find_ctx.py; the rest is skill and
+    doc prose. No CWE Top 25 weakness: find_ctx.py reads a path its own runner gives
+    and builds no shell command.'
+  - 'Read the three touched docs (optional-parts.md, ship.md, idea.md) against skills/inbox/SKILL.md
+    A gate that waits and owner-gate steps 3 and 4; searched README.md, GLOSSARY.md,
+    docs/, workflow.html and diagrams/ for the gate, the to-do, Stopped on you, build
+    now and unanswered: no other stale sentence; anchors #a-gate-that-waits and #owner-gates
+    resolve'
+  - 'openspec-verify-change: 3/3 tasks done; 5 ADDED requirements and 11 scenarios
+    each held by skills/inbox/SKILL.md:45-68 and skills/owner-gate/SKILL.md:46,73;
+    design (interface sheet, 11 points, docs list) followed; tests not proven by plan
+    (seam map); no CRITICAL or WARNING issue'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+- number: 2
+  kind: full
+  base: main
+  rules: openspec/verify.md
+  from: aee3266510d69b80501fa7eaa1968a5987ff4d84
+  to: eab4daee400429092d897bd25f740b754b5da926
+  at: '2026-12-17T13:11:09Z'
+  ran:
+  - test_lock
+  - verify_rules
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  - smell
+  - unasked
+  - decisions
+  - openspec
+  - docs
+  - code_review
+  - test
+  - check
+  notes:
+  - 'openspec/verify.md is the unedited template (same as examples/verify.md): the
+    user-story check and the rules section stand only in HTML comments, so it holds
+    no live rule or check; AGENTS.md: the diff changes no key of i2c.yaml and no file
+    that setup writes into a repo (only docs/reference and the plugin skills inbox
+    and owner-gate outside the change folder); Text rules: no @ before a word in the
+    added lines outside the change folder or in the first-parent commit messages (only
+    noreply@anthropic.com, glued)'
+  - docs tool exit 0, no hits
+  - docs tool exit 0, no hits
+  - diff adds no test
+  - diff adds no test
+  - no dependency file in diff
+  - no past records
+  - 'No new smell: the only code is find_ctx.py, whose smell F1 holds at the same
+    place; the restated waiting-gate rules in optional-parts.md, ship.md and idea.md
+    (the fix round lengthened the optional-parts.md copy) are F2; no CWE Top 25 weakness'
+  - Each added sentence of skills/inbox/SKILL.md (A gate that waits), skills/owner-gate/SKILL.md
+    steps 3 and 4, and docs/reference idea.md, optional-parts.md, ship.md maps to
+    a requirement or scenario of specs/plannotator-inbox/spec.md, tasks 1.1-1.2 with
+    the Interface sheet points, or the Docs list of design.md; the fix of 030e198
+    restates the skill point While the item is open
+  - Every decision of decisions.md holds in skills/inbox/SKILL.md, skills/owner-gate/SKILL.md
+    and the three reference docs; the report for Plannotator maker stands in the run
+    folder as plannotator-report.md
+  - 'openspec-verify-change: 3/3 tasks done; 5 ADDED requirements and 11 scenarios
+    each held by skills/inbox/SKILL.md:45-68 and skills/owner-gate/SKILL.md:46,73
+    (Ship item 5 routes the in-place review through owner-gate step 3); design interface
+    sheet and docs list followed; no test by plan (seam map); no CRITICAL or WARNING
+    issue'
+  - 'Read optional-parts.md (Owner gates), ship.md (Stage 1 item 3), idea.md (Stage
+    8 item 7) against skills/inbox/SKILL.md A gate that waits and owner-gate steps
+    3-4: each added sentence holds, F3 fix holds (Done, Cant do it or Skip close the
+    item per plannotator inbox --help); searched README.md, GLOSSARY.md, docs/, workflow.html
+    and diagrams/ for the gate, to-do, Stopped on you, build now, park, unanswered,
+    action item: no stale sentence; anchors #a-gate-that-waits and #owner-gates resolve'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - 'full suite 48 passed, 1 failed: test_skill_links hit a findings.yaml tmp file
+    that my own done calls wrote mid-run; rerun alone passes (5 OK)'
+findings:
+- id: F1
+  pass: 1
+  check: smell
+  kind: lead
+  cites: path, needle, before, after, limit = sys.argv[1], sys.argv[2].encode(), int(sys.argv[3]),
+    int(sys.argv[4]), int(sys.argv[5])
+  why: 'Possible Long Parameter List and Mysterious Name: find_ctx.py takes five bare
+    positional argv values (path, needle, before, after, limit) with no names, so
+    the call in the README (find_ctx.py <file> "function inboxSectionOf" 0 1100 1)
+    is hard to read, and its locals m, s, i, n say nothing of what they hold'
+  where: openspec/changes/guided-review-stopped-on-you/evidence/01-inbox-section-rule/find_ctx.py:2
+  introduced_by: 6797b36
+  type: code
+  route: null
+  outcome: null
+  debt: D159
+- id: F2
+  pass: 1
+  check: smell
+  kind: lead
+  cites: The new review carries the to-do of a waiting gate and replaces the open
+    to-do of the review that waits, so the thread holds one open to-do of the gate
+  why: 'Possible Duplicated Code and Shotgun Surgery: the rules of the waiting-gate
+    to-do (one open to-do, replace on a new review, Done or Skip is no verdict, withdraw
+    the open build-or-park question) are restated in optional-parts.md, ship.md and
+    idea.md besides their one home in skills/inbox/SKILL.md, so a later reword of
+    the rule must touch four files'
+  where: docs/reference/ship.md:109
+  introduced_by: 669b534
+  type: docs
+  route: null
+  outcome: null
+  debt: D160
+- id: F3
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/inbox/SKILL.md, section A gate that waits: "While the item is open,
+    the thread of the run stands under Stopped on you" and "A Done, a Can''t do it
+    or a Skip on the item is no verdict. The gate has no outcome and keeps waiting
+    ... and it sends no new item."'
+  why: The doc says the thread stands under "Stopped on you" while the gate waits
+    and that a Done on the to-do leaves the gate waiting, but the skill keeps the
+    thread there only while the item is open, and after a Done, Can't do it or Skip
+    the gate still waits with the item closed and no new item sent, so the thread
+    leaves "Stopped on you" and holds no open to-do of the gate.
+  where: docs/reference/optional-parts.md:383
+  introduced_by: 669b534
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F4
+  pass: 1
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md, Interfaces: A record that names a file and a line also
+    names the commit at which it was written'
+  why: 'The reason of entry q12 names skills/owner-gate/SKILL.md:45 with no commit
+    at which it was read, and the line has already drifted: at 013faa9 it was the
+    card line, at HEAD it is the line on a guide writer with no Inbox tool.'
+  where: openspec/changes/guided-review-stopped-on-you/questions.yaml:456
+  introduced_by: 6797b36
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F5
+  pass: 1
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md, Interfaces: A record that names a file and a line also
+    names the commit at which it was written'
+  why: The printed Why of the decision on where the rule stands names skills/owner-gate/SKILL.md:45
+    with no commit, so a reader of decisions.md lands on a line that no longer holds
+    the pointer it cites.
+  where: openspec/changes/guided-review-stopped-on-you/decisions.md:210
+  introduced_by: 6797b36
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null

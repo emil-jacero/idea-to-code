@@ -106,7 +106,8 @@ Ship marks nothing ready, appends `stopped` and tells the owner, who goes on by 
    again with the note `final review at <waiting commit>`, so that the next start finds it, says that the review
    waits for the owner and ends its turn. On exit 1 a commit that the review did not show stands on the branch: the owner gets a review of the
    unseen commits in place of the review that waits, with the patch of
-   `ship.py unseen --base <Base> --since <waiting commit> --patch` as its diff. On exit 2 the session shows the
+   `ship.py unseen --base <Base> --since <waiting commit> --patch` as its diff. The new review carries the to-do of a waiting gate and replaces the open to-do of the review that waits, so the thread holds one open to-do of the gate
+   ([Optional parts](optional-parts.md#owner-gates)). On exit 2 the session shows the
    line of the tool, appends `stopped` with the note `final review at <waiting commit>`, so that the next start
    finds the review that waits, and stops, and shows no review and pushes nothing.
 4. When no final review waits and `gates.json` already holds an outcome of the result gate, the session runs

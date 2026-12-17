@@ -1,0 +1,608 @@
+idea: "When the agent requests a guided review, the Inbox does not show the thread as \"Stopped on you\", although the agent is blocked until the owner has done the review"
+idea_history: []
+claims:
+  - id: "c1"
+    claim: "Guess: the Inbox shows a thread as Stopped on you only when an open question block or action item in it carries a Stopped: line; a guided review that waits for a verdict does not count"
+    mark: true
+    source: "evidence/01-inbox-section-rule"
+    read_at: "013faa9"
+  - id: "c2"
+    claim: "Guess: the flow asks for a guided review at the result gate of the owner-gate skill, with submit_guide and review: true, and sends no block with a Stopped: line beside it"
+    mark: true
+    source: "skills/owner-gate/SKILL.md:43"
+    read_at: "b20de36"
+  - id: "c3"
+    claim: "Guess: the body of submit_guide takes a question block or an action item with a Stopped: line, and the Inbox then shows the thread as Stopped on you"
+    mark: true
+    source: "evidence/02-marker-in-a-review"
+    read_at: "013faa9"
+  - id: "c4"
+    claim: "Guess: the rule that decides Stopped on you lives in Plannotator's own code, outside this repo, so this repo can change only what its skills send"
+    mark: true
+    source: "evidence/01-inbox-section-rule"
+    read_at: "013faa9"
+  - id: "c5"
+    claim: "Guess: a change in work on another branch (the verify change, draft 68) moves or rewrites the step that sends the guided review"
+    mark: false
+    source: "skills/owner-gate/SKILL.md:43"
+    read_at: "b20de36"
+  - id: "c6"
+    claim: "Guess: the plan gate, which sends the plan for approval, has the same gap: it waits for the owner and the thread does not show as Stopped on you"
+    mark: true
+    source: "evidence/01-inbox-section-rule"
+    read_at: "013faa9"
+  - id: "c7"
+    claim: "The body of a guided review takes a question block: the plan gate of 2026-12-14 06:07Z carried one, and the Inbox read it as a question card"
+    mark: true
+    source: "evidence/01-inbox-section-rule"
+    read_at: "013faa9"
+  - id: "c8"
+    claim: "A review that waits for a verdict puts its thread under New since you looked at most, and under Quiet once the owner has opened the thread"
+    mark: true
+    source: "evidence/01-inbox-section-rule"
+    read_at: "013faa9"
+  - id: "c9"
+    claim: "The plan gate at run carries the build-or-park question, the plan gate at step and the result gate carry no question block"
+    mark: true
+    source: "skills/owner-gate/SKILL.md:42"
+    read_at: "b20de36"
+  - id: "c10"
+    claim: "No requirement of the specs asks for a Stopped: line at a gate; the spec asks only that the card of the run stands in In review with a You: line while a gate waits"
+    mark: true
+    source: "openspec/specs/plannotator-inbox/spec.md:59"
+    read_at: "b20de36"
+  - id: "c11"
+    claim: "The verify change in work (local branch verify-passes-and-findings) edits steps 2, 3 and 5 of the owner-gate skill and its gate table, and leaves the lines that send the guided review as they are"
+    mark: true
+    source: "skills/owner-gate/SKILL.md:42"
+    read_at: "b20de36"
+  - id: "c12"
+    claim: "The result gate sends two more reviews since the Ship change: the review after feedback and the review of the commits after an approved commit. Both are guided reviews with a verdict that the same fresh sub-agent writes"
+    mark: true
+    source: "skills/owner-gate/SKILL.md:43"
+    read_at: "b20de36"
+  - id: "c13"
+    claim: "Ship sends a review of the unseen commits in place of a review that still waits, so no verdict ever arrives for the first review and its action item stays open"
+    mark: true
+    source: "skills/ship/SKILL.md:41"
+    read_at: "b20de36"
+  - id: "c14"
+    claim: "An action item takes a Replaces: line that names an open action item of the same thread; the replaced one reads Replaced and is no longer open. Read in the program text and the guide of Plannotator 0.29.30, not sent"
+    mark: true
+    source: "evidence/03-replaced-action-item"
+    read_at: "b20de36"
+critical: []
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-14T11:19:18Z"
+    question: "Where does the thread of a run stand in the Inbox list while a gate waits for the owner's verdict?"
+    background: "At a gate the flow sends a guided review and waits for the verdict. The run cannot go on before it. Today the thread of such a run stands under New since you looked at most, and under Quiet once the owner has opened it."
+    options:
+      a: "Under Stopped on you, from the moment the review is sent until the verdict arrives"
+      b: "As today: only the Board card of the run says that a gate waits"
+    pros:
+      a: "The owner sees a blocked run first in the list, as for a question that stops a run"
+      b: "No change to any skill"
+    cons:
+      a: "Each gate review carries one more block"
+      b: "A run that waits for a verdict looks like a thread with nothing to do"
+    recommended: "a"
+    reason: "The owner stated it as the idea: a review that blocks the agent should show as Stopped on you. evidence/01-inbox-section-rule shows why it does not today."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The thread list of read_thread gives the section stopped for a thread whose gate review waits, as evidence/02-marker-in-a-review shows for a sample"
+    answer:
+      choice: "a"
+      text: null
+      why: "When the agent requests a guided review it does not trigger the inbox \"Stopped on you\", despite it is technically blocked by me having to do the review"
+      by: "owner"
+      rule: null
+      at: "2026-12-14T11:19:18Z"
+    thoughts: "Stated outright as the idea, so it was not asked as a question."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q2"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-14T11:19:18Z"
+    question: "Where is the missing Stopped on you of a waiting review fixed?"
+    background: "Plannotator sorts a thread under Stopped on you only for an open question or an open to-do with a Stopped: line. A review that waits for a verdict counts as neither, so the cause is a rule of Plannotator, not of the flow. The flow can work around it: a sample review in this thread carries a to-do with a Stopped: line, and the thread now stands under Stopped on you."
+    options:
+      a: "In the flow: each gate review carries the to-do with a Stopped: line, and the session closes it when the verdict arrives"
+      b: "In the flow, and a short report for Plannotator's maker that the owner can send"
+      c: "Only the report for Plannotator's maker, and no change in the flow"
+    pros:
+      a: "Works now with the installed Plannotator, as the sample shows"
+      b: "Works now, and the cause is reported where it can be removed for every review"
+      c: "No extra card on a gate and no new rule in the skills"
+    cons:
+      a: "One more card on each gate, and the cause stays in Plannotator"
+      b: "The owner has one text to send, and the report is no part of the change"
+      c: "Nothing changes until Plannotator does, and it may never"
+    recommended: "b"
+    reason: "The sample shows that the flow can fix it today (evidence/02-marker-in-a-review). The rule that causes it is Plannotator's (evidence/01-inbox-section-rule), and a report costs one paste."
+    stakes: "Whether the change is written at all, and whether a report is drafted beside it"
+    stopped: "The design of the change waits for this answer"
+    holds_up: "The plan of the run guided-review-stopped-on-you"
+    predicted_answer: "b"
+    predicted_outcome: "A change with a delta on the plannotator-inbox spec and text in the inbox and owner-gate skills; the report is a file in the run folder and no file of the repo"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: The sample shows that the flow can fix it today (evidence/02-marker-in-a-review). The rule that causes it is Plannotator's (evidence/01-inbox-section-rule), and a report costs one paste."
+      by: "owner"
+      rule: null
+      at: "2026-12-14T11:21:41Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9T4F3Y1KN8S2F4HZV4YRK7J"
+      key: "q-0ba4393d"
+  - id: "q3"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-14T11:23:53Z"
+    question: "Which messages of a run carry the to-do with a Stopped: line?"
+    options:
+      a: "Each guided review that asks a verdict at a gate: the plan gate, the plan gate of a refine and the result gate"
+      b: "Every message at which the run waits for the owner, a hand-over at step and a park included"
+    cons:
+      b: "At step and at a park the owner sets the pace and nothing is blocked; the idea names the guided review"
+    recommended: "a"
+    reason: "The owner's idea names the guided review, and a gate is the one wait of a run that has no question block of its own."
+    predicted_answer: null
+    predicted_outcome: "The spec delta names the two gates and no other message"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-14T11:23:53Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q4"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-14T11:23:53Z"
+    question: "What does the session do when the owner marks the to-do Done, Can't do it or Skip and gives no verdict?"
+    options:
+      a: "It reads no verdict from it: the gate keeps waiting, the session says so once in the thread and sends no new to-do"
+      b: "It sends the to-do again, so that the thread goes back under Stopped on you"
+    cons:
+      b: "The owner closed the item on purpose, and Plannotator's guide says not to ask again for an item that the person skipped"
+    recommended: "a"
+    reason: "The owner-gate skill says that the session never approves for the owner, so a Done is no verdict. The guide of Plannotator says of a skipped item: don't ask for it again (evidence/01-inbox-section-rule)."
+    predicted_answer: null
+    predicted_outcome: "A scenario of the spec delta: the to-do marked Done with no verdict gives the gate no outcome"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-14T11:23:53Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q5"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-14T11:23:54Z"
+    question: "What happens to a build-or-park question that is still open when the verdict of the plan gate arrives?"
+    options:
+      a: "The session withdraws it in the message that closes the to-do, and it counts as approve and build, as today"
+      b: "It stays open, as today"
+    cons:
+      b: "The thread then stands under Waiting on you for a question that no longer counts"
+    recommended: "a"
+    reason: "An unanswered question counts as approve and build (skills/owner-gate/SKILL.md, Park). The owner's approval of the sample left the other question of its thread open, and the reply said so, so an open question keeps a thread among the waiting ones after a verdict."
+    predicted_answer: null
+    predicted_outcome: "A scenario of the spec delta: after a verdict with the question unanswered, the thread holds no open question of the gate"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-14T11:23:54Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "The owner's idea names only the review, so withdrawing the open build-or-park question may be more than was asked."
+    observed: null
+  - id: "q6"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-14T11:23:54Z"
+    question: "Which skill holds the rule of the to-do of a waiting gate?"
+    options:
+      a: "The inbox skill holds the rule and the form; the owner-gate skill points at it and holds no form of its own"
+    cons: null
+    recommended: "a"
+    reason: "The requirement One skill holds the rules of Plannotator: every other skill points at the inbox skill and holds no rule of its own on Plannotator."
+    predicted_answer: null
+    predicted_outcome: "The words Stopped: and action item stand in skills/inbox/SKILL.md and not in skills/owner-gate/SKILL.md"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/specs/plannotator-inbox/spec.md"
+      at: "2026-12-14T11:23:54Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q7"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-14T11:23:54Z"
+    question: "Who writes the to-do at the result gate, where a fresh sub-agent sends the review?"
+    options:
+      a: "The sub-agent puts the to-do into the note of its review, with the words that the session gives in its brief, and reports the id of the message; the session closes the to-do"
+      b: "The session sends the to-do in a message of its own, after the review of the sub-agent"
+    cons:
+      b: "The owner's answer says that the review carries the to-do, and a second message splits the gate over two messages"
+    recommended: "a"
+    reason: "The live check sent the to-do in the note of a review, and the result of the send named its key (evidence/02-marker-in-a-review). The sub-agent that writes the guide of the result gate is the one sub-agent that may send to the owner (openspec/specs/plannotator-inbox/spec.md, Only the session writes to the owner)."
+    predicted_answer: null
+    predicted_outcome: "The owner-gate skill says that the brief of the guide writer holds the to-do, and that its report names the message id"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-14T11:23:54Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A sub-agent may leave the to-do out or not report the message id, and the session then has to read the thread to find and close it."
+    observed: null
+  - id: "q8"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-14T11:23:54Z"
+    question: "Where do the tests of the rule of a waiting gate go?"
+    options:
+      a: "Nowhere: the rule is skill text that a session follows, and it is not proven by a test"
+      b: "A word test that searches the skill texts for the rule"
+    cons:
+      b: "The repo builds a slice of text only with no word test (skills/slice-build/NO-SPECS.md), and a word test proves only that words stand in a file"
+    recommended: "a"
+    reason: "The behaviour is what a session sends and what Plannotator's list then shows. No test of the repo runs a session or an Inbox. The live check of 2026-12-14 showed it once (evidence/02-marker-in-a-review), and verify reads the text against the spec."
+    predicted_answer: null
+    predicted_outcome: "The seam map holds one row that says Not proven by a test, and the build makes one commit with the trailer Text-Only"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-14T11:23:54Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q9"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-14T11:23:54Z"
+    question: "The owner's answer that a waiting gate stands under Stopped on you: does a seam catch it?"
+    options:
+      a: "No: the behaviour is not proven by a test, because it shows only in a live Inbox with a session that follows the skill text"
+    cons: null
+    recommended: "a"
+    reason: "The one row of the seam map is the skill text. evidence/02-marker-in-a-review holds the one live check, and the plan gate of the first run after the release shows it again."
+    predicted_answer: null
+    predicted_outcome: "The plan gate lists the behaviour under Not proven by a test"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-14T11:23:54Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q10"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q6"
+    replaces: null
+    asked: "2026-12-14T11:24:28Z"
+    question: "What does the to-do of a waiting gate hold?"
+    options:
+      a: "An action item in the note of the review: an order to give the verdict on the plan or the result of the change by name, one or two sentences on what waits and that the session closes the item, a Stopped: line that names the gate, and a Watching: line that names the verdict"
+      b: "The same item with no Watching: line"
+    cons:
+      b: "Without the line the card does not say that the session closes the item, and the owner may think that Done is owed"
+    recommended: "a"
+    reason: "The sample held these four parts, and the Inbox took it (evidence/02-marker-in-a-review). The guide of Plannotator gives Watching: for an item that the agent closes with done (evidence/01-inbox-section-rule)."
+    predicted_answer: null
+    predicted_outcome: "The scenario of the spec delta names the order, the Stopped: line and the Watching: line"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-14T11:24:28Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "Plannotator's guide names an action item for work outside the conversation, so a later version may refuse or restyle one used for a review."
+    observed: null
+  - id: "q11"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q6"
+    replaces: null
+    asked: "2026-12-14T11:24:29Z"
+    question: "How does the session close the to-do when the verdict arrives?"
+    options:
+      a: "With done in its next message to the thread, by the id of the message of the review, which closes each open action item of that message; a session that does not hold the id reads the thread first"
+      b: "By the key of the item, which the send of the review returned"
+    cons:
+      b: "The key lives only in the result of the send, so a sub-agent would have to hand over two ids, and a later session holds neither"
+    recommended: "a"
+    reason: "The guide of Plannotator: done takes a message id for every open action item of that message, and read_thread gives the ids (evidence/01-inbox-section-rule). The live check closed its item this way by message id and key (evidence/02-marker-in-a-review)."
+    predicted_answer: null
+    predicted_outcome: "The inbox skill names done and the id of the message of the review"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-14T11:24:29Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A session that ended before the verdict never closes the item, and the thread then stays under Stopped on you until the owner presses Done."
+    observed: null
+  - id: "q12"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "q6"
+    replaces: null
+    asked: "2026-12-14T11:24:29Z"
+    question: "Where does the rule stand in the inbox skill and in the owner-gate skill?"
+    options:
+      a: "A new section A gate that waits in skills/inbox/SKILL.md, after The question block; in skills/owner-gate/SKILL.md, pointers to it in step 3 (the review and the brief of the guide writer) and in step 4 (the verdict)"
+      b: "Bullets under The Board in skills/inbox/SKILL.md"
+    cons:
+      b: "The Board section is about cards, and the to-do is a block of a message"
+    recommended: "a"
+    reason: "The inbox skill has one section per form (skills/inbox/SKILL.md). The owner-gate skill already points at it where a gate waits (skills/owner-gate/SKILL.md:45)."
+    predicted_answer: null
+    predicted_outcome: "skills/inbox/SKILL.md holds a heading A gate that waits"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-14T11:24:29Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q13"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q8"
+    replaces: null
+    asked: "2026-12-14T11:24:29Z"
+    question: "How is the change cut into slices?"
+    options:
+      a: "One slice of text only: the rule in the inbox skill, the pointers in the owner-gate skill, and the spec delta"
+      b: "Two slices: the plan gate first, then the result gate"
+    cons:
+      b: "One rule covers both gates, and half of it would leave the two skills at odds between the slices"
+    recommended: "a"
+    reason: "A change of one slice is not cut (skills/grilling/CUT.md). Its one row of the seam map says Not proven by a test, so it builds as a slice of text only (skills/slice-build/NO-SPECS.md)."
+    predicted_answer: null
+    predicted_outcome: "tasks.md holds one section, and the build makes one commit with the trailer Text-Only: S1"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-14T11:24:29Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q14"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-17T12:26:28Z"
+    question: "What happens to the to-do of a review that another review replaces before its verdict?"
+    options:
+      a: "The to-do of the new review takes the place of the old one, which then reads Replaced and no longer counts"
+      b: "The old to-do stays open until the owner presses Done"
+      c: "The session marks the old to-do done when it sends the new review"
+    cons:
+      b: "The thread stays under Stopped on you after the approval, which is the fault this change removes, and a gate costs the owner a second act"
+      c: "Plannotator's guide says never to mark done what the agent did not see happen, and no verdict on the first review happened"
+    recommended: "a"
+    reason: "One open to-do for the one review that waits keeps the list true, and the owner still does one thing: give the verdict."
+    predicted_answer: null
+    predicted_outcome: "One more scenario in the plannotator-inbox delta and one more point in the new section of the inbox skill; no new slice"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T12:26:28Z"
+    thoughts: null
+    evidence: "evidence/03-replaced-action-item"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q15"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-17T12:26:28Z"
+    question: "How does the to-do of a new review take the place of the to-do of the review it replaces?"
+    options:
+      a: "A Replaces: line in the to-do of the new review, with the id of the open to-do of the review that waits"
+      b: "The supersedes field of the call that sends the new review"
+    cons:
+      b: "It is one more field for the sub-agent to set beside the note, and a send through the command line would have to carry it too"
+    recommended: "a"
+    reason: "The sub-agent of the result gate already writes the to-do from the words in its brief, so a line in those words needs no second instruction."
+    predicted_answer: null
+    predicted_outcome: "The form of the to-do in the inbox skill gains one optional line; the session reads the thread for the id before it sends"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T12:26:28Z"
+    thoughts: null
+    evidence: "evidence/03-replaced-action-item"
+    leads_to: "none"
+    doubt: "The Replaces: line of an action item was read in the program text of Plannotator and never sent in the note of a guided review; if the Inbox refuses it there, the send of the new review fails and the rule needs the supersedes field instead."
+    observed: null
+  - id: "q16"
+    type: "decision"
+    phase: "verify"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q6"
+    replaces: "q12"
+    asked: "2026-12-17T13:00:54Z"
+    question: "Where does the rule stand in the inbox skill and in the owner-gate skill?"
+    background: "The rule of the to-do of a waiting gate needs one home, and the owner-gate skill sends the reviews that carry it. This entry records the same decision again, because its first reason named a file and a line with no commit."
+    options:
+      a: "A new section A gate that waits in skills/inbox/SKILL.md, after The question block; in skills/owner-gate/SKILL.md, pointers to it in step 3 (the review and the brief of the guide writer) and in step 4 (the verdict)"
+      b: "Bullets under The Board in skills/inbox/SKILL.md"
+    pros:
+      a: "The inbox skill has one section per form, and the owner-gate skill keeps no form of its own"
+      b: "No new section in the inbox skill"
+    cons:
+      a: "One section more in the inbox skill"
+      b: "The Board section is about cards, and the to-do is a block of a message"
+    recommended: "a"
+    reason: "The inbox skill has one section per form (skills/inbox/SKILL.md). The owner-gate skill already pointed at it where a gate waits (skills/owner-gate/SKILL.md:45 at commit 013faa9)."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: null
+    predicted_outcome: null
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T13:00:54Z"
+    thoughts: "The decision is the same. The earlier entry named a file and a line with no commit, which the Interfaces rule of CODING_STANDARDS.md asks for, and the line has moved since; verify found it in pass 1."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
