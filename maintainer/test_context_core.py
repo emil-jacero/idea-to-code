@@ -751,9 +751,10 @@ CHECK_TREE = os.path.join(ROOT, "maintainer", "check_tree.py")
 class TreeCheckAcceptsTheContextFolderTest(unittest.TestCase):
     """Spec context-log, The tree check accepts the context folder (kept behaviour).
 
-    The tree check runs with `--tree` on a temporary tree whose `skills/` holds one empty folder
-    for each folder of `skills/` in this repo; only the lines of check 9 are read. The folder
-    names come from the repo tree, not from the lists of the check."""
+    The tree check runs with `--tree` on a temporary tree whose `skills/` holds one folder for
+    each folder of `skills/` in this repo, each with one file, because check 9 counts the folders
+    of the files of the tree; only the lines of check 9 are read. The folder names come from the
+    repo tree, not from the lists of the check."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -764,6 +765,8 @@ class TreeCheckAcceptsTheContextFolderTest(unittest.TestCase):
                             if os.path.isdir(os.path.join(skills, n)) and n != "__pycache__")
         for name in self.names:
             os.makedirs(os.path.join(self.tree, "skills", name))
+            with open(os.path.join(self.tree, "skills", name, "keep.txt"), "w") as f:
+                f.write("a file, so that check 9 counts the folder\n")
 
     def check_9(self):
         done = subprocess.run([sys.executable, "-I", "-B", CHECK_TREE, "--tree", self.tree],
@@ -774,9 +777,10 @@ class TreeCheckAcceptsTheContextFolderTest(unittest.TestCase):
     def test_the_tree_check_accepts_the_context_folder_guard(self):
         # guard: check 9 already counts `context`; this keeps it so.
         self.assertIn("context", self.names)
-        self.assertEqual(len(self.names), 22, self.names)
+        self.assertEqual(len(self.names), 25, self.names)
         fails, out = self.check_9()
         self.assertEqual(fails, [], out)
+        os.remove(os.path.join(self.tree, "skills", "context", "keep.txt"))
         os.rmdir(os.path.join(self.tree, "skills", "context"))
         fails, out = self.check_9()
         self.assertEqual(len(fails), 1, out)

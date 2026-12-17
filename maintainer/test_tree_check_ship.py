@@ -133,14 +133,15 @@ class TheRepoTreeAsItStands(Case):
     """Requirement: The tree check holds the four step commands and their folders, on the repo
     itself."""
 
-    def test_the_repo_holds_four_step_commands_in_twenty_four_folders_and_passes(self):
+    def test_the_repo_holds_four_step_commands_in_twenty_five_folders_and_passes(self):
         """Scenario: The repo tree as it stands
 
         Done when of S1: the tree check passes on the repo tree with `skills/ship/SKILL.md`
         among four step commands.
 
         Fails when: the repo holds no `skills/ship/SKILL.md`, or `skills/` holds another count
-        of folders than twenty-four, or the tree check run on the repo reports a failure for
+        of folders than twenty-five (the twenty-four of the flow and
+        `context`), or the tree check run on the repo reports a failure for
         `skills/` or for the folder of a step command.
         """
         files = committed_files(REPO_ROOT)
@@ -148,7 +149,7 @@ class TheRepoTreeAsItStands(Case):
                           if rel.startswith("skills/") and rel.count("/") >= 2})
         missing = [c for c in STEP_COMMANDS if "skills/%s/SKILL.md" % c not in files]
         self.assertEqual(missing, [], "the repo holds no SKILL.md of these step commands")
-        self.assertEqual(len(folders), 24, "the folders under skills/: %s" % ", ".join(folders))
+        self.assertEqual(len(folders), 25, "the folders under skills/: %s" % ", ".join(folders))
         res = subprocess.run([sys.executable, "-I", "-B", str(CHECK_TREE)], cwd=REPO_ROOT,
                              capture_output=True, text=True, check=False)
         named = ["%s  %s" % pair for pair in fails(res)
