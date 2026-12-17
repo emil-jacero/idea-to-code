@@ -115,3 +115,11 @@ _Avoid_: Epic, umbrella issue
 **OpenSpec store**:
 A repo that holds the OpenSpec changes of an enhancement of several repos, named by its id in `workspace.openspec_store` (or `repo.openspec_store` in a repo). The session names it as the place of the work.
 _Avoid_: Spec repo, central repo
+
+**ADR card**:
+The multi-choice question at the end of Architecture design. It lists each answer of the owner at that level, and each ticked box becomes a decision record.
+_Avoid_: ADR offer
+
+**Glossary card**:
+The multi-choice question at the end of a design level that brought a new term. It lists each new term with its definition, and each ticked box goes into the glossary.
+_Avoid_: Term offer

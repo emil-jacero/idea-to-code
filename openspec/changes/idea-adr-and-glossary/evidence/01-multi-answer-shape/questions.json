@@ -1,0 +1,100 @@
+[
+  {
+    "key": "q-e381523e",
+    "position": 0,
+    "kind": "multi",
+    "prompt": "Which of your Architecture design answers become a decision record (ADR)?",
+    "context": "You gave one answer at Architecture design: the ledger tool learns the multi-choice card, in place of leaving the cards out of the ledger. A ticked box is written as an ADR into `docs/adr`, in the built-in template, and reaches the repo with the plan commit. ❌ marks a box that fails the five ADR tests.\n\nStopped: Program design waits for both cards.",
+    "choices": [
+      {
+        "label": "❌ Ledger tool learns the card",
+        "description": "It reads as a rule on what the ledger records, which the spec of the ledger tool states. It changes no quality attribute of the system.",
+        "recommended": false,
+        "settled": false
+      }
+    ],
+    "recommendation": null,
+    "suggested_text": null,
+    "stopped": "Program design waits for both cards.",
+    "holds_up": [],
+    "asked_by_agent_id": "542a46e5-86a6-4b5d-8087-ef7550aeb0b2",
+    "orphaned": false,
+    "state": "sent",
+    "answer": {
+      "v": 1,
+      "key": "q-e381523e",
+      "kind": "multi",
+      "prompt": "Which of your Architecture design answers become a decision record (ADR)?",
+      "selected": [
+        "❌ Ledger tool learns the card"
+      ],
+      "note": "Create the ADR record. I need the tool to learn this behavior",
+      "sourceLine": 6
+    },
+    "revision": 7,
+    "sent_revision": 7,
+    "picked_by": {
+      "id": "person",
+      "name": null
+    },
+    "picked_at": "2026-12-17T09:58:55.367Z",
+    "sent_reply_id": "msg_01MA1Q1ZKDJGQ7VHVXZZW8E184",
+    "message_id": "msg_01M9ZCDX89QEEG1RCMS28BGDQV",
+    "superseded_by": null,
+    "set_aside_at": null,
+    "stakes": "Whether `docs/adr` gets its first record.",
+    "why": "I recommend no tick. A rule of behaviour belongs in a spec, and `docs/adr` holds no record yet, so its first one sets the bar."
+  },
+  {
+    "key": "q-a402e2ed",
+    "position": 1,
+    "kind": "multi",
+    "prompt": "Which new terms go into the glossary?",
+    "context": "Product design and Architecture design of this change coined two terms that `GLOSSARY.md` does not hold. A ticked term is written into `GLOSSARY.md` with the plan commit, with the definition shown. A note on the card can change a word or a definition. ✅ marks a term I would write.\n\nStopped: Program design waits for both cards.",
+    "choices": [
+      {
+        "label": "✅ ADR card",
+        "description": "The multi-choice question at the end of Architecture design. It lists each answer of the owner at that level, and each ticked box becomes a decision record. Avoid: ADR offer.",
+        "recommended": true,
+        "settled": false
+      },
+      {
+        "label": "✅ Glossary card",
+        "description": "The multi-choice question at the end of a design level that brought a new term. It lists each new term with its definition, and each ticked box goes into the glossary. Avoid: term offer.",
+        "recommended": true,
+        "settled": false
+      }
+    ],
+    "recommendation": "✅ ADR card and ✅ Glossary card",
+    "suggested_text": null,
+    "stopped": "Program design waits for both cards.",
+    "holds_up": [],
+    "asked_by_agent_id": "542a46e5-86a6-4b5d-8087-ef7550aeb0b2",
+    "orphaned": false,
+    "state": "sent",
+    "answer": {
+      "v": 1,
+      "key": "q-a402e2ed",
+      "kind": "multi",
+      "prompt": "Which new terms go into the glossary?",
+      "selected": [
+        "✅ ADR card",
+        "✅ Glossary card"
+      ],
+      "sourceLine": 18
+    },
+    "revision": 2,
+    "sent_revision": 2,
+    "picked_by": {
+      "id": "person",
+      "name": null
+    },
+    "picked_at": "2026-12-17T09:59:00.888Z",
+    "sent_reply_id": "msg_01MA1Q1ZKDJGQ7VHVXZZW8E184",
+    "message_id": "msg_01M9ZCDX89QEEG1RCMS28BGDQV",
+    "superseded_by": null,
+    "set_aside_at": null,
+    "stakes": "The words that the plan uses.",
+    "why": "Both name a thing that the skills, the specs and the docs of this change write many times."
+  }
+]

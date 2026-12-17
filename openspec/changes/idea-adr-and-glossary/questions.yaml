@@ -1,0 +1,1322 @@
+idea: "Overhaul the ADR and the glossary in the Idea phase: at the Architecture design stage the agent asks the owner which decisions become ADRs by the ADR template, and when new terms come up the agent asks, with a multi-choice question card, which terms go into the glossary"
+idea_history: []
+claims:
+  - id: "c1"
+    claim: "The Inbox returns the picks of a multi-choice card as a list of the picked labels, so the session can tell which terms or decisions the owner ticked"
+    mark: true
+    source: "skills/ledger/ledger.py:788"
+    read_at: "3e2ec9f"
+  - id: "c2"
+    claim: "Today a decision is offered as an ADR one at a time, right after the owner's answer to an architecture question, and only when five tests all hold; a decision that fails a test gets no offer and the owner sees no question"
+    mark: true
+    source: "skills/domain-modeling/SKILL.md:82"
+    read_at: "3e2ec9f"
+  - id: "c3"
+    claim: "Today a term is offered one at a time, as one capture question per message, when the grill settles it"
+    mark: true
+    source: "skills/domain-modeling/SKILL.md:76"
+    read_at: "3e2ec9f"
+  - id: "c4"
+    claim: "The ADR template is TEMPLATE.md of the ADR folder, else the form of the folder's newest ADR, else the built-in short MADR form with a Y-statement"
+    mark: true
+    source: "skills/domain-modeling/ADR-FORMAT.md:7"
+    read_at: "3e2ec9f"
+  - id: "c5"
+    claim: "The Inbox has a multi-choice card, the block question-multi, which takes any number of picks and a Recommended line that names several labels"
+    mark: true
+    source: "skills/inbox/SKILL.md:43"
+    read_at: "3e2ec9f"
+  - id: "c6"
+    claim: "The ledger tool prints only single-pick question blocks and settles an entry from the first picked label, so a multi-choice card has no ledger form today"
+    mark: true
+    source: "skills/ledger/ledger.py:560"
+    read_at: "3e2ec9f"
+  - id: "c7"
+    claim: "The grilling skill allows one question per message with two to four options, and names three exceptions: a quiz question, the tidy question of the debt skill and the gap questions of the test strategy document"
+    mark: true
+    source: "skills/grilling/SKILL.md:8"
+    read_at: "3e2ec9f"
+  - id: "c8"
+    claim: "Three specs state the behaviour that the idea changes: the offers follow the places (project-config), captures wait in the run folder (run-folder) and the form of a question block (plannotator-inbox)"
+    mark: true
+    source: "openspec/specs/project-config/spec.md:281"
+    read_at: "3e2ec9f"
+  - id: "c9"
+    claim: "Verify's ADR review raises a finding on an ADR that does not pass the five tests, so an ADR that the owner picked against the tests would fail verify today"
+    mark: true
+    source: "skills/domain-modeling/ADR-FORMAT.md:96"
+    read_at: "3e2ec9f"
+  - id: "c10"
+    claim: "No test under maintainer/ reads the text of the domain-modeling skill"
+    mark: true
+    source: "maintainer/test_ledger.py:1"
+    read_at: "3e2ec9f"
+  - id: "c11"
+    claim: "This repo names an ADR folder (docs/adr, which holds no ADR and no template) and a decision home (docs/decisions.md); the skill writes a picked decision into the ADR folder when the repo names one"
+    mark: true
+    source: "skills/domain-modeling/SKILL.md:108"
+    read_at: "3e2ec9f"
+  - id: "c12"
+    claim: "Two unmerged changes touch the same ground: context-leads writes drafts of decision records and glossary terms into captures/ of the run folder, and phases-review-ship edits skills/domain-modeling/SKILL.md and GLOSSARY.md"
+    mark: true
+    source: "docs/design/capture-system.md:1"
+    read_at: "3e2ec9f"
+  - id: "c13"
+    claim: "A full read of a thread returns every picked label of a multi-choice question in the list answer.selected, in the words of the label"
+    mark: true
+    source: "evidence/01-multi-answer-shape"
+    read_at: "3e2ec9f"
+  - id: "c14"
+    claim: "A skipped question comes back as an answer record with an empty list of picks, so on a multi-choice card an empty list cannot also mean that the owner ticked nothing"
+    mark: true
+    source: "maintainer/fixtures/plannotator_fake/plannotator:30"
+    read_at: "3e2ec9f"
+  - id: "c15"
+    claim: "The Inbox lets the owner send a multi-choice card with no box ticked"
+    mark: "open"
+    source: "evidence/02-recommended-mark"
+    read_at: "3e2ec9f"
+  - id: "c16"
+    claim: "The Recommended line of a multi-choice card marks each named choice as recommended by itself, labels with a comma or the word and included, so a mark inside a label repeats what the Inbox already shows"
+    mark: true
+    source: "evidence/02-recommended-mark"
+    read_at: "3e2ec9f"
+  - id: "c17"
+    claim: "The requirement A question needs its background and a pro and a con per option of the spec ledger-tool holds the text that the change modifies"
+    mark: true
+    source: "openspec/specs/ledger-tool/spec.md"
+    read_at: "3e2ec9f"
+  - id: "c18"
+    claim: "The requirement An owner answer holds its why of the spec ledger-tool holds the text that the change modifies"
+    mark: true
+    source: "openspec/specs/ledger-tool/spec.md"
+    read_at: "3e2ec9f"
+  - id: "c19"
+    claim: "The requirement A pull keeps the rule of the why of the spec ledger-tool holds the text that the change modifies"
+    mark: true
+    source: "openspec/specs/ledger-tool/spec.md"
+    read_at: "3e2ec9f"
+  - id: "c20"
+    claim: "The requirement Each owner answer holds its why of the spec question-ledger holds the text that the change modifies"
+    mark: true
+    source: "openspec/specs/question-ledger/spec.md"
+    read_at: "3e2ec9f"
+  - id: "c21"
+    claim: "The requirement A question holds its background, its pros and cons and its stakes of the spec question-ledger holds the text that the change modifies"
+    mark: true
+    source: "openspec/specs/question-ledger/spec.md"
+    read_at: "3e2ec9f"
+  - id: "c22"
+    claim: "The requirement The form of a question block of the spec plannotator-inbox holds the text that the change modifies"
+    mark: true
+    source: "openspec/specs/plannotator-inbox/spec.md"
+    read_at: "3e2ec9f"
+critical:
+  - behaviour: "A multi-choice card is an entry of the ledger"
+    criterion: "public-contract"
+    why: "Sessions in every repo that uses the plugin call the ledger tool by its options and exit codes and keep its ledger files, so a wrong form of the new entry breaks their runs."
+    by: "agent"
+    at: "2026-12-17T10:02:29Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-16T12:03:17Z"
+    question: "Where does the new way of asking apply?"
+    options:
+      a: "Only in the Idea phase"
+      b: "Everywhere a term or a decision is offered: build, verify and outside a run too"
+    cons:
+      b: "The owner asked for the Idea phase, and a build or a verify meets a new term too seldom to fill a card"
+    recommended: "a"
+    reason: "The owner's words name the Idea phase for both cards."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T12:03:17Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "Build and verify keep the one-at-a-time question, so the plugin holds two forms of the same offer."
+    observed: null
+  - id: "q2"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-16T12:03:17Z"
+    question: "When does the ADR card come?"
+    options:
+      a: "Once, at the end of Architecture design, after the seams are settled"
+      b: "After each answer of the owner at Architecture design, as today"
+    cons:
+      b: "One card per answer is the form that the owner wants replaced, and a decision is judged before the level shows what else binds it"
+    recommended: "a"
+    reason: "The owner's words name the Architecture design stage; one card at its end shows all decisions of the level side by side."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T12:03:17Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q3"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-16T12:03:17Z"
+    question: "Which decisions stand on the ADR card at the end of Architecture design?"
+    background: "Today the agent offers a decision record (an ADR) only when a decision passes five tests, such as a named quality attribute and a real trade-off. A decision that fails a test gets no question, so you never see what was filtered out. The new card lists decisions as boxes, and you tick the ones to write as ADRs."
+    options:
+      a: "Only decisions that pass the five tests"
+      b: "Every answer you gave at Architecture design"
+      c: "Every decision of Architecture design, the agent's own choices too"
+    pros:
+      a: "A short card that holds only decisions with a named quality and real options."
+      b: "You see each decision you made, and the five tests become the recommendation of the card, not a filter."
+      c: "Nothing is filtered at all."
+    cons:
+      a: "The agent still filters out of sight: a decision that it judges wrongly never reaches you."
+      b: "A card can hold a decision that is plainly no ADR, and verify's ADR review must then accept an ADR that you picked against the tests."
+      c: "The test seam of each part and each small choice of the agent stand on the card too: 5 to 15 boxes a run."
+    recommended: "b"
+    reason: "A choice of the agent with real weight is put to you as a question anyway, so your answers cover what can be an ADR. My judgement, not researched."
+    stakes: "What you are asked at the end of Architecture design in every later run, and whether verify's ADR review changes."
+    stopped: "The design of this change waits for the answer."
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "none"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: A choice of the agent with real weight is put to you as a question anyway, so your answers cover what can be an ADR. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-16T12:08:51Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9ZBSBPRJ4BS8RHK6H51T0T3"
+      key: "q-6204bd15"
+  - id: "q4"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-16T12:03:17Z"
+    question: "When does the glossary card come?"
+    background: "Today the agent asks about one new term at a time, in a message of its own, when the term is settled. The new card is multi-choice: one box per new term with its proposed definition, and you tick the terms to write into the glossary. A ticked term waits in the run folder and reaches the glossary file with the plan commit."
+    options:
+      a: "With the next round of questions after a term came up"
+      b: "At the end of each design level that brought a new term"
+      c: "Once, at the end of the grill"
+    pros:
+      a: "A wrong word is corrected at once, before later questions use it."
+      b: "At most four cards a run, and a word is corrected before the next level builds on it. The card of Architecture design shares its message with the ADR card."
+      c: "One card and one stop for the whole run."
+    cons:
+      a: "Many small cards of one or two terms, which is close to the form of today."
+      b: "A level that needed no answer from you can still send you a card."
+      c: "A term that you rename at the end stands under its old name in every earlier question and decision."
+    recommended: "b"
+    reason: "The glossary exists so that the plan uses one word per concept, and a level end is the last cheap point to correct a word. My judgement, not researched."
+    stakes: "How often a run asks you about terms."
+    stopped: "The design of this change waits for the answer."
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "none"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: The glossary exists so that the plan uses one word per concept, and a level end is the last cheap point to correct a word. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-16T12:08:52Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9ZBSBPRJ4BS8RHK6H51T0T3"
+      key: "q-1a12062d"
+  - id: "q5"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-16T12:10:20Z"
+    question: "Does the next level wait for the answer to a card?"
+    options:
+      a: "Yes: a card is an open question of its level, so the next level starts after its answer"
+      b: "No: the card rides along and only the write stage waits for it"
+    cons:
+      b: "A word that the owner renames on the card would already stand in the questions of the next level, which is what the owner's answer on the moment of the card avoids"
+    recommended: "a"
+    reason: "The order rule of the levels already holds a lower level back while a question of a level above is open, so a card needs no rule of its own."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T12:10:20Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A card at the end of a level that needed no other answer is a new stop, which may slow a run at the autonomy run more than the corrected word is worth."
+    observed: null
+  - id: "q6"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-16T12:10:20Z"
+    question: "What does the session send when a card would hold no box?"
+    options:
+      a: "No card: a level with no new term sends no glossary card, and Architecture design with no answer of the owner sends no ADR card"
+      b: "An empty card that says that nothing came up"
+    cons:
+      b: "A card with nothing to tick is a stop that asks the owner nothing"
+    recommended: "a"
+    reason: "The levels make no stop without an open decision."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T12:10:20Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q7"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-16T12:10:20Z"
+    question: "How does a run record a multi-choice card and its picks?"
+    background: "Every question of a run is written to the run's ledger before it is asked, with a prediction, and the ledger tool reads your answer back from the Inbox. That tool knows only single-pick cards today. The two new cards, for decision records and for glossary terms, take several picks."
+    options:
+      a: "The ledger tool learns the multi-choice card"
+      b: "The cards get no ledger entry"
+    pros:
+      a: "A card is recorded like every other question: the boxes, your picks and what you left unticked. A later session then knows which terms and decisions you already declined, and verify can see that you picked a decision record yourself."
+      b: "A text-only change to the skills, with no tool change."
+    cons:
+      a: "A code change in the ledger tool with tests and a change to its spec, about two slices more, and the ledger file gains a new kind of entry."
+      b: "The first questions of a run with no ledger entry: no prediction, no record of what you declined, so a resumed run can offer the same term twice."
+    recommended: "a"
+    reason: "A declined box is a decision too, and only the ledger carries it to a later session. My judgement, not researched."
+    stakes: "Whether this change is text only or also changes the ledger tool and its file format."
+    stopped: "Architecture design of this change waits for the answer."
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The change holds a code part in skills/ledger/ledger.py with tests in maintainer/test_ledger.py, beside the text part"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: A declined box is a decision too, and only the ledger carries it to a later session. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-16T12:12:09Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9ZC5NREAEF2HXQW87H38AHE"
+      key: "q-6201dcdc"
+  - id: "q8"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-16T12:14:17Z"
+    question: "Which parts does the change have?"
+    options:
+      a: "Two parts: the rules of the two cards in the skill texts, and the multi-choice entry of the ledger tool"
+      b: "Three parts, with verify's ADR review as a part of its own"
+    cons:
+      b: "The change to verify's ADR review is one sentence of the same kind of text, read through the same record of decisions, so a part of its own adds a row and no boundary"
+    recommended: "a"
+    reason: "The owner's answers give one part of text that a session follows and one part of code that a session calls."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T12:14:17Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q9"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-16T12:14:17Z"
+    question: "Which file is the home of the rules of the two cards?"
+    options:
+      a: "A new section of the level rules of the Idea phase holds when a card comes and what stands on it; the domain-modeling skill keeps the tests, the formats and the write, and points there"
+      b: "A new file of the Idea phase for the cards alone"
+      c: "The domain-modeling skill holds everything"
+    cons:
+      b: "One more file to load at the end of each level, for rules that are part of the order of the levels"
+      c: "The domain-modeling skill also serves build, verify and sessions outside a run, where no card comes, so the moments of the levels would stand in a file that does not know the levels"
+    recommended: "a"
+    reason: "The cards are tied to the end of a level, and the level rules are read once when the grill starts."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T12:14:17Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A session that loads the domain-modeling skill alone in a run may miss the pointer to the level rules and ask one term at a time."
+    observed: null
+  - id: "q10"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-16T12:14:17Z"
+    question: "What form does a card take with Plannotator off?"
+    options:
+      a: "One chat question that lists each box with a letter, and the owner answers with the letters or with none"
+      b: "One lettered question per box, as today"
+    cons:
+      b: "It is the one-at-a-time form that the owner wants replaced"
+    recommended: "a"
+    reason: "The tidy question of the debt skill already has this chat form for several picks."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T12:14:17Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q11"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-16T12:14:17Z"
+    question: "How does verify's ADR review know that the owner picked a decision record?"
+    options:
+      a: "The record of decisions of the change shows the ADR card with its picks, and the review passes its first question for a picked record"
+      b: "The decision record itself carries a line that names the owner's pick"
+    cons:
+      b: "A line about how the record came to be is no part of the decision, and the folder's own template may have no place for it"
+    recommended: "a"
+    reason: "The ledger holds the card after the owner's answer on the ledger tool, and the record of decisions is printed from it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T12:14:17Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q12"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-16T12:14:17Z"
+    question: "What happens to the ADR card when a decision on it is replaced later?"
+    options:
+      a: "The session deletes the waiting record of the replaced decision and sends the ADR card again for the replacing answer only"
+      b: "The session rewrites the waiting record for the new answer and asks nothing"
+    cons:
+      b: "The owner picked the old decision, and the new one may be no decision record at all"
+    recommended: "a"
+    reason: "The owner's tick belongs to one decision."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T12:14:17Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q13"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-16T12:14:17Z"
+    question: "Test seam of the ledger tool: where do the tests of the multi-choice entry go?"
+    options:
+      a: "The command line of the ledger tool, called as a process on a run folder of the test, with the fake plannotator of the fixtures in place of the Inbox"
+    cons: null
+    recommended: "a"
+    reason: "The repo tests the ledger tool at this seam only. It catches the entry written, the printed block, each refusal with its exit code, the answer read back and the print of the record of decisions. It misses whether the real Inbox shows the block as a multi-choice card and returns the picks in the shape of the fake."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T12:14:17Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q14"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-16T12:14:18Z"
+    question: "Test seam of the rules of the two cards: where do their tests go?"
+    options:
+      a: "Not proven by a test"
+    cons: null
+    recommended: "a"
+    reason: "The rules are text that a session follows, and no code runs them; the repo builds a slice of text only with no word tests."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T12:14:18Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q15"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-16T12:14:18Z"
+    question: "Gap: which seam catches when a card comes and what stands on it?"
+    options:
+      a: "None: the behaviour is not proven by a test"
+    cons: null
+    recommended: "a"
+    reason: "The owner's answers on the content of the ADR card and on the moment of the glossary card are rules for a session in skill text, and no seam of code reaches a session."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-16T12:14:18Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q16"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-16T12:14:47Z"
+    question: "Which of your Architecture design answers become a decision record (ADR)?"
+    background: "You gave one answer at Architecture design: the ledger tool learns the multi-choice card, in place of leaving the cards out of the ledger. A ticked box is written as an ADR into docs/adr, in the built-in template, and reaches the repo with the plan commit. The card is sent as a multi-choice card with one box; this entry holds it in the single-pick form, which is the only form the tool has today."
+    options:
+      a: "Ledger tool learns the card"
+      b: "No decision record"
+    pros:
+      a: "The reason for the new kind of ledger entry outlives the archived change."
+      b: "The folder of decision records holds only architectural decisions."
+    cons:
+      a: "It reads as a rule on what the ledger records, which the spec of the ledger tool states, and it changes no quality attribute of the system."
+      b: "The reason stands only in the archived change."
+    recommended: "b"
+    reason: "The decision fails the test of a named quality attribute and is a rule of behaviour, which belongs in a spec. Source: skills/domain-modeling/ADR-FORMAT.md, What is never an ADR."
+    stakes: "Whether docs/adr gets its first record."
+    stopped: "Program design waits for both cards."
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: "Create the ADR record. I need the tool to learn this behavior"
+      by: "owner"
+      rule: null
+      at: "2026-12-17T09:59:37Z"
+    thoughts: null
+    evidence: "evidence/01-multi-answer-shape"
+    leads_to: "adr"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9ZCDX89QEEG1RCMS28BGDQV"
+      key: "q-e381523e"
+  - id: "q17"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-16T12:14:48Z"
+    question: "Which new terms go into the glossary?"
+    background: "Product design and Architecture design of this change coined two terms that GLOSSARY.md does not hold. A ticked term is written into GLOSSARY.md with the plan commit, with the definition shown. The card is sent as a multi-choice card with one box per term; this entry holds it in the single-pick form, which is the only form the tool has today, and both boxes are recommended."
+    options:
+      a: "ADR card"
+      b: "Glossary card"
+    pros:
+      a: "The skills, the specs and the docs of this change name the card many times."
+      b: "The skills, the specs and the docs of this change name the card many times."
+    cons:
+      a: "One more entry in a glossary of 28 terms."
+      b: "One more entry in a glossary of 28 terms."
+    recommended: "a"
+    reason: "Both terms name a thing that the plan writes many times; the tool holds one recommended letter, and the sent card recommends both boxes. My judgement, not researched."
+    stakes: "The words that the plan uses."
+    stopped: "Program design waits for both cards."
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "other"
+      text: "Both boxes ticked: ADR card and Glossary card"
+      why: "The owner ticked both recommended boxes and wrote no note. The why is taken from the recommendation, because the tool holds one recommended letter: both terms name a thing that the plan writes many times."
+      by: "owner"
+      rule: null
+      at: "2026-12-17T09:59:53Z"
+    thoughts: null
+    evidence: "evidence/01-multi-answer-shape"
+    leads_to: "glossary"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9ZCDX89QEEG1RCMS28BGDQV"
+      key: "q-a402e2ed"
+  - id: "q18"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-17T10:02:27Z"
+    question: "Which command of the ledger tool writes a multi-choice card?"
+    options:
+      a: "The command ask with the flag --multi"
+      b: "A new command named card"
+    cons:
+      b: "The tool already has a command cards that prints the unsent questions, and two commands one letter apart invite a wrong call"
+    recommended: "a"
+    reason: "A card is a question to the owner, and a session already writes each question with ask."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T10:02:27Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q19"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-17T10:02:27Z"
+    question: "How does the ledger file hold a card?"
+    options:
+      a: "An entry of the kind card, with the boxes as its options, a list of recommended letters, a list of picked letters as the choice of its answer, and an optional detail per box"
+      b: "One entry per box, tied together by a shared card id"
+    cons:
+      b: "One question to the owner would be several entries, so the count of questions, the predictions and the record of decisions would each need a rule to join them again"
+    recommended: "a"
+    reason: "One card is one question, so it is one entry; a ledger with no card keeps its form."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T10:02:27Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q20"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-17T10:02:27Z"
+    question: "Does an answer of the owner on a card need a why?"
+    options:
+      a: "No: the note of the owner is the why when there is one"
+      b: "Yes, whenever the picks differ from the recommended boxes, as on a single-pick question"
+    cons:
+      b: "A card is asked at the end of a level, and a why for each tick that departs would hold the next level back for a second message"
+    recommended: "a"
+    reason: "A tick is a small yes or no on one box, and the owner writes a note when there is something to say."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T10:02:27Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A card answered against the recommendation with no note leaves no reason in the ledger, which the single-pick rule was written to prevent."
+    observed: null
+  - id: "q21"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-17T10:02:28Z"
+    question: "Which entry is the parent of a card?"
+    options:
+      a: "The idea: a card names no entry as its parent"
+      b: "The answer that the card lists, or the last one of them"
+    cons:
+      b: "A card lists several answers and has room for one parent, so a replaced answer would mark the whole card for a second look, or none of it"
+    recommended: "a"
+    reason: "The rule on a replaced decision says what the session does, and it holds for each box."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T10:02:28Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "With no parent, the tool marks no card for a second look when a decision on it is replaced, so the rule on a replaced decision rests on the session alone."
+    observed: null
+  - id: "q22"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-17T10:02:28Z"
+    question: "Where do the tests of the card go?"
+    options:
+      a: "A new test file for the card, maintainer/test_ledger_card.py, with new reply modes of the fake plannotator"
+      b: "The two test files of the ledger tool that exist"
+    cons:
+      b: "The larger of them has more than 5000 lines, and the test list of a slice names whole files"
+    recommended: "a"
+    reason: "The test command takes files by the pattern maintainer/test_*.py, so a new file runs with no change of the config."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T10:02:28Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q23"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-17T10:02:28Z"
+    question: "Which libraries does the change add?"
+    options:
+      a: "None"
+    cons: null
+    recommended: "a"
+    reason: "The ledger tool needs Python and PyYAML, which it has."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T10:02:28Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q24"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-17T10:02:28Z"
+    question: "How do you say that no box of a multi-choice card applies?"
+    background: "On the ADR card the usual answer will be that no decision becomes a record. The ledger tool reads a question with no pick as skipped and keeps it open, so that it is asked again. An answer of none therefore needs a form that the tool can tell from a skip."
+    options:
+      a: "A last box None of these on every card"
+      b: "You write none as the Other answer"
+      c: "A card sent with no tick means none"
+    pros:
+      a: "One tick says none, and the tool reads it with no guess. The card also has a recommended box when I recommend no pick."
+      b: "No extra box."
+      c: "The most natural form, with no extra box."
+    cons:
+      a: "One more box on every card, and a tick on it together with another box is a contradiction that comes back to you."
+      b: "Free text that the session must read, since the tool cannot: one wrong reading away from a wrong record."
+      c: "An open assumption: I could not check that the Inbox lets you send a card with no tick. If it does, the tool still cannot tell it from a card that you skipped."
+    recommended: "a"
+    reason: "It is the only form that the tool can read for certain, whatever the Inbox does with an empty card. Source: the fake Inbox of the tests, which gives a skip as an empty list of picks."
+    stakes: "What every card looks like, and whether a declined card is recorded or asked again."
+    stopped: "The interface of the ledger tool waits for the answer."
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The card that the tool prints ends with a box None of these"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: It is the only form that the tool can read for certain, whatever the Inbox does with an empty card. Source: the fake Inbox of the tests, which gives a skip as an empty list of picks."
+      by: "owner"
+      rule: null
+      at: "2026-12-17T10:30:31Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01MA1Q8DDNS6JQ7KGPFJD7N7FC"
+      key: "q-4a1eb910"
+  - id: "q25"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "replaced"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-17T10:02:28Z"
+    question: "Does each box of a card carry a mark of my recommendation?"
+    background: "The two try-out cards marked each box with a tick or a cross at the start of its label, and also named the recommended boxes on the Recommended line. From this change on the ledger tool prints the cards, so one form is fixed for every run."
+    options:
+      a: "Both: a mark on each label and the Recommended line"
+      b: "Plain labels and the Recommended line only"
+    pros:
+      a: "The recommendation stands on the box itself, as you asked on 14 December, and a box that I would leave out is marked too."
+      b: "Clean labels, and one mark per recommended box."
+    cons:
+      a: "The mark comes back as part of the label, and the Inbox adds its own tag from the Recommended line, so a recommended box is marked twice."
+      b: "A box that I would leave out has no mark of its own."
+    recommended: "a"
+    reason: "You asked for the mark on each choice on 14 December and for the Recommended line on 15 December, and the try-out with both worked."
+    stakes: "What every card looks like."
+    stopped: "The interface of the ledger tool waits for the answer."
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: You asked for the mark on each choice on 14 December and for the Recommended line on 15 December, and the try-out with both worked."
+      by: "owner"
+      rule: null
+      at: "2026-12-17T10:30:31Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01MA1Q8DDNS6JQ7KGPFJD7N7FC"
+      key: "q-8d390743"
+  - id: "q26"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q7"
+    replaces: "q25"
+    asked: "2026-12-17T10:35:01Z"
+    question: "Does each box of a card carry a mark of my recommendation?"
+    background: "You pointed me at the native way, and it holds: the Recommended line of a multi-choice card tags each box that it names, and the Inbox guide says to keep labels plain and to mark a pick only with that line. I checked it in a scratch Inbox, a throwaway copy that touches none of your threads. When I recommend no pick, the line names the box None of these, so that card has a native mark too."
+    options:
+      a: "Both: a mark on each label and the Recommended line"
+      b: "Plain labels and the Recommended line only"
+    pros:
+      a: "A box that I would leave out carries a mark of its own."
+      b: "One mark per recommended box, drawn by the Inbox itself, and the picked labels come back clean."
+    cons:
+      a: "It repeats the native tag, breaks the rule of the Inbox guide, and the mark comes back as part of each picked label."
+      b: "A box that I would leave out has no mark: it is simply not tagged."
+    recommended: "b"
+    reason: "The native tag does the whole job, and labels with a comma or the word and are matched too. Source: the scratch Inbox check of this run."
+    stakes: "What every card looks like."
+    stopped: "The cut into slices waits for the answer."
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "The card that the tool prints holds plain labels and one Recommended line"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: The native tag does the whole job, and labels with a comma or the word and are matched too. Source: the scratch Inbox check of this run."
+      by: "owner"
+      rule: null
+      at: "2026-12-17T10:38:18Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01MA1S3XTJ5S83F9H83YFYABMX"
+      key: "q-8d390743"
+  - id: "q27"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-17T10:43:38Z"
+    question: "Which answers count as an answer of the owner on the ADR card?"
+    options:
+      a: "Each settled answer by the owner at Architecture design that no later answer replaced, the answer on a test seam included, and no answer that an earlier ADR card of the run listed"
+      b: "Delegated answers too"
+    cons:
+      b: "On a delegated answer the owner chose nothing, and the tests of a decision record ask for a choice of the owner"
+    recommended: "a"
+    reason: "The owner's answer names every answer that the owner gave."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T10:43:38Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q28"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-17T10:43:38Z"
+    question: "Does a decision that binds more than one repo get a box on the ADR card?"
+    options:
+      a: "No: it gets no box, and the message of the card names it as an open next step, as today"
+      b: "Yes, as an unrecommended box"
+    cons:
+      b: "The rule on such a decision says where it is written, not whether it passes a test, and a tick would write it into one repo only"
+    recommended: "a"
+    reason: "The owner's answer turned the five tests into a recommendation, and the rule on a decision of several repos is none of the five."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T10:43:38Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q29"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-17T10:43:38Z"
+    question: "Which questions on a term stay single questions in the grill?"
+    options:
+      a: "A question on what a word means stays as it is: a clash with the glossary, and a vague word with two meanings; only the offer to write a term moves to the card"
+      b: "Every question on a term waits for the card"
+    cons:
+      b: "A word with two meanings would stand unsettled in each later question of the level"
+    recommended: "a"
+    reason: "The card asks what to write down, and a clash of meanings is a decision that the next question rests on."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T10:43:38Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q30"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-17T10:43:39Z"
+    question: "What does a refine put on its cards?"
+    options:
+      a: "Only the answers and the terms of the levels that the refine settles again, and nothing that a card of the run listed before"
+      b: "Every answer and term of the change again"
+    cons:
+      b: "The owner would tick or decline the same boxes twice"
+    recommended: "a"
+    reason: "A box that the owner declined is a decision that the ledger holds."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T10:43:39Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q31"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q24"
+    replaces: null
+    asked: "2026-12-17T10:43:39Z"
+    question: "Who adds the box for none?"
+    options:
+      a: "The tool prints it as the last box of every multi-choice card, and no option of the entry holds it"
+      b: "The session passes it as an option of its own"
+    cons:
+      b: "A session could leave it out or word it in another way, and the tool could then not tell none from a skip"
+    recommended: "a"
+    reason: "The owner asked for the box on every card, and only the tool can hold that for every session."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T10:43:39Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q32"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-17T10:43:39Z"
+    question: "How does a session pass several letters to the tool?"
+    options:
+      a: "The options that exist take a list: --recommended, --predicted-answer and --choice take letters with commas between them, or the word none"
+      b: "New options that repeat, one letter each"
+    cons:
+      b: "Three more options to learn for what the three that exist already say"
+    recommended: "a"
+    reason: "A small interface: one flag turns a question into a card, and every other option keeps its name."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T10:43:39Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q33"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-17T10:43:39Z"
+    question: "How is a multi-choice card asked again?"
+    options:
+      a: "With ask --multi and --replaces, and the command replace refuses a card and names that form"
+      b: "The command replace learns the card too"
+    cons:
+      b: "A second command with the same new options, for a case that the rules of the cards do not use: a replaced decision gets a new card of its own"
+    recommended: "a"
+    reason: "The fewest commands that know the card."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T10:43:39Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A card asked again with ask --multi and --replaces needs both predictions only in the Idea phase, and the build may meet a case that needs the command replace after all."
+    observed: null
+  - id: "q34"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q8"
+    replaces: null
+    asked: "2026-12-17T10:43:40Z"
+    question: "How is the change cut into slices?"
+    options:
+      a: "Four slices: a card is written, printed and answered by hand; a card goes through the Inbox round; a card stands in the record of decisions and is asked again; the rules of the two cards in the skill texts"
+      b: "Two slices: the tool, then the texts"
+    cons:
+      b: "One slice of the tool would hold the entry, both print forms, the answer, the Inbox round, the check and the record of decisions, with about thirty scenarios in one test list"
+    recommended: "a"
+    reason: "The first slice crosses every layer of the tool that the change touches, from the command line to the ledger file and the printed block and back to a settled entry; each later slice adds one capability; the text comes last, because it names commands that then exist."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T10:43:40Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q35"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q7"
+    replaces: "q19"
+    asked: "2026-12-17T10:43:48Z"
+    question: "How does the ledger file hold a multi-choice card?"
+    background: null
+    options:
+      a: "An entry of the kind multi, the word that the Inbox uses for such a question, with the boxes as its options, a list of recommended letters, a list of picked letters as the choice of its answer, and an optional detail per box"
+      b: "An entry of the kind card"
+      c: "One entry per box, tied together by a shared id"
+    pros:
+      a: "One card is one entry, under the name that the Inbox returns it with"
+      b: "The word that the owner uses for it"
+      c: "Each box could be answered and replaced alone"
+    cons:
+      a: "The kind is named after the Inbox and not after the words of the flow"
+      b: "The tool already calls every question block of a round a card, and its command cards prints them all, so the kind card would name two things"
+      c: "One question to the owner would be several entries, so the count of questions, the predictions and the record of decisions would each need a rule to join them again"
+    recommended: "a"
+    reason: "One card is one question, so it is one entry, and the Inbox returns such a question with the kind multi."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: "One card is one question, so it is one entry, and the Inbox returns such a question with the kind multi."
+      by: "agent"
+      rule: null
+      at: "2026-12-17T10:43:48Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
