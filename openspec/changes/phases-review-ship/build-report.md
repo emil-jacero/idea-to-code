@@ -475,3 +475,65 @@ No past commit, no test-lock finding and no base failure came up, so no record l
 Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records
 
 Check command: `python3 -I -B maintainer/check_tree.py`, through the runner, passed at `3f2aeb2` and `d2d37a1` (10 checks, 0 failed)
+
+### Round 4, after pass 4
+
+Pass 4, full, `3e2ec9f..21e123f`: 10 findings of the change, 3 leads (debt entries D143 to D145) and 4 answered items (F73, F75, F76 and F77: the four ledger lines with "lands", which the owner kept after pass 3). All ten findings are in the text of skills and docs; the test command and the check command passed in the pass. No finding needed a test first, so the round has no tests commit. The three rounds that verify runs by itself were used up, so each finding went to the owner as a question first, and the owner's answers started this round.
+
+| Finding | Route | Outcome | Where it is done |
+| --- | --- | --- | --- |
+| F67: the plan gate of a refine for a requirement of the final review could pass at the autonomy `step` with no look of the owner | fix | fixed | `456f7e9`: the owner-gate skill holds the rule (The plan gate and the autonomy, step 2 of Apply a gate, The record): while the plan gate is on, that gate shows the changed plan at every value of the autonomy, and at `step` with no criterion its record holds `reviewed` and the source `owner`. The idea skill points to it. The idea-phase delta holds the requirement "The plan gate of a requirement from the final review shows the plan at every autonomy" |
+| F68: a new session read a review that the owner had approved as one that still waits | fix | fixed | `456f7e9`: the start of the ship skill reads the `result` record of `gates.json` beside the last event. A review waits only when the record holds no outcome, or another commit than the commit of the note. The ship-phase delta holds the requirement "A review that the record holds as approved does not wait" |
+| F69: a stop on exit 2 of the item on a review that waits lost the note of that review | fix | fixed | `456f7e9`: that stop appends `stopped` with the note `final review at <waiting commit>`, and so does each stop of item 1 while a review waits. The ship-phase delta holds the requirement "A stop while a review waits keeps the note of the review" |
+| F70: before the archive, a commit that the owner had not seen sent the session back to the final review past the check that verify passed | fix | fixed | `456f7e9`: item 2 of the stage Archive goes back to the stage Final review at item 1. The scenario `Something is unseen before the archive` says so |
+| F71: Ship could not be started again after a stop in the stage Archive, though the design said that it goes on from the wait | fix | fixed | `456f7e9`: the stage Archive holds the rule After the archive commit (a new start cannot take the change up; each stop names the two ways on), item 1 of the stage Final review has a road for exit 2, and the Risks of the design say what holds before and after the archive. The ship-phase delta holds the requirement "A stop after the archive names the ways on" |
+| F74: two shortened calls of `ship.py unseen` in the Ship document fail as written | docs | fixed | `3cf9a90` (`docs/reference/ship.md`, items 3 and 4 of Stage 1) |
+| F78: the readme named build and verify, and not ship, as the commands that stop at an old place | docs | fixed | `3cf9a90` (`README.md`) |
+| F79: the description of the slice-build skill named the build and verify commands only | fix | fixed | `456f7e9` (`skills/slice-build/SKILL.md`, the description line) |
+| F80: the table of the skills gave slice-build the phases build and verify only | docs | fixed | `3cf9a90` (`docs/reference/setup.md`, and the same row of `README.md`) |
+| F82: seven stops of the ship skill named no note, which the ledger tool refuses | fix | fixed | `456f7e9`: each `stopped` of the ship skill names its note: the line of the tool for an exit 2, the answer of the owner where a question on the checks was not answered with green |
+
+**Questions to the owner**, all answered in the thread of the run:
+- Which pass is the last one (2026-12-16): "Pass 4 runs and is the last: what it leaves open comes to you as questions, and no further fix round or pass runs without your word".
+- F67, whether the plan gate always shows the changed plan after a requirement of the final review (2026-12-17): "Fix: this plan gate always shows the plan".
+- F68 (2026-12-17): "Fix: a review that the record holds as approved does not wait".
+- F69 and F82 (2026-12-17): "Fix: each stop names its note".
+- F70 (2026-12-17): "Fix: it goes back to the first item, which asks whether verify passed".
+- F71, what should happen after a stop in the stage Archive (2026-12-17): "Correct the text: the same session goes on, or you mark the pull request ready by hand". The other options were to make the restart work, and to keep the text.
+- F74, F78, F79 and F80 (2026-12-17): "Fix them".
+
+No past commit, no test-lock finding and no base failure came up, so no record line goes under Answers.
+
+**Spec edits of the answers**, written by the session and carried by the fix commit:
+- `specs/ship-phase/spec.md`: three new requirements ("A review that the record holds as approved does not wait", "A stop while a review waits keeps the note of the review", "A stop after the archive names the ways on") with eight scenarios, and the changed scenario `Something is unseen before the archive`.
+- `specs/idea-phase/spec.md`: the new requirement "The plan gate of a requirement from the final review shows the plan at every autonomy" with two scenarios, and the changed scenario `The plan gate shows the changed plan`.
+- `design.md`: the Risks line on checks that take long, and the new scenario names in the Delivers lines of S2, S3 and S6.
+
+**The ledger after the round:** the owner's answer on F71 overrules a choice of the plan, so it is a replaced decision. The entry `q75` (phase `verify`, scope `product`, by the owner) replaces `q35`, which had settled that Ship "goes on from there when the owner starts it again" after checks that do not finish. That holds only before the archive now. The rest of `q35` stands and is in the spec: with no check Ship says so and goes on, after four waits it stops and tells the owner, and no key of `i2c.yaml` holds the wait. `decisions.md` shows the entry under Changed in the build, so the criterion `changed-decision` of the result gate holds for it. The doubt of `q35` left the section Least confident with the entry. The check, the settled check and the lint of the ledger tool pass. No other answer of the round changes what an entry settled.
+
+**Choices of the session in this round**, told to the owner in the thread:
+- "Always shows the plan" (F67) is read as: at every value of the autonomy, while the plan gate is on. A plan gate that is off stays off, and the owner's word to skip the gate still skips it. The record of such a gate at `step` names the source `owner`, the source that the gate already has for the owner's word "show me the plan".
+- The sign of that refine is the last event of the step `ship`: `stopped` with a note that holds `requirement`. The two roads of a comment got a fixed word for their note for this, `result_gate` and `requirement`, in place of "a note that names the road".
+- The rule that a stop keeps the note of a review that waits (F69) also covers item 1 of the stage Final review, one item earlier: a new session whose review waits can stop there when verify has not passed or the tool fails, and that stop would have lost the review in the same way. The session found it when it read the code writer's diff, wrote the scenario `A change is not verified while a review waits`, and sent the code writer back for that sentence.
+- Item 1 of the stage Final review got a road for exit 2 (F71 names its absence): show the line of the tool, append `stopped`, stop.
+- An addition of the code writer that the session kept: when the item that reads the record of the gate finds nothing unseen and `gates.json` has a change that no commit holds yet, the session commits the record first (item 8) and then goes on to Push and checks. Without it, a session that starts after an approval whose record was never committed would push with the record uncommitted. The Done when line of the stage asks that `gates.json` is committed.
+
+**A hole that the round left:** item 2 of the stage Final review, which shows the report of the last pass, has no road for a failure of the record tool. The code writer named it. It is no finding of pass 4 and was not changed.
+
+**What caused F68:** the fix of F55 in round 3 put the check on a review that waits before the item that reads the record, "whether the record holds an outcome or not", in the words of the session's own brief. No one walked the road of an approval that no stop follows. The briefs of this round gave the code writer seven roads to walk after the edit, and its report holds each walk.
+
+**Commits of the round:**
+- `456f7e9` fix(ship): close the restart holes and name the note of each stop. It carries four skill texts (`skills/ship/SKILL.md`, `skills/owner-gate/SKILL.md`, `skills/idea/SKILL.md`, `skills/slice-build/SKILL.md`), the two delta specs, `design.md` and the three ledger files. The test lock held against `21e123f`, and the whole suite passed, 49 of 49.
+- `3cf9a90` docs(ship): follow the restart rule, the stop notes and the ways on. It carries `docs/reference/ship.md`, `docs/reference/idea.md`, `docs/reference/optional-parts.md`, `docs/reference/setup.md`, `README.md`, one list entry of `workflow.html` and the text of the `<desc>` of `diagrams/ship-stages.svg`. The test command (49 of 49) and the check command passed after it, and the two docs checks by machine print nothing.
+
+**Assumptions of the writers:**
+- Code writer: a start of Ship with no input after the archive says that there is no active change and names no way on, because the brief asked for no restart road. A missing `gates.json` or a missing `result` record counts as no outcome.
+- Docs writer: item 4 of Stage 1 of the Ship document says that the session goes to item 8 first when `gates.json` has an uncommitted change, as the skill says. The Ship document numbers the items of Stage 3 apart from the skill (its items 6 and 7 are items 5 and 6 of the stage Archive), and the round changed neither numbering.
+
+**Bugs left:** none.
+
+**Leads:** the 3 of pass 4 (D143: a small duplication in the ship tool; D144: no step has a restarted session look for a verdict that the owner gave while no session ran; D145: the figure of the fix round has no box for the route Merge). None starts a fix.
+
+Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records
+
+Check command: `python3 -I -B maintainer/check_tree.py`, through the runner, passed at `456f7e9` and `3cf9a90` (10 checks, 0 failed)
