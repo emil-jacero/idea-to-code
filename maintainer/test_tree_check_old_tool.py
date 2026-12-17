@@ -261,5 +261,31 @@ class TheStartScriptIsOffTheAllowList(Case):
         self.assertJFailsAt(res, START_WORKER, number, "ledger.py")
 
 
+LEVELS = "skills/idea/LEVELS.md"
+INBOX_SKILL = "skills/inbox/SKILL.md"
+
+
+class TheCardFilesAreOffTheAllowList(Case):
+    """Done when of S17 of context-reconcile: check j allows neither `skills/idea/LEVELS.md` nor
+    `skills/inbox/SKILL.md` (task 17.9 takes both off the allow list).
+
+    Assumption: the Done when line is tested at the seam of the tree-check rule, the only seam that
+    reaches the allow list of check j, as the Done when of S15 is.
+    """
+
+    def test_a_line_of_either_card_file_that_names_the_old_tool_fails(self):
+        """Scenario: Done when (check j allows neither `skills/idea/LEVELS.md` nor `skills/inbox/SKILL.md`)
+        Fails when: the allow list of check j still holds either file (or a folder above it), so a
+        planted line that runs `ledger.py ask --multi` gives no FAIL line of check j at that file
+        and line, or the check exits 0.
+        """
+        for rel in (LEVELS, INBOX_SKILL):
+            with self.subTest(path=rel):
+                copy = TreeCopy(self)
+                number = append_line(copy.path(rel), "Write the card with `ledger.py ask --multi`.")
+                res = run_check_tree(copy.root)
+                self.assertJFailsAt(res, rel, number, "ledger.py")
+
+
 if __name__ == "__main__":
     unittest.main()

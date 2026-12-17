@@ -508,6 +508,7 @@ CURSOR_ASK = "Who writes the cursor file?"
 SPLIT_ASK = "Where does the split go?"
 NOTE = "The core already holds the log."
 OWN_WORDS = "A new file of its own"
+OTHER_LABEL_NOTE = "The line keeps each split small."
 SENT_SEQ = 19
 
 
@@ -570,8 +571,10 @@ class AnswerTest(InboxReadBase):
 
     def test_sent_pick_becomes_an_owner_answer(self):
         # Scenario "A sent pick becomes an owner answer": an answer by owner names the question, with
-        # the label in `choice`, the note in `why` and `quote`, and a source.ref of the message id,
-        # the key and the seq; the output has its line (interface sheet: one line per record written).
+        # the label in `choice`, the note in `note` and `quote` and no `why` (slice S17 of
+        # context-reconcile), and a source.ref of the message id, the key and the seq; the output has
+        # its line (interface sheet: one line per record written).
+        # Fails when: the reader writes the owner's note as `why`, or leaves it out of `note`.
         self.link(LINKED)
         question = self.ask(TALLY)
         self.append(CARD, "same-line")
@@ -583,8 +586,9 @@ class AnswerTest(InboxReadBase):
         self.assertEqual(answer["about"], [question])
         self.assertEqual(answer["by"], "owner")
         self.assertEqual(answer["body"]["choice"], "In the core")
-        self.assertEqual(answer["body"]["why"], NOTE)
+        self.assertEqual(answer["body"].get("note"), NOTE)
         self.assertEqual(answer["body"]["quote"], NOTE)
+        self.assertNotIn("why", answer["body"])
         self.assertNotIn("other", answer["body"])
         self.assert_inbox_source(answer, SAME_KEY, SENT_SEQ)
         self.assertTrue([x for x in done.stdout.splitlines() if re.match(r"%s answer(\s|$)" % answer["id"], x)],
@@ -637,8 +641,12 @@ class AnswerTest(InboxReadBase):
         self.assertEqual(len(self.answers()), 1)
 
     def test_pick_of_another_label_with_no_note_is_written(self):
-        # Scenario "A pick of another label with no note is written": the answer has no why, the
-        # exit code is 0, and the replay lists the question as needing a why.
+        # Scenario "A pick of another label with no note is written": the answer has no note and no
+        # why (slice S17 of context-reconcile), the exit code is 0, and the replay lists the question
+        # as needing a why.
+        # Guard (delivered early: the reader writes no note field when the owner wrote none).
+        # Fails when: the reader writes a `note` or a `why` that the owner did not write, or the
+        # question is not listed as needing a why.
         self.link(LINKED)
         question = self.ask(SPLIT_ASK, choices=("At the file", "At the line"), recommended="At the file")
         self.append(ANSWER, "other-label")
@@ -649,8 +657,29 @@ class AnswerTest(InboxReadBase):
         self.assertEqual(answers[0]["about"], [question])
         self.assertEqual(answers[0]["by"], "owner")
         self.assertEqual(answers[0]["body"]["choice"], "At the line")
+        self.assertNotIn("note", answers[0]["body"])
         self.assertNotIn("why", answers[0]["body"])
         self.assertIn(question, self.state().needs_why)
+
+    def test_pick_of_another_label_with_a_note(self):
+        """Scenario: A pick of another label with a note
+        Fails when: the owner's note of a pick other than the recommended label is written as
+        `why` or not as `note`, or the replay lists the question as needing a why.
+        """
+        # Slice S17 of context-reconcile. `other-label-note` is `other-label` with the note
+        # OTHER_LABEL_NOTE on the sent answer (seq 18).
+        self.link(LINKED)
+        question = self.ask(SPLIT_ASK, choices=("At the file", "At the line"), recommended="At the file")
+        self.append(ANSWER, "other-label-note")
+        done = self.read()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        answers = self.answers()
+        self.assertEqual(len(answers), 1, answers)
+        self.assertEqual(answers[0]["body"]["choice"], "At the line")
+        self.assertEqual(answers[0]["body"].get("note"), OTHER_LABEL_NOTE)
+        self.assertEqual(answers[0]["body"].get("quote"), OTHER_LABEL_NOTE)
+        self.assertNotIn("why", answers[0]["body"])
+        self.assertNotIn(question, self.state().needs_why)
 
     def test_each_change_of_a_record_is_written_once(self):
         # Scenario "Each change of a record is written once": three lines of one question
@@ -679,7 +708,9 @@ class AnswerTest(InboxReadBase):
 
     def test_done_when_three_snapshots_give_one_sent_and_one_owner_answer_with_the_note(self):
         # Done when: a fixture question with three snapshots (unanswered, saved, sent) gives one
-        # `status` `sent` and one `answer` by `owner` with the note as `why` and `quote`.
+        # `status` `sent` and one `answer` by `owner` with the note as `note` and `quote` (slice S17
+        # of context-reconcile: the note is never written as `why`).
+        # Fails when: the note of the sent answer is written as `why`, or not as `note`.
         self.link(LINKED)
         question = self.ask(TALLY)
         self.append(CARD, "same-line")
@@ -691,8 +722,9 @@ class AnswerTest(InboxReadBase):
         self.assertEqual(len(answers), 1, answers)
         self.assertEqual(answers[0]["about"], [question])
         self.assertEqual(answers[0]["by"], "owner")
-        self.assertEqual(answers[0]["body"]["why"], NOTE)
+        self.assertEqual(answers[0]["body"].get("note"), NOTE)
         self.assertEqual(answers[0]["body"]["quote"], NOTE)
+        self.assertNotIn("why", answers[0]["body"])
 
 
 UNMATCHED_MESSAGE = "msg_01HXTESTUNMATCHED00000000"

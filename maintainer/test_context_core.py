@@ -881,5 +881,50 @@ class IntegerFieldTest(S3Base):
                 self.assertEqual(self.log_bytes(), before)
 
 
+# Slice S17 of context-reconcile: the owner's note of an answer (requirement "An answer keeps the
+# owner's note" of the delta spec context-log). Assumption: "a log holds an owner answer with a note"
+# is written by `context-record add answer --note`, since `note` is a field of the type `answer`;
+# `context-record answer` takes no `--note` (spec context-record).
+RECORD = os.path.join(ROOT, "skills", "context", "context-record.py")
+
+
+class AnswerNoteTest(S5Base):
+    def record(self, *args):
+        env = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_CODE_SESSION_ID", "CONTEXT_NOW")}
+        env["HOME"] = self.tmp.name
+        return subprocess.run([sys.executable, RECORD, *args, "--run", self.run_dir], capture_output=True,
+                              text=True, env=env, cwd=self.tmp.name)
+
+    def test_a_note_on_an_answer(self):
+        """Scenario: A note on an answer
+        Fails when: the type `answer` holds no field `note`, so `context-record add answer --note`
+        is refused, or `context-record check` finds the answer with a note and no why, or the
+        replayed answer does not hold the note.
+        """
+        q = self.question(recommended="A")
+        note = "Keep A, the wombats like it."
+        done = self.record("add", "answer", "--by", "owner", "--about", q, "--choice", "A", "--note", note,
+                           "--quote", note)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        check = self.record("check")
+        self.assertEqual((check.returncode, check.stdout), (0, ""), check.stderr)
+        answers = self.state().named[q]["answer"]
+        self.assertEqual(len(answers), 1, answers)
+        self.assertEqual(answers[0]["body"].get("note"), note)
+        self.assertNotIn("why", answers[0]["body"])
+
+    def test_a_note_meets_the_need_of_a_why(self):
+        """Scenario: A note meets the need of a why
+        Fails when: an owner answer that picks a label other than the recommended one and holds a
+        note and no why is listed as needing a why, or the question stays open.
+        """
+        q = self.question(recommended="A")
+        self.add("answer", {"choice": "B", "note": "B reads better.", "quote": "B reads better."},
+                 by="owner", about=[q])
+        state = self.state()
+        self.assertEqual(state.open_questions, [])
+        self.assertEqual(state.needs_why, [])
+
+
 if __name__ == "__main__":
     unittest.main()

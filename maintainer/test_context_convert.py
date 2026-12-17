@@ -1288,5 +1288,83 @@ class DoneWhenS3Test(RefusedCase):
                 self.assertNoWrite(run_dir, before, done)
 
 
+# ---------------------------------------------------------------------------------------------
+# Slice S17: an old card becomes a card (requirement "An old card becomes a card"). The fixture
+# folders card-two-picks, card-none and card-open under convert/ each hold one entry of the kind
+# `multi` (q1), in the form that `ledger.py ask --multi` of #73 writes: `options` a to c, `details`
+# with a text on a, `recommended` and `predicted_answer` lists of letters, and an `answer` whose
+# `choice` is a list of letters. Made-up text.
+#
+# Assumptions of S17:
+# - The old `why` of a card's answer is the owner's note, and the spec maps it to the `why` of the
+#   answer ("the note as its why"); the record holds no `note` from an old ledger.
+# - A box with no detail holds no `detail` key, or an empty one.
+
+CARD_BOXES = ["The flat stone", "The mossy stone", "The tall stone"]
+CARD_DETAIL = "It sees the shallow end where the fish feed"
+CARD_ASK = "Which stones does the heron stand on to count?"
+CARD_WHY = "Two stones are enough, the mossy one is slippery."
+
+
+class OldCardTest(FixtureCase):
+    """Requirement An old card becomes a card."""
+
+    def card_of(self, records):
+        card = self.single(records, "q1", "question")
+        self.assertEqual(card["body"].get("kind"), "multi")
+        self.assertEqual([c.get("label") for c in card["body"].get("choice") or []], CARD_BOXES)
+        self.assertEqual(card["body"]["choice"][0].get("detail"), CARD_DETAIL)
+        self.assertFalse(card["body"]["choice"][1].get("detail"))
+        self.assertNotIn("recommended", card["body"])
+        return card
+
+    def test_a_card_settled_with_two_picks_is_converted(self):
+        """Scenario: A card settled with two picks is converted
+        Fails when: the converter refuses an old entry of the kind `multi`, or its card holds other
+        boxes or no detail on the first, recommended picks other than the first and the third
+        label, predicted picks other than the first label, or its answer holds other picks or not
+        the old note as its why, or `context-record check` finds the converted log.
+        """
+        run_dir = self.fixture("card-two-picks")
+        records = self.converted(run_dir)
+        card = self.card_of(records)
+        self.assertEqual(card["body"].get("recommended_picks"), [CARD_BOXES[0], CARD_BOXES[2]])
+        self.assertEqual(card["body"].get("predicted_picks"), [CARD_BOXES[0]])
+        answers = naming(records, card, "answer")
+        self.assertEqual(len(answers), 1, answers)
+        self.assertEqual(answers[0].get("by"), "owner")
+        self.assertEqual(answers[0]["body"].get("picks"), [CARD_BOXES[0], CARD_BOXES[2]])
+        self.assertEqual(answers[0]["body"].get("why"), CARD_WHY)
+        self.assertNotIn("choice", answers[0]["body"])
+        check = self.command(RECORD, "check", run_dir=run_dir)
+        self.assertEqual((check.returncode, check.stdout), (0, ""), message(check))
+
+    def test_a_card_settled_with_none_is_converted(self):
+        """Scenario: A card settled with none is converted
+        Fails when: the old recommended letters `[]` or the answer `[]` give anything but `None of
+        these` alone in `recommended_picks` and in the `picks` of the answer.
+        """
+        records = self.converted(self.fixture("card-none"))
+        card = self.card_of(records)
+        self.assertEqual(card["body"].get("recommended_picks"), ["None of these"])
+        answers = naming(records, card, "answer")
+        self.assertEqual([a["body"].get("picks") for a in answers], [["None of these"]])
+
+    def test_an_open_card_is_converted(self):
+        """Scenario: An open card is converted
+        Fails when: an open old card is refused, gets an answer, or `context-print resume` does not
+        list it as an open question.
+        """
+        run_dir = self.fixture("card-open")
+        records = self.converted(run_dir)
+        card = self.card_of(records)
+        self.assertEqual(naming(records, card, "answer"), [])
+        done = self.command(PRINT, "resume", run_dir=run_dir)
+        self.assertEqual(done.returncode, 0, message(done))
+        lines = done.stdout.splitlines()
+        self.assertIn("Open questions:", lines)
+        self.assertTrue([ln for ln in lines if ln.startswith("- %s (" % CARD_ASK)], done.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

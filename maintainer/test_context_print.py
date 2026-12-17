@@ -559,7 +559,25 @@ class DecisionsTest(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.tmp.name, "nowhere")))
 
     def test_the_print_holds_the_why_but_no_quote_and_no_text_of_a_want(self):
-        out = self.printed()
+        """Scenario: No message text beyond the quotes
+        Fails when: the decisions print leaves out the why or the note of an owner answer, or holds
+        the quote of the answer or a text or quote of the `want`.
+        """
+        # Slice S17 of context-reconcile: the answer of `Which store holds the sightings?` also holds
+        # a note, in a copy of the fixture, so the print must show the note beside the why.
+        note = "Owner note about the store index"
+        with open(DECISIONS_LOG, encoding="utf-8") as handle:
+            records = [json.loads(line) for line in handle if line.strip()]
+        for record in records:
+            if record["id"] == "r-ansarchaaaaa":
+                record["body"]["note"] = note
+        noted = os.path.join(self.tmp.name, "decisions-noted.jsonl")
+        with open(noted, "w", encoding="utf-8") as handle:
+            handle.write("".join(json.dumps(record) + "\n" for record in records))
+        done = self.decisions(log=noted)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        out = done.stdout
+        self.assertIn(note, out)
         self.assertIn("Queries need an index", out)
         self.assertNotIn("Owner quote about the store", out)
         self.assertNotIn("Owner quote about cameras", out)
