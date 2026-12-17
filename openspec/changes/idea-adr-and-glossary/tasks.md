@@ -15,10 +15,10 @@ A writer that edits a skill loads the `writing-for-agents` skill first.
 
 A writer that edits a skill loads the `writing-for-agents` skill first.
 
-- [ ] 2.1 Give the fake `maintainer/fixtures/plannotator_fake/plannotator` reply modes for a question of the kind `multi`, shaped after `evidence/01-multi-answer-shape/questions.json`: two ticked labels with a note, one ticked label with no note, only `None of these`, `None of these` with a box, no ticked label, words in place of ticks, a ticked label that is no box, and a pick with the state `picked`.
-- [ ] 2.2 Add tests in `maintainer/test_ledger_card.py`, with the fake first on the path, for the scenarios The cards of a round hold a multi-choice card, A card goes to the Inbox, Two boxes ticked in the Inbox, The box for none ticked, Picks with no note, A card answered in words, A pick on a card saved and not sent, The box for none ticked with another box, A card that is skipped and A ticked label that names no box.
-- [ ] 2.3 Let `cards` and `ask --multi --via inbox` print and send the block of a card, and let `pull` settle a card from its ticked labels, keep an unclear card open and list a pick that contradicts itself, as the interface sheet says; the tests of 2.2 pass.
-- [ ] 2.4 Describe the Inbox round of a card in `skills/ledger/SKILL.md`, under The Inbox round.
+- [x] 2.1 Give the fake `maintainer/fixtures/plannotator_fake/plannotator` reply modes for a question of the kind `multi`, shaped after `evidence/01-multi-answer-shape/questions.json`: two ticked labels with a note, one ticked label with no note, only `None of these`, `None of these` with a box, no ticked label, words in place of ticks, a ticked label that is no box, and a pick with the state `picked`.
+- [x] 2.2 Add tests in `maintainer/test_ledger_card.py`, with the fake first on the path, for the scenarios The cards of a round hold a multi-choice card, A card goes to the Inbox, Two boxes ticked in the Inbox, The box for none ticked, Picks with no note, A card answered in words, A pick on a card saved and not sent, The box for none ticked with another box, A card that is skipped and A ticked label that names no box.
+- [x] 2.3 Let `cards` and `ask --multi --via inbox` print and send the block of a card, and let `pull` settle a card from its ticked labels, keep an unclear card open and list a pick that contradicts itself, as the interface sheet says; the tests of 2.2 pass.
+- [x] 2.4 Describe the Inbox round of a card in `skills/ledger/SKILL.md`, under The Inbox round.
 
 ## 3. A card in the decisions file, checked and asked again
 

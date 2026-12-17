@@ -925,6 +925,8 @@ def answer_args(entry, question):
     note = (answer.get("note") or "").strip()
     if not selected and not words:
         return None  # a skip, or a note with no pick: nothing to settle
+    if entry.get("kind") == "multi" and not words:
+        return card_answer_args(entry, selected, note)
     choice, text = "other", words
     if not words:
         label = selected[0]
@@ -933,6 +935,26 @@ def answer_args(entry, question):
             raise Refusal("the label %r in `answer.selected` for %s matches no option" % (label, entry["id"]))
         choice, text = letters[0], None
     return SimpleNamespace(choice=choice, text=text, why=note or None, by="owner", rule=None, no_note=True)
+
+
+def card_answer_args(entry, selected, note):
+    """The `answer` arguments of a card from its ticked labels: letters, or `none` for the box for none
+    alone. A box ticked with the box for none gives the word `contradicts`. A label that is no box is refused."""
+    boxes = entry.get("options") or {}
+    letters, none_ticked = [], False
+    for label in selected:
+        if label == NONE_BOX:
+            none_ticked = True
+            continue
+        found = [k for k, v in boxes.items() if v == label]
+        if not found:
+            raise Refusal("the label %r in `answer.selected` for %s matches no box" % (label, entry["id"]))
+        if found[0] not in letters:
+            letters.append(found[0])
+    if none_ticked and letters:
+        return "contradicts"
+    choice = ",".join(letters) if letters else "none"
+    return SimpleNamespace(choice=choice, text=None, why=note or None, by="owner", rule=None, no_note=True)
 
 
 def save_thread(run, reply):
@@ -948,7 +970,7 @@ def save_thread(run, reply):
 
 def cmd_pull(args):
     refuse_archive(args.run)
-    plan, needs_why = [], []
+    plan, needs_why, contradicts = [], [], []
     # Read every thread first; write once.
     for entry in load(args.run).get("entries") or []:
         asked_in = entry.get("asked_in") if isinstance(entry, dict) else None
@@ -961,6 +983,9 @@ def cmd_pull(args):
             continue  # a pick that was saved and not sent may still change
         answer = answer_args(entry, question)
         if answer is None:
+            continue
+        if answer == "contradicts":
+            contradicts.append(entry["id"])
             continue
         try:
             settle(copy.deepcopy(entry), answer)
@@ -980,7 +1005,9 @@ def cmd_pull(args):
         print("%s: settled %s" % (entry_id, answer.choice))
     for entry_id in needs_why:
         print("%s: needs a why; ask the owner why, then run answer --id %s --by owner --why ..." % (entry_id, entry_id))
-    return 1 if needs_why else 0
+    for entry_id in contradicts:
+        print("%s: the pick contradicts itself (None of these with a box); it stays open, ask the owner again" % entry_id)
+    return 1 if needs_why or contradicts else 0
 
 
 def apply_fields(entry, args):

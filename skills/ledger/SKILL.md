@@ -110,6 +110,8 @@ python3 ledger.py pull --run "<run folder>"
 
 - `cards` writes nothing and prints no block when no open entry waits. `place` exits 1 for an id that is no entry or an entry that is not open.
 - `pull` settles an entry only when its question is sent: a pick that the owner saved and did not send leaves the entry open. A skipped question stays open. A non-recommended pick with no note stays open and is listed as needing a why: ask the owner for it.
+- A card is an entry of the kind `multi`, and it goes through the same four steps: `cards` and `ask --multi --via inbox` send its `:::question-multi` block. `pull` settles a card from its ticked labels: each label gives the letter of its box, `None of these` alone gives an empty list, a note gives the why, and words with no tick give `other`. A card with picks and no note is settled with no why.
+- `pull` leaves a card open when `None of these` is ticked with a box: it lists the id as a pick that contradicts itself and exits 1, so ask the owner again. A card with no tick, no words and no note stays open, as a skipped question does. A ticked label that is no box of the card refuses the whole pull with exit 1, names the label and changes no entry.
 - Each `pull` saves the full read of each thread it read as `inbox/<thread id>.json` in the run folder, over the file of the earlier pull. The file stands outside the repo.
 - A decision that waits in the Inbox is not asked again in the chat.
 - When the send fails, ask the question in the chat.
