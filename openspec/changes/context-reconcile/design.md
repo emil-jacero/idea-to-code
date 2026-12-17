@@ -256,3 +256,12 @@ May affect: maintainer/test_reference_docs.py, maintainer/test_reference_set.py,
 Depends on: S11
 Done when: no reference doc and no line of `README.md` names `ledger.py`, `questions.yaml` or the question ledger, and `docs/reference/README.md` holds the section on the log.
 Evidence: ../context-core/evidence/01-ledger-today/README.md (the consumer matrix rows of the reference docs).
+
+### S13: A test file that measures time runs alone
+
+Delivers: test-runner: "A file that measures time runs alone". A fix slice, added during the build on the owner's answer (2026-12-17): the whole suite through `maintainer/run_tests.py` runs every test file at once, and under that load the three budget tests of `maintainer/test_context_capture.py` (change 4) see the hook stop early; the file passes alone.
+Seam: The command line of the test runner, `python3 maintainer/run_tests.py`
+May affect: maintainer/test_run_tests.py, maintainer/test_context_capture.py
+Depends on: S1
+Done when: the whole suite through `python3 maintainer/run_tests.py` passes on this machine with `maintainer/test_context_capture.py` in it, and a file marked to run alone starts only after every other file has ended.
+Evidence: none.

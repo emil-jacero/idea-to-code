@@ -12,7 +12,15 @@ The tests run the runner as a command on a fixture: a temporary folder that hold
 `maintainer/test_*.py` files, run with that folder as the working directory. Each fixture test
 file appends its process id to a record file outside `maintainer/`, so a test sees which files
 ran, how often, and in which process. Expected values come from the test-runner spec of the
-change. The last two classes read `i2c.yaml` and `.github/workflows/ci.yml` of this repo.
+change. The classes TheTestCommand and TheCIStep read `i2c.yaml` and `.github/workflows/ci.yml` of
+this repo.
+
+Slice S13 of change context-reconcile (A test file that measures time runs alone): the classes from
+AFileThatMeasuresTimeRunsAlone on run the runner on fixture files that write the wall-clock time
+their test starts and ends to a record file outside `maintainer/`, so a test sees which file started
+after which ended. A file is marked to run alone by the line `RUN_ALONE = True`; this file builds
+that line in code, so that it never holds the line itself. Expected values come from the delta spec
+test-runner of change context-reconcile.
 """
 
 import re
@@ -368,6 +376,216 @@ class TheCIStep(unittest.TestCase):
         self.assertTrue(COMMAND in lines, "no step of ci.yml runs `%s`" % COMMAND)
         self.assertFalse("python3 -m unittest" in lines,
                          "a step of ci.yml still runs `python3 -m unittest`")
+
+
+# The line that marks a test file to run alone, built in code so that this file does not hold it.
+ALONE = "RUN_ALONE" + " = True"
+
+
+def timed(record: Path, sleep: float = 0, mark: str = "", wait_for: Path = None,
+          fail: bool = False) -> str:
+    """A test file that writes `start <time>` when its test starts and `end <time>` when it ends.
+
+    `mark` is a line at the top level of the file (such as the run-alone line). `wait_for` is the
+    record of another file: the test waits, at most 10 seconds, until that record holds a start.
+    """
+    return textwrap.dedent(f"""\
+        import os, time, unittest
+
+        {mark}
+
+        class T(unittest.TestCase):
+            def test_runs(self):
+                with open({str(record)!r}, "a") as out:
+                    out.write("start %r\\n" % time.time())
+                other = {str(wait_for) if wait_for else ""!r}
+                deadline = time.time() + 10
+                while other and time.time() < deadline:
+                    if os.path.exists(other) and "start" in open(other).read():
+                        break
+                    time.sleep(0.02)
+                time.sleep({sleep!r})
+                with open({str(record)!r}, "a") as out:
+                    out.write("end %r\\n" % time.time())
+                if {fail!r}:
+                    self.fail({FAIL_MARK!r})
+        """)
+
+
+def add_timed(fixture: Fixture, name: str, **options) -> None:
+    wait_for = options.pop("wait_for", None)
+    if wait_for:
+        options["wait_for"] = times_path(fixture, wait_for)
+    (fixture.maintainer / (name + ".py")).write_text(timed(times_path(fixture, name), **options))
+
+
+def times_path(fixture: Fixture, name: str) -> Path:
+    return fixture.records / (name + ".times")
+
+
+def times(fixture: Fixture, name: str) -> dict:
+    """The start and end time of the test of a file; the test fails when the file did not run once."""
+    path = times_path(fixture, name)
+    lines = path.read_text().split("\n") if path.exists() else []
+    found = {}
+    for line in lines:
+        if line.strip():
+            word, value = line.split()
+            fixture.test.assertNotIn(word, found, "%s wrote %s twice: it ran more than once" % (name, word))
+            found[word] = float(value)
+    fixture.test.assertEqual(set(found), {"start", "end"}, "%s did not run once: %r" % (name, lines))
+    return found
+
+
+def last_line(test: unittest.TestCase, stdout: str, output: str) -> str:
+    lines = [line for line in stdout.splitlines() if line.strip()]
+    test.assertTrue(lines, "the runner printed nothing:\n" + output)
+    return lines[-1]
+
+
+class AFileThatMeasuresTimeRunsAlone(unittest.TestCase):
+    """Scenario A file that measures time runs alone: three files, `test_c.py` marked to run alone,
+    run with `--jobs 3`. The two other files take half a second each, so a runner that starts
+    `test_c.py` with them starts it before they end."""
+
+    def setUp(self):
+        self.fixture = Fixture(self)
+        add_timed(self.fixture, "test_a", sleep=0.5)
+        add_timed(self.fixture, "test_b", sleep=0.5)
+        add_timed(self.fixture, "test_c", mark=ALONE)
+        self.code, self.stdout, self.output = self.fixture.run("--jobs", "3")
+
+    def test_c_starts_after_a_and_b_have_ended(self):
+        """Scenario: A file that measures time runs alone
+        Fails when: the runner starts the file that holds `RUN_ALONE = True` while another file of
+        the run is still running."""
+        c = times(self.fixture, "test_c")
+        for name in ("test_a", "test_b"):
+            other = times(self.fixture, name)
+            self.assertGreater(c["start"], other["end"],
+                               "test_c.py started %.3fs before %s.py ended:\n%s"
+                               % (other["end"] - c["start"], name, self.output))
+        self.assertEqual(self.code, 0, self.output)
+
+    def test_the_last_line_counts_three_files(self):
+        """Scenario: A file that measures time runs alone
+        Fails when: the file that runs alone is left out of the count of the last line, or is
+        counted twice."""
+        line = last_line(self, self.stdout, self.output)
+        self.assertEqual(counts(line), {"passed": 3, "failed": 0, "errored": 0},
+                         "the last line does not count three files that passed: %r\n%s"
+                         % (line, self.output))
+
+    def test_the_file_that_runs_alone_has_its_line_in_the_report(self):
+        """Scenario: A file that measures time runs alone
+        Fails when: the file that runs alone has no line with its result, its time and its name in
+        the report, or has more than one."""
+        for name in ("test_a", "test_b", "test_c"):
+            lines = self.fixture.file_lines(self.stdout, name)
+            self.assertEqual(len(lines), 1, "%s has %d lines with its name and a time, not one:\n%s"
+                             % (name, len(lines), self.output))
+
+
+class FilesThatRunAloneRunOneAtATime(unittest.TestCase):
+    """Requirement A file that measures time runs alone: "one such file at a time". Two marked files
+    and two others, run with `--jobs 4`; the marked files sort first, so a runner that only puts
+    them at the end of the queue does not pass."""
+
+    def test_two_marked_files_do_not_overlap_and_start_after_the_others_end(self):
+        """Scenario: A file that measures time runs alone
+        Fails when: two files that hold `RUN_ALONE = True` run at the same time, or a marked file
+        starts while an unmarked file still runs."""
+        fixture = Fixture(self)
+        add_timed(fixture, "test_0_alone", mark=ALONE, sleep=0.3)
+        add_timed(fixture, "test_1_alone", mark=ALONE, sleep=0.3)
+        add_timed(fixture, "test_x", sleep=0.5)
+        add_timed(fixture, "test_y", sleep=0.5)
+        code, stdout, output = fixture.run("--jobs", "4")
+        first, second = times(fixture, "test_0_alone"), times(fixture, "test_1_alone")
+        self.assertTrue(first["end"] < second["start"] or second["end"] < first["start"],
+                        "the two files that run alone overlapped: %r and %r\n%s"
+                        % (first, second, output))
+        for name in ("test_x", "test_y"):
+            other = times(fixture, name)
+            for alone, span in (("test_0_alone", first), ("test_1_alone", second)):
+                self.assertGreater(span["start"], other["end"],
+                                   "%s.py started before %s.py ended:\n%s" % (alone, name, output))
+        self.assertEqual(counts(last_line(self, stdout, output)),
+                         {"passed": 4, "failed": 0, "errored": 0}, output)
+        self.assertEqual(code, 0, output)
+
+
+class AnUnmarkedFileStillRunsWithTheOthers(unittest.TestCase):
+    """Requirement A file that measures time runs alone, its other side: a file that does not hold
+    the line `RUN_ALONE = True` (here it holds `RUN_ALONE = False`) is any other file and runs at
+    once with the rest. Guard, delivered early: the runner runs every file in its pool today."""
+
+    def test_a_file_with_run_alone_false_runs_at_the_same_time_as_the_others(self):
+        """Scenario: A file that measures time runs alone (guard, delivered early)
+        Fails when: the runner holds back a file that does not hold `RUN_ALONE = True`, such as
+        one that holds `RUN_ALONE = False`, or runs every file one at a time."""
+        fixture = Fixture(self)
+        add_timed(fixture, "test_a", wait_for="test_c")
+        add_timed(fixture, "test_b", wait_for="test_c")
+        add_timed(fixture, "test_c", mark="RUN_ALONE = False")
+        code, _, output = fixture.run("--jobs", "3")
+        c = times(fixture, "test_c")
+        for name in ("test_a", "test_b"):
+            other = times(fixture, name)
+            self.assertLess(c["start"], other["end"],
+                            "test_c.py, not marked to run alone, started only after %s.py ended:\n%s"
+                            % (name, output))
+        self.assertEqual(code, 0, output)
+
+
+class AFileThatRunsAloneCountsAsAnyOther(unittest.TestCase):
+    """Requirement A file that measures time runs alone: "Such a file SHALL count in the report
+    and in the last line as any other file", for a marked file that fails. Guard, delivered early:
+    the runner reports and counts every file today."""
+
+    def test_a_marked_file_that_fails_prints_its_output_counts_as_failed_and_exits_1(self):
+        """Scenario: A file that measures time runs alone (guard, delivered early)
+        Fails when: a failed file that runs alone has no line, its output is not printed under its
+        line, the last line does not count it as failed, or the run does not exit 1."""
+        fixture = Fixture(self)
+        add_timed(fixture, "test_a")
+        add_timed(fixture, "test_c", mark=ALONE, fail=True)
+        code, stdout, output = fixture.run("--jobs", "2")
+        own = fixture.file_lines(stdout, "test_c")
+        self.assertEqual(len(own), 1, "test_c has %d lines, not one:\n%s" % (len(own), output))
+        lines = stdout.splitlines()
+        self.assertRegex(lines[own[0]].lower(), r"fail", output)
+        marks = [index for index, line in enumerate(lines) if FAIL_MARK in line]
+        self.assertTrue(marks and marks[0] > own[0],
+                        "the output of test_c is not printed under its line:\n" + output)
+        self.assertEqual(counts(last_line(self, stdout, output)),
+                         {"passed": 1, "failed": 1, "errored": 0}, output)
+        self.assertEqual(code, 1, output)
+
+
+class TheHelpNamesTheMark(unittest.TestCase):
+    """Task 13.1: the help of the runner names the line that marks a file to run alone."""
+
+    def test_help_names_run_alone(self):
+        """Scenario: A file that measures time runs alone
+        Fails when: `--help` does not say that a file holding `RUN_ALONE = True` runs alone."""
+        fixture = Fixture(self)
+        code, stdout, output = fixture.run("--help")
+        self.assertEqual(code, 0, output)
+        self.assertIn("RUN_ALONE", stdout, "the help does not name RUN_ALONE:\n" + output)
+
+
+class TheCaptureTestsRunAlone(unittest.TestCase):
+    """Done when of slice S13: the whole suite passes with maintainer/test_context_capture.py in
+    it, whose budget tests measure the time of the hook; that file is marked to run alone."""
+
+    def test_test_context_capture_holds_the_run_alone_line(self):
+        """Scenario: Done when (slice S13)
+        Fails when: maintainer/test_context_capture.py does not hold the line `RUN_ALONE = True`,
+        so the runner runs it under the load of the other files."""
+        source = (REPO_ROOT / "maintainer" / "test_context_capture.py").read_text()
+        self.assertTrue(ALONE in source.splitlines(),
+                      "maintainer/test_context_capture.py does not hold the line %r" % ALONE)
 
 
 if __name__ == "__main__":

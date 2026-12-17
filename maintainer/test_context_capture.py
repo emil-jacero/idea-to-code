@@ -55,6 +55,10 @@ import tempfile
 import time
 import unittest
 
+# The test runner runs this file alone, after every other file has ended (change context-reconcile, slice S13):
+# its budget tests measure the time of the hook, which the load of the other files changes.
+RUN_ALONE = True
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONTEXT = os.path.join(ROOT, "skills", "context")
 CAPTURE = os.path.join(CONTEXT, "context-capture.py")
