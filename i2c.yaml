@@ -15,6 +15,8 @@ repo:
   gates:
     plan: on
     result: on
+  verify:
+    full_pass_at: 8
 
   # The commands of the repo
   commands:
