@@ -499,6 +499,7 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | Where does the check script's acceptance of global.capture.proposals go, now that the repo's version test refuses a new key with no new config version? | Move the check-script part to change 6: context-propose reads the key in change 4, but check_config.py, CONFIG.md, examples/i2c.yaml and the project-config spec take it in change 6 with the next free version | owner |
 | Where does the printed list of leads live in the repo, now that the debt list is the one list of leads? | Nowhere: the debt list is the list, shown by the Debt skill; change 6 writes no docs/leads.md and removes change 5's leads print | owner |
 | Who commits the printed list of leads, now that there is none? | No one: Verify commits no list of leads; it writes a note of each debt entry in the run's log | owner |
+| When the owner ticks boxes on a multi-choice card and also writes words, which counts as the answer? | The ticks count; the words are kept beside them as a note | owner |
 
 ### What is the system called in the plugin: the name of its skill and the prefix of its commands?
 
@@ -924,6 +925,18 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 **Why:** Part of the plan edit plan-leads.patch that the owner approved on 2026-12-17
 
+---
+
+### When the owner ticks boxes on a multi-choice card and also writes words, which counts as the answer?
+
+> The ticks count; the words are kept beside them as a note
+
+**Why:** Owner: 'In plannotator it is called a note. All questions can have a note from me. Lets call this field note'
+
+**Not chosen:**
+
+- Only the words count; the ticks are dropped: A comment silently drops the picks
+
 ## Slices and tests
 
 | Decision | Decided | By |
@@ -934,6 +947,7 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | In what order does the build run the open slices after the refine? | By the line under ## Slices: S14, S15, S4, S5, S6, S7, S16, S8, S12, S9, S10, S11 | agent |
 | How is the multi-choice card that #73 added to the old ledger tool ported? | A new slice with tests before S9: the context commands record and print a multi-choice question | owner |
 | How should the capture timing tests stop failing on a busy machine? | A fix slice: tests that are not about the budget widen it through a test-only setting; the budget tests keep the real one | owner |
+| The tests that count real seconds still fail about 1 run in 3 when the machine is busy. What should they check? | Behaviour only: a slow read is cut short and goes on at the next hook; no test counts seconds | owner |
 
 ### How is the design cut into changes, and in what order?
 
@@ -1006,3 +1020,16 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 - A fix slice: the budget tests use a fake clock: A clock seam through the hook and the reader
 - Leave it as a lead; rerun the suite when it fails: A suite that verify cannot trust
+
+---
+
+### The tests that count real seconds still fail about 1 run in 3 when the machine is busy. What should they check?
+
+> Behaviour only: a slow read is cut short and goes on at the next hook; no test counts seconds
+
+**Why:** seconds checks cannot be reliable on a shared machine
+
+**Not chosen:**
+
+- Keep the second-counting tests, required only when the file runs alone: Still flaky beside other work
+- Keep as is; rerun on failure: A suite that fails on a correct change

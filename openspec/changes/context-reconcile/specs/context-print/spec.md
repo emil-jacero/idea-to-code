@@ -1,3 +1,16 @@
+## MODIFIED Requirements
+
+### Requirement: Each print refuses a home path
+Every print SHALL check its output for a home path before it writes, and a print that finds one SHALL write nothing and exit 1. A committed print SHALL show no message text beyond the owner quotes it is meant to show: the why and the note of an owner answer and the quote of a record that the print names.
+
+#### Scenario: A print that would hold a home path
+- **WHEN** a record holds a home path that was written by hand into the log
+- **THEN** each of `resume`, `decisions` and `cards` that would show it exits 1 and writes nothing, also with `--out`
+
+#### Scenario: No message text beyond the quotes
+- **WHEN** a log holds an owner answer with a why, a note and a quote, and a `want` with a text and a quote
+- **THEN** the decisions print holds the why and the note of the answer, and holds neither the quote of the answer nor any text of the `want`
+
 ## ADDED Requirements
 
 ### Requirement: The name print checks a run name and gives its kebab form
@@ -100,16 +113,23 @@ With `--chat`, `context-print cards` SHALL print a card with each box lettered, 
 - **THEN** the output holds the boxes lettered `a` to `c`, `None of these` after them with no letter, a `Recommended:` line that names the first and the third label, a last line that asks for letters or none, and no `idempotency_key` line
 
 ### Requirement: The decisions print shows a settled card
-A settled card with the scope of a level SHALL stand in `context-print decisions` as a decision. The cell Decided and the quoted line SHALL hold the picked labels with a semicolon between two, or `None of these`, or the owner's words. The `**Why:**` line SHALL hold the note of the owner, or say that the owner gave no note. A `**Not picked:**` list SHALL take the place of `**Not chosen:**`, with each box that was not picked and no con.
+A settled card with the scope of a level SHALL stand in `context-print decisions` as a decision. The cell Decided and the quoted line SHALL hold the picked labels with a semicolon between two, or `None of these`, or the owner's words. A `**Note:**` line SHALL hold the note of the owner, or say that the owner gave no note, and a `**Why:**` line SHALL stand only when the answer holds a why. A `**Not picked:**` list SHALL take the place of `**Not chosen:**`, with each box that was not picked and no con.
 
 #### Scenario: A card settled with two picks
 - **WHEN** the owner settled a card of the scope `architecture` and three boxes with the first and the third box and a note, and a session runs `context-print decisions`
-- **THEN** `## Architecture design` holds the card with the first and the third label, a semicolon between them, as its decision, the note as its why, and a `**Not picked:**` list that holds the second label alone
+- **THEN** `## Architecture design` holds the card with the first and the third label, a semicolon between them, as its decision, the note on its `**Note:**` line, no `**Why:**` line, and a `**Not picked:**` list that holds the second label alone
 
 #### Scenario: A card settled with none
 - **WHEN** the owner settled a card with `None of these` and no note
-- **THEN** the decision of the card is `None of these`, its `**Why:**` line says that the owner gave no note, and its `**Not picked:**` list holds every box
+- **THEN** the decision of the card is `None of these`, its `**Note:**` line says that the owner gave no note, and its `**Not picked:**` list holds every box
 
 #### Scenario: A card asked again
 - **WHEN** a card that replaces a settled card is settled, and a session runs `context-print decisions`
 - **THEN** the print holds the new card and not the card that it replaces
+
+### Requirement: The decisions print shows the owner's note
+A decision in `context-print decisions` whose answer holds a `note` SHALL carry the line `**Note:** <note>` after its `**Why:**` line, on a question of every kind.
+
+#### Scenario: A decision with a note
+- **WHEN** the owner settled a question of the kind `single` from the Inbox with a label other than the recommended one and a note, and a session runs `context-print decisions`
+- **THEN** the decision holds the label as its decision, by `owner`, and a `**Note:**` line with the note after its `**Why:**` line

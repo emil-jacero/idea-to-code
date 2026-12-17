@@ -128,7 +128,7 @@ Before the write stage writes anything, when the Idea phase resumes a run, and b
 - **AND** the session does not stop, and the write stage waits until that question is settled
 
 ### Requirement: Each owner answer holds its why
-The answer of an entry settled by the owner SHALL hold a why, in the words of the owner. When the owner picked the recommended option with no note, the why SHALL be the reason of the recommendation, marked as taken from it. An owner answer that picks another choice than the recommended one and holds no why SHALL be recorded and SHALL wait as "needs a why" until a later answer gives it. A card needs no why: its note is its why when there is one.
+The answer of an entry settled by the owner SHALL hold a why or a note, in the words of the owner: the note is the owner's note from the Inbox, kept in the `note` of the answer on every kind of question, and the why is the reason the owner gave in the chat. When the owner picked the recommended option with no note, the why SHALL be the reason of the recommendation, marked as taken from it. An owner answer that picks another choice than the recommended one and holds neither a why nor a note SHALL be recorded and SHALL wait as "needs a why" until a later answer gives it. A card needs no why.
 
 #### Scenario: The owner explains the pick
 - **WHEN** the owner answers a question and gives a reason

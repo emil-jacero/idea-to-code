@@ -33,3 +33,14 @@ The replay SHALL compare two answers of a card by the set of their picks. A card
 #### Scenario: A card settled again with the same picks
 - **WHEN** the replacing card is settled with the same labels in another order
 - **THEN** `context-record check --settled` lists no second look for that decision
+
+### Requirement: An answer keeps the owner's note
+The type `answer` SHALL hold the field `note`: the owner's note from the Inbox, in the owner's words, on an answer of any kind of question (single, multi or text). The field `why` SHALL stay the reason of an answer: the reason the owner gave in the chat, or the reason of a delegated answer or of a rule. An owner answer that picks another label than the recommended one SHALL need no why when it holds a why or a note.
+
+#### Scenario: A note on an answer
+- **WHEN** a log holds an owner answer with a `note` and no `why`
+- **THEN** `context-record check` passes, and the replayed answer holds the note
+
+#### Scenario: A note meets the need of a why
+- **WHEN** an owner answer picks a label other than the recommended one and holds a note and no why
+- **THEN** the question is settled and is not listed as needing a why

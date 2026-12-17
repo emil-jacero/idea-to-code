@@ -47,7 +47,7 @@
 - **THEN** the exit code is 1, standard error names `detail`, and the log is unchanged
 
 ### Requirement: A card is answered with its picks
-`context-record answer` on a card SHALL take `--pick` once for each ticked box, as a label or a letter, or `--pick none` alone for no box, or `--other` with the owner's words. It SHALL write an `answer` whose `picks` hold the labels in the order of the boxes, or `None of these` alone. Only an answer by `owner` or a delegated answer SHALL settle a card. A card SHALL need no why: the note of the owner, when there is one, is its why.
+`context-record answer` on a card SHALL take `--pick` once for each ticked box, as a label or a letter, or `--pick none` alone for no box, or `--other` with the owner's words. It SHALL write an `answer` whose `picks` hold the labels in the order of the boxes, or `None of these` alone. Only an answer by `owner` or a delegated answer SHALL settle a card. A card SHALL need no why. `context-record answer` SHALL take no `--note`: the owner's note comes from the Inbox, and the reader writes it.
 
 #### Scenario: Two picks by letter
 - **WHEN** the owner ticks the third and the first box of an open card of three boxes, and the session runs `context-record answer` with `--pick c --pick a --by owner` and the owner's words as `--quote`

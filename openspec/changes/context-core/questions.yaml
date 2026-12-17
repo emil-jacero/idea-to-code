@@ -3911,3 +3911,92 @@ entries:
       via: "chat"
       message: null
       key: null
+  - id: "q109"
+    type: "decision"
+    phase: "build"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q107"
+    replaces: null
+    asked: "2026-12-17T19:31:52Z"
+    question: "When the owner ticks boxes on a multi-choice card and also writes words, which counts as the answer?"
+    background: "The Inbox returns both the ticks and the owner's note. The reader matches single-choice cards by the tick and keeps the words; #73's tool let the words win on a card."
+    options:
+      a: "The ticks count; the words are kept beside them as a note"
+      b: "Only the words count; the ticks are dropped"
+    pros:
+      a: "One rule for every card; a tick is never lost to a comment"
+      b: "The owner's words always win"
+    cons:
+      a: "Words that contradict the ticks need the agent to act on them"
+      b: "A comment silently drops the picks"
+    recommended: "a"
+    reason: "one rule for every card; my judgement"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "the answer record gets a note field"
+    answer:
+      choice: "a"
+      text: null
+      why: "Owner: 'In plannotator it is called a note. All questions can have a note from me. Lets call this field note'"
+      by: "owner"
+      rule: null
+      at: "2026-12-17T19:31:52Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q110"
+    type: "decision"
+    phase: "build"
+    scope: "slices"
+    kind: "question"
+    status: "settled"
+    opened_by: "q108"
+    replaces: null
+    asked: "2026-12-17T19:47:47Z"
+    question: "The tests that count real seconds still fail about 1 run in 3 when the machine is busy. What should they check?"
+    background: "After S18 the ordinary tests pass under load; the tests that assert a hook finished in N seconds still fail beside a second suite (2.08 s against 2.0)."
+    options:
+      a: "Behaviour only: a slow read is cut short and goes on at the next hook; no test counts seconds"
+      b: "Keep the second-counting tests, required only when the file runs alone"
+      c: "Keep as is; rerun on failure"
+    pros:
+      a: "No test depends on machine speed"
+      b: "Keeps a time check"
+      c: "No work"
+    cons:
+      a: "No test proves a hook ends within its timeout"
+      b: "Still flaky beside other work"
+      c: "A suite that fails on a correct change"
+    recommended: "a"
+    reason: "the cut-short check already proves the budget is enforced"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "S18 gets a second test correction"
+    answer:
+      choice: "a"
+      text: null
+      why: "seconds checks cannot be reliable on a shared machine"
+      by: "owner"
+      rule: null
+      at: "2026-12-17T19:47:48Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
