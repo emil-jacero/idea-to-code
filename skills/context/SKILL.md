@@ -1,0 +1,25 @@
+---
+name: context
+description: Record the questions, decisions, answers, wants and events of a run in its log, and convert the old ledger of a run at work. Use whenever a step command or a skill asks, decides, answers, starts or ends a step, or when a run at work still holds an old ledger.
+---
+
+# The context log
+
+The log of a run, `log.jsonl` in its run folder, holds what the run asked, decided, heard and did. Every command below takes `--run <run folder>`, the full path that the `Run folder:` line of the run rules prints, and runs as `python3 <plugin root>/skills/context/<command>.py`. The form of each record, field and command is in [REFERENCE.md](REFERENCE.md).
+
+## The rules
+
+Each rule names the command that follows it.
+
+- A question goes into the log before it is shown: write it with `context-record add question`, then ask it from the card or the lettered text that `context-print cards` prints.
+- Every choice between options that a later session or a reviewer could need is a decision, written when it is made, in every phase: `context-record add decision`, with its reason and, for a choice of the agent, its doubt.
+- Each answer that the owner types in the chat is recorded with `context-record answer`, by the owner, with the why and the quote in the owner's words.
+- A want, a like or a correction that the owner says plainly is recorded at once with `context-record add want`, `like` or `correction`, by the owner, with the quote. The proposer is the net for what the agent misses, never the first way.
+- In Verify, everything that verify saw and did not act on (a smell, a suggestion, a finding or a bug that the owner chose to leave) is a lead: `context-record add lead`.
+- A step starts with `context-print resume` and a `context-record add event` of the kind started; it ends with a `context-record add event` of the kind ended, or of the kind stopped with the note of what it waits for.
+- The first Inbox send of a run links its thread: `context-record add event --kind thread`, with the thread id and name.
+- Before acting on an Inbox reply, run `context-inbox read`. With the hooks on it has already run, and it finds nothing new.
+
+## A run at work with an old ledger
+
+`context-convert --run <run folder>` turns the old ledger and run file of the run into its log. Run it once for a run at work. When the ledger stands in the change folder, name it with `--ledger <ledger file>`. `--dry-run` prints the count for each record type and writes nothing. It refuses a run that already holds a log, and it leaves the old files as they are. Leave the ledger of an archived change alone: it stays a frozen record.
