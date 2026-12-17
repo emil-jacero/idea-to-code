@@ -34,6 +34,14 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 **Doubt:** The Replaces: line of an action item was read in the program text of Plannotator and never sent in the note of a guided review; if the Inbox refuses it there, the send of the new review fails and the rule needs the supersedes field instead.
 
+## Changed in the build
+
+### Where does the rule stand in the inbox skill and in the owner-gate skill?
+
+- **Before:** A new section A gate that waits in skills/inbox/SKILL.md, after The question block; in skills/owner-gate/SKILL.md, pointers to it in step 3 (the review and the brief of the guide writer) and in step 4 (the verdict)
+- **Now:** A new section A gate that waits in skills/inbox/SKILL.md, after The question block; in skills/owner-gate/SKILL.md, pointers to it in step 3 (the review and the brief of the guide writer) and in step 4 (the verdict)
+- **Decided by:** agent
+
 ## Product design
 
 | Decision | Decided | By |
@@ -176,8 +184,8 @@ No behaviour of this change is marked as critical.
 | --- | --- | --- |
 | What does the to-do of a waiting gate hold? | An action item in the note of the review: an order to give the verdict on the plan or the result of the change by name, one or two sentences on what waits and that the session closes the item, a Stopped: line that names the gate, and a Watching: line that names the verdict | agent |
 | How does the session close the to-do when the verdict arrives? | With done in its next message to the thread, by the id of the message of the review, which closes each open action item of that message; a session that does not hold the id reads the thread first | agent |
-| Where does the rule stand in the inbox skill and in the owner-gate skill? | A new section A gate that waits in skills/inbox/SKILL.md, after The question block; in skills/owner-gate/SKILL.md, pointers to it in step 3 (the review and the brief of the guide writer) and in step 4 (the verdict) | agent |
 | How does the to-do of a new review take the place of the to-do of the review it replaces? | A Replaces: line in the to-do of the new review, with the id of the open to-do of the review that waits | agent |
+| Where does the rule stand in the inbox skill and in the owner-gate skill? | A new section A gate that waits in skills/inbox/SKILL.md, after The question block; in skills/owner-gate/SKILL.md, pointers to it in step 3 (the review and the brief of the guide writer) and in step 4 (the verdict) | agent |
 
 ### What does the to-do of a waiting gate hold?
 
@@ -203,18 +211,6 @@ No behaviour of this change is marked as critical.
 
 ---
 
-### Where does the rule stand in the inbox skill and in the owner-gate skill?
-
-> A new section A gate that waits in skills/inbox/SKILL.md, after The question block; in skills/owner-gate/SKILL.md, pointers to it in step 3 (the review and the brief of the guide writer) and in step 4 (the verdict)
-
-**Why:** The inbox skill has one section per form (skills/inbox/SKILL.md). The owner-gate skill already points at it where a gate waits (skills/owner-gate/SKILL.md:45).
-
-**Not chosen:**
-
-- Bullets under The Board in skills/inbox/SKILL.md: The Board section is about cards, and the to-do is a block of a message
-
----
-
 ### How does the to-do of a new review take the place of the to-do of the review it replaces?
 
 > A Replaces: line in the to-do of the new review, with the id of the open to-do of the review that waits
@@ -224,6 +220,18 @@ No behaviour of this change is marked as critical.
 **Not chosen:**
 
 - The supersedes field of the call that sends the new review: It is one more field for the sub-agent to set beside the note, and a send through the command line would have to carry it too
+
+---
+
+### Where does the rule stand in the inbox skill and in the owner-gate skill?
+
+> A new section A gate that waits in skills/inbox/SKILL.md, after The question block; in skills/owner-gate/SKILL.md, pointers to it in step 3 (the review and the brief of the guide writer) and in step 4 (the verdict)
+
+**Why:** The inbox skill has one section per form (skills/inbox/SKILL.md). The owner-gate skill already pointed at it where a gate waits (skills/owner-gate/SKILL.md:45 at commit 013faa9).
+
+**Not chosen:**
+
+- Bullets under The Board in skills/inbox/SKILL.md: The Board section is about cards, and the to-do is a block of a message
 
 ## Slices and tests
 

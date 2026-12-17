@@ -442,7 +442,7 @@ entries:
     phase: "idea"
     scope: "program-design"
     kind: "choice"
-    status: "settled"
+    status: "replaced"
     opened_by: "q6"
     replaces: null
     asked: "2026-12-14T11:24:29Z"
@@ -563,3 +563,46 @@ entries:
     leads_to: "none"
     doubt: "The Replaces: line of an action item was read in the program text of Plannotator and never sent in the note of a guided review; if the Inbox refuses it there, the send of the new review fails and the rule needs the supersedes field instead."
     observed: null
+  - id: "q16"
+    type: "decision"
+    phase: "verify"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q6"
+    replaces: "q12"
+    asked: "2026-12-17T13:00:54Z"
+    question: "Where does the rule stand in the inbox skill and in the owner-gate skill?"
+    background: "The rule of the to-do of a waiting gate needs one home, and the owner-gate skill sends the reviews that carry it. This entry records the same decision again, because its first reason named a file and a line with no commit."
+    options:
+      a: "A new section A gate that waits in skills/inbox/SKILL.md, after The question block; in skills/owner-gate/SKILL.md, pointers to it in step 3 (the review and the brief of the guide writer) and in step 4 (the verdict)"
+      b: "Bullets under The Board in skills/inbox/SKILL.md"
+    pros:
+      a: "The inbox skill has one section per form, and the owner-gate skill keeps no form of its own"
+      b: "No new section in the inbox skill"
+    cons:
+      a: "One section more in the inbox skill"
+      b: "The Board section is about cards, and the to-do is a block of a message"
+    recommended: "a"
+    reason: "The inbox skill has one section per form (skills/inbox/SKILL.md). The owner-gate skill already pointed at it where a gate waits (skills/owner-gate/SKILL.md:45 at commit 013faa9)."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: null
+    predicted_outcome: null
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T13:00:54Z"
+    thoughts: "The decision is the same. The earlier entry named a file and a line with no commit, which the Interfaces rule of CODING_STANDARDS.md asks for, and the line has moved since; verify found it in pass 1."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
