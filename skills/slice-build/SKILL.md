@@ -1,6 +1,6 @@
 ---
 name: slice-build
-description: "Reference for the `idea-to-code:build` and `idea-to-code:verify` commands: the steps of a slice, its checks and the fix round after verify. The step commands load it. A request of the user for a build goes to `idea-to-code:build`."
+description: "Reference for the `idea-to-code:build`, `idea-to-code:verify` and `idea-to-code:ship` commands: the steps of a slice, its checks and the fix round after verify. The step commands load it. A request of the user for a build goes to `idea-to-code:build`."
 ---
 
 # Slice Build

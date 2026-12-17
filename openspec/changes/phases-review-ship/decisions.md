@@ -4,12 +4,6 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 ## Least confident
 
-### What does Ship do when the host reports no check, or the checks do not finish?
-
-> With no check, Ship says so and goes on to the archive. With checks that still run after about 30 minutes, Ship stops and tells the owner, and the command goes on from there when the owner starts it again. No key of i2c.yaml holds the wait
-
-**Doubt:** A repo whose checks take longer than half an hour stops in every Ship, and has no key to change it.
-
 ### What does an approval with comments cover at the final review?
 
 > The commit that the review showed. Each comment that asks for a change takes its road (a finding for verify, or an addition for the Idea phase), and the commits that follow bring a review of the new commits only
@@ -60,6 +54,12 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 - **Now:** Only a finding of these two kinds goes without a file and line; a hint still needs one (the tool stays as it is, one sentence of the spec changes)
 - **Decided by:** owner
 
+### Ship cannot be started again after a stop in the stage Archive. What should happen?
+
+- **Before:** What does Ship do when the host reports no check, or the checks do not finish?: With no check, Ship says so and goes on to the archive. With checks that still run after about 30 minutes, Ship stops and tells the owner, and the command goes on from there when the owner starts it again. No key of i2c.yaml holds the wait
+- **Now:** Correct the text: the same session goes on, or you mark the pull request ready by hand
+- **Decided by:** owner
+
 ## Product design
 
 | Decision | Decided | By |
@@ -89,7 +89,6 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | What form does the final review take in the Ship change? | A guided review in Plannotator with a verdict, written as the guide of the result gate is written today: a fresh sub-agent writes it, with no rule for its chapters. The Guided Review change gives it its structure later | owner |
 | What does the final review do with the open leads of a change? | List them, and they stay in the debt log: the overview lists each open lead with its entry in the debt log and asks nothing. To have one fixed before the change ships, you name it in a comment or a reply, and it goes back to verify as a finding | owner |
 | What does the Ship change still build of the form of the final review? | Ship goes on without the form: the Ship change builds the command, the four stages, the approval of one commit, the ways back, the wait for the checks and the merge test. Its final review is a guided review written as the result gate is written today, and the Guided Review work gives it its form later, as a change of its own | owner |
-| What does Ship do when the host reports no check, or the checks do not finish? | With no check, Ship says so and goes on to the archive. With checks that still run after about 30 minutes, Ship stops and tells the owner, and the command goes on from there when the owner starts it again. No key of i2c.yaml holds the wait | agent |
 | What does an approval with comments cover at the final review? | The commit that the review showed. Each comment that asks for a change takes its road (a finding for verify, or an addition for the Idea phase), and the commits that follow bring a review of the new commits only | agent |
 | What does a review show after the owner sent feedback? | Only what changed since the commit of the review before, with each comment and the change made for it first in the overview. The owner's word brings the whole diff again | agent |
 | Which commits after an approved commit need no new review? | The record of the gate, the archive commit, and a merge of the default branch that git made with no conflict. Every other commit brings a review | agent |
@@ -102,6 +101,7 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | How does verify end, with the result gate gone? | At the verdict: a passed verify records itself, writes its last event and names Ship, and at run the session starts Ship. Verify has five stages | agent |
 | What does Ship ask of a change before the final review? | That verify passed on what the branch holds: the last pass has no open finding, and no commit after it changes a file outside the change folder. Else Ship names the verify command and stops | agent |
 | What does Ship do when ship.py checks says that the branch is not pushed? | It shows the line of the tool, appends stopped with a note and stops | agent |
+| Ship cannot be started again after a stop in the stage Archive. What should happen? | Correct the text: the same session goes on, or you mark the pull request ready by hand | owner |
 
 ### Where does the owner review the result of a change?
 
@@ -410,18 +410,6 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 ---
 
-### What does Ship do when the host reports no check, or the checks do not finish?
-
-> With no check, Ship says so and goes on to the archive. With checks that still run after about 30 minutes, Ship stops and tells the owner, and the command goes on from there when the owner starts it again. No key of i2c.yaml holds the wait
-
-**Why:** A stop that tells the owner is safe, and a key can come later when a repo needs it.
-
-**Not chosen:**
-
-- The same, with the wait as a key of i2c.yaml that a repo can set: The version of the config rises for a number that no repo has asked for
-
----
-
 ### What does an approval with comments cover at the final review?
 
 > The commit that the review showed. Each comment that asks for a change takes its road (a finding for verify, or an addition for the Idea phase), and the commits that follow bring a review of the new commits only
@@ -564,6 +552,19 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 - It asks the owner whether the checks are green, as for a host that it cannot ask: The checks that the owner could see are those of another head than the one that Ship pushed
 - It pushes again and asks the tool once more: The push ran with no error, so a second push hides what went wrong
+
+---
+
+### Ship cannot be started again after a stop in the stage Archive. What should happen?
+
+> Correct the text: the same session goes on, or you mark the pull request ready by hand
+
+**Why:** recommendation: A new restart road in prose is the kind of fix that broke three times; the follow-up change gives it to the tool.
+
+**Not chosen:**
+
+- Make the restart work: a new start road in the skill and a new requirement: A new restart road in prose is the kind of fix that broke three times in the fix rounds
+- Keep: The design keeps a sentence that the skill cannot keep, and the finding becomes a debt entry
 
 ---
 

@@ -73,6 +73,28 @@ A session that starts Ship SHALL read the last event of the step `ship` before i
 - **WHEN** a session starts Ship for a change whose final review waits, and a commit of code follows the commit of the note
 - **THEN** it sends the owner a review of the unseen commits, in place of the review that waits
 
+### Requirement: A review that the record holds as approved does not wait
+A final review SHALL count as waiting only while the owner has not answered it. When the note of the last event of the step `ship` names the commit that the `result` record of `gates.json` holds as its approved commit, the owner has approved that review: no review SHALL wait, and the session SHALL go on as for a change that has its outcome.
+
+#### Scenario: Ship starts again after the approval
+- **WHEN** a session starts Ship for a change whose last event of the step `ship` holds the note of the final review at `H`, and the result record holds the outcome `reviewed` and the commit `H`
+- **THEN** no review waits, and with nothing unseen since `H` the session shows no second review and goes on to the stage Push and checks
+
+#### Scenario: Ship starts again while a later review waits
+- **WHEN** the result record holds the commit `H1` of an approved review, and the last event of the step `ship` holds the note of the final review at a later head `H2`
+- **THEN** the review at `H2` waits, and the session asks what is unseen since `H2`
+
+### Requirement: A stop while a review waits keeps the note of the review
+When a session that started Ship stops while a final review still waits, the event `stopped` SHALL hold the note of the review that waits, so that the next start finds it: when verify has not passed on the head, when the ship tool refuses, and when git fails. Ship SHALL show the line of the tool, send no review and push nothing.
+
+#### Scenario: The tool fails while a review waits
+- **WHEN** `unseen --since` exits 2 in a session that started Ship for a change whose final review waits
+- **THEN** Ship shows the line of the tool, appends `stopped` with the note of the final review that waits, and sends no review
+
+#### Scenario: A change is not verified while a review waits
+- **WHEN** `verified` exits 1 in a session that started Ship for a change whose final review waits
+- **THEN** Ship shows the line of the tool, names `/idea-to-code:verify <change>`, and appends `stopped` with the note of the final review that waits
+
 ### Requirement: The owner sees the final review for every change
 Where the result gate is on, the owner SHALL see the final review for every change. The criteria of the result gate SHALL decide what the overview of the review puts first, and never whether the owner looks. A review that ran with no criterion SHALL be recorded with the outcome `reviewed`, the source `always` and an empty list of criteria.
 
@@ -340,7 +362,7 @@ Ship SHALL archive the change only after the checks of the pushed branch are gre
 
 #### Scenario: Something is unseen before the archive
 - **WHEN** a commit that the owner has not seen stands on the branch before the archive
-- **THEN** Ship archives nothing and goes back to the final review with the new commits
+- **THEN** Ship archives nothing and goes back to the start of the final review: it asks again whether verify passed on the head, and then shows the owner a review of the new commits
 
 #### Scenario: A red check after the archive
 - **WHEN** a check of the push of the archive commit is red
@@ -352,6 +374,21 @@ When the host reports after the archive that the pull request does not merge wit
 #### Scenario: A conflict after the archive
 - **WHEN** `checks` exits 1 with `checks: conflict` for the push of the archive commit
 - **THEN** Ship marks nothing ready, appends `stopped`, tells the owner and stops, and writes no finding
+
+### Requirement: A stop after the archive names the ways on
+A new start of Ship cannot take up a change whose folder is archived. When Ship stops after the archive commit, it SHALL tell the owner the two ways on: the owner tells the same session to go on, and it takes up the item of the stop again; or the owner marks the pull request ready by hand. A new start of Ship on an archived change SHALL stop at its first item and push nothing.
+
+#### Scenario: The checks of the archive push still run
+- **WHEN** `checks` exits 3 four times in a row for the push of the archive commit
+- **THEN** Ship marks nothing ready, appends `stopped`, tells the owner which checks still run, and names the two ways on
+
+#### Scenario: The owner tells the session to go on
+- **WHEN** Ship stopped after the archive commit because checks still ran, and the owner tells the same session to go on
+- **THEN** the session appends `started` of the step `ship` and waits for the checks of the archive push again
+
+#### Scenario: A new session starts Ship on an archived change
+- **WHEN** a new session starts Ship with the name of a change whose folder is archived
+- **THEN** `verified` exits 2, and Ship shows the line of the tool, appends `stopped` and stops
 
 ### Requirement: The push of the archive commit needs no push check
 Ship SHALL push the archive commit with no push check of the owner gate. The merge test and the question whether anything is unseen, which Ship asks before the archive, SHALL stand in its place: the archive moves the change folder that the push check reads, and the archive commit needs no new review.

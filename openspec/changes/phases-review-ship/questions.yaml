@@ -1757,7 +1757,7 @@ entries:
     phase: "idea"
     scope: "product"
     kind: "question"
-    status: "settled"
+    status: "replaced"
     opened_by: "q4"
     replaces: "q21"
     asked: "2026-12-16T08:28:20Z"
@@ -2995,6 +2995,52 @@ entries:
       rule: null
       at: "2026-12-16T18:32:33Z"
     thoughts: "The earlier entry rested on the thought that neither check has a place, so no record of the two needs one. What proved it wrong: the test writer of fix round 1 found that a lead or an item outside the change of the two checks cannot get its debt entry, because the debt log refuses an entry with no place."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q75"
+    type: "decision"
+    phase: "verify"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q4"
+    replaces: "q35"
+    asked: "2026-12-17T08:20:53Z"
+    question: "Ship cannot be started again after a stop in the stage Archive. What should happen?"
+    background: "Finding F71 of pass 4 of verify. Ship stops in the stage Archive when the checks of the archive push still run after four waits, or the push did not arrive. The plan said that the command goes on from the wait when the owner starts it again. After the archive commit it cannot: the change folder is archived, so a new start finds no active change, and the ship tool refuses the archived folder."
+    options:
+      a: "Make the restart work: a new start road in the skill and a new requirement"
+      b: "Correct the text: the same session goes on, or you mark the pull request ready by hand"
+      c: "Keep"
+    pros:
+      a: "A new session can finish Ship after a stop in the stage Archive"
+      b: "The text says what happens, and the skill gets no new start road"
+      c: "No change in this round"
+    cons:
+      a: "A new restart road in prose is the kind of fix that broke three times in the fix rounds"
+      b: "After a stop in the stage Archive only the same session, or the owner by hand, finishes Ship"
+      c: "The design keeps a sentence that the skill cannot keep, and the finding becomes a debt entry"
+    recommended: "b"
+    reason: "A new restart road in prose is the kind of fix that broke three times; the follow-up change gives it to the tool."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: null
+    predicted_outcome: null
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: A new restart road in prose is the kind of fix that broke three times; the follow-up change gives it to the tool."
+      by: "owner"
+      rule: null
+      at: "2026-12-17T08:20:53Z"
+    thoughts: "The earlier entry rested on the thought that a new start of the Ship command can go on from every wait for the checks. What proved it wrong: the reader of the comparison with OpenSpec in pass 4 found that after the archive commit the change folder is archived, so a new start finds no change to ship. The rest of the earlier entry stands: with no check Ship says so and goes on to the archive, after four waits it stops and tells the owner, before the archive a new start goes on from the wait, and no key of i2c.yaml holds the wait."
     evidence: null
     leads_to: "none"
     doubt: null
