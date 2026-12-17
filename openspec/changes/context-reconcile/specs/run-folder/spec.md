@@ -71,6 +71,15 @@ The run folder SHALL hold `log.jsonl`, and the state of a run SHALL be the `even
 - **WHEN** a step command has written an event
 - **THEN** every line of `log.jsonl` parses as one JSON record
 
+#### Scenario: Ship ends
+- **WHEN** Ship has marked the pull request ready for review, or has merged it
+- **THEN** the newest `event` record of the log has the step `ship` and the kind `ended`
+
+#### Scenario: Ship waits for the final review
+- **WHEN** Ship ends while the final review waits for the owner
+- **THEN** the newest `event` record of the log has the step `ship` and the kind `stopped`
+- **AND** its note names the commit of the review
+
 ### Requirement: A run of the two old phases resumes in the Idea phase
 A run whose old `run.yaml` held events of the steps `explore` or `propose` SHALL resume in the Idea phase, from its log, once the converter has written the log. The old file stays as it was.
 
@@ -78,3 +87,14 @@ A run whose old `run.yaml` held events of the steps `explore` or `propose` SHALL
 - **WHEN** the owner starts the Idea phase on a run whose converted log holds an `event` of the kind `ended` that the old step `explore` gave
 - **THEN** the Idea phase goes on from the log of that run
 - **AND** the converted events are as the converter wrote them, and the new event of the step `idea` is the newest one
+
+### Requirement: A run of the workspace has its run folder
+A run of the workspace SHALL have one run folder, `<home>/.i2c/runs/<project>/<name>/`, where `<project>` is the full path of the workspace folder with each `/` turned into `-`, also when the workspace is no git repo. Its log SHALL stay in that run folder, because the run writes no change folder. Its thread SHALL carry the run name, a short title with no workspace part, as the thread of any run does.
+
+#### Scenario: A plain folder
+- **WHEN** a run of the workspace starts in a workspace folder that is no git repo
+- **THEN** its run folder stands under `<home>/.i2c/runs/` with the path of the workspace folder as its project, and holds `log.jsonl`
+
+#### Scenario: The run ends
+- **WHEN** the run of the workspace ends with its lines
+- **THEN** its log is still in its run folder, and no change folder holds it

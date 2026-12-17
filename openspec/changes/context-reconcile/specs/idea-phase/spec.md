@@ -107,11 +107,23 @@ After the seams are settled, the session SHALL hold each critical behaviour, and
 - **THEN** the session writes no record for a gap
 
 ### Requirement: Program design works through four topics
-At the level Program design, the session SHALL work through four topics, and each SHALL leave its result in the plan: interfaces, libraries, errors, and layout and names. No key of the config file SHALL switch a topic.
+At the level Program design, the session SHALL work through four topics, each leaving its result in the plan: interfaces, libraries, errors, and layout and names. Each topic SHALL have a switch under `repo.program_design`. When a topic is off, the session SHALL decide each point of it alone and ask the owner nothing on it, except a decision of the owner's five kinds, which SHALL still go to the owner. It SHALL still record each choice in the log and leave the topic's result in the plan.
 
 #### Scenario: The text names the four topics and their results
 - **WHEN** the text of the levels is read
 - **THEN** it names the interface sheet as the result of the topic interfaces, the Libraries section of the design as the result of libraries, the errors on the interface sheet as the result of errors, and decisions in the log as the result of layout and names
+
+#### Scenario: A topic that is off
+- **WHEN** `repo.program_design.layout_and_names` is `off`, and a point of layout has two real options
+- **THEN** the session records the point as a choice of its own and asks the owner nothing on it
+
+#### Scenario: A library new to the repo with libraries off
+- **WHEN** `repo.program_design.libraries` is `off`, and the change needs a library for dates that the repo does not have
+- **THEN** the session asks the owner one question on that library, with its library sheet, as it does with the topic on
+
+#### Scenario: The text names the switches
+- **WHEN** the text of the levels is read
+- **THEN** it names the switch of each topic under `repo.program_design`, says that a topic that is off is decided by the session alone, and says that a point of the five kinds of decision of the owner still goes to the owner
 
 ### Requirement: The cut names the seams of the seam map
 The cut SHALL be a record of the log with the scope `slices`. The `Seam` line of each slice SHALL hold the name of each row of the seam map that the tests of the slice go through, word for word, with a semicolon between two names. A slice that no row of the map can test SHALL send the session back to the level Architecture design, where it settles the missing seam, before the cut is recorded.

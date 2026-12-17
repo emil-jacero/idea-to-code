@@ -16,7 +16,7 @@
 **Reason**: The requirement is added again for the record type `question`, with the fields that the log requires.
 **Migration**: See the requirement `A question holds its ask, its background and its choices` below.
 
-### Requirement: The ledger starts in the run folder of the grill
+### Requirement: The ledger of a run starts in the run folder of the grill
 **Reason**: The log starts in the run folder and never moves; no file moves at the write stage.
 **Migration**: See the requirement `The log starts in the run folder and never moves` below.
 
