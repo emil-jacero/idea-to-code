@@ -10,5 +10,20 @@
     "result": "approve",
     "comments": [],
     "datetime": "2026-12-16T14:10:41Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "fix-round",
+      "report",
+      "open-finding",
+      "changed-decision"
+    ],
+    "reason": "Verify needed six fix rounds over seven passes, and the build report names two fix slices that the build had to add. Five findings that the owner kept and the leads of the passes stand in the debt log, and the owner replaced one decision of the Product design during verify.",
+    "result": "approve",
+    "comments": [],
+    "commit": "7b005e22f921471df18d4f6b8a13597c046040ac",
+    "datetime": "2026-12-17T11:06:46Z"
   }
 }
