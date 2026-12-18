@@ -654,3 +654,23 @@ The check passed before the commit of the round: 11 checks, 0 failed.
 
 Project rules: i2c.yaml repo.rules.commit, AGENTS.md ## Text rules
 Check command: runner.py run check, passed
+
+## Fix round
+
+Round 7, at the stage Archive of Ship, after the push of 7aa82ac. A trial archive on a scratch copy of `openspec/` showed two blockers in this change folder; the owner answered both (q128, q129) and said no more rounds after this one.
+
+| Blocker | Route | Outcome |
+|---|---|---|
+| The context-leads delta renamed the scenario "A status with a state a lead does not have", which the archive reads as a dropped scenario | owner | fixed in b9f80ac: the scenario stays beside "A status on a lead is refused", with a guard test of its own |
+| The ledger-tool delta removes every requirement of its spec, which the archive refuses without a retire flag | owner | fixed in b9f80ac: `retire_capabilities: true` in `.openspec.yaml` |
+
+Commits of the round:
+
+- b9f80ac test(context): keep the drafted status scenario of a lead (Tests-For: verify; the spec edit, the retire flag and the ledger entries q128 and q129)
+
+Questions to the owner, both answered with the recommended option: archive all six changes of the stack, in order, in one archive commit on this branch (q128); make both fixes, then a short verify pass and a review of the new commits (q129).
+
+The leads tests passed after the edit: 23 tests, OK.
+
+Project rules: i2c.yaml repo.rules.commit, AGENTS.md ## Text rules
+Check command: runner.py run check, passed
