@@ -96,6 +96,64 @@ passes:
     its diff. Pass 1 fixes F1-F7, F9-F14, F25-F29, F31 hold.'
   - six New items present and true; Changed searches clean; fixed docs findings F2-F7,
     F9-F14, F25-F29, F31 hold
+- number: 3
+  kind: full
+  base: main
+  rules: openspec/verify.md
+  from: e41b35ae2107590b2d581c4c32840436f1ccf1f3
+  to: 618124a3f4d97f4d0afc800f4b3ed33ac0551de6
+  at: '2026-12-18T18:45:10Z'
+  ran:
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  - verify_rules
+  - decisions
+  - openspec
+  - smell
+  - code_review
+  - unasked
+  - docs
+  notes:
+  - 'IGNORED RECORD: none; no OFFENCE, UNCOMMITTED or ANSWERED line'
+  - 'Libraries of design.md: none; no dependency file in the diff'
+  - 'openspec/verify.md holds no active rule or check (unedited template, logged as
+    D190): nothing to apply'
+  - 'no finding: the code keeps each owner answer and agent choice of decisions.md
+    (no Changed in the build section); fix round 2 edits (REFINE.md step-4 pointer,
+    WRITE.md step 11 pointers, ship exit 2 roads) follow the pointer and ship-roads
+    decisions; F2-F7 stay fixed; leads F8 and F32 already logged'
+  - 28/28 tasks; 11 ADDED/MODIFIED requirements over three deltas mapped; validate
+    --strict passes; fix round 2 (4304216e) restores the exit 2 roads of Push and
+    checks item 4 and Archive item 6 as before the move, and each road of the old
+    stages stands in SKILL.md or FAILURES.md; a sweep of skills/, docs/reference/
+    and openspec/specs/ finds no stale pointer to a moved section; no CRITICAL, no
+    WARNING
+  - 'no CWE Top 25 weakness: the touched code runs no shell string and reads only
+    the tree it is given; no code file changed since pass 2; three leads and one outside
+    item not held by F18-F24 or F33-F35'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records.
+    i2c.yaml has no repo.rules.commit, so commits are held to the commit skill defaults.
+    No breach of AGENTS.md (the code span @AGENTS.md in skills/setup/WORKSPACE.md
+    is the literal import line, moved verbatim), openspec/config.yaml (proposal stories,
+    MODIFIED scenarios kept, design four sections and six-field slices, tasks), CODING_STANDARDS.md
+    (F38-F44 hold fixed: each round of build-report.md names the commit of its places,
+    d625cce9 and 66137ed0) or GLOSSARY.md (F30 already a lead). One past commit finding,
+    4304216e; ffba2e92 answered.'
+  - F36 and F37 of pass 2 hold fixed (4304216e drops the closing rules); the moves
+    of owner-gate, idea REFINE.md, slice-build, setup and the reference docs keep
+    every rule; every other added behaviour traces to a requirement, scenario, task
+    or Done when line; one unasked closing rule in the opening paragraph of skills/ship/FAILURES.md
+    (F53)
+  - six New items present; Changed searches clean; fixed docs findings F2-F7, F9-F14,
+    F25-F29, F31 hold; two pointers overclaim what the new file holds (F54 setup.md,
+    F55 ship.md)
 findings:
 - id: F1
   pass: 1
@@ -808,4 +866,162 @@ findings:
   type: null
   route: past-commit
   outcome: answered
+  debt: null
+- id: F46
+  pass: 3
+  check: past_commits
+  kind: answered
+  cites: null
+  why: 'ffba2e92: commit title names the reference doc only, not the setup sentence
+    (F45, code_review); the owner kept the commit as it is (record of 2026-12-18T18:35Z)'
+  where: null
+  introduced_by: ffba2e92
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F47
+  pass: 3
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: run_args builds the same command line [sys.executable,
+    "-I", "-B", str(CHECK_TREE), ...] with cwd=REPO_ROOT as run_check_tree of test_reference_docs.py:53,
+    which it imports beside it; a run_check_tree that took extra arguments would serve
+    both.'
+  where: maintainer/test_tree_check_size.py:97
+  introduced_by: afffc6aa
+  type: test
+  route: null
+  outcome: null
+  debt: D250
+- id: F48
+  pass: 3
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code: size_lines writes the column of its name as literal
+    padding ("NOTE  size     %s") where main prints the same column with "%-8s " for
+    PASS, SKIP and FAIL lines, so a change of that width leaves the size line out
+    of line.'
+  where: maintainer/check_tree.py:1010
+  introduced_by: 51bc4adc
+  type: code
+  route: null
+  outcome: null
+  debt: D251
+- id: F49
+  pass: 3
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: test_a_copy_with_refine_md_gives_no_fail_line_on_it
+    repeats the shape of test_a_copy_with_sections_md_gives_no_fail_line_on_it (line
+    115) step for step (copy_tree, plant the file if missing, run, filter FAIL lines
+    on its name, assert empty), where one helper or a subTest over the file names
+    would hold both.'
+  where: maintainer/test_idea_skill.py:137
+  introduced_by: bc1a5f3b
+  type: test
+  route: null
+  outcome: null
+  debt: D252
+- id: F50
+  pass: 3
+  check: smell
+  kind: outside
+  cites: null
+  why: 'Possible Duplicated Code and Alternative Classes with Different Interfaces:
+    test_idea_skill.py defines its own REPO_ROOT, CHECK_TREE, run_check_tree and fail_lines
+    (lines 22-48) beside the same helpers of test_reference_docs.py, and its fail_lines
+    returns a set where that one returns a list; this predates the change.'
+  where: maintainer/test_idea_skill.py:22
+  introduced_by: null
+  type: test
+  route: null
+  outcome: null
+  debt: D253
+- id: F51
+  pass: 3
+  check: code_review
+  kind: finding
+  cites: 'idea-to-code:commit skill defaults, Message Content: Focus on what is being
+    changed; where the title has a scope, make it clear and obvious; and Workflow
+    step 3: changes of unrelated concerns go in separate commits'
+  why: 'Past commit 4304216e ''fix(ship): keep the exit 2 roads as they were before
+    the move'' also rewords the pointers to moved sections in skills/idea/REFINE.md
+    and skills/idea/WRITE.md (the search for the rule of F2 to F13), a separate concern
+    that neither its scope ship nor its subject names, so the title is not clear about
+    what the commit changes (build-report.md round 2 admits it names the ship text
+    only).'
+  where: skills/idea/REFINE.md:6
+  introduced_by: 4304216e
+  type: null
+  route: past-commit
+  outcome: answered
+  debt: null
+- id: F52
+  pass: 3
+  check: code_review
+  kind: answered
+  cites: null
+  why: 'Past commit ffba2e92 ''docs(reference): link Push and draft in PLAN-GATE.md''
+    still names the reference doc only and not the setup sentence (F45); the committed
+    record ''- Answer: past | ffba2e92... | keep'' of build-report.md answers it.'
+  where: null
+  introduced_by: ffba2e92
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F53
+  pass: 3
+  check: unasked
+  kind: finding
+  cites: 'skill-files spec, Scenario: No road of a failed answer is lost (no rule
+    says something else than before); task 7.1 (group the roads by stage and item
+    under headings) and the Delivers and Done when of S7: none asks for a summary
+    of where each road ends'
+  why: The new opening paragraph of FAILURES.md says each road ends in a stop or in
+    a return to the stage Final review at item 1, a rule that the old stages never
+    stated and that contradicts both checks exit 2 roads of the same file, where the
+    owner's answer green ends the stage as done, so a session may stop after that
+    answer.
+  where: skills/ship/FAILURES.md:3
+  introduced_by: ab0b1447
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F54
+  pass: 3
+  check: docs
+  kind: finding
+  cites: d818266a moved only The path of a workspace into skills/setup/WORKSPACE.md;
+    The kind of the folder, which the list after the colon restates, stays in skills/setup/SKILL.md
+  why: The sentence ends in a colon that introduces the list of the kind of a folder,
+    so it says those rules stand in WORKSPACE.md, but WORKSPACE.md holds only the
+    path of a workspace and the kind of the folder stands in SKILL.md.
+  where: docs/reference/setup.md:69
+  introduced_by: d818266a
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F55
+  pass: 3
+  check: docs
+  kind: finding
+  cites: ab0b1447 moved to skills/ship/FAILURES.md only the roads of ship.py merge
+    and ship.py checks and After the archive commit; the roads of ship.py unseen (Archive
+    item 2) and of a failed link edit (item 5) stay in skills/ship/SKILL.md
+  why: The sentence says the roads of a failed answer of the stage Archive are in
+    FAILURES.md, but the roads of exit 1 and exit 2 of ship.py unseen and of a failed
+    body edit stand in skills/ship/SKILL.md, and FAILURES.md names only merge and
+    checks.
+  where: docs/reference/ship.md:240
+  introduced_by: ab0b1447
+  type: docs
+  route: docs
+  outcome: fixed
   debt: null

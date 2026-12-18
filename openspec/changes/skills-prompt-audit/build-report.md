@@ -146,3 +146,33 @@ Check command: python3 -I -B maintainer/check_tree.py, passed (11 checks, 0 fail
 ### Answers
 
 - Answer: past | ffba2e92072a13a002c5e1cc493fc8fcc2df76cc | keep | title names the reference doc only, not the setup sentence (F45) | 2026-12-18T18:35Z
+
+### Round 3 (after pass 3)
+
+Places are lines at 618124a3, the head of pass 3.
+
+Findings, each with its route and outcome:
+
+- F53 (unasked, skills/ship/FAILURES.md:3), fix, fixed: the opening paragraph of FAILURES.md no longer states where each road ends, a rule that the old stages did not have.
+- F54 (docs, docs/reference/setup.md:69), docs, fixed: the doc names SKILL.md for the kind of a folder and WORKSPACE.md for the path of a workspace.
+- F55 (docs, docs/reference/ship.md:240), docs, fixed: the doc says which roads of Archive stand in FAILURES.md and which stay in SKILL.md.
+- F51 (code_review, past commit 4304216e), past-commit, answered: the owner kept the commit as it is.
+
+Commits of the round:
+
+- 06e45ec1 fix(ship): drop the end rule from the opening of FAILURES.md.
+- d6d73942 docs(reference): say what the setup and ship files hold.
+
+Test-file check: no test file changed. Whole suite after the fix commit and after the docs commit: 63 passed, 0 failed. Check command: 11 checks, 0 failed.
+
+Questions put to the owner: F51, commit 4304216e (Keep it as it is, or Stop). Answer: Keep it as it is.
+
+Leads (debt entries, none routed): F47 D250, F48 D251, F49 D252. Outside the change: F50 D253.
+
+Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules
+
+Check command: python3 -I -B maintainer/check_tree.py, passed (11 checks, 0 failed).
+
+### Answers
+
+- Answer: past | 4304216e474e7054b251a56382c358938e867082 | keep | title names the ship text only, not the pointers in idea/WRITE.md and idea/REFINE.md (F51) | 2026-12-18T19:07Z
