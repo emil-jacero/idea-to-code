@@ -59,6 +59,13 @@ assumptions:
   which holds only the owner's words (scenario "An answer of the agent").
 - The test of the fields of the question and the test of the answer of the agent are two tests: the
   first keeps the fields a reader used on the question, the second the doubt on the answer.
+
+Verify finding F93 (the owner's answer q123: fix it, test first) keeps `criterion_from` of an old
+critical mark: the fixture `critical-project-criterion` holds a mark by the made-up project
+criterion `slow-start` from `docs/test-strategy.md`. Its assumptions:
+- The converter copies the old `criterion_from` as it stands and reads no test strategy document:
+  the core accepts a criterion outside the four when the record notes `criterion_from`, so the
+  scratch folder holds no `i2c.yaml` and no strategy file.
 """
 import json
 import os
@@ -654,6 +661,20 @@ class OldFormTest(FixtureCase):
         statuses = naming(records, marks[0], "status")
         self.assertEqual([(s.get("by"), s["body"].get("state"), s["body"].get("why")) for s in statuses],
                          [("owner", "dropped", "A count is made again the next dawn, so none is lost.")])
+
+    def test_a_mark_by_a_criterion_of_the_project(self):
+        """Scenario: A mark that stands (a mark by a criterion of the project's test strategy)
+        Fails when: a mark whose criterion is none of the four built-in ones but holds
+        `criterion_from` is refused, or its `critical` record lacks that criterion or the path of
+        the test strategy document as `criterion_from`.
+        """
+        records = self.converted(self.fixture("critical-project-criterion"))
+        marks = of_type(records, "critical")
+        self.assertEqual([(m.get("by"), m["body"].get("behaviour"), m["body"].get("criterion"),
+                           m["body"].get("why"), m["body"].get("criterion_from")) for m in marks],
+                         [("agent", BEHAVIOUR, "slow-start",
+                           "A count that starts after dawn misses the fish that rise early.",
+                           "docs/test-strategy.md")])
 
     def test_a_stopped_event_with_its_note(self):
         """Scenario: A stopped event with its note
