@@ -1,0 +1,1 @@
+{"v": 1, "id": "r-6sq3kwantnol", "at": "2026-12-01T10:00:00Z", "run": "my-run", "phase": "verify", "type": "want", "type_v": 1, "by": "owner", "source": "tool:context-record", "about": [], "body": {"text": "Count the wombats with a camera trap", "idea": true}}

@@ -1,0 +1,168 @@
+idea: "A heron counts the fish of the pond once a day"
+idea_history: []
+claims: []
+critical: []
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "replaced"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-11-02T09:10:00Z"
+    question: "When does the heron count the fish?"
+    background: "The pond is quiet at dawn and busy at noon."
+    options:
+      a: "At dawn"
+      b: "At noon"
+    pros:
+      a: "The fish lie still"
+      b: "The light is good"
+    cons:
+      a: "The light is weak"
+      b: "The fish move about"
+    recommended: "a"
+    reason: "A fish that lies still is counted once."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "One requirement on the hour of the count"
+    answer:
+      choice: "a"
+      text: null
+      why: "A count at dawn sees each fish once."
+      by: "owner"
+      rule: null
+      at: "2026-11-02T09:20:00Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+
+  - id: "q2"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-11-02T09:25:00Z"
+    question: "Which mark does the heron use to keep the count?"
+    background: null
+    options:
+      a: "A tally on a stone"
+      b: "A notch in a reed"
+    pros: null
+    cons:
+      b: "A reed breaks in the wind"
+    recommended: "a"
+    reason: "A stone keeps the tally through rain."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-11-02T09:25:00Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A flood may cover the stone."
+    kept:
+      - after: "q3"
+        why: "The mark does not hang on the hour of the count."
+        at: "2026-11-02T10:10:00Z"
+      - after: "q4"
+        why: "A stone keeps the tally at any hour."
+        at: "2026-11-02T11:10:00Z"
+    observed: null
+
+  - id: "q3"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "replaced"
+    opened_by: "idea"
+    replaces: "q1"
+    asked: "2026-11-02T10:00:00Z"
+    question: "When does the heron count the fish?"
+    background: "The pond is quiet at dawn and busy at noon."
+    options:
+      a: "At dawn"
+      b: "At noon"
+    pros:
+      a: "The fish lie still"
+      b: "The light is good"
+    cons:
+      a: "The light is weak"
+      b: "The fish move about"
+    recommended: "b"
+    reason: "The owner now counts in good light."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "One requirement on the hour of the count"
+    answer:
+      choice: "b"
+      text: null
+      why: "The light at noon shows each fish."
+      by: "owner"
+      rule: null
+      at: "2026-11-02T10:05:00Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+
+  - id: "q4"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: "q3"
+    asked: "2026-11-02T11:00:00Z"
+    question: "When does the heron count the fish?"
+    background: "The pond is quiet at dawn and busy at noon."
+    options:
+      a: "At dawn"
+      b: "At noon"
+    pros:
+      a: "The fish lie still"
+      b: "The light is good"
+    cons:
+      a: "The light is weak"
+      b: "The fish move about"
+    recommended: "a"
+    reason: "The owner counts at dawn again."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "One requirement on the hour of the count"
+    answer:
+      choice: "a"
+      text: null
+      why: "The fish lie still at dawn after all."
+      by: "owner"
+      rule: null
+      at: "2026-11-02T11:05:00Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null

@@ -1,0 +1,23 @@
+name: answer
+version: 1
+about: [question]
+fields:
+  choice:
+    type: string
+  picks:
+    type: list
+  other:
+    type: string
+  why:
+    type: string
+  note:
+    type: string
+  doubt:
+    type: string
+  quote:
+    type: string
+  rule:
+    type: string
+  delegated:
+    type: boolean
+states: []

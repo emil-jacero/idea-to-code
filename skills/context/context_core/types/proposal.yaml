@@ -1,0 +1,24 @@
+name: proposal
+version: 1
+about: []
+fields:
+  type:
+    type: string
+    required: true
+    allowed: [want, like, correction, decision, claim, unsure]
+  summary:
+    type: string
+    required: true
+  quote:
+    type: string
+    required: true
+  body:
+    type: string
+  tags:
+    type: list
+  general:
+    type: boolean
+  may_repeat:
+    type: boolean
+states: []
+waits_for: confirm

@@ -13,7 +13,7 @@
 
 ## `version`
 
-A whole number of 1 or more. The current version is 7. Setup writes it as the first line of the file. Each change of the plugin that changes what setup writes into a repo raises it by one.
+A whole number of 1 or more. The current version is 8. Setup writes it as the first line of the file. Each change of the plugin that changes what setup writes into a repo raises it by one.
 
 ## `global`
 
@@ -28,6 +28,8 @@ The choices that a workspace file may state for each repo below it. In a repo fi
 | `global.models.small` | text, a model name | each skill that starts a sub-agent |
 | `global.models.medium` | text, a model name | each skill that starts a sub-agent |
 | `global.models.large` | text, a model name | each skill that starts a sub-agent |
+| `global.capture` | the block of the one key below, optional | the proposer and the capture hooks of the log |
+| `global.capture.proposals` | `confirm`, `direct` or `off`, written in quotes for `off` because YAML reads a bare off as false; this key may be absent, and then it means `confirm` | the proposer and the capture hooks of the log |
 
 The workspace file wins for each key of `global`: a key that it states wins over the same key of the repo file, and a key that it leaves out leaves the value of the repo file. A session names the file that the value came from. The workspace file is the `i2c.yaml` in the folder that holds the primary checkout of the repo, when that file holds the block `workspace`. A file there that holds the block `repo` is another repo.
 

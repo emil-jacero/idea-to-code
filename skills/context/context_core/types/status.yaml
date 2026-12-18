@@ -1,0 +1,18 @@
+name: status
+version: 1
+about: [any]
+state_field: state
+part_field: part
+part_states: ["off", "fault"]
+fields:
+  state:
+    type: string
+    required: true
+  why:
+    type: string
+  ref:
+    type: string
+  part:
+    type: string
+    allowed: [inbox, proposer, capture]
+states: []

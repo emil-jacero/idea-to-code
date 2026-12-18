@@ -3,7 +3,7 @@
 
 Run:  python3 -I -B maintainer/check_tree.py [--tree DIR]
 
-The script reads and never writes. It runs ten checks, each one for a tool, a link or a leak
+The script reads and never writes. It runs eleven checks, each one for a tool, a link or a leak
 guard that relies on it. It checks no wording: no fixed phrase, no retired string, no name, no
 dash, no form of a document. The checks keep their letters and numbers from the older, longer
 list, so the list below skips some:
@@ -53,6 +53,10 @@ list, so the list below skips some:
      guide and the migration program are left out; in a `.py` file only the strings and the
      comments count; `rules.specs` and `rules.design` of examples/openspec-config.yaml are keys of
      the OpenSpec config
+  j  no file under skills/, hooks/ or docs/reference/, and not README.md, names `ledger.py`,
+     `questions.yaml`, `run.yaml` or `idea-to-code:ledger`; the converter
+     `skills/context/context-convert.py`, the migration guide and the migration program are left
+     out; in a `.py` file only the strings and the comments count
 
 The function `heading_anchors` is also read by `maintainer/build_site.py`.
 
@@ -94,7 +98,7 @@ PRIVATE = HERE / "private-words.txt"
 
 SKILLS = [
     "chief-of-staff", "code-review", "codebase-design", "commit", "debt", "diagnosing-bugs", "domain-modeling",
-    "grilling", "inbox", "ledger", "library-check", "owner-gate", "pr", "prototype", "research", "slice-build", "tdd", "tracking", "worker",
+    "grilling", "inbox", "library-check", "owner-gate", "pr", "prototype", "research", "slice-build", "tdd", "tracking", "worker",
 ]
 
 # The four step commands. Each one is a skill folder whose `name:` is the folder name. The folder
@@ -105,6 +109,10 @@ STEP_FILES = {"idea": ["SKILL.md", "LEVELS.md", "WRITE.md", "SECTIONS.md"]}
 # The setup command. Its folder is a skill folder whose `name:` is the folder name. It is
 # no step command: it has no run folder, so check 10 reads only its front matter.
 SETUP = "setup"
+
+# The context system. Its folder holds `SKILL.md`, commands and a library: it is one of the method
+# skills that the docs count, and no step command, so only check 9 reads it.
+CONTEXT = "context"
 
 # THE LOCK. The commands whose frontmatter carries `disable-model-invocation: true`.
 # To change the lock, change this list and the frontmatter of the command file
@@ -529,11 +537,11 @@ def check_9(run):
             run.fail(folder + "/", 0, "the public tree holds a `%s/` folder" % folder)
     found = sorted({rel.split("/")[1] for rel in names
                     if rel.startswith("skills/") and rel.count("/") >= 2})
-    wanted = sorted(SKILLS + COMMANDS + [SETUP])
+    wanted = sorted(SKILLS + COMMANDS + [SETUP, CONTEXT])
     if found != wanted:
         extra = sorted(set(found) - set(wanted))
         missing = sorted(set(wanted) - set(found))
-        run.fail("skills/", 0, "`skills/` does not hold exactly the twenty-four folders (extra: %s; "
+        run.fail("skills/", 0, "`skills/` does not hold exactly the twenty-five folders (extra: %s; "
                  "missing: %s)" % (", ".join(extra) or "none", ", ".join(missing) or "none"))
     for problem in run.problems:
         run.fail(None, 0, problem)
@@ -936,10 +944,35 @@ def check_i(run):
                          "write the key of the current form" % found.group(0).rstrip("`<"))
 
 
+# Check j. No file of the kit names a part of the old ledger tool. In a `.py` file only the strings
+# and the comments count, as check i reads them. The converter and the two migration files are left
+# out: they name the old files that they read or move.
+OLD_TOOL = re.compile(r"ledger\.py|questions\.yaml|run\.yaml|idea-to-code:ledger")
+OLD_TOOL_PLACES = ("skills/", "hooks/", "docs/reference/")
+OLD_TOOL_FILES = ("README.md",)
+OLD_TOOL_LEFT_OUT = ("skills/context/context-convert.py", "skills/setup/MIGRATE.md",
+                     "skills/setup/migrate_config.py")
+
+
+def check_j(run):
+    """No file of the kit names a part of the old ledger tool."""
+    for rel, doc in sorted(run.tree.items()):
+        if rel in OLD_TOOL_LEFT_OUT:
+            continue
+        if not (rel.startswith(OLD_TOOL_PLACES) or rel in OLD_TOOL_FILES):
+            continue
+        for number, line in text_lines_of(doc):
+            found = OLD_TOOL.search(line)
+            if found:
+                run.fail(doc, number, "names `%s` of the old ledger tool; write the context command "
+                         "or the log in its place" % found.group(0))
+
+
 CHECKS = [
     ("check 8", check_8), ("check 9", check_9), ("check 10", check_10),
     ("check a", check_a), ("check b", check_b), ("check c", check_c), ("check d", check_d),
     ("check f", check_f), ("check h", check_h), ("check i", check_i),
+    ("check j", check_j),
 ]
 
 

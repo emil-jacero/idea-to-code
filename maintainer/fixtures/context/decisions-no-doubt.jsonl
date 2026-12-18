@@ -1,0 +1,1 @@
+{"v": 1, "id": "r-dnodoubtaaaa", "at": "2026-12-12T09:01:00Z", "run": "my-run", "phase": "build", "type": "decision", "type_v": 1, "by": "agent", "source": "tool:context-record", "about": [], "body": {"ask": "Which format stores the photos?", "choice": [{"label": "PNG"}, {"label": "JPEG", "con": "Lossy"}], "pick": "PNG", "reason": "Lossless", "scope": "program-design"}}

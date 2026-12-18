@@ -1,4 +1,4 @@
-version: 7
+version: 8
 
 # Example `i2c.yaml` for a repo that runs the idea-to-code flow. It stands at the root of the
 # repo, and a commit carries it.
@@ -24,6 +24,8 @@ global:
     small: haiku
     medium: sonnet
     large: opus
+  capture:                 # may be absent
+    proposals: confirm      # confirm | direct | "off"; what a proposal of the log does; write off in quotes, because YAML reads a bare off as false
 
 repo:
   # What the repo keeps. A place is its own switch: delete the key and the repo has no such part.
@@ -137,7 +139,7 @@ repo:
 # Only in the i2c.yaml of the folder that holds the main checkout of a repo, such as a workspace:
 # the file holds `version`, `global` and the block `workspace`, and no `repo`. Each key of its
 # `global` wins over the same key of the repo below. The block `workspace` holds two keys, `openspec_store` and `tracker`.
-# version: 7
+# version: 8
 # global:
 #   plannotator: on
 # workspace:

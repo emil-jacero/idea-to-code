@@ -1,0 +1,15 @@
+Count the wombats with a camera trap
+stopped
+waiting for the owner's answer to the seam
+th-7f3c2a
+Wombat camera design
+Which store holds the sightings?
+inbox:msg-41
+Which unit counts the weights?
+not sent
+Where do photos live?
+On disk
+Disk needs no account
+Which language writes the counter?
+Python
+The repo already uses it

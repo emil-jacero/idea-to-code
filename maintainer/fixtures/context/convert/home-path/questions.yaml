@@ -1,0 +1,55 @@
+idea: "A heron counts the fish of the pond once a day"
+idea_history: []
+claims:
+  - id: "c1"
+    claim: "The pond holds one kind of fish"
+    mark: true
+    source: "HOME_FOLDER/notes/pond/fish.md:3"
+    read_at: "1a2b3c4"
+critical:
+  - behaviour: "The count of the fish"
+    criterion: "lost-data"
+    why: "The count in HOME_FOLDER/notes/count.md cannot be made again."
+    by: "agent"
+    at: "2026-11-02T09:05:00Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-11-02T09:10:00Z"
+    question: "When does the heron count the fish?"
+    background: "The notes in HOME_FOLDER/notes/pond.md say the pond is quiet at dawn."
+    options:
+      a: "At dawn"
+      b: "At noon"
+    pros: {}
+    cons: {}
+    recommended: "a"
+    reason: "A fish that lies still is counted once."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: null
+    answer:
+      choice: "a"
+      text: null
+      why: "The rule of the pond sets the count at dawn."
+      by: "rule"
+      rule: "HOME_FOLDER/rules/counting.md"
+      at: "2026-11-02T09:20:00Z"
+    thoughts: null
+    evidence:
+      - "HOME_FOLDER/evidence/01-stone-tally"
+      - "/opt/heron/evidence/02-reeds"
+    leads_to: "none"
+    doubt: null
+    observed: null

@@ -1,0 +1,41 @@
+idea: "A heron counts the fish of the pond once a day"
+idea_history: []
+claims: []
+critical: []
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "multi"
+    status: "open"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-11-02T09:10:00Z"
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+    question: "Which stones does the heron stand on to count?"
+    background: "Three stones stand at the edge of the pond. The heron sees a part of the pond from each."
+    options:
+      a: "The flat stone"
+      b: "The mossy stone"
+      c: "The tall stone"
+    details:
+      a: "It sees the shallow end where the fish feed"
+      b: null
+      c: null
+    recommended: ["a", "c"]
+    reason: "The flat and the tall stone see the whole pond between them."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: ["a", "c"]
+    predicted_outcome: null
+    answer: null
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null

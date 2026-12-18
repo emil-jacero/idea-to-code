@@ -1,0 +1,76 @@
+name: question
+version: 1
+about: [any]
+fields:
+  ask:
+    type: string
+    search: true
+    required: true
+  background:
+    type: string
+    search: true
+    required: true
+  choice:
+    type: group
+    required_unless: {kind: text}
+    label_rules:
+      when: {kind: multi}
+      reserved: None of these
+      distinct: true
+      avoid: [" \u2014 "]
+    fields:
+      label:
+        type: string
+        required: true
+      detail:
+        type: string
+        only_when: {kind: multi}
+      pro:
+        type: string
+        not_when: {kind: multi}
+      con:
+        type: string
+        not_when: {kind: multi}
+  recommended:
+    type: string
+    label_of: choice
+    not_when: {kind: multi}
+  recommended_picks:
+    type: list
+    required_when: {kind: multi}
+    only_when: {kind: multi}
+    labels_of: choice
+  predicted_picks:
+    type: list
+    only_when: {kind: multi}
+    labels_of: choice
+  why:
+    type: string
+  kind:
+    type: string
+    allowed: [single, multi, text]
+  stakes:
+    type: string
+  stopped:
+    type: string
+  holds_up:
+    type: string
+  scope:
+    type: string
+    allowed: [product, architecture, program-design, flow, slices]
+  opened_by:
+    type: string
+    names: about
+  replaces:
+    type: string
+    names: about
+  evidence:
+    type: list
+  predicted:
+    type: string
+    not_when: {kind: multi}
+states: [sent, dropped]
+replace_field: replaces
+replay:
+  - {rule: open, list: open_questions, until: [answer], states: [dropped], replaced: true}
+  - {rule: lacks, list: needs_why, of: answer, by: owner, field: choice, differs_from: recommended, lacks: [why, note]}

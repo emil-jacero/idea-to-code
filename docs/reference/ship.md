@@ -14,8 +14,8 @@ gate ([Stage 8: Checks and gate of idea](idea.md#stage-8-checks-and-gate)). The 
 
 Before its first stage, the command makes the three checks of the start of every step command: no old
 place in the repo, an `i2c.yaml` at its root, and a check script that exits 0. It selects the change,
-starts the run with the event `started` of the step `ship`, and names the autonomy of the run. Before
-it appends its own `started`, it reads the last event of the step `ship` in `run.yaml` and the `result`
+starts the run with the `event` `started` of the step `ship`, and names the autonomy of the run. Before
+it appends its own `started`, it reads the last `event` of the step `ship` in the log (`context-print resume`) and the `result`
 record of `gates.json`. When that event is `stopped` with a note that starts with `final review at `, the
 commit after those words is the commit of the note. A final review waits only when the `result` record
 holds no outcome, or holds another `commit` than the commit of the note (a missing file or record holds no
@@ -46,7 +46,7 @@ merge rule says who merges.
 > - the merge rule makes the merge wait for the owner;
 > - a review finding on the pull request is still open.
 >
-> Every stop writes the event `stopped` with a note: the line of the tool for each exit 2, the answer of the
+> Every stop writes the `event` `stopped` to the log with a note: the line of the tool for each exit 2, the answer of the
 > owner where a question on the checks was not answered with green, and a word for the road, such as
 > `result_gate`, `requirement`, `merge`, `host_check`, `not pushed`, `archive link` or `archive checks red`.
 > A stop after the archive commit also names two ways on, because the change folder is archived and a new
@@ -156,7 +156,7 @@ Ship marks nothing ready, appends `stopped` and tells the owner, who goes on by 
 | Runs | Always |
 | Goes in | The change with an approved final review, the working branch and its draft pull request. |
 | Who acts | The agent. |
-| Checks | `ship.py merge`: the branch merges with the default branch. `pr` counts the prose words of the body with a command, searches it for a bare `@`, and checks the breaking footer on a `!` title and that the body of a run's pull request starts with the box of `ledger.py block` with nothing above it. The push check of the owner gate. `ship.py checks`: the checks of the host. |
+| Checks | `ship.py merge`: the branch merges with the default branch. `pr` counts the prose words of the body with a command, searches it for a bare `@`, and checks the breaking footer on a `!` title and that the body of a run's pull request starts with the box of `context-print block` with nothing above it. The push check of the owner gate. `ship.py checks`: the checks of the host. |
 | Comes out | The pushed working branch, whose pull request has green checks or none, or a finding and a way back to verify. |
 | Stops for the owner | Checks that still run after four waits; a push that did not arrive (`ship.py checks` exits 2 with `not pushed`: the session appends `stopped` and stops); a host that the tool cannot ask and an owner who does not say the checks are green. |
 
@@ -172,7 +172,7 @@ Ship marks nothing ready, appends `stopped` and tells the owner, who goes on by 
    pull request with them (`gh pr edit`). The body comes from the built diff, the build report and the verify
    report, and says only what the diff and the title cannot. It links the OpenSpec change instead of restating it; the
    stage Archive points that link to the archived folder after the archive commit. The title uses the repo's commit-title form.
-   The body of a run's pull request starts with a note box that `ledger.py block` prints, as at the draft:
+   The body of a run's pull request starts with a note box that `context-print block` prints, with `--after-pr` for a part above 1, as at the draft:
    `> [!NOTE]` and a line `**Thread:** <thread name>`, or `**Run:** <run name>` when Plannotator is off. For a
    run that was cut into several changes the line also names the part, as `**Part:** 4 of 6, after #58`.
    Nothing stands above the box, and its words are not counted. With Plannotator on, the first message after
@@ -323,7 +323,7 @@ start of Ship goes on from the wait.
 6. Optional: With release rules
    ([Release rules tied to commit types](optional-parts.md#release-rules-tied-to-commit-types)),
    the merge rule may let the type in the title decide who merges.
-7. The session appends `ended` for the step `ship`, and reports with the link of the pull request.
+7. The session appends the `event` `ended` of the step `ship`, and reports with the link of the pull request.
 
 Squash merging ensures that commits with failing tests never reach main.
 

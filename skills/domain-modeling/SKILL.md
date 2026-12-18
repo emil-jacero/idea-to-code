@@ -85,7 +85,7 @@ An ADR records an architectural decision: one that changes a quality attribute o
 
 In the grill of the Idea phase the five tests below give the recommended boxes of the ADR card, as The cards says: a decision that fails one keeps its box, and the card does not recommend it. In build, in verify and outside a run, put a decision to the owner as an ADR, in a capture question, only when all five are true:
 
-1. **The owner's answer to an architecture question**: a question about the parts of the system and how they talk, the `architecture` scope of the `LEDGER.md` of `idea-to-code:grilling`. An answer to a product question or a program-design question, and a choice of your own, never becomes an ADR.
+1. **The owner's answer to an architecture question**: a question about the parts of the system and how they talk, the `architecture` scope (The scopes in the `LEDGER.md` of `idea-to-code:grilling`). An answer to a product question or a program-design question, and a choice of your own, never becomes an ADR.
 2. **A quality attribute**: you can name the quality attribute that the decision changes, and in which direction. The `facing` and `to achieve` parts of its Y-statement hold a real quality.
 3. **System scope**: you can name the parts that it binds: the whole system, a core component, or an interface between parts. A decision inside one part, behind an interface that it does not change, fails.
 4. **Significance**: one of the Significance criteria in [ADR-FORMAT.md](./ADR-FORMAT.md) holds, and you can give one sentence of evidence for it.

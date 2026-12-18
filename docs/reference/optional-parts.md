@@ -204,7 +204,8 @@ issues of the workspace ([A tracker issue for several repos](#a-tracker-issue-fo
 empty block is valid, and a workspace that names no store and no tracker offers none. Each key of `global` that the workspace file
 states wins over the same key of the repo file: a key that it leaves out leaves the value of the
 repo file. For example, `global.plannotator` and `global.autonomy` of the workspace file win at an
-owner gate and for the autonomy of a run. The `i2c.yaml` of each repo stays complete, so a lone
+owner gate and for the autonomy of a run, and `global.capture.proposals` of the workspace file sets
+what the capture hooks do with a proposal in each repo below it. The `i2c.yaml` of each repo stays complete, so a lone
 clone runs the same flow.
 
 A workspace stores no code, no term and no decision. A decision that binds several repos goes to
@@ -411,3 +412,48 @@ needs no review ([The ship tool](ship.md#the-ship-tool)). A record with no `comm
 [`MODELS.md`](../../skills/grilling/MODELS.md).
 
 **Without it.** One session works.
+
+## Context capture
+
+**When a project needs it.** The owner wants what they say and decide kept in the run's context
+log without writing it down: wants, likes, corrections, choices and the answers they give in the
+Inbox. The log and its commands are in [the context system
+reference](../../skills/context/REFERENCE.md).
+
+**Where it joins the path.** Four parts, each at its own moment:
+
+- The *capture hooks* run in Claude Code only, by the plugin's hook config
+  (`.claude-plugin/hooks.json`), beside the compaction hooks. The prompt hook runs when the owner
+  sends a prompt; it copies the Inbox into the log, notes the files, pull requests and links that the
+  prompt names, and adds one line to the session when it recorded something. The turn-end hook
+  copies the Inbox again and looks up the state of the pull requests that were named. The
+  compaction hook copies the Inbox before a compaction and tells the session, after it, to read the
+  run again. The session-end hook copies the Inbox once more, within a second and a half. Each hook
+  keeps a budget below its time limit, counted from its start, and starts no call past it, also when
+  `gh` is slow; a pull request that it did not reach is looked up at the next turn end. A hook never
+  blocks a prompt.
+- The *proposer* runs in a second hook that does not make the session wait, on each owner prompt.
+  It asks a model for the lasting wants, likes, corrections, choices and facts in the owner's message,
+  and writes each as a *proposal*: a record that waits for the owner's word. It leaves out what
+  answers a question that is open in the run. An Inbox reply counts as a message of the owner, by its
+  own words only.
+- The *transcript net* runs from skill text at the end of a phase. The model reads the stretch of the
+  session since the phase began, with the work of its sub-agents, and lists the choices that the agent
+  made and that no record or rule holds. It reads the stretch twice and keeps the union, and each
+  choice becomes a proposal.
+- The *phase-end batch* is one card for each proposal of the phase. The owner keeps it as it is,
+  keeps it and makes it a rule, a check, a decision record or a glossary term, drops it, or answers in
+  their own words. The answer is read from the Inbox, or typed in the chat when Plannotator is off.
+
+No skill runs the transcript net or sends the batch yet: the commands exist, and a later release
+moves the skills to them.
+
+**Without it.** The log holds only what a skill or a person writes by hand and what the Inbox reader
+copies when a skill runs it. No proposal is made and no batch is sent. A proposal waits for the
+owner's word by default, so nothing the model finds counts before the owner answers.
+
+The proposer and the net need a model command: `claude` on the path, or the one that the
+environment variable `CONTEXT_MODEL` names. Without one they are off, as in `agy`, where no hook
+runs; a like or a correction said there is never proposed. A hook writes only into a run whose
+newest event names the session, so it does nothing in a project whose skills do not write that
+event.

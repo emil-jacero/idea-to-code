@@ -25,7 +25,7 @@ With no `workspace.openspec_store` in the workspace file, the sort offers no sto
 
 ## A run of the workspace
 
-A run of the workspace has its own run folder, ledger and thread (`RUN.md` holds the run folder, and The thread of a run of the workspace there holds its name). Its Idea phase grills only what spans the repos: the intent, the repos, their order and what passes between them. The run writes no change folder. It writes no file of a repo.
+A run of the workspace has its own run folder, log and thread (`RUN.md` holds the run folder, and The thread of a run of the workspace there holds its name). Its Idea phase grills only what spans the repos: the intent, the repos, their order and what passes between them. The run writes no change folder. It writes no file of a repo.
 
 The run ends with the repos in merge order and one idea line for each. Each line starts the Idea phase of one change in its repo, with the idea for that repo.
 

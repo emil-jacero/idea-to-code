@@ -1,0 +1,20 @@
+idea: "A heron counts the fish of the pond once a day"
+idea_history: []
+claims:
+  - id: "c1"
+    claim: "The pond holds one kind of fish"
+    mark: true
+    source: "pond/fish.md:3"
+    read_at: "1a2b3c4"
+  - id: "c2"
+    claim: "The heron counts at night"
+    mark: false
+    source: "pond/heron.md:7"
+    read_at: "1a2b3c4"
+  - id: "c3"
+    claim: "The heron sees in the dark"
+    mark: "open"
+    source: "evidence/02-heron-eyes"
+    read_at: "5d6e7f8"
+critical: []
+entries: []

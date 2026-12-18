@@ -1,0 +1,29 @@
+idea: "A heron counts the fish of the pond once a day"
+idea_history: []
+claims: []
+critical: []
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "open"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-11-02T09:10:00Z"
+    question: "When does the heron count the fish?"
+    options:
+      a: "At dawn"
+      b: "At noon"
+    pros:
+      a: "The fish lie still"
+      b: "The light is good"
+    cons:
+      a: "The light is weak"
+      b: "The fish move about"
+    recommended: "a"
+    reason: "A fish that lies still is counted once."
+    predicted_answer: "a"
+    answer: null
+    evidence: null

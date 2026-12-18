@@ -67,7 +67,7 @@ After each start of a worker session, the chief of staff SHALL reply in the thre
 - **THEN** its reply in the thread of that request names the session, its id, `claude attach <id>` and `claude --resume <name>` with the folder to run it in
 
 ### Requirement: The name of a worker session has one form
-The name of a worker session SHALL be a run name: a short title of at most 3 words and 24 characters, as the name check of the ledger tool counts them. The chief of staff SHALL pick the name by that standard. The start script SHALL check the name with the name check of the ledger tool, without `--new`, SHALL refuse a name that the check refuses, and SHALL then start no session.
+The name of a worker session SHALL be a run name: a short title of at most 3 words and 24 characters, as `context-print name` counts them. The chief of staff SHALL pick the name by that standard. The start script SHALL check the name with `context-print name`, without `--new`, SHALL refuse a name that the check refuses, and SHALL then start no session.
 
 #### Scenario: The name has the wrong form
 - **WHEN** the start script runs with the name `Upload retries with backoff`
@@ -107,11 +107,15 @@ When its work ends, or stops to wait for the owner at a gate, a worker session S
 - **THEN** the chief of staff gets one session message that names the worker, its thread and the plan gate
 
 ### Requirement: The chief of staff keeps no record of its own
-The chief of staff SHALL keep no file of its own on its workers, apart from the brief and the session file of each worker. To say where the work stands, it SHALL read the Board cards of the project, the list of sessions of Claude Code and the `run.yaml` of each run. It SHALL NOT wait for a worker inside a turn, and SHALL NOT poll a worker.
+The chief of staff SHALL keep no file of its own on its workers, apart from the brief and the session file of each worker. To say where the work stands, it SHALL read the Board cards of the project, the list of sessions of Claude Code and the resume print of each run (`context-print resume`). It SHALL NOT wait for a worker inside a turn, and SHALL NOT poll a worker.
 
 #### Scenario: A fresh chief of staff session
 - **WHEN** a new session becomes the chief of staff while worker sessions of the project are live
 - **THEN** it lists each live worker with its thread and its state, from the three records alone
+
+#### Scenario: A run with a log
+- **WHEN** a worker is at work on a run whose log the converter or a step command wrote
+- **THEN** the chief of staff states where that run stands from the resume print of its log, and reads no `run.yaml` and no `questions.yaml`
 
 ### Requirement: The chief of staff names the count of live workers
 Each time it starts a worker session, the chief of staff SHALL name the count of live worker sessions of the project in its answer. It SHALL hold no cap of its own.
