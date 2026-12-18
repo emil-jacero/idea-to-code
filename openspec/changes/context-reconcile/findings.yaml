@@ -331,6 +331,50 @@ passes:
     round 6 report agrees with findings.yaml; no CRITICAL or WARNING issue
   - 'a667f9e carries q127 (and q122): every config-migration requirement with version
     7 now in the delta at version 8; q126 recorded as a past answer in round 6'
+- number: 8
+  kind: scoped
+  base: origin/context-leads
+  rules: openspec/verify.md
+  from: be630c9e78d4334326783e5f1a3fb6f359b68f09
+  to: 36be03ab55cc19a2d520aa41ce4a5ed6d43cb6f4
+  at: '2026-12-18T12:25:10Z'
+  ran:
+  - code_review
+  - openspec
+  - decisions
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - 'be630c9..36be03a: kept scenario A status with a state a lead does not have (drafted)
+    fits the MODIFIED lead requirement and has its own guard test; retire_capabilities:
+    true matches ledger-tool, the one delta that removes every requirement (context-output
+    removes 2 of its requirements only); round 7 report and result gate agree with
+    the commits; tasks 79/79; openspec validate --strict exits 1 only on the long-requirement
+    warnings already named in an earlier pass, and its INFO lines on missing target
+    specs are answered by q128 (archive all six in order); no CRITICAL or WARNING
+    issue'
+  - 'be630c9..36be03a held to q111-q129 and Changed in the build: q129 both fixes
+    made (drafted scenario restored with no lead state named, retire flag for ledger-tool),
+    q128 not contradicted, q125 scope holds, q120/q121 lead wording holds in gates.json
+    and round 7 report; q128/q129 are flow scope, so decisions.md needs no reprint'
+  - no finding
+  - no finding
+  - no finding
+  - no finding
+  - no finding
+  - no finding
+  - no finding
+  - no finding
+  - no finding
+  - fc14a79 answered (F107)
 findings:
 - id: F1
   pass: 1
@@ -1960,6 +2004,18 @@ findings:
   cites: null
   why: Commit fc14a79d2672 has a title of 72 characters, over the commit title limit;
     the owner answered keep in the build report past record.
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F107
+  pass: 8
+  check: past_commits
+  kind: answered
+  cites: null
+  why: fc14a79 title of 72 characters, over the commit title limit (past record, keep)
   where: null
   introduced_by: null
   type: null
