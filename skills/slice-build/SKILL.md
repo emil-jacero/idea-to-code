@@ -38,26 +38,15 @@ A repo without specs, and a slice of text only (every row on its `Seam` line say
 
 ### The runner line
 
-The runner line of a slice is `python3 <folder of this skill>/runner.py run test_scope --change <change> --slice S<n> --base <default branch>`. A repo with no `repo.commands.test_scope` runs the whole suite at each slice with the same line. The session adds `--run <run folder>` (the run folder of step 8 of Before the first slice) and `--stage` to its own runs: `--stage` takes the six stages of Build, the five of verify and the four of Ship. A check script that needs arguments gets them after `--`, as its `--help` names them: `-- <the arguments>`. Each run of the test list of a slice also gives `--add <path>` for each test that the test writer added to the list.
+The runner line of a slice is `python3 <folder of this skill>/runner.py run test_scope --change <change> --slice S<n> --base <default branch>`. A repo with no `repo.commands.test_scope` runs the whole suite at each slice with the same line. The session adds `--run <run folder>` (the run folder that the step command found with the `RUN.md` of the `idea-to-code:grilling` skill, outside the repo) and `--stage` to its own runs: `--stage` takes the six stages of Build, the five of verify and the four of Ship. A check script that needs arguments gets them after `--`, as its `--help` names them: `-- <the arguments>`. Each run of the test list of a slice also gives `--add <path>` for each test that the test writer added to the list.
 
-## Before the first slice
+## The start of a build
 
-1. First resolve the repo the work is about, and run every git and file command from its root. In a lone clone, that is the current repo. In a workspace, `WORKSPACE.md` names it.
-2. Run `git status`. When the tree holds a change unrelated to this build, put it to the owner as one question in the form of the `idea-to-code:grilling` skill. An uncommitted glossary, ADR or decision-record file that the write stage wrote for this change is part of this build too: put it to the owner the same way, in one question, asking whether the build's first commit carries it.
-3. Commit only on the working branch: the change's own branch, the branch that the write stage of the `idea-to-code:idea` command made and committed the plan on, never the default branch. Find the default branch as [CHECKS.md](CHECKS.md), Default branch, gives it, and run the lines of Fresh base in the same shell call, and act on the result as that section says. The name is `<default branch>` in every text of this skill. On another branch, switch to the change's own. The build creates no other branch. Use the form of the branch that the repo's apply guidance in `openspec/config.yaml` names, when it names one.
-4. Read that apply guidance, the `operationGuidance` of the apply instructions. When it contradicts these steps (for example "one commit per section"), put the clash to the owner as one question in the form of the `idea-to-code:grilling` skill, naming it, before the first slice.
-5. Load the `idea-to-code:owner-gate` skill and run its build check. When this check applies the plan gate, the `idea-to-code:owner-gate` skill commits the plan record on the working branch, and no commit of this build carries it.
-6. Read the tests commits of the working branch, with the command of [CHECKS.md](CHECKS.md), Resume, and read the record of the build ([CHECKS.md](CHECKS.md), The build record). Act as Resume says: build from (a), resume one slice at (e), or stop.
-7. When the build starts at the first slice, check the claims of the change before any writer starts: run `context-record check --claims --run <run folder>`. When it exits 0, no claim changed: go on. When it exits 1, look each listed claim up again, as Check the claims again in the `LEDGER.md` of the `idea-to-code:grilling` skill says, and compare the new mark with the old one before you write the later `claim` for it.
-   - **The same mark:** a claim whose new lookup gives the same mark holds: write a later `claim` for it with the same mark and the new `read_at`, so the check no longer lists it, and the build goes on. The log is no file of the repo, so no commit carries this write.
-   - **A changed mark:** on a claim whose mark changed, write a later `claim` with the new mark, the new source and the new `read_at`, write no test and start no writer. Name the claim and `/idea-to-code:idea <change>` to the owner, and stop with `context-record add event --kind stopped --step build --note "<the claim and its new mark>"`. The change goes to a refine, which reads the new mark from the log.
-8. When the build starts at the first slice, run the test command and the check command, each one that `i2c.yaml` names, with `runner.py run test` and `runner.py run check`, each with `--run <run folder> --stage "Set-up"`. The `<run folder>` is the run folder that the build command found with the `RUN.md` of the `idea-to-code:grilling` skill, outside the repo. A failure here is not the change's: it goes down A failure that the default branch has too, then A failure of the checkout ([CHECKS.md](CHECKS.md)); the owner answers it first.
-
-Done when you work from the repo root on the working branch, the tree holds no unrelated change, every question above has the owner's answer, the plan gate has an outcome, the read of step 6 says where the build starts, and on a start at the first slice `context-record check --claims` lists no claim or each listed claim holds after its new lookup, and both commands of step 8 pass or each failure has the owner's answer.
+Read [BEFORE-FIRST-SLICE.md](BEFORE-FIRST-SLICE.md) before part (a) of the first slice, also on a resume. It holds the set-up of the build, the claim check and the baseline run of the commands.
 
 ## Per slice
 
-Start (a) of the first slice only when Before the first slice is done. Run parts (a) to (g) for each slice, in order. A part starts only when the part before it is done. After each part, add its items to the record of the build ([CHECKS.md](CHECKS.md), The build record).
+Start (a) of the first slice only when [BEFORE-FIRST-SLICE.md](BEFORE-FIRST-SLICE.md) is done. Run parts (a) to (g) for each slice, in order. A part starts only when the part before it is done. After each part, add its items to the record of the build ([CHECKS.md](CHECKS.md), The build record).
 
 Skip a slice whose `tasks.md` boxes are all ticked.
 
@@ -83,7 +72,7 @@ Done when every new test is red for the right reason or is a guard test, and at 
 
 ### (d) Tests commit
 
-Load the `idea-to-code:commit` skill. Commit only the test files, the stubs and the change-folder files named here. The plan commits hold the change folder already. The log is no file of the repo, so no tests commit carries it. A tests commit carries a glossary, ADR or decision-record file that the write stage wrote only when the owner chose that in Before the first slice. A fix slice's tests commit also carries its new `design.md` block and `tasks.md` section.
+Load the `idea-to-code:commit` skill. Commit only the test files, the stubs and the change-folder files named here. The plan commits hold the change folder already. The log is no file of the repo, so no tests commit carries it. A tests commit carries a glossary, ADR or decision-record file that the write stage wrote only when the owner chose, at the start of the build, that the build's first commit carries it. A fix slice's tests commit also carries its new `design.md` block and `tasks.md` section.
 
 The title of a tests commit has the `Tests commit:` title form of the repo's `## Commit rules` (the `idea-to-code:commit` skill says where the section sits; default: `test(<scope>): <what the tests cover>`). The message of every tests commit ends with a trailer block: one empty line, then the line `Tests-For: <slice name>`. Any other trailer line follows it with no empty line between them, and the attribution line stays last. The slice name is `S<n>` and nothing more, where `<n>` is the number of the slice's section `## <n>.` in `tasks.md`. A fix slice uses the number of its own section. In the fix round after verify, the value is the word `verify`. Every tests commit of one slice carries the same value: the first one, and each correction. A commit whose message carries a `Tests-For` trailer is a tests commit, and a commit without one is not. The title decides nothing. An example message: [CHECKS.md](CHECKS.md), Tests commit example.
 
@@ -130,42 +119,9 @@ Before the first question of a build or of a fix round, load the `idea-to-code:g
 
 Apart from a disputed test, a writer hands back only an owner decision, an owner's answer it cannot keep, or a design flaw; you put the first two to the owner as one question: [FAILURES.md](FAILURES.md), Owner decisions in a build, says how. A writer never asks the owner anything itself.
 
-## After the last slice
+## The end of a build
 
-Run the whole suite and the docs pass first, then write the report. These make the stage Whole suite and docs.
-
-### The docs pass
-
-Run the whole suite with `runner.py run test --run <run folder> --stage "Whole suite and docs"` before the docs writer starts. A failure takes the branch Trouble ([FAILURES.md](FAILURES.md)).
-
-After the last code commit, start one fresh sub-agent, the docs writer, with the brief Docs writer of [BRIEFS.md](BRIEFS.md). It runs at the size `medium`. The docs writer reads the whole diff of the build and the change folder, and corrects each doc that the change made false or incomplete.
-
-The docs writer changes no code and no test file. The build makes one docs commit for its work, after the last code commit and before the commit of the build report. Load the `idea-to-code:commit` skill for it. When no doc changed, the build makes no docs commit.
-
-After the docs commit (or, when no doc changed, after the docs pass), run the test command with `runner.py run test --run <run folder> --stage "Whole suite and docs"` and the check command with `runner.py run check --run <run folder> --stage "Whole suite and docs"`. When one fails, start a fresh docs writer once more, with the failure in its brief, and make the docs commit again. When the failure stays after that, put it to the owner as one question in the form of the `idea-to-code:grilling` skill, with the output of the failing command. Write no build report before the answer.
-
-### The report
-
-Report to the owner:
-
-- the default branch of the build, as the line `Base: <branch>`;
-- each slice with its commits (hash and title);
-- every assumption the writers listed, with the question it answered;
-- every bug fixed, every fix slice and every lead;
-- every disputed test, with its ruling (by the spec or by the owner) and its correction commit, if any;
-- every guard test, with the scenario that it guards;
-- every base failure and every checkout failure, with the owner's answer, and each changed form that a command ran in;
-- every check that failed (red check, test lock, test command, check command), with its slice, its round and what was restored or retried;
-- every stop of the build, with its cause and the owner's answer; a resume counts as a stop; a stopped run writes no file ([FAILURES.md](FAILURES.md), The build report of a stopped run);
-- the `Project rules:` line that the `idea-to-code:commit` skill gave, once for the build;
-- the `Check command:` line that the `idea-to-code:commit` skill gave at the code commits, once for the build; and
-- the docs commit (hash and title), or the line that no doc changed. The build report names the docs commit, or says that no doc changed.
-
-Write the same report to `build-report.md` in the change folder, and commit that file alone, after the last code commit. Take it from `build-record.md` and the numbers ([CHECKS.md](CHECKS.md), The build record). Put the record line of each answer Keep it out or Run it changed on a base failure under the heading `### Answers` at the end of the report, in the form that [CHECKS.md](CHECKS.md) gives under Answers in the build report. Load the `idea-to-code:commit` skill for that commit. When the check command fails at that commit, follow [CHECKS.md](CHECKS.md), A failed check at the report commit.
-
-The next step is verify: name `/idea-to-code:verify <change>`, and tell the owner to run it in a fresh session. Do not start verify in this session, so that verify reads the work without the context that wrote it. A session that goes on by itself starts the sub-agents of verify, as the `AUTONOMY.md` of the `idea-to-code:grilling` skill says.
-
-Done when the report is shown and `build-report.md` is committed.
+Read [AFTER-LAST-SLICE.md](AFTER-LAST-SLICE.md) after the code commit of the last slice. It holds the whole suite, the docs pass and the report.
 
 ## After verify
 

@@ -58,6 +58,18 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 **Doubt:** The text after the context system still mixes the steps of both gates in Apply a gate, read on the default branch at e41b35a; a step that serves both gates may be written twice or split with a pointer.
 
+### What does check 8 of the tree check require of the slice-build skill once its start and end move out?
+
+> Check 8 requires the files BEFORE-FIRST-SLICE.md and AFTER-LAST-SLICE.md in place of the two moved headings, and keeps the heading After verify
+
+**Doubt:** No test covers the new file list of check 8; the check command on the repo tree is its only proof.
+
+### How does the fix round keep the rule of the report commit when After the last slice moves out of SKILL.md?
+
+> Step 7 of FIX-ROUND.md states the rule itself: commit build-report.md and findings.yaml alone, and on a failed check command follow A failed check at the report commit in CHECKS.md
+
+**Doubt:** A reader may hold the old FIX-ROUND.md line, which named After the last slice as part of the fix round, as a rule that the fix round runs the whole end of a build.
+
 ## Product design
 
 | Decision | Decided | By |
@@ -416,6 +428,8 @@ No behaviour of this change is marked as critical.
 | --- | --- | --- |
 | How is the change cut into slices? | Four slices: the size line of the tree check; the tree check takes REFINE.md as a file of the idea folder; the rules of a refine move to REFINE.md; the owner-gate skill gets a file for each gate | agent |
 | How is the refined change cut into slices? | Seven slices: the four of the plan, S2 widened to the ship folder, and one slice each for slice-build, setup and ship | agent |
+| What does check 8 of the tree check require of the slice-build skill once its start and end move out? | Check 8 requires the files BEFORE-FIRST-SLICE.md and AFTER-LAST-SLICE.md in place of the two moved headings, and keeps the heading After verify | agent |
+| How does the fix round keep the rule of the report commit when After the last slice moves out of SKILL.md? | Step 7 of FIX-ROUND.md states the rule itself: commit build-report.md and findings.yaml alone, and on a failed check command follow A failed check at the report commit in CHECKS.md | agent |
 
 ### How is the change cut into slices?
 
@@ -438,3 +452,28 @@ No behaviour of this change is marked as critical.
 **Not chosen:**
 
 - Two changes: this one as planned, and a second for the three new skills: Two plan gates, two verify runs and two pull requests for one kind of move
+
+---
+
+### What does check 8 of the tree check require of the slice-build skill once its start and end move out?
+
+> Check 8 requires the files BEFORE-FIRST-SLICE.md and AFTER-LAST-SLICE.md in place of the two moved headings, and keeps the heading After verify
+
+**Why:** Check 8 guards what another file names. After the move, the build command and the reference docs name the two files, not the headings, and check c already resolves each link anchor. The change stays inside the requirement The tree check keeps only checks that a tool, a link or a leak guard relies on.
+
+**Not chosen:**
+
+- SKILL.md keeps the headings Before the first slice and After the last slice as pointer sections: The Done when line of S5 says SKILL.md holds neither heading
+- Stop the build for a refine that adds the check to a slice: No requirement changes: the tree-check requirement already asks that a file another file names exists, so the plan needs no new gate
+
+---
+
+### How does the fix round keep the rule of the report commit when After the last slice moves out of SKILL.md?
+
+> Step 7 of FIX-ROUND.md states the rule itself: commit build-report.md and findings.yaml alone, and on a failed check command follow A failed check at the report commit in CHECKS.md
+
+**Why:** The fix round took only this rule from After the last slice; stating it keeps the scenario A fix round reads neither. The runner line and the tests-commit sentence of SKILL.md also say their facts without pointing at BEFORE-FIRST-SLICE.md.
+
+**Not chosen:**
+
+- Step 7 links AFTER-LAST-SLICE.md for the rule: The scenario A fix round reads neither says that no sentence on the way of a fix round sends the session to AFTER-LAST-SLICE.md

@@ -18,6 +18,7 @@ only into the folder you give it. `run_tests.py` runs the test files. Run them f
   The checks it keeps, with the letters and numbers of the older list:
   - Check 8: what another file names exists: the headings of `skills/slice-build/SKILL.md` and
     `skills/pr/SKILL.md` that other files point at, `skills/slice-build/CHECKS.md`,
+    `skills/slice-build/BEFORE-FIRST-SLICE.md`, `skills/slice-build/AFTER-LAST-SLICE.md`,
     `skills/codebase-design/DEEPENING.md` and the three files that the reference documents link to.
   - Check 9 and check a: the layout (no `PLUGIN.md`, no `commands/` folder, `profiles/` holds only
     `TEMPLATE.md`, `skills/` holds the skill folders) and the leak grep: a local path, an email

@@ -68,7 +68,7 @@ The stages follow, and the overview lists the stages of every phase
 | Stops for the owner | No default branch matches; an unrelated change sits in the tree; whether the first commit carries a term or decision record that the write stage wrote; an apply-guidance clash; an unconfigured required command; a claim whose mark changed. |
 
 The session sets up once, before the first slice
-([`skills/slice-build/SKILL.md#before-the-first-slice`](../../skills/slice-build/SKILL.md#before-the-first-slice)):
+([`skills/slice-build/BEFORE-FIRST-SLICE.md`](../../skills/slice-build/BEFORE-FIRST-SLICE.md)):
 
 1. Optional: With many repos ([Many repos in one
    workspace](optional-parts.md#many-repos-in-one-workspace)), the session first resolves which repo
@@ -357,7 +357,7 @@ seconds of each run of the whole suite. The report carries them under `## Number
 
 1. After the docs pass of [Stage 5: Whole suite and docs](#stage-5-whole-suite-and-docs), the session gives the owner one report and writes it to `build-report.md` ([The final report](#the-final-report)).
 2. The session commits `build-report.md` alone, after the last code commit
-   ([`skills/slice-build/SKILL.md#after-the-last-slice`](../../skills/slice-build/SKILL.md#after-the-last-slice)).
+   ([`skills/slice-build/AFTER-LAST-SLICE.md`](../../skills/slice-build/AFTER-LAST-SLICE.md)).
    If the check command fails on the report commit, the session asks the owner to correct and
    recommit or stop.
 3. The session appends the `event` of the kind `ended` to the log, names `/idea-to-code:verify <change>` for the owner

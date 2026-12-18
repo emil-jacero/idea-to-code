@@ -502,11 +502,11 @@ def link_path(doc, target, base):
 def check_8(run):
     """What another file names exists."""
     doc = run.need("skills/slice-build/SKILL.md")
-    if doc:
-        for heading in ("## Before the first slice", "## After the last slice",
-                        "## After verify"):
-            if exact_line(doc, heading) is None:
-                run.fail(doc, 1, "no line is exactly `%s`" % heading)
+    if doc and exact_line(doc, "## After verify") is None:
+        run.fail(doc, 1, "no line is exactly `## After verify`")
+    # The start and the end of a build live in files of their own.
+    run.need("skills/slice-build/BEFORE-FIRST-SLICE.md")
+    run.need("skills/slice-build/AFTER-LAST-SLICE.md")
     run.need("skills/codebase-design/DEEPENING.md")
     doc = run.need("skills/slice-build/CHECKS.md")
     if doc and exact_line(doc, "## Test lock at verify") is None:
