@@ -1441,5 +1441,298 @@ class ReplyAttachmentAndPullTest(SayBase):
         self.assertEqual(sent.get("pulls"), [PULL])
 
 
+# Slice S4 of message-tool: the word `stage`, the record it writes and the opener of a design level.
+# Expected values come from the delta spec context-send of the change (A stage opener goes out where the
+# phase has one; stage records the stage of a run) and from the block The send command of its interface
+# sheet. The stage names of the phases are those of docs/reference/README.md, The phases and their stages.
+#
+# Assumptions:
+# - The diagram of an opener is a fenced block ```mermaid of the body. A stage is a node with its name as
+#   its label (`A[Intake]`, `A["Intake"]` or `A(Intake)`), and the stages stand in the order of the phase
+#   by the first place of each node in the text. A mark is a class of Mermaid (a `class <ids> <name>` line
+#   or `<id>:::<name>`) or a `style <id> <css>` line, as the diagram of design.md marks the stages with
+#   `class A,B,C done` and `class D now`. The names of the classes are free: the test asks that the stages
+#   before the named one share one mark, that the named one has a mark of its own, and that the stages
+#   after it hold neither.
+# - The line of a stage is the word `stage`, then the message id where a message was sent, then the id of
+#   the record, as words of their own (the interface sheet: the word, the message id, and the id of each
+#   record written; a stage with no opener prints the word and the id of the record).
+# - With the switch off, the line of the stages names each stage of the phase in its order, with the
+#   current one alone in square brackets; standard output may hold other lines beside it.
+IDEA_STAGES = ("Intake", "Facts", "Product design", "Architecture design", "Program design",
+               "Slices and tests", "Write", "Checks and gate")
+BUILD_STAGES = ("Intake", "Set-up", "Tests first", "Code", "Whole suite and docs", "Report and hand-off")
+STAGE_MESSAGE = "msg_01HXSTAGEOPENER000000000"
+WORDS = ("The design of the camera trap reads its sightings from one file; the questions of this level\n"
+         "settle the parts that write it.\n")
+NODE = re.compile(r"\b([A-Za-z][\w-]*)\s*(?:\[\"?([^\]\"]+)\"?\]|\(\"?([^)\"]+)\"?\))")
+INLINE_CLASS = re.compile(r"\b([A-Za-z][\w-]*)(?:\[[^\]]*\]|\([^)]*\))?:::([\w-]+)")
+
+
+def mermaid_of(body):
+    """The text of the first fenced Mermaid block of a body, or None."""
+    found = re.search(r"(?ms)^```mermaid[ \t]*\n(.*?)^```[ \t]*$", body)
+    return found.group(1) if found else None
+
+
+def stages_and_marks(diagram):
+    """The labels of the nodes of a Mermaid flowchart in the order of their first place, and the marks of
+    each label: the names of its classes and the text of each `style` line of its node."""
+    order, label_of, marks = [], {}, {}
+    for node in NODE.finditer(diagram):
+        ident, label = node.group(1), (node.group(2) or node.group(3)).strip()
+        if ident not in label_of:
+            label_of[ident] = label
+            order.append(ident)
+    for found in INLINE_CLASS.finditer(diagram):
+        marks.setdefault(found.group(1), set()).add("class:" + found.group(2))
+    for line in diagram.splitlines():
+        found = re.match(r"\s*class\s+([\w,\s-]+?)\s+([\w-]+)\s*;?\s*$", line)
+        if found:
+            for ident in re.split(r"[\s,]+", found.group(1).strip()):
+                marks.setdefault(ident, set()).add("class:" + found.group(2))
+        found = re.match(r"\s*style\s+([\w-]+)\s+(.+?)\s*;?\s*$", line)
+        if found:
+            marks.setdefault(found.group(1), set()).add("style:" + found.group(2))
+    return [label_of[i] for i in order], {label_of[i]: frozenset(marks.get(i, ())) for i in order}
+
+
+class StageBase(SayBase):
+    def stage_ready(self):
+        """A run of the Idea phase with a thread, the stand-in set to take one message."""
+        self.start()
+        self.link()
+        self.answer({"result": result([], message=STAGE_MESSAGE)})
+
+    def stage(self, name, *extra, env=None):
+        return self.send("stage", name, "--run", self.run_dir, *extra, env=env)
+
+    def one_stage_record(self):
+        found = self.records("stage")
+        self.assertEqual(len(found), 1, found)
+        return found[0]
+
+    def opener_body(self, done):
+        calls = self.calls()
+        self.assertEqual(len(calls), 1, done.stdout + done.stderr)
+        self.assertEqual(calls[0]["argv"], ["inbox", "call", "send_message", "-"])
+        return self.sent_json(calls[0])["body"]
+
+    def assert_marked(self, body, stages, current):
+        """The body holds a Mermaid diagram of the stages in order, the ones before `current` marked as
+        done, `current` marked as current, the ones after it marked as neither."""
+        diagram = mermaid_of(body)
+        self.assertIsNotNone(diagram, "the body holds no ```mermaid block:\n%s" % body)
+        labels, marks = stages_and_marks(diagram)
+        self.assertEqual(labels, list(stages), diagram)
+        before = stages[:stages.index(current)]
+        after = stages[stages.index(current) + 1:]
+        done_marks = {marks[s] for s in before}
+        self.assertEqual(len(done_marks), 1, "the stages before %s are not marked alike:\n%s" % (current, diagram))
+        done_mark = done_marks.pop()
+        self.assertTrue(done_mark, "the stages before %s hold no mark:\n%s" % (current, diagram))
+        self.assertTrue(marks[current], "%s holds no mark:\n%s" % (current, diagram))
+        self.assertNotEqual(marks[current], done_mark, "%s is marked as a stage done:\n%s" % (current, diagram))
+        for stage in after:
+            self.assertFalse(marks[stage] & (done_mark | marks[current]),
+                             "%s, after %s, is marked as done or current:\n%s" % (stage, current, diagram))
+
+
+class DesignLevelOpensTest(StageBase):
+    """Scenario A design level opens, one test for each of its outcomes, and the edges of the rule of the
+    four design levels: Product design is the first stage with an opener, Slices and tests the last."""
+
+    def setUp(self):
+        super().setUp()
+        self.stage_ready()
+        self.done = self.stage("Architecture design")
+
+    def test_the_log_holds_one_new_stage_record_with_the_name(self):
+        # Scenario: A design level opens
+        # Fails when: `stage "Architecture design"` writes no `stage` record, more than one, or one with
+        # another name.
+        self.assertEqual(self.done.returncode, 0, self.done.stderr)
+        self.assertEqual(self.one_stage_record()["body"].get("name"), "Architecture design")
+
+    def test_the_record_is_written_in_the_phase_of_the_newest_started_event(self):
+        # Scenario: A design level opens
+        # Fails when: the `stage` record of a run whose newest `started` event has the step `idea` stands
+        # in another phase.
+        self.assertEqual(self.done.returncode, 0, self.done.stderr)
+        self.assertEqual(self.one_stage_record()["phase"], "idea")
+
+    def test_plannotator_received_one_message_with_the_eight_stages_and_the_marks(self):
+        # Scenario: A design level opens
+        # Fails when: the opener is not one message, holds no Mermaid diagram, its diagram lacks one of the
+        # eight stages of the Idea phase or holds them out of order, or Intake, Facts and Product design are
+        # not marked as done and Architecture design as current.
+        body = self.opener_body(self.done)
+        self.assert_marked(body, IDEA_STAGES, "Architecture design")
+
+    def test_the_opener_goes_to_the_thread_of_the_run(self):
+        # Scenario: A design level opens
+        # Fails when: the opener with no `--reply-to` names another thread than that of the newest `thread`
+        # event of the run (the interface sheet: Where the message goes).
+        self.opener_body(self.done)
+        self.assertEqual(self.sent_json(self.calls()[0]).get("reply_to"), THREAD)
+
+    def test_one_line_names_stage_the_message_and_the_record(self):
+        # Scenario: A design level opens
+        # Fails when: standard output is not one line, or the line is not the word `stage`, the message id
+        # that Plannotator gave and the id of the `stage` record, or the exit code is not 0.
+        self.assertEqual(self.done.returncode, 0, self.done.stderr)
+        lines = self.done.stdout.splitlines()
+        self.assertEqual(len(lines), 1, self.done.stdout)
+        self.assertEqual(lines[0].split(), ["stage", STAGE_MESSAGE, self.one_stage_record()["id"]])
+
+
+class FirstAndLastDesignLevelTest(StageBase):
+    def test_product_design_opens_with_intake_and_facts_done(self):
+        # Scenario: A design level opens
+        # Fails when: Product design, the first design level and the first stage of the Idea phase with an
+        # opener, sends no opener, or its diagram does not mark Intake and Facts as done and Product design
+        # as current.
+        self.stage_ready()
+        done = self.stage("Product design")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assert_marked(self.opener_body(done), IDEA_STAGES, "Product design")
+
+    def test_slices_and_tests_opens_with_the_four_stages_before_it_done(self):
+        # Scenario: A design level opens
+        # Fails when: Slices and tests, the last design level, sends no opener, or its diagram does not mark
+        # the five stages before it as done and Slices and tests as current.
+        self.stage_ready()
+        done = self.stage("Slices and tests")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assert_marked(self.opener_body(done), IDEA_STAGES, "Slices and tests")
+
+
+class StageWithNoOpenerTest(StageBase):
+    def test_facts_writes_a_record_sends_nothing_and_prints_stage_and_the_id(self):
+        # Scenario: A stage with no opener
+        # Fails when: `stage Facts` in the Idea phase writes no `stage` record, calls Plannotator, exits
+        # other than 0, or standard output is not one line of the word `stage` and the id of the record.
+        self.stage_ready()
+        done = self.stage("Facts")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        record = self.one_stage_record()
+        self.assertEqual(record["body"].get("name"), "Facts")
+        self.assert_not_called()
+        self.assertEqual(done.stdout.splitlines(), ["stage %s" % record["id"]])
+
+    def test_write_after_the_last_design_level_sends_nothing(self):
+        # Scenario: A stage with no opener
+        # Fails when: Write, the first stage after the four design levels, sends an opener, or writes no
+        # `stage` record.
+        self.stage_ready()
+        done = self.stage("Write")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.one_stage_record()["body"].get("name"), "Write")
+        self.assert_not_called()
+
+    def test_a_stage_of_the_build_takes_the_phase_of_the_newest_started_event(self):
+        # Scenario: A stage with no opener
+        # Fails when: in a run whose newest `started` event has the step `build`, after one of the step
+        # `idea`, `stage "Tests first"` is refused, sends a message, or writes its record in another phase
+        # than `build` (the requirement: in the phase of the newest `started` event).
+        self.stage_ready()
+        self.record("add", "event", "--kind", "started", "--step", "build")
+        done = self.stage("Tests first")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        record = self.one_stage_record()
+        self.assertEqual((record["body"].get("name"), record["phase"]), ("Tests first", "build"))
+        self.assert_not_called()
+
+
+class StageNameThePhaseDoesNotHoldTest(StageBase):
+    def assert_refused(self, done, before, stages):
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        for stage in stages:
+            self.assertIn(stage, done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+        self.assert_not_called()
+
+    def test_fix_round_in_the_idea_phase_exits_2_and_names_the_stages_of_idea(self):
+        # Scenario: A name that the phase does not hold
+        # Fails when: `stage "Fix round"` in a run whose newest `started` event has the step `idea` exits
+        # other than 2, its standard error does not name each of the eight stages of the Idea phase, it
+        # writes to the log, or it calls Plannotator.
+        self.stage_ready()
+        before = self.log_bytes()
+        self.assert_refused(self.stage("Fix round"), before, IDEA_STAGES)
+
+    def test_a_stage_of_idea_in_a_build_run_names_the_stages_of_the_build(self):
+        # Scenario: A name that the phase does not hold
+        # Fails when: in a run whose newest `started` event has the step `build`, `stage "Architecture
+        # design"` is taken by the phase of an older `started` event, or the refusal does not name the six
+        # stages of the build.
+        self.stage_ready()
+        self.record("add", "event", "--kind", "started", "--step", "build")
+        before = self.log_bytes()
+        self.assert_refused(self.stage("Architecture design"), before, BUILD_STAGES)
+
+
+class WordsAfterTheDiagramTest(StageBase):
+    def test_the_body_holds_the_diagram_first_and_the_words_after_it(self):
+        # Scenario: Words after the diagram
+        # Fails when: the opener of `stage "Program design" --file words.md` lacks the diagram or the text
+        # of words.md, or holds the text before the diagram.
+        self.stage_ready()
+        done = self.stage("Program design", "--file", self.note_file(WORDS, name="words.md"))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        body = self.opener_body(done)
+        self.assert_marked(body, IDEA_STAGES, "Program design")
+        words = WORDS.strip()
+        self.assertIn(words, body)
+        fence = re.search(r"(?ms)^```mermaid[ \t]*\n.*?^```[ \t]*$", body)
+        self.assertLess(fence.end(), body.index(words), body)
+
+
+class OpenerWithPlannotatorOffTest(StageBase):
+    def setUp(self):
+        super().setUp()
+        self.stage_ready()
+        self.switch_off()
+        self.done = self.stage("Product design")
+
+    def test_the_log_holds_the_stage_record_and_plannotator_is_not_called(self):
+        # Scenario: An opener with Plannotator off
+        # Fails when: with `global.plannotator: off` `stage "Product design"` writes no `stage` record of
+        # that name, exits other than 0, or calls Plannotator.
+        self.assertEqual(self.done.returncode, 0, self.done.stdout + self.done.stderr)
+        self.assertEqual(self.one_stage_record()["body"].get("name"), "Product design")
+        self.assert_not_called()
+
+    def test_one_line_names_the_stages_in_order_with_the_current_one_in_brackets(self):
+        # Scenario: An opener with Plannotator off
+        # Fails when: standard output holds no line that names the eight stages of the Idea phase, holds
+        # more than one, names them out of order, or does not set Product design alone in square brackets.
+        lines = [ln for ln in self.done.stdout.splitlines() if all(s in ln for s in IDEA_STAGES)]
+        self.assertEqual(len(lines), 1, self.done.stdout + self.done.stderr)
+        line = lines[0]
+        places = [line.index(s) for s in IDEA_STAGES]
+        self.assertEqual(places, sorted(places), line)
+        self.assertEqual(re.findall(r"\[([^\]]*)\]", line), ["Product design"], line)
+
+
+class DoneWhenStageTest(StageBase):
+    def test_done_when_an_opener_of_architecture_design_and_the_resume_print_show_the_stage(self):
+        # Scenario: Done when (`context-send stage "Architecture design"` writes a `stage` record and sends
+        # an opener whose diagram marks Architecture design as current, `context-print resume` shows that
+        # stage)
+        # Fails when: the command writes no record of the stage, sends no opener with Architecture design
+        # marked as current, or the resume print of the run holds no line with Architecture design.
+        self.stage_ready()
+        done = self.stage("Architecture design")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.one_stage_record()["body"].get("name"), "Architecture design")
+        self.assert_marked(self.opener_body(done), IDEA_STAGES, "Architecture design")
+        printed = subprocess.run([sys.executable, PRINT, "resume", "--run", self.run_dir], capture_output=True,
+                                 text=True, env=self.env(), cwd=self.repo)
+        self.assertEqual(printed.returncode, 0, printed.stderr)
+        self.assertTrue([ln for ln in printed.stdout.splitlines() if "Architecture design" in ln],
+                        printed.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

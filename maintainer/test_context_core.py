@@ -1035,5 +1035,95 @@ class AgentAnswerDoubtTest(S5Base):
                               text=True, env=env, cwd=self.tmp.name)
 
 
+
+# Slice S4 of message-tool (appended): the record type `stage` in the core. Expected values come from the
+# delta spec context-log of the change (The stage of a run is a record of its own type; A stage record is
+# no event) and from the block The stage record of its interface sheet.
+# Assumptions:
+# - The replayed state is read through its public print, `context-print resume`: the interface sheet names
+#   no attribute of the state for the stage, and the resume print shows the stage of the run. A run whose
+#   only stage names are `Facts` and then `Product design` shows the stage by a line that holds
+#   `Product design`, and no line of its print holds `Facts`.
+# - A `stage` record of the scenario A stage record after a started event is written by
+#   `context-record add stage`, with no `--session` and no CLAUDE_CODE_SESSION_ID, at a later time than the
+#   `started` event.
+CONTEXT_DIR = os.path.join(ROOT, "skills", "context")
+RECORD_SCRIPT = os.path.join(CONTEXT_DIR, "context-record.py")
+PRINT_SCRIPT = os.path.join(CONTEXT_DIR, "context-print.py")
+STAGE_SESSION = "s4-stage-session"
+
+
+def envelope(ident, at, phase, type_name, body):
+    """One record of a log, in the envelope that `append` writes."""
+    return {"v": 1, "id": ident, "at": at, "run": "my-run", "phase": phase, "type": type_name, "type_v": 1,
+            "by": "agent", "source": "tool:context-record", "about": [], "body": body}
+
+
+class StageCommandBase(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.run_dir = os.path.join(self.tmp.name, "project", "my-run")
+        os.makedirs(self.run_dir)
+
+    def script(self, path, *args, now=None):
+        env = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_CODE_SESSION_ID", "CONTEXT_NOW")}
+        env["HOME"] = self.tmp.name
+        if now:
+            env["CONTEXT_NOW"] = now
+        return subprocess.run([sys.executable, path, *args, "--run", self.run_dir], capture_output=True,
+                              text=True, env=env, cwd=self.tmp.name)
+
+    def write_log(self, records):
+        with open(os.path.join(self.run_dir, "log.jsonl"), "w", encoding="utf-8") as f:
+            for record in records:
+                f.write(json.dumps(record) + "\n")
+
+
+class NewestStageTest(StageCommandBase):
+    def test_the_newest_stage_is_the_stage_of_the_run(self):
+        # Scenario: The newest stage is the stage of the run
+        # Fails when: the replayed state of a log that holds a `stage` record `Facts` and a later one
+        # `Product design` gives `Facts` as the stage of the run, or no stage at all.
+        self.write_log([
+            envelope("r-aaaaaaaaaaab", "2026-03-01T10:00:00Z", "none", "event", {"kind": "started", "step": "idea"}),
+            envelope("r-aaaaaaaaaaac", "2026-03-01T10:01:00Z", "idea", "stage", {"name": "Facts"}),
+            envelope("r-aaaaaaaaaaad", "2026-03-01T10:02:00Z", "idea", "stage", {"name": "Product design"}),
+        ])
+        done = self.script(PRINT_SCRIPT, "resume")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(len([ln for ln in done.stdout.splitlines() if "Product design" in ln]), 1, done.stdout)
+        self.assertNotIn("Facts", done.stdout)
+
+
+class StageIsNoEventTest(StageCommandBase):
+    def setUp(self):
+        super().setUp()
+        import context_core
+        self.core = context_core
+        context_core.append(self.run_dir, "event", {"kind": "started", "step": "idea", "session": STAGE_SESSION},
+                            by="tool", at="2026-03-01T10:00:00Z")
+        self.added = self.script(RECORD_SCRIPT, "add", "stage", "--name", "Facts", now="2026-03-01T11:00:00Z")
+
+    def test_the_run_of_the_session_is_still_found_after_a_stage_record(self):
+        # Scenario: A stage record after a started event
+        # Fails when: a `stage` record with no session, written after the `started` event of a session,
+        # is refused, or takes the place of that event as the newest record of the run, so that the run of
+        # the session is no longer found from the log.
+        self.assertEqual(self.added.returncode, 0, self.added.stdout + self.added.stderr)
+        self.assertEqual(self.core.run_of_session([self.run_dir], STAGE_SESSION), self.run_dir)
+
+    def test_the_resume_print_shows_the_started_event_as_the_last_event(self):
+        # Scenario: A stage record after a started event
+        # Fails when: the `stage` record is refused, or the resume print shows it, or nothing, as the last
+        # event in place of the `started` event.
+        self.assertEqual(self.added.returncode, 0, self.added.stdout + self.added.stderr)
+        done = self.script(PRINT_SCRIPT, "resume")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        last = [ln for ln in done.stdout.splitlines() if ln.startswith("Last event:")]
+        self.assertEqual(len(last), 1, done.stdout)
+        self.assertIn("started", last[0])
+
+
 if __name__ == "__main__":
     unittest.main()
