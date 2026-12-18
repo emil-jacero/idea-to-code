@@ -289,6 +289,48 @@ passes:
     other doc read is true.'
   - '"one transient error in test_reference_tree (findings.yaml tmp file vanished
     while sibling checks recorded); passes on rerun"'
+- number: 7
+  kind: full
+  base: origin/context-leads
+  rules: openspec/verify.md
+  from: 5aa7603fafe7843e069b6de77782f5aa5b441eef
+  to: be630c9e78d4334326783e5f1a3fb6f359b68f09
+  at: '2026-12-18T11:25:41Z'
+  ran:
+  - verify_rules
+  - unasked
+  - code_review
+  - smell
+  - docs
+  - openspec
+  - decisions
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - openspec/verify.md holds no active check and no rule; the template state is already
+    recorded as outside in an earlier pass
+  - '47ca456..be630c9: the MODIFIED requirement The step to version 7 changes only
+    its two scenario outcomes to the current version 8 (asked by q127 and q122); q126,
+    q127, the round 6 report and the findings records add no behaviour; no unasked
+    behaviour'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - 'Scoped to 47ca456..be630c9: spec, ledger, report and findings text only; no code
+    or test touched; no CWE Top 25 weakness.'
+  - 'a667f9e: the delta block The step to version 7 matches the main spec apart from
+    version 8; the round 6 section of build-report.md is true (findings, commits,
+    leads D229-D232, past answer sha); no doc of the four lists touched'
+  - MODIFIED block The step to version 7 matches the main spec save the current version
+    8 in its scenarios; StepToEight and test_migrate_config cover a version 6 file;
+    round 6 report agrees with findings.yaml; no CRITICAL or WARNING issue
+  - 'a667f9e carries q127 (and q122): every config-migration requirement with version
+    7 now in the delta at version 8; q126 recorded as a past answer in round 6'
 findings:
 - id: F1
   pass: 1
@@ -1875,6 +1917,49 @@ findings:
   cites: null
   why: Commit 54fa41f deleted four ledger test files with no Tests-For trailer; the
     owner answered keep (lock record in build-report.md).
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F104
+  pass: 7
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Shotgun Surgery: the new step-to-version-7 scenarios pin the literal
+    "the current version, `version: 8`", as 13 scenarios of this delta now do, so
+    each later version raise must edit every step requirement again, the cause of
+    the misses F91 and F99; scenarios that say only "the current version" would end
+    that.'
+  where: openspec/changes/context-reconcile/specs/config-migration/spec.md:161
+  introduced_by: a667f9e
+  type: docs
+  route: null
+  outcome: null
+  debt: D233
+- id: F105
+  pass: 7
+  check: test_lock
+  kind: answered
+  cites: null
+  why: 'Commit 54fa41f (feat(context): remove the old ledger skill and its tests)
+    deleted the four old ledger test files without a Tests-For trailer; the owner
+    answered keep in the build report lock record.'
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F106
+  pass: 7
+  check: past_commits
+  kind: answered
+  cites: null
+  why: Commit fc14a79d2672 has a title of 72 characters, over the commit title limit;
+    the owner answered keep in the build report past record.
   where: null
   introduced_by: null
   type: null
