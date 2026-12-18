@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.2](https://github.com/emil-jacero/idea-to-code/compare/v0.14.1...v0.14.2) (2026-12-18)
+
+
+### Bug Fixes
+
+* **context:** let a question and a decision replace each other ([#85](https://github.com/emil-jacero/idea-to-code/issues/85)) ([cae8af3](https://github.com/emil-jacero/idea-to-code/commit/cae8af33d1c7415eac85e7bf56a5b716bb111ee7))
+
 ## [0.14.1](https://github.com/emil-jacero/idea-to-code/compare/v0.14.0...v0.14.1) (2026-12-18)
 
 
