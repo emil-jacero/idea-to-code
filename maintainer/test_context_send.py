@@ -1195,5 +1195,251 @@ class RealPlannotatorRoundTest(unittest.TestCase):
         self.assertEqual({s["source"] for s in statuses}, {"tool:context-send"})
         self.assertTrue(all(s["body"]["ref"].startswith(message + "/") for s in statuses), statuses)
 
+
+# Slice S3 of message-tool: a free message, and where a run talks.
+#
+# Expected values come from the delta spec context-send (the requirements "say sends a free message", "A
+# message goes to the thread of the run under one key" and "With the switch off or with no session the
+# command prints") and from the block The send command of the interface sheet. The scenarios of the delta
+# spec plannotator-inbox that S3 delivers are rules of skill text and of what a session sends, which no
+# seam reaches (the seam map, The text of the skills), so they have no test here.
+#
+# Assumptions of S3:
+# - "Unchanged" is byte for byte: the body that Plannotator received equals the text of the file, its last
+#   newline included.
+# - A free message "in the thread of the run" is a send whose `reply_to` is the thread of the newest
+#   `thread` event, as for a round (the interface sheet: with no `--reply-to`, the message is a reply in
+#   that thread); with `--reply-to M` the `reply_to` is M.
+# - `--attach` and `--pull` reach Plannotator as the lists `attachments` and `pulls` of the JSON on standard
+#   input, each value as it was given (`plan.md` stays `plan.md`), as the interface sheet names them.
+# - The line of a free message holds the word `say` and the message id and nothing else, since `say`
+#   writes no record (the interface sheet: the word, the message id, and the id of each record written).
+# - With the switch off, the requirement of the switch holds for `say` as for a round: Plannotator is not
+#   called, and a run with no `thread` event is no refusal.
+# - A missing file is named on standard error by its path, which the refusal of an unknown word does not
+#   hold; this tells the refusal of the built word from the refusal of today.
+
+NOTE = ("S2 of the camera trap is closed, and its tests pass.\n"
+        "\n"
+        "The next slice adds the rain gauge; nothing waits on you.\n")
+ACTION = (":::action\n"
+          "Merge the release pull request of the camera trap\n"
+          "The release holds S1 and S2. I close this item when the merge is done.\n"
+          "\n"
+          "Stopped: the run waits for the merge\n"
+          "Watching: the state of the pull request; I close this item when it is merged\n"
+          ":::\n")
+REPLY_TO = "msg_01HXSAYREPLYTARGET0000000"
+SAY_MESSAGE = "msg_01HXSAYFREEMESSAGE0000000"
+PULL = "owner/repo#12"
+
+
+class SayBase(RoundBase):
+    def note_file(self, text=NOTE, name="note.md"):
+        path = os.path.join(self.base, name)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        return path
+
+    def take_message(self):
+        """The stand-in takes a free message: a result with no question entries."""
+        self.answer({"result": result([], message=SAY_MESSAGE)})
+
+    def say_ready(self):
+        """A run with a thread, the stand-in set to take one free message."""
+        self.start()
+        self.link()
+        self.take_message()
+
+    def say(self, *extra, text=NOTE, env=None):
+        return self.send("say", "--run", self.run_dir, "--file", self.note_file(text), *extra, env=env)
+
+    def one_send(self):
+        calls = self.calls()
+        self.assertEqual(len(calls), 1, calls)
+        return self.sent_json(calls[0])
+
+
+class FreeMessageTest(SayBase):
+    def test_plannotator_received_one_message_whose_body_is_the_text_of_the_file(self):
+        # Scenario: A free message
+        # Fails when: `say` sends no message, more than one, a message by another call than
+        # `inbox call send_message -`, or a body that differs from the text of the file in any byte.
+        self.say_ready()
+        done = self.say()
+        calls = self.calls()
+        self.assertEqual(len(calls), 1, done.stdout + done.stderr)
+        self.assertEqual(calls[0]["argv"], ["inbox", "call", "send_message", "-"])
+        self.assertEqual(self.sent_json(calls[0]).get("body"), NOTE)
+
+    def test_the_message_goes_to_the_thread_of_the_newest_thread_event(self):
+        # Scenario: A free message
+        # Fails when: a free message with no `--reply-to` goes to an older thread of the run, or names no
+        # thread.
+        self.start()
+        self.link(OLD_THREAD, "Wombat count, first try")
+        self.link(THREAD, "Wombat count")
+        self.take_message()
+        done = self.say()
+        self.assertEqual(len(self.calls()), 1, done.stdout + done.stderr)
+        self.assertEqual(self.one_send().get("reply_to"), THREAD)
+
+    def test_the_exit_code_is_0_and_one_line_names_say_and_the_message_id(self):
+        # Scenario: A free message
+        # Fails when: a sent free message exits other than 0, or standard output is not one line of the
+        # word `say` and the message id that Plannotator gave.
+        self.say_ready()
+        done = self.say()
+        self.assertEqual(done.stdout.split(), ["say", SAY_MESSAGE], done.stdout + done.stderr)
+        self.assertEqual(len(done.stdout.splitlines()), 1, done.stdout)
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_the_log_is_unchanged(self):
+        # Scenario: A free message
+        # Fails when: a sent free message writes a record to the log of the run.
+        self.say_ready()
+        before = self.log_bytes()
+        done = self.say()
+        self.assertEqual(len(self.calls()), 1, done.stdout + done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+
+
+class FreeMessageWithActionItemTest(SayBase):
+    def test_the_body_holds_the_action_block_unchanged(self):
+        # Scenario: A free message with an action item
+        # Fails when: the `:::action` block of the file does not reach Plannotator as it stands in the
+        # file, a line of it changed, dropped or moved.
+        self.say_ready()
+        done = self.say(text="The run is parked until the release is merged.\n\n" + ACTION)
+        self.assertEqual(len(self.calls()), 1, done.stdout + done.stderr)
+        self.assertIn(ACTION, self.one_send().get("body", ""))
+
+
+class MissingFileTest(SayBase):
+    def test_a_missing_file_exits_2_names_the_file_and_calls_no_plannotator(self):
+        # Scenario: A missing file
+        # Fails when: `say` with a `--file` that does not exist exits other than 2, calls Plannotator, or
+        # gives a refusal that does not name the file (the refusal of an unknown word exits 2 too).
+        self.say_ready()
+        before = self.log_bytes()
+        missing = os.path.join(self.base, "no-such-note.md")
+        done = self.send("say", "--run", self.run_dir, "--file", missing)
+        self.assertIn("no-such-note.md", done.stderr)
+        self.assertEqual(done.returncode, 2, done.stderr)
+        self.assert_not_called()
+        self.assertEqual(self.log_bytes(), before)
+
+
+class FreeMessageWithPlannotatorOffTest(SayBase):
+    def test_the_text_of_the_file_is_printed_and_not_sent(self):
+        # Scenario: A free message with Plannotator off
+        # Fails when: with `global.plannotator: off` `say` does not print the text of the file on standard
+        # output, exits other than 0, calls Plannotator or writes to the log.
+        self.say_ready()
+        self.switch_off()
+        before = self.log_bytes()
+        done = self.say()
+        self.assertIn(NOTE, done.stdout, done.stderr)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assert_not_called()
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_a_run_with_no_thread_is_printed_with_the_switch_off(self):
+        # Scenario: A free message with Plannotator off
+        # Fails when: with the switch off, `say` in a run with no `thread` event is refused as with the
+        # switch on, though nothing is sent.
+        self.start()
+        self.switch_off()
+        self.take_message()
+        done = self.say()
+        self.assertIn(NOTE, done.stdout, done.stderr)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assert_not_called()
+
+
+class PrintOptionTest(SayBase):
+    def test_say_with_print_prints_the_text_and_calls_no_plannotator(self):
+        # Scenario: The print option
+        # Fails when: `say --print` in a shell that names a session sends the message, prints other than
+        # the text of the file, exits other than 0 or writes to the log.
+        self.say_ready()
+        before = self.log_bytes()
+        done = self.say("--print")
+        self.assertIn(NOTE, done.stdout, done.stderr)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assert_not_called()
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_say_in_a_shell_that_names_no_session_prints_the_text(self):
+        # Scenario: The print option
+        # Fails when: `say` with no CLAUDE_CODE_SESSION_ID and no `--print` calls Plannotator, prints other
+        # than the text of the file, or exits other than 0 (the requirement prints in both cases).
+        self.say_ready()
+        done = self.say(env=self.no_session_env())
+        self.assertIn(NOTE, done.stdout, done.stderr)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assert_not_called()
+
+    def test_ask_with_print_prints_the_body_and_its_key_and_calls_no_plannotator(self):
+        # Scenario: The print option
+        # Guard: `ask` takes `--print` since S2; the requirement holds for every word, and S3 must keep it.
+        # Fails when: `ask --print` in a shell that names a session sends the round, prints no question
+        # block or no `idempotency_key:` line, exits other than 0, or writes a `status` `sent`.
+        self.ready()
+        done = self.send("ask", "--run", self.run_dir, "--file", self.round_file([ITEM]), "--print")
+        self.assertEqual(first_lines(done.stdout), [ASK], done.stdout + done.stderr)
+        self.assertTrue(self.key_line(done.stderr))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assert_not_called()
+        self.assertEqual(self.sent_statuses(), [])
+
+
+class ReplyAttachmentAndPullTest(SayBase):
+    def setUp(self):
+        super().setUp()
+        with open(os.path.join(self.repo, "plan.md"), "w", encoding="utf-8") as f:
+            f.write("The plan of the camera trap.\n")
+        with open(os.path.join(self.repo, "design.md"), "w", encoding="utf-8") as f:
+            f.write("The design of the camera trap.\n")
+
+    def test_say_passes_the_reply_the_attachment_and_the_pull_request(self):
+        # Scenario: A reply, an attachment and a pull request
+        # Fails when: the send of `say --reply-to M --attach plan.md --pull owner/repo#12` does not reply
+        # to M, lacks `plan.md` among its attachments or `owner/repo#12` among its pull requests.
+        self.say_ready()
+        done = self.say("--reply-to", REPLY_TO, "--attach", "plan.md", "--pull", PULL)
+        self.assertEqual(len(self.calls()), 1, done.stdout + done.stderr)
+        sent = self.one_send()
+        self.assertEqual(sent.get("reply_to"), REPLY_TO)
+        self.assertIn("plan.md", sent.get("attachments") or [])
+        self.assertIn(PULL, sent.get("pulls") or [])
+
+    def test_say_passes_each_attachment_and_each_pull_request_as_often_as_given(self):
+        # Scenario: A reply, an attachment and a pull request
+        # Fails when: `say` with two `--attach` and two `--pull` passes on only one of each, or one twice.
+        self.say_ready()
+        done = self.say("--attach", "plan.md", "--attach", "design.md",
+                        "--pull", PULL, "--pull", "owner/repo#13")
+        self.assertEqual(len(self.calls()), 1, done.stdout + done.stderr)
+        sent = self.one_send()
+        self.assertEqual(sorted(sent.get("attachments") or []), ["design.md", "plan.md"])
+        self.assertEqual(sorted(sent.get("pulls") or []), [PULL, "owner/repo#13"])
+
+    def test_ask_passes_the_reply_the_attachments_and_the_pull_request(self):
+        # Scenario: A reply, an attachment and a pull request
+        # Guard: `ask` passes the three options on since S1; the requirement holds for every message, and
+        # S3 must keep it.
+        # Fails when: the send of a round with `--reply-to M`, two `--attach` and `--pull owner/repo#12`
+        # does not reply to M, or lacks an attachment or the pull request.
+        self.ready()
+        done = self.send("ask", "--run", self.run_dir, "--file", self.round_file([ITEM]),
+                         "--reply-to", REPLY_TO, "--attach", "plan.md", "--attach", "design.md", "--pull", PULL)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        sent = self.one_send()
+        self.assertEqual(sent.get("reply_to"), REPLY_TO)
+        self.assertEqual(sorted(sent.get("attachments") or []), ["design.md", "plan.md"])
+        self.assertEqual(sent.get("pulls"), [PULL])
+
+
 if __name__ == "__main__":
     unittest.main()
