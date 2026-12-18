@@ -64,3 +64,10 @@ At Ship, the session SHALL write the body by the template of the `idea-to-code:p
 #### Scenario: The body at Ship
 - **WHEN** Ship updates the body of the draft pull request
 - **THEN** the body follows the template of the `idea-to-code:pr` skill and tells what the built diff does, as the build report and the verify report show it
+
+### Requirement: The prose words of a body are counted with a command
+The pr skill SHALL name a command that counts the prose words of a body, with the box of the run and the code blocks left out. The session SHALL take the count from that command and SHALL NOT count by reading.
+
+#### Scenario: A count before the pull request is created
+- **WHEN** the session has written the body of a pull request to a file
+- **THEN** it runs the command of the pr skill on that file, and its report names the number that the command printed

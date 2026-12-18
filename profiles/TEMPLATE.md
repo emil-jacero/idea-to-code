@@ -209,7 +209,7 @@ Configures [Stage 3: Reading checks](https://github.com/emil-jacero/idea-to-code
 
 Answer:
 
-**Which file is the glossary (the kit skills read `GLOSSARY.md`, or the file that the repo guide names)?**
+**Which file is the glossary (the kit skills read the file of `repo.glossary` in `i2c.yaml` first, else `GLOSSARY.md` or the file that the repo guide names)?**
 Configures [Phase 1: Idea](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/idea.md#phase-1-idea).
 
 Answer:

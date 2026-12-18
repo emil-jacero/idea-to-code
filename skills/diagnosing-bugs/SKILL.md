@@ -9,7 +9,7 @@ A discipline for hard bugs. Skip phases only when explicitly justified.
 
 This skill writes loop code and instrumentation, so it never runs inside the grill or a read-only step such as OpenSpec explore: name the bug, pause that step, and resume it with the finding.
 
-When exploring the codebase, read the repo's glossary (`GLOSSARY.md`, or the glossary file the repo guide names), where it has one, to get a clear mental model of the relevant modules, and check the ADRs in the repo's ADR folder (`repo.adr_folder` in `i2c.yaml`), where it has one, for the area you're touching. The repo guide is `AGENTS.md`, else `CLAUDE.md`.
+When exploring the codebase, read the repo's glossary (the file of `repo.glossary` in `i2c.yaml`, else `GLOSSARY.md` or the glossary file the repo guide names), where it has one, to get a clear mental model of the relevant modules, and check the ADRs in the repo's ADR folder (`repo.adr_folder` in `i2c.yaml`), where it has one, for the area you're touching. The repo guide is `AGENTS.md`, else `CLAUDE.md`.
 
 ## Redact
 
@@ -21,7 +21,7 @@ If the redacted output is not enough to diagnose the bug, say so, and ask for th
 
 **This is the skill.** Everything else is mechanical. If you have a **tight** pass/fail signal for the bug (one that goes red on _this_ bug), you will find the cause; bisection, hypothesis-testing, and instrumentation all just consume it. If you don't have one, no amount of staring at code will save you.
 
-Spend disproportionate effort here. **Be aggressive. Be creative. Refuse to give up.**
+Spend disproportionate effort here.
 
 ### Ways to construct one, in roughly this order
 

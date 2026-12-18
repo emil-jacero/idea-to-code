@@ -156,7 +156,7 @@ Ship marks nothing ready, appends `stopped` and tells the owner, who goes on by 
 | Runs | Always |
 | Goes in | The change with an approved final review, the working branch and its draft pull request. |
 | Who acts | The agent. |
-| Checks | `ship.py merge`: the branch merges with the default branch. `pr` counts the prose words of the body, searches it for a bare `@`, and checks the breaking footer on a `!` title and that the body of a run's pull request starts with the box of `ledger.py block` with nothing above it. The push check of the owner gate. `ship.py checks`: the checks of the host. |
+| Checks | `ship.py merge`: the branch merges with the default branch. `pr` counts the prose words of the body with a command, searches it for a bare `@`, and checks the breaking footer on a `!` title and that the body of a run's pull request starts with the box of `ledger.py block` with nothing above it. The push check of the owner gate. `ship.py checks`: the checks of the host. |
 | Comes out | The pushed working branch, whose pull request has green checks or none, or a finding and a way back to verify. |
 | Stops for the owner | Checks that still run after four waits; a push that did not arrive (`ship.py checks` exits 2 with `not pushed`: the session appends `stopped` and stops); a host that the tool cannot ask and an owner who does not say the checks are green. |
 
@@ -218,8 +218,9 @@ Ship marks nothing ready, appends `stopped` and tells the owner, who goes on by 
 > ask. A push that did not arrive (`not pushed`) stops Ship.
 
 > [!NOTE]
-> `pr` states defaults such as its word number. The word number of a body is an indicator, no hard rule: when
-> the count is over it, the session says so in its report, with the count, and goes on. A key of
+> `pr` states defaults such as its word number. The session counts the prose words of every body with a
+> command, never by reading, and names the printed number in its report at every count. The word number is an
+> indicator, no hard rule: when the count is over it, the session says so in its report and goes on. A key of
 > `repo.rules.pull_request` in `i2c.yaml`, or a labeled point in `## Text rules`, replaces its own default, an
 > added rule overrides an unlabeled default, and universal flow rules (such as no bare `@name`) always win.
 
