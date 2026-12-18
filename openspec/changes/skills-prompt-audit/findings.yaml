@@ -1,0 +1,547 @@
+passes:
+- number: 1
+  kind: full
+  base: main
+  rules: openspec/verify.md
+  from: e41b35ae2107590b2d581c4c32840436f1ccf1f3
+  to: d625cce9412a3e7e8d8d9f1706e48b095c3cf819
+  at: '2026-12-18T17:41:43Z'
+  ran:
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  - test_lock
+  - retired_name
+  - removed_link
+  - test
+  - check
+  - verify_rules
+  - unasked
+  - decisions
+  - docs
+  - smell
+  - code_review
+  - openspec
+  notes:
+  - no dependency file in the diff from the merge base
+  - no record of the kind past in build-report.md at HEAD
+  - no OFFENCE, UNCOMMITTED, ANSWERED or IGNORED RECORD line
+  - 63 passed, 0 failed, 0 errored
+  - 11 checks, 0 failed
+  - openspec/verify.md holds no active check and no repo rule (unedited template,
+    already logged as D190); the commented-out user-story check, run for reference,
+    finds each of the three stories covered by a requirement
+  - 'no unasked behaviour: each added behaviour traces to a requirement, scenario,
+    task or Done when line; F9-F13 are stale pointers met while reading (spec scenarios
+    on pointers)'
+  - six stale pointers to moved sections (decision on how files point at a moved section);
+    one lead on the two WORKSPACE.md files
+  - six New items present; Changed searches clean apart from F14
+  - 'no CWE Top 25 weakness: the touched code runs no shell string and reads only
+    the tree it is given'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records.
+    No breach of AGENTS.md, openspec/config.yaml (proposal, specs, design Slices and
+    four sections, tasks), CODING_STANDARDS.md or GLOSSARY.md; the 19 commit messages
+    keep the default commit rules (scope, subject, no body, trailers, attribution).
+    The line `@AGENTS.md` moved into skills/setup/WORKSPACE.md is the literal import
+    line of CLAUDE.md, moved verbatim, and not read as a mention.'
+  - 28/28 tasks; tree-check and context-skills scenarios covered; 6 WARNING stale
+    pointers or missing links of moved sections, no CRITICAL
+findings:
+- id: F1
+  pass: 1
+  check: scenario_line
+  kind: finding
+  cites: 'Each test names its scenario and the wrong behaviour that makes it fail,
+    in a Scenario: and a Fails when: line (maintainer/test_tree_check_ship.py, module
+    docstring)'
+  why: 'Test test_a_copy_with_refine_md_and_failures_md_gives_no_fail_line_on_either
+    is added with no Scenario: line before its first statement; its docstring opens
+    with Done when of S2 instead.'
+  where: maintainer/test_tree_check_ship.py:173
+  introduced_by: bc1a5f3b
+  type: null
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F2
+  pass: 1
+  check: decisions
+  kind: finding
+  cites: 'Decision (agent) ''How do other files point at a section that moved?'':
+    by the name of the section, then the reference file, then the skill; and ''Where
+    do the rules of a refine go?'': a new file REFINE.md beside SKILL.md'
+  why: WRITE.md still sends a refine to 'A written change in SKILL.md', a section
+    that S3 moved out of SKILL.md into REFINE.md, so the pointer names a file that
+    no longer holds the rules.
+  where: skills/idea/WRITE.md:3
+  introduced_by: 7939453f
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F3
+  pass: 1
+  check: decisions
+  kind: finding
+  cites: 'Decision (agent) ''How do other files point at a section that moved?'':
+    the name of the section, then the reference file, then the skill (not chosen:
+    by the skill alone); and ''Which file of the owner-gate skill holds the section
+    Push and draft?'': PLAN-GATE.md'
+  why: REFINE.md points at 'The plan gate and the autonomy' and 'Push and draft' of
+    the owner-gate skill by the skill alone, but S4 moved both sections to PLAN-GATE.md,
+    so the pointer names no reference file.
+  where: skills/idea/REFINE.md:6
+  introduced_by: bd5cb0cc
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F4
+  pass: 1
+  check: decisions
+  kind: finding
+  cites: 'Decision (agent) ''How do other files point at a section that moved?'':
+    the name of the section, then the reference file, then the skill; and ''Which
+    file of the owner-gate skill holds the section Push and draft?'': PLAN-GATE.md'
+  why: The part-built item of REFINE.md says 'see Push and draft of the idea-to-code:owner-gate
+    skill' with no file, though S4 moved Push and draft to PLAN-GATE.md.
+  where: skills/idea/REFINE.md:17
+  introduced_by: bd5cb0cc
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F5
+  pass: 1
+  check: decisions
+  kind: finding
+  cites: 'Decision (agent) ''How do other files point at a section that moved?'':
+    the name of the section, then the reference file, then the skill; and ''Which
+    file of the owner-gate skill holds the section Push and draft?'': PLAN-GATE.md'
+  why: Step 12 of WRITE.md says the rewritten folder stays local 'as Push and draft
+    of the idea-to-code:owner-gate skill says', naming no file, though S4 moved Push
+    and draft to PLAN-GATE.md.
+  where: skills/idea/WRITE.md:27
+  introduced_by: bd5cb0cc
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F6
+  pass: 1
+  check: decisions
+  kind: finding
+  cites: 'Decision (agent) ''How do other files point at a section that moved?'':
+    the name of the section, then the reference file, then the skill; and ''What does
+    check 8 require...'': after the move the build command names the two files, not
+    the headings'
+  why: Step 2 of the build command still says 'run only its After the last slice'
+    of the slice-build skill, while S5 moved that section to AFTER-LAST-SLICE.md and
+    updated steps 3 and 6 to name the file.
+  where: skills/build/SKILL.md:30
+  introduced_by: a1110839
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F7
+  pass: 1
+  check: decisions
+  kind: finding
+  cites: 'Decision (agent) ''How do other files point at a section that moved?'':
+    a link of a document names the new file and its heading'
+  why: Item 6 of the write stage in docs/reference/idea.md links skills/owner-gate/SKILL.md
+    for the push and the draft pull request after the plan gate, rules that S4 moved
+    to PLAN-GATE.md#push-and-draft; only the part-built sentence two lines below was
+    relinked.
+  where: docs/reference/idea.md:757
+  introduced_by: bd5cb0cc
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F8
+  pass: 1
+  check: decisions
+  kind: lead
+  cites: null
+  why: BEFORE-FIRST-SLICE.md step 1 says 'In a workspace, WORKSPACE.md names it' with
+    no skill, and the change adds a second WORKSPACE.md (setup) beside the grilling
+    one, which is the confusion the doubt of the naming decision foresaw.
+  where: skills/slice-build/BEFORE-FIRST-SLICE.md:3
+  introduced_by: d818266a
+  type: docs
+  route: null
+  outcome: null
+  debt: D234
+- id: F9
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'skill-files spec, Scenario: A pointer to the rules of a refine (it names
+    REFINE.md of the idea command, and no sentence names a section A written change
+    of SKILL.md); task 3.3'
+  why: WRITE.md still says 'On a refine, apply A written change in SKILL.md', a section
+    that S3 removed from SKILL.md, so a refine is sent to a heading that no longer
+    exists instead of REFINE.md.
+  where: skills/idea/WRITE.md:3
+  introduced_by: 7939453f
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F10
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'skill-files spec, Scenario: A pointer to a moved section of the slice-build
+    skill (it names the file that holds the section now); task 5.3'
+  why: Step 2 of the build command still says 'run only its After the last slice'
+    of the slice-build skill, a section that S5 moved to AFTER-LAST-SLICE.md, while
+    steps 3 and 6 of the same file were changed to name the new file.
+  where: skills/build/SKILL.md:30
+  introduced_by: a1110839
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F11
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'skill-files spec, Scenario: A pointer to a moved section of the owner-gate
+    skill, such as Push and draft (it names the file that holds the section now);
+    task 4.4'
+  why: REFINE.md names 'The plan gate and the autonomy' and 'Push and draft' of the
+    owner-gate skill without PLAN-GATE.md, the file that holds both sections since
+    S4; AUTONOMY.md was changed to name PLAN-GATE.md for the same pointer.
+  where: skills/idea/REFINE.md:6
+  introduced_by: bd5cb0cc
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F12
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'skill-files spec, Scenario: A pointer to a moved section of the owner-gate
+    skill, such as Push and draft (it names the file that holds the section now);
+    task 4.4'
+  why: REFINE.md says 'see Push and draft of the idea-to-code:owner-gate skill' without
+    PLAN-GATE.md, the file that holds that section since S4.
+  where: skills/idea/REFINE.md:17
+  introduced_by: bd5cb0cc
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F13
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'skill-files spec, Scenario: A pointer to a moved section of the owner-gate
+    skill, such as Push and draft (it names the file that holds the section now);
+    task 4.4'
+  why: Step 12 of WRITE.md says 'as Push and draft of the idea-to-code:owner-gate
+    skill says' without PLAN-GATE.md, the file that holds that section since S4.
+  where: skills/idea/WRITE.md:27
+  introduced_by: bd5cb0cc
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F14
+  pass: 1
+  check: docs
+  kind: finding
+  cites: d818266a moved The path of a workspace out of skills/setup/SKILL.md into
+    the new file skills/setup/WORKSPACE.md
+  why: The setup skill still says four files of its folder hold the detail and lists
+    CONFIG.md, CONVERT.md, MIGRATE.md and STRATEGY.md, but the change added WORKSPACE.md,
+    a fifth file of detail that the kind of the folder now links to.
+  where: skills/setup/SKILL.md:13
+  introduced_by: d818266a
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F15
+  pass: 1
+  check: docs
+  kind: lead
+  cites: null
+  why: The module docstring of check 8 still lists only the headings of skills/slice-build/SKILL.md
+    and CHECKS.md, DEEPENING.md and the link targets, and does not name BEFORE-FIRST-SLICE.md
+    and AFTER-LAST-SLICE.md, which check_8 now requires and maintainer/README.md now
+    names.
+  where: maintainer/check_tree.py:11
+  introduced_by: a1110839
+  type: docs
+  route: null
+  outcome: null
+  debt: D235
+- id: F16
+  pass: 1
+  check: docs
+  kind: outside
+  cites: null
+  why: maintainer/README.md now says the tree check runs eleven checks, but its list
+    of the checks it keeps names ten (8, 9, a, 10, b, c, d, f, h, i) and omits check
+    j, the guard against names of the old ledger tool; the omission predates the change.
+  where: maintainer/README.md:18
+  introduced_by: null
+  type: docs
+  route: null
+  outcome: null
+  debt: D236
+- id: F17
+  pass: 1
+  check: docs
+  kind: outside
+  cites: null
+  why: CHECKS.md points at (SKILL.md, After verify, step 7) for the record line of
+    an answer, but step 7 of the fix round stands in FIX-ROUND.md; SKILL.md After
+    verify only links that file (also at lines 171 and 224); this predates the change.
+  where: skills/slice-build/CHECKS.md:212
+  introduced_by: null
+  type: docs
+  route: null
+  outcome: null
+  debt: D237
+- id: F18
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Shotgun Surgery and Comments: the allowed files of a step folder
+    stand in four places that must be edited together (the module docstring at lines
+    21-23, the one-line comment at line 112 that restates the data, STEP_FILES at
+    line 114, and maintainer/README.md), and this change had to edit all four to add
+    REFINE.md and FAILURES.md.'
+  where: maintainer/check_tree.py:112
+  introduced_by: cb73d91f
+  type: code
+  route: null
+  outcome: null
+  debt: D238
+- id: F19
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Shotgun Surgery left half done: the hunk of check_8 now asks for
+    skills/slice-build/BEFORE-FIRST-SLICE.md and AFTER-LAST-SLICE.md and checks only
+    `## After verify` in slice-build SKILL.md, and maintainer/README.md says so, but
+    the module docstring of check 8 (lines 11-15) still lists only the old headings
+    and files.'
+  where: maintainer/check_tree.py:11
+  introduced_by: a1110839
+  type: docs
+  route: null
+  outcome: null
+  debt: D239
+- id: F20
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Loops: body_size calls frontmatter_end() twice and strips the front
+    matter with a loop of str.partition, one line per turn, where one computed end
+    and a single split or an offset of the closing line would say the same.'
+  where: maintainer/check_tree.py:305
+  introduced_by: 51bc4adc
+  type: code
+  route: null
+  outcome: null
+  debt: D240
+- id: F21
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Conditional Test Logic with a stale Comment: plant_failures_file
+    (line 71), the REFINE.md planting at line 182 and test_idea_skill.py:147 branch
+    on `if not ... is_file()` for files that the repo now holds (skills/ship/FAILURES.md
+    since ab0b1447, skills/idea/REFINE.md since 7939453f), so the branches are dead
+    and the docstring at lines 30-33 (and 197-201) that says the repo holds no FAILURES.md
+    until slice S7 is out of date.'
+  where: maintainer/test_tree_check_ship.py:71
+  introduced_by: bc1a5f3b
+  type: test
+  route: null
+  outcome: null
+  debt: D241
+- id: F22
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Mystery Guest and Test Code Duplication: the new class TheFilesOfTheIdeaFolder
+    builds its copy with the older copy_tree helper (shutil.copytree of the whole
+    checkout less four names), which also copies git-ignored files such as .claude/worktrees/
+    and local settings, while the sibling ship tests use TreeCopy, which copies only
+    the files git would commit; in the primary checkout the copy holds every worktree,
+    and a FAIL line on .claude/worktrees/<x>/skills/idea/REFINE.md would match the
+    substring filter of the test.'
+  where: maintainer/test_idea_skill.py:145
+  introduced_by: bc1a5f3b
+  type: test
+  route: null
+  outcome: null
+  debt: D242
+- id: F23
+  pass: 1
+  check: smell
+  kind: outside
+  cites: null
+  why: 'Possible Mysterious Name in a message: check_9 fails with "`skills/` does
+    not hold exactly the twenty-five folders", but SKILLS, COMMANDS, SETUP and CONTEXT
+    make twenty-four, as the module docstring and test_tree_check_ship.py say.'
+  where: maintainer/check_tree.py:567
+  introduced_by: null
+  type: code
+  route: null
+  outcome: null
+  debt: D243
+- id: F24
+  pass: 1
+  check: smell
+  kind: outside
+  cites: null
+  why: 'Stale failure text: check_10 says "the folder of a step command holds a file
+    other than `SKILL.md`" although STEP_FILES lets the idea folder hold four more
+    files and, since this change, the ship folder FAILURES.md, so the message misstates
+    the rule it enforces.'
+  where: maintainer/check_tree.py:592
+  introduced_by: null
+  type: code
+  route: null
+  outcome: null
+  debt: D244
+- id: F25
+  pass: 1
+  check: openspec
+  kind: finding
+  cites: 'skill-files spec, Scenario: A pointer to the rules of a refine (it names
+    REFINE.md of the idea command, and no sentence names a section A written change
+    of SKILL.md); task 3.3'
+  why: The intro of WRITE.md still says 'On a refine, apply A written change in SKILL.md',
+    a section that no longer exists; the pointer must name REFINE.md of the idea skill.
+  where: skills/idea/WRITE.md:3
+  introduced_by: 7939453f
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F26
+  pass: 1
+  check: openspec
+  kind: finding
+  cites: 'skill-files spec, Scenario: A pointer to a moved section of the owner-gate
+    skill (it names the file that holds the section now); task 4.4'
+  why: REFINE.md names 'The plan gate and the autonomy' and 'Push and draft' of the
+    owner-gate skill without naming PLAN-GATE.md, the file that holds both sections
+    now.
+  where: skills/idea/REFINE.md:6
+  introduced_by: bd5cb0cc
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F27
+  pass: 1
+  check: openspec
+  kind: finding
+  cites: 'skill-files spec, Scenario: A pointer to a moved section of the owner-gate
+    skill; task 4.4'
+  why: The part-built change item of REFINE.md says 'see Push and draft of the idea-to-code:owner-gate
+    skill' without naming PLAN-GATE.md, which holds that section now.
+  where: skills/idea/REFINE.md:17
+  introduced_by: bd5cb0cc
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F28
+  pass: 1
+  check: openspec
+  kind: finding
+  cites: 'skill-files spec, Scenario: A pointer to a moved section of the owner-gate
+    skill; task 4.4'
+  why: Step 12 of WRITE.md says the rewritten folder stays local 'as Push and draft
+    of the idea-to-code:owner-gate skill says' without naming PLAN-GATE.md, which
+    holds that section now.
+  where: skills/idea/WRITE.md:27
+  introduced_by: bd5cb0cc
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F29
+  pass: 1
+  check: openspec
+  kind: finding
+  cites: 'skill-files spec, Scenario: A pointer to a moved section of the slice-build
+    skill (it names the file that holds the section now); task 5.3 (skills/build/SKILL.md
+    among them)'
+  why: Step 2 of the build command still says 'load the slice-build skill and run
+    only its After the last slice', a section that moved out of slice-build SKILL.md;
+    it must name AFTER-LAST-SLICE.md.
+  where: skills/build/SKILL.md:30
+  introduced_by: a1110839
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F30
+  pass: 1
+  check: code_review
+  kind: lead
+  cites: 'GLOSSARY.md, Size: The model class of a sub-agent that the flow starts'
+  why: The change gives the word size a second meaning, the character count of a SKILL.md
+    body (size line, size figure, SIZE_FIGURE), while GLOSSARY.md defines Size as
+    the model class of a sub-agent (small, medium, large), which the same skill files
+    use beside it (runs at the size medium); a name such as length line would keep
+    one meaning per term.
+  where: maintainer/README.md:13
+  introduced_by: 51bc4adc
+  type: docs
+  route: null
+  outcome: null
+  debt: D245
+- id: F31
+  pass: 1
+  check: openspec
+  kind: finding
+  cites: 'skill-files spec, Requirement: The setup skill holds the path of a workspace
+    in a file of its own (SKILL.md SHALL send a session to WORKSPACE.md where The
+    kind of the folder decides that the folder is a workspace, with a link); Scenario:
+    A setup in a workspace'
+  why: Two cases of The kind of the folder decide that the folder is a workspace (an
+    i2c.yaml with the block workspace, line 19; a git repo with child repos answered
+    workspace, line 22) but send the session nowhere, so with the section gone from
+    SKILL.md no sentence leads them to WORKSPACE.md.
+  where: skills/setup/SKILL.md:19
+  introduced_by: d818266a
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F32
+  pass: 1
+  check: openspec
+  kind: lead
+  cites: null
+  why: BEFORE-FIRST-SLICE.md says 'In a workspace, WORKSPACE.md names it' as a bare
+    name, but the slice-build folder holds no WORKSPACE.md and this change adds a
+    second one in the setup skill beside the one of the grilling skill; naming the
+    grilling skill's file would remove the ambiguity.
+  where: skills/slice-build/BEFORE-FIRST-SLICE.md:3
+  introduced_by: null
+  type: docs
+  route: null
+  outcome: null
+  debt: D246

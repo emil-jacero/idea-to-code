@@ -81,3 +81,35 @@ Check command: python3 -I -B maintainer/check_tree.py, passed at every code comm
 | Whole suite and docs | 432.1 |
 
 Slices S3 to S7 are text only: the check command is their test, and they have no test list.
+
+## Fix round
+
+### Round 1 (after pass 1)
+
+Findings, each with its route and outcome:
+
+- F1 (scenario_line), test-first, fixed: the Done when test of S2 names its scenario.
+- F2, F9, F25 (decisions, unasked, openspec; one defect at skills/idea/WRITE.md:3), fix, fixed.
+- F5, F13, F28 (skills/idea/WRITE.md:27), fix, fixed.
+- F3, F11, F26 (skills/idea/REFINE.md:6), fix, fixed.
+- F4, F12, F27 (skills/idea/REFINE.md:17), fix, fixed.
+- F6, F10, F29 (skills/build/SKILL.md:30), fix, fixed.
+- F31 (skills/setup/SKILL.md, The kind of the folder), fix, fixed: both workspace outcomes link WORKSPACE.md.
+- F7 (decisions, docs/reference/idea.md:757), docs, fixed. Routed to docs and not fix, because its place is a doc and no code writer changes a doc in the round.
+- F14 (docs, skills/setup/SKILL.md:13), docs, fixed.
+
+Commits of the round:
+
+- 255e20ae test(tree-check): name the scenario of the S2 done-when test (Tests-For: verify). Red check: not red by design; only a docstring changed, and the module passed before and after (7 tests).
+- e8c6fa41 fix(skills): name the new file in each pointer to a moved section.
+- ffba2e92 docs(reference): link Push and draft in PLAN-GATE.md. It also changes one sentence of skills/setup/SKILL.md (F14); its title names the reference doc only.
+
+Test-file check after the tests commit: no test file changed. Whole suite after the fix commit and after the docs commit: 63 passed, 0 failed. Check command: 11 checks, 0 failed.
+
+Questions put to the owner: none.
+
+Leads (debt entries, none routed): F8 D234, F15 D235, F18 D238, F19 D239, F20 D240, F21 D241, F22 D242, F30 D245, F32 D246. Outside the change: F16 D236, F17 D237, F23 D243, F24 D244.
+
+Project rules: i2c.yaml repo.rules.commit, repo.rules.release, AGENTS.md ## Text rules
+
+Check command: python3 -I -B maintainer/check_tree.py, passed (11 checks, 0 failed).
