@@ -1,12 +1,12 @@
 ## 1. A round of one question, sent by the command
 
-- [ ] 1.1 Add a stand-in program for Plannotator under `maintainer/fixtures/context/send/`: it keeps its arguments and its standard input for the test, and answers with the result and the exit code that the test sets, in the form of `evidence/plannotator-script-command/help.md`
-- [ ] 1.2 Add tests in `maintainer/test_context_send.py`, through the command line of `context-send` with the stand-in program, for the scenarios An unknown word, No run folder, A run with no thread, A round of one question, A second call posts nothing new, The thread and the key of a round, Shell characters in a question, The program is named by the environment, and CI has no plannotator
-- [ ] 1.3 Add tests in `maintainer/test_context_inbox.py` for the scenarios A card that the send command recorded and A card that no one recorded
-- [ ] 1.4 Move the forms of the question blocks and the idempotency key of a round out of `skills/context/context-print.py` into a module beside it, and keep the output of `context-print cards` byte for byte
-- [ ] 1.5 Write `skills/context/context-send.py` with the word `ask` for a file of one question of one pick: the question record, the send through the program of `CONTEXT_PLANNOTATOR` with no shell and the message on standard input, the status `sent` with the card id in `ref`, the printed line, and the exit codes 0, 1 and 2
-- [ ] 1.6 Change `skills/context/context-inbox.py` so that a status `sent` with the card id in `ref` counts for its card, whoever wrote it
-- [ ] 1.7 Load the `writing-for-agents` skill, then name `context-send ask` as the way to ask a round in `skills/inbox/SKILL.md` and in `skills/context/SKILL.md`, keep the `thread` event of the first send, and add the section of `context-send` with its word `ask` to `skills/context/REFERENCE.md`
+- [x] 1.1 Add a stand-in program for Plannotator under `maintainer/fixtures/context/send/`: it keeps its arguments and its standard input for the test, and answers with the result and the exit code that the test sets, in the form of `evidence/plannotator-script-command/help.md`
+- [x] 1.2 Add tests in `maintainer/test_context_send.py`, through the command line of `context-send` with the stand-in program, for the scenarios An unknown word, No run folder, A run with no thread, A round of one question, A second call posts nothing new, The thread and the key of a round, Shell characters in a question, The program is named by the environment, and CI has no plannotator
+- [x] 1.3 Add tests in `maintainer/test_context_inbox.py` for the scenarios A card that the send command recorded and A card that no one recorded
+- [x] 1.4 Move the forms of the question blocks and the idempotency key of a round out of `skills/context/context-print.py` into a module beside it, and keep the output of `context-print cards` byte for byte
+- [x] 1.5 Write `skills/context/context-send.py` with the word `ask` for a file of one question of one pick: the question record, the send through the program of `CONTEXT_PLANNOTATOR` with no shell and the message on standard input, the status `sent` with the card id in `ref`, the printed line, and the exit codes 0, 1 and 2
+- [x] 1.6 Change `skills/context/context-inbox.py` so that a status `sent` with the card id in `ref` counts for its card, whoever wrote it
+- [x] 1.7 Load the `writing-for-agents` skill, then name `context-send ask` as the way to ask a round in `skills/inbox/SKILL.md` and in `skills/context/SKILL.md`, keep the `thread` event of the first send, and add the section of `context-send` with its word `ask` to `skills/context/REFERENCE.md`
 
 ## 2. Every kind of question, and a round that cannot be sent
 

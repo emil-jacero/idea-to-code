@@ -18,6 +18,7 @@ The one home of the rules on Plannotator. Every other skill points here where it
 
 - In Claude Code the tool is the Inbox tool of the Plannotator plugin, `plannotator_inbox` (`send_message`, `reply_to`, `read_thread`, `rename_thread`).
 - In `agy` the tools are those of the stdio server `plannotator inbox mcp`.
+- A round of questions goes through `context-send ask`, which sends it with the script command of Plannotator. Use the tool of your harness for the sends that stay with the session.
 - With the switch `on` and no Inbox tool in the session, the session says that Plannotator is missing in this session, and the question or the gate goes to the chat.
 - When the Inbox tool says that an agent that another agent started reports to that agent, a worker that the chief of staff started sets that line aside and reports in its thread.
 
@@ -33,8 +34,8 @@ The one home of the rules on Plannotator. Every other skill points here where it
 
 ## The question block
 
-- A question of a run is in the log before it is sent (the `idea-to-code:context` skill). Send the open questions of a round with the output of `context-print cards --run <run folder>`: it is the `body` of the message, and the `idempotency_key:` line that it prints on standard error is the `idempotency_key` of the send, so a rerun posts once. The print writes the lines below from the records, so no block is written by hand.
-- Before you act on a reply, run `context-inbox read --run <run folder>`: it copies the linked threads into the log, writes each answer of the owner as an `answer` and each sent card as a `status` `sent`. With the hooks on it has already run, and it finds nothing new.
+- A question of a run is in the log before it is sent (the `idea-to-code:context` skill). Ask a round with `context-send ask --run <run folder> --file <JSON file>`, a list with one object for each question: it writes each question, sends every open question that has no status `sent` as one message to the thread of the run, and writes a `status` `sent` for each. Run `context-send ask --run <run folder>` with no file to send what waits; a rerun posts once. The command writes the blocks below from the records, so no block is written by hand. Link the thread with `context-record add event --kind thread --thread <thread id> --name "<thread name>" --run <run folder>` before the first `context-send` of the run.
+- Before you act on a reply, run `context-inbox read --run <run folder>`: it copies the linked threads into the log, writes each answer of the owner as an `answer` and each sent card that holds no `status` `sent` yet as a `status` `sent`. With the hooks on it has already run, and it finds nothing new.
 - All questions of a round that can be asked now go in one Inbox message, one block each, and a question that waits on running work goes in a later message.
 - Each choice has a plain label with no letter in it.
 - A block opens with a background of one to three sentences in plain English for a reader who has seen nothing.
@@ -42,7 +43,7 @@ The one home of the rules on Plannotator. Every other skill points here where it
 - After the choices stand a `Recommended: <label>` line and a `Why:` line.
 - A `Stakes:` line follows, with one `Stopped:` line and one `Holds up:` line.
 - No label holds "(recommended)", and the recommended choice keeps its place in the natural order of the choices.
-- A question of several picks in a run is one `:::question-multi` block, the block that `context-print cards` prints for a question of the kind `multi`: the question, a background, each box as a plain label with its detail, a last box `None of these`, one `Recommended:` line that names each recommended label, a `Why:` line and a `Stakes:` line. It holds no `Pros:` or `Cons:` line and no mark of the recommendation in a label. Send the block as the tool printed it.
+- A question of several picks in a run is one `:::question-multi` block, the block that `context-send ask` sends for a question of the kind `multi`: the question, a background, each box as a plain label with its detail, a last box `None of these`, one `Recommended:` line that names each recommended label, a `Why:` line and a `Stakes:` line. It holds no `Pros:` or `Cons:` line and no mark of the recommendation in a label. Send the block as the command wrote it.
 - The cards that one level of the design ends with (The cards in the `LEVELS.md` of the `idea-to-code:idea` skill) go in one message, one block each.
 - The tidy question of the `idea-to-code:debt` skill is the exception: one `:::question-multi` block with one box for each proposed close and several picks, as the `idea-to-code:grilling` skill names it, so it needs no `Pros:`, `Cons:` or `Recommended:` line.
 

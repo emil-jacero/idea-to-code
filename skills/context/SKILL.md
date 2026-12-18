@@ -11,7 +11,7 @@ The log of a run, `log.jsonl` in its run folder, holds what the run asked, decid
 
 Each rule names the command that follows it.
 
-- A question goes into the log before it is shown: write it with `context-record add question`, then ask it from the card or the lettered text that `context-print cards` prints.
+- A question goes into the log before it is shown: write it with `context-record add question`, then ask the round with `context-send ask`, or show the lettered text that `context-print cards --chat` prints.
 - Every choice between options that a later session or a reviewer could need is a decision, written when it is made, in every phase: `context-record add decision`, with its reason and, for a choice of the agent, its doubt.
 - Each answer that the owner types in the chat is recorded with `context-record answer`, by the owner, with the why and the quote in the owner's words.
 - A want, a like or a correction that the owner says plainly is recorded at once with `context-record add want`, `like` or `correction`, by the owner, with the quote. The proposer is the net for what the agent misses, never the first way.

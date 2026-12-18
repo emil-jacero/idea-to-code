@@ -2,13 +2,13 @@
 
 The context system keeps the questions, answers, decisions, claims and artifacts of a run as one append-only log, `log.jsonl`, in the run folder. A record is one JSON object on one line. A record never changes: a later record that names it in `about` changes what it counts for.
 
-This file is the reference of what is built: the core library, the type files, eight commands (one of them the entry of the plugin hooks) and the config key that sets what a proposal does. Agents that write or read the log, and agents that add a type, read it. Why the system exists and how it is cut into changes: [the design](../../docs/design/context-system.md).
+This file is the reference of what is built: the core library, the type files, nine commands (one of them the entry of the plugin hooks) and the config key that sets what a proposal does. Agents that write or read the log, and agents that add a type, read it. Why the system exists and how it is cut into changes: [the design](../../docs/design/context-system.md).
 
 How the parts fit:
 
 - The core library `skills/context/context_core/__init__.py` is the only code that writes `log.jsonl`. It checks each record, then appends it under a lock.
 - The type files in `skills/context/context_core/types/` say what a record of each type may hold. The core reads them at each call, so a new type is a new file.
-- The commands call the core. `context-record` writes records by hand and checks the log. `context-print` prints views of the log and writes none. `context-inbox` copies the Plannotator Inbox into the log. `context-artifacts` finds artifacts in text and transcripts. `context-propose` asks a model for the records that no one wrote and writes them as proposals. `context-search` finds the earlier records that may say the same thing as a text and writes nothing. `context-output` turns the owner's answers into drafts. `context-capture` is the entry of the plugin hooks: it runs the others when an event of the session fires.
+- The commands call the core. `context-record` writes records by hand and checks the log. `context-print` prints views of the log and writes none. `context-inbox` copies the Plannotator Inbox into the log. `context-artifacts` finds artifacts in text and transcripts. `context-propose` asks a model for the records that no one wrote and writes them as proposals. `context-search` finds the earlier records that may say the same thing as a text and writes nothing. `context-output` turns the owner's answers into drafts. `context-send` writes a round of questions, sends it to the thread of the run and records the send. `context-capture` is the entry of the plugin hooks: it runs the others when an event of the session fires.
 - A command is run as `python3 skills/context/<command>.py <subcommand> ...`.
 
 Contents:
@@ -1243,6 +1243,20 @@ Refusals. Each exits 1, prints each cause on a line of its own to standard error
 
 Exit codes. 0 done. 1 a refusal above. 2 a wrong call (an unknown option, a missing `--run`), no run folder, or no ledger (the message names the file).
 
+### 5.11 context-send
+
+```
+context-send ask --run <run folder> [--file <JSON file> | --file -] [--reply-to <message id>] [--attach <file>]... [--pull <ref>]...
+```
+
+Builds, sends and records a message of a run. The word is `ask`; any other word, in any case, exits 2 with nothing written and nothing sent.
+
+`ask` writes one `question` record for each item of the file, as `context-record add question` does. The file is a JSON list of objects with the fields of a `question` record (`ask`, `background`, `kind`, `choice`, `recommended`, `why`, and the rest). `--file -` reads standard input. It then sends every open question of the run that has no `status` `sent` as one message to the thread that the newest `event` of the kind `thread` names, one block each, in the form of `context-print cards`, with the idempotency key that `context-print cards` gives for the same questions. For each question sent it writes one `status` `sent` by `tool`, with the source `tool:context-send` and `<message id>/<key>` in `ref`; `context-inbox read` writes no second one for that card. With no `--file` it writes no question and sends what waits; with nothing waiting it prints nothing. `--reply-to`, `--attach` and `--pull` are passed on to Plannotator, each as often as it is given.
+
+The message goes to the program that `CONTEXT_PLANNOTATOR` names (6), else `plannotator`, run as a list of arguments with no shell: `inbox call send_message -`, with the message as one JSON object on standard input (`body`, `reply_to`, `idempotency_key`, and when given `attachments` and `pulls`). The text of a question never stands on a command line.
+
+For each message sent it prints one line: `ask`, the message id, the id of each question written and the id of each status written. Exit 0: sent, or nothing waited. Exit 1: an item that the checks of a question refuse, a run with no thread, a round that holds a home path, or a send that Plannotator refused or that could not run (the questions stay written and not sent). Exit 2: an unknown word or option, no run folder, a missing file, or a file that is no JSON list of objects.
+
 ## 6. Environment variables
 
 | Name | Read by | Meaning |
@@ -1253,6 +1267,7 @@ Exit codes. 0 done. 1 a refusal above. 2 a wrong call (an unknown option, a miss
 | `PLANNOTATOR_DATA_DIR` | `context-inbox` | Default of `--data-dir`. Empty counts as unset. A folder that does not exist counts as no data folder (the `off` status), not as a wrong call. |
 | `CONTEXT_BUDGET_FACTOR` | `context-capture` | A test setting that widens the budgets of the events: a number above 1 multiplies each budget, the budget of `stop` after the proposer included. Unset, empty, not a number or not above 1 leaves the real budgets. The hook config sets none. |
 | `CONTEXT_GH` | `context-artifacts` | The `gh` command for the state of a pull request or issue, split like a shell would. Default `gh`; empty counts as unset. |
+| `CONTEXT_PLANNOTATOR` | `context-send` | The program that takes the place of `plannotator`, split like a shell would. Default `plannotator`; empty counts as unset. |
 | `CLAUDE_CONFIG_DIR` | `context-artifacts transcript` | The Claude Code folder. Default (also when empty): the `.claude` folder of the home folder. |
 | `GIT_*` | not read | Every variable that starts with `GIT_` is removed from the environment of the git calls of `context-artifacts`. |
 
