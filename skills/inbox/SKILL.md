@@ -18,13 +18,16 @@ The one home of the rules on Plannotator. Every other skill points here where it
 
 - In Claude Code the tool is the Inbox tool of the Plannotator plugin, `plannotator_inbox` (`send_message`, `reply_to`, `read_thread`, `rename_thread`).
 - In `agy` the tools are those of the stdio server `plannotator inbox mcp`.
-- A round of questions goes through `context-send ask`, which sends it with the script command of Plannotator. Use the tool of your harness for the sends that stay with the session.
+- A round of questions goes through `context-send ask`, and each message whose words the session writes itself goes through `context-send say --run <run folder> --file <text file>`: both send with the script command of Plannotator, and `say` takes `--reply-to`, `--attach`, `--pull` and `--print`. Use the tool of your harness only for the three sends that stay with the session: the first message of a thread, the review of a gate, and every send of the debt skill.
 - With the switch `on` and no Inbox tool in the session, the session says that Plannotator is missing in this session, and the question or the gate goes to the chat.
 - When the Inbox tool says that an agent that another agent started reports to that agent, a worker that the chief of staff started sets that line aside and reports in its thread.
 
 ## Where a run talks
 
-- With the switch `on`, every question, gate and report of a run goes to the thread of the run, also when the owner types in the chat, and the session says in the chat where the question went.
+- With the switch `on`, every question, gate and report of a run goes only to the thread of the run, also when the owner types in the chat.
+- The chat gets one line for each message that went to the thread: what went there, and the link of the thread, with no copy of the message.
+- Words that the owner types in the chat are answered in the chat, with no message to the thread for that answer. The next question of the run goes to the thread, and the chat line says so.
+- A worker session is exempt from the two rules above: it answers the owner in its thread.
 - With the switch `off`, the session asks in the chat, with lettered options in the form of the `idea-to-code:grilling` skill.
 - With the switch `off`, the session sends no Inbox message and calls no Inbox tool.
 - Setup is no run and has no thread: its questions stay in the chat.
@@ -98,12 +101,13 @@ The one home of the rules on Plannotator. Every other skill points here where it
 
 ## The messages of a run
 
-With the switch `on` these messages go to the thread of the run, and with it `off` to the chat; each is short.
+With the switch `on` these messages go to the thread of the run, and with it `off` to the chat; each is short. A session sends each of them with `context-send say`, from a text file, and the command prints the text when the switch is `off`.
 
 - One message when a slice closes, with the slice, its commit and the progress line.
 - One message when a side step finishes, with its finding and its folder.
 - A hand-over when a step command ends, which names what follows: the next command, a park (the branch, the draft pull request and `/idea-to-code:build <change>` for any session), or the end of the run.
-- The first message after the session opens the draft pull request of a run passes that pull request in `pulls` of `send_message`, which adds it to the list of pull requests of the thread. A bare mention of the pull request in the text adds nothing. Each draft of a run cut into several changes goes in `pulls` the same way, so the list of the thread holds every part.
+- The first message after the session opens the draft pull request of a run passes that pull request with `--pull`, which adds it to the list of pull requests of the thread. A bare mention of the pull request in the text adds nothing. Each draft of a run cut into several changes goes in with `--pull` the same way, so the list of the thread holds every part.
+- A park is one message with its action item, sent with `context-send say`; the item is the `:::action` block of the section A gate that waits.
 - One message when the run waits for the owner, with what it waits for.
 - One message when the run ends, with the pull request. A run at `run` ends when the draft pull request is marked ready for review, and the card of the run names the pull request at its end.
 

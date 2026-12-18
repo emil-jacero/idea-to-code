@@ -19,11 +19,11 @@
 
 ## 3. A free message, and where a run talks
 
-- [ ] 3.1 Add tests in `maintainer/test_context_send.py` for the scenarios A reply, an attachment and a pull request, The print option, A free message, A free message with an action item, A missing file, and A free message with Plannotator off
-- [ ] 3.2 Add the word `say`, and the options `--reply-to`, `--attach`, `--pull` and `--print` for every word
-- [ ] 3.3 Load the `writing-for-agents` skill, then write the rule of where a run talks into `skills/inbox/SKILL.md`: a question, a gate or a report goes only to the thread, the chat gets one line with the link and no copy, words typed in the chat are answered in the chat, and a worker session is exempt
-- [ ] 3.4 In `skills/inbox/SKILL.md`, list the three sends that stay with the session: the first message of a thread, the review of a gate, and the sends of the debt skill
-- [ ] 3.5 Name `context-send say` for each message of a run that a session writes itself in `skills/inbox/SKILL.md`, `skills/slice-build/SKILL.md`, `skills/owner-gate/SKILL.md`, `skills/worker/SKILL.md` and `skills/grilling/RUN.md`, and add the word `say` to `skills/context/REFERENCE.md`
+- [x] 3.1 Add tests in `maintainer/test_context_send.py` for the scenarios A reply, an attachment and a pull request, The print option, A free message, A free message with an action item, A missing file, and A free message with Plannotator off
+- [x] 3.2 Add the word `say`, and the options `--reply-to`, `--attach`, `--pull` and `--print` for every word
+- [x] 3.3 Load the `writing-for-agents` skill, then write the rule of where a run talks into `skills/inbox/SKILL.md`: a question, a gate or a report goes only to the thread, the chat gets one line with the link and no copy, words typed in the chat are answered in the chat, and a worker session is exempt
+- [x] 3.4 In `skills/inbox/SKILL.md`, list the three sends that stay with the session: the first message of a thread, the review of a gate, and the sends of the debt skill
+- [x] 3.5 Name `context-send say` for each message of a run that a session writes itself in `skills/inbox/SKILL.md`, `skills/slice-build/SKILL.md`, `skills/owner-gate/SKILL.md`, `skills/worker/SKILL.md` and `skills/grilling/RUN.md`, and add the word `say` to `skills/context/REFERENCE.md`
 
 ## 4. The stage of a run, and the opener of a design level
 

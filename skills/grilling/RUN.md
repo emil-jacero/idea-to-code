@@ -29,7 +29,7 @@ An earlier version of the plugin kept the run folder at `.i2c/runs/<name>/` unde
 
 - When the session can write the `.i2c/runs` folder of the primary checkout and the move works, the line moves the folder to the new place.
 - When it cannot, or when the move fails, the line copies the folder and leaves the old one.
-- Either way it prints the old and the new path on one `Old run folder` line. Tell the owner both paths in your next message.
+- Either way it prints the old and the new path on one `Old run folder` line. Tell the owner both paths in your next message, sent with `context-send say` while the run has a thread.
 - When both places hold the run, the line changes nothing, and the run folder in the new place is used. The old folder stays as it is. The owner removes it by hand.
 
 A step command then finds the run folder of the name it picks, and that brings an old run over.

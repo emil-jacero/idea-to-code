@@ -4,6 +4,8 @@
     context-send ask --run <run folder> [--file <JSON file> | --file -]
                      [--intro-file <text file>] [--print] [--reply-to <message id>] [--attach <file>]...
                      [--pull <ref>]...
+    context-send say --run <run folder> --file <text file> [--print] [--reply-to <message id>]
+                     [--attach <file>]... [--pull <ref>]...
 
 ask writes one `question` record for each item of the file (a JSON list of objects with the fields of a
 `question` record), then sends every open question of the run that has no status `sent` as one message to
@@ -26,6 +28,14 @@ and of each status written. The program that sends is the value of CONTEXT_PLANN
 splits it, else `plannotator`; it runs as a list of arguments with no shell (`inbox call send_message -`),
 and the message goes to it as JSON on standard input.
 
+say sends the text of the file, unchanged, as the body of one message to the thread of the run (or to
+`--reply-to`), with each `--attach` and each `--pull`. It writes no record and carries no idempotency key,
+and prints one line: the word `say` and the message id. With `global.plannotator` off (a run with no thread
+is no refusal), with `--print`, or in a shell that names no session, it prints the text on standard output,
+calls no program and exits 0. A run with no thread and the switch on is refused with exit 1; a send that
+Plannotator refused or that could not run exits 1, with the words of the failure on standard error and the
+text on standard output.
+
 Exit 0 when the message was sent or nothing waited, 1 when the command refused or the send failed (an item
 that the checks refuse, a run with no thread, a send that Plannotator refused or that could not run), and 2
 for a wrong call, a missing file or folder, or a file that is no JSON list.
@@ -44,7 +54,7 @@ import context_key  # noqa: E402
 
 wrong = context_core.wrong
 SOURCE = "tool:context-send"
-WORDS = ("ask",)
+WORDS = ("ask", "say")
 
 
 class Parser(argparse.ArgumentParser):
@@ -280,6 +290,40 @@ def ask(args):
     return 0
 
 
+def say(args):
+    run = args.run
+    if not os.path.isdir(run):
+        return wrong("no run folder: %s" % run)
+    if args.file is None:
+        return wrong("context-send say: --file is required")
+    try:
+        with open(args.file, encoding="utf-8", newline="") as handle:
+            text = handle.read()
+    except (OSError, UnicodeDecodeError) as error:
+        return wrong("cannot read %s: %s" % (args.file, getattr(error, "strerror", None) or error))
+    thread = _thread_of(context_core.read(run)[0])
+    prints = args.print or not os.environ.get("CLAUDE_CODE_SESSION_ID")
+    if not context_key.plannotator_on(os.getcwd()) or prints:
+        sys.stdout.write(text)
+        return 0
+    if thread is None:
+        print("the run has no thread: link one with `context-record add event --kind thread` first",
+              file=sys.stderr)
+        return 1
+    message = {"body": text, "reply_to": args.reply_to or thread}
+    if args.attach:
+        message["attachments"] = list(args.attach)
+    if args.pull:
+        message["pulls"] = list(args.pull)
+    result, why = _send(_program(), message)
+    if why:
+        print(why, file=sys.stderr)
+        sys.stdout.write(text)
+        return 1
+    print("say %s" % result["message_id"])
+    return 0
+
+
 def run_command(argv):
     if not argv or argv[0] not in WORDS:
         return wrong("unknown word: %s (the words are %s)" % (argv[0] if argv else "", ", ".join(WORDS)))
@@ -287,7 +331,7 @@ def run_command(argv):
         args = _parser(argv[0]).parse_args(argv[1:])
     except SystemExit as stop:
         return stop.code if isinstance(stop.code, int) else 2
-    return ask(args)
+    return say(args) if argv[0] == "say" else ask(args)
 
 
 if __name__ == "__main__":
