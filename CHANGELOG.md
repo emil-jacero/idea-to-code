@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.14.0](https://github.com/emil-jacero/idea-to-code/compare/v0.13.0...v0.14.0) (2026-12-18)
+
+
+### ⚠ BREAKING CHANGES
+
+* **context:** the question ledger and ledger.py are removed; every skill records through the context commands. A run folder of the old form is converted with context-convert; archived ledgers stay as they are.
+
+### Features
+
+* **context:** add the context system and move every skill to it ([e200ec7](https://github.com/emil-jacero/idea-to-code/commit/e200ec71bd902e637d4abb36825ee7427b1eca6b))
+* **idea:** ask for ADRs and glossary terms on multi-choice cards ([#73](https://github.com/emil-jacero/idea-to-code/issues/73)) ([91cb192](https://github.com/emil-jacero/idea-to-code/commit/91cb192bda8f0823f963c60c70da0e649bbdd4d9))
+* **inbox:** mark a waiting gate as stopped on you ([#70](https://github.com/emil-jacero/idea-to-code/issues/70)) ([facfa64](https://github.com/emil-jacero/idea-to-code/commit/facfa64be0ea7bd9848bbcc5d80a00a0e4e51f38))
+* **skills:** apply the answers of the skills prompt audit ([#79](https://github.com/emil-jacero/idea-to-code/issues/79)) ([be35bfb](https://github.com/emil-jacero/idea-to-code/commit/be35bfb0594ea54fed9dc3bdbd88daf7db620b47))
+
 ## [0.13.0](https://github.com/emil-jacero/idea-to-code/compare/v0.12.0...v0.13.0) (2026-12-17)
 
 
