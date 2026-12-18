@@ -4651,3 +4651,89 @@ entries:
       via: "chat"
       message: null
       key: null
+  - id: "q126"
+    type: "decision"
+    phase: "verify"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q125"
+    replaces: null
+    asked: "2026-12-18T11:24:47Z"
+    question: "Keep commit fc14a79, whose title is 72 characters, as it is?"
+    background: "The title rule is under 72 characters, and the flow never rewrites a commit."
+    options:
+      a: "Keep it as it is"
+      b: "Stop"
+    pros:
+      a: "The commit itself is correct"
+      b: "Holds the rule strictly"
+    cons:
+      a: "One title breaks the length rule"
+      b: "No fix is possible, so the change cannot ship"
+    recommended: "a"
+    reason: "only the length of the title is wrong"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "a past record in the round 6 report"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: only the length of the title is wrong"
+      by: "owner"
+      rule: null
+      at: "2026-12-18T11:24:55Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q127"
+    type: "decision"
+    phase: "verify"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q122"
+    replaces: null
+    asked: "2026-12-18T11:24:56Z"
+    question: "Fix the version 7 step of the config-migration spec at version 8?"
+    background: "Round 5 raised the setup specs to version 8 but missed the requirement The step to version 7, whose two examples still end at version 7."
+    options:
+      a: "Fix it: add that requirement to the delta spec at version 8"
+      b: "Keep it: debt log"
+    pros:
+      a: "The archived spec matches the program"
+      b: "No more work in this change"
+    cons:
+      a: "One more round"
+      b: "The archived spec states a version the program no longer writes"
+    recommended: "a"
+    reason: "the archive would carry a wrong spec"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "a MODIFIED block in round 6"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: the archive would carry a wrong spec"
+      by: "owner"
+      rule: null
+      at: "2026-12-18T11:25:00Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null

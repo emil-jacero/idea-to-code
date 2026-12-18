@@ -153,6 +153,21 @@ Version 6 exists because the block `workspace` gained the optional key `tracker`
 - **WHEN** the check script runs on a file of version 5 that holds each required key
 - **THEN** it exits 0 and prints one line that starts with `news:` and names `/idea-to-code:setup`
 
+### Requirement: The step to version 7
+Version 7 exists because the block `repo` gained four optional keys: `commands.coverage`, `commands.planted_bugs`, `commands.doc_examples` and `verify.full_pass_at`. The step to version 7 SHALL change no key and no value, and SHALL need no value. On a file of version 6, the program SHALL write the current version on the line of the version and SHALL keep each other byte of the file. A file of version 1 to 6 SHALL still work: the check script SHALL exit 0 on it and print its line of news.
+
+#### Scenario: A file of version 6
+- **WHEN** the program runs on a repo file of version 6
+- **THEN** the file holds the current version, `version: 8`, the program exits 0, and the check script passes on the file with no line that starts with `news:`
+
+#### Scenario: A workspace file of version 6
+- **WHEN** the program runs on a workspace file of version 6 that holds `workspace.openspec_store: platform-enhancements`
+- **THEN** the file holds the current version, `version: 8`, and the same store, and each other byte is unchanged
+
+#### Scenario: A file of version 6 before its migration
+- **WHEN** the check script runs on a file of version 6 that holds each required key
+- **THEN** it exits 0 and prints one line that starts with `news:` and names `/idea-to-code:setup`
+
 ## ADDED Requirements
 
 ### Requirement: The capture step changes only the line of the version
