@@ -7,6 +7,12 @@ A change folder comes out, committed on the change's own branch, with the decisi
 printed in `decisions.md`. The log and the run folder are in the overview: [The log](README.md#the-log) and
 [The run folder](README.md#the-run-folder).
 
+The idea command holds five files in `skills/idea/`: [`SKILL.md`](../../skills/idea/SKILL.md), the
+steps of the grill; [`LEVELS.md`](../../skills/idea/LEVELS.md), the four levels;
+[`SECTIONS.md`](../../skills/idea/SECTIONS.md), the sections of a design;
+[`WRITE.md`](../../skills/idea/WRITE.md), the write stage; and
+[`REFINE.md`](../../skills/idea/REFINE.md), the rules of a refine.
+
 The phase has two parts and no stop between them. First the *grill* settles every decision through
 the four levels of the design, and writes only the run folder. When the grill's stop rule ends the
 questions, the *write stage* starts in the same session
@@ -120,7 +126,7 @@ The refine appends `started` to the log of the run folder named after the change
 only for the owner's new input, each open question and each decision that waits for a second look. It
 replaces the decision that the flaw names at its own level ([The grill](#the-grill)) and goes on
 there. It rewrites the change files, commits them on the change's own branch and applies the plan gate again
-([`skills/idea/SKILL.md`](../../skills/idea/SKILL.md)).
+([`skills/idea/REFINE.md`](../../skills/idea/REFINE.md)).
 
 ## Stage 2: Facts
 

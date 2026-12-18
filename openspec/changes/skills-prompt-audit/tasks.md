@@ -17,10 +17,10 @@
 
 A writer that edits a skill loads the `writing-for-agents` skill first.
 
-- [ ] 3.1 Create `skills/idea/REFINE.md` with every rule of the section A written change of `skills/idea/SKILL.md`, as that section stands at the build. Change a sentence only where it names its own place, such as "below" or "this file"; read the old section and the new file side by side, and find each rule of the section in the file.
-- [ ] 3.2 Remove the section from `skills/idea/SKILL.md`. Let the row of the route table for the name of a written change, and each other sentence of `SKILL.md` that named the section, name `REFINE.md` with a link and the condition "when the input names a written change"; `skills/idea/SKILL.md` holds no heading `A written change`, and the tree check finds no link that does not resolve.
-- [ ] 3.3 Search `skills/`, `docs/reference/` and `openspec/specs/` for `A written change`, and let each pointer to the old section name `REFINE.md` of the `idea-to-code:idea` skill; a second search finds the words only where they are no pointer to that section.
-- [ ] 3.4 In `docs/reference/idea.md`, where the document describes a refine, name `skills/idea/REFINE.md` with a link, and name five files where it lists the files of the idea command; the check command of the repo exits 0.
+- [x] 3.1 Create `skills/idea/REFINE.md` with every rule of the section A written change of `skills/idea/SKILL.md`, as that section stands at the build. Change a sentence only where it names its own place, such as "below" or "this file"; read the old section and the new file side by side, and find each rule of the section in the file.
+- [x] 3.2 Remove the section from `skills/idea/SKILL.md`. Let the row of the route table for the name of a written change, and each other sentence of `SKILL.md` that named the section, name `REFINE.md` with a link and the condition "when the input names a written change"; `skills/idea/SKILL.md` holds no heading `A written change`, and the tree check finds no link that does not resolve.
+- [x] 3.3 Search `skills/`, `docs/reference/` and `openspec/specs/` for `A written change`, and let each pointer to the old section name `REFINE.md` of the `idea-to-code:idea` skill; a second search finds the words only where they are no pointer to that section.
+- [x] 3.4 In `docs/reference/idea.md`, where the document describes a refine, name `skills/idea/REFINE.md` with a link, and name five files where it lists the files of the idea command; the check command of the repo exits 0.
 
 ## 4. The owner-gate skill gets a file for each gate
 
