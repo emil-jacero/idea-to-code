@@ -948,6 +948,7 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | How is the multi-choice card that #73 added to the old ledger tool ported? | A new slice with tests before S9: the context commands record and print a multi-choice question | owner |
 | How should the capture timing tests stop failing on a busy machine? | A fix slice: tests that are not about the budget widen it through a test-only setting; the budget tests keep the real one | owner |
 | The tests that count real seconds still fail about 1 run in 3 when the machine is busy. What should they check? | Behaviour only: a slow read is cut short and goes on at the next hook; no test counts seconds | owner |
+| When should the runs at work on this machine be converted to the new log? | Skip the conversion; run only the live trial in a scratch repo | owner |
 
 ### How is the design cut into changes, and in what order?
 
@@ -1033,3 +1034,16 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 - Keep the second-counting tests, required only when the file runs alone: Still flaky beside other work
 - Keep as is; rerun on failure: A suite that fails on a correct change
+
+---
+
+### When should the runs at work on this machine be converted to the new log?
+
+> Skip the conversion; run only the live trial in a scratch repo
+
+**Why:** I don't want to destroy live runs
+
+**Not chosen:**
+
+- Now, for real, in each run's own folder: A parked run on the old plugin splits its record
+- Now, on copies only; the real folders wait until each run resumes after the release: More work than c

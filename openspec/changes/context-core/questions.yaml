@@ -4000,3 +4000,49 @@ entries:
       via: "chat"
       message: null
       key: null
+  - id: "q111"
+    type: "decision"
+    phase: "build"
+    scope: "slices"
+    kind: "question"
+    status: "settled"
+    opened_by: "q108"
+    replaces: null
+    asked: "2026-12-18T01:48:49Z"
+    question: "When should the runs at work on this machine be converted to the new log?"
+    background: "Two runs hold a ledger in their own folder; the rest hold theirs in change folders. The old plugin is still installed, so a converted run would split its record."
+    options:
+      a: "Now, for real, in each run's own folder"
+      b: "Now, on copies only; the real folders wait until each run resumes after the release"
+      c: "Skip the conversion; run only the live trial in a scratch repo"
+    pros:
+      a: "Proves the real runs"
+      b: "Proves each run converts, touches nothing"
+      c: "No risk to live runs, least work"
+    cons:
+      a: "A parked run on the old plugin splits its record"
+      b: "More work than c"
+      c: "No proof that the real runs convert"
+    recommended: "b"
+    reason: "copies prove the conversion and leave live runs untouched"
+    stakes: "S11 waits on it"
+    stopped: null
+    holds_up: "S11"
+    predicted_answer: "b"
+    predicted_outcome: "S11 converts copies"
+    answer:
+      choice: "c"
+      text: null
+      why: "I don't want to destroy live runs"
+      by: "owner"
+      rule: null
+      at: "2026-12-18T01:48:53Z"
+    thoughts: "Task 11.1 and the Done when of S11 drop the conversion; the dry run already showed what would convert"
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
