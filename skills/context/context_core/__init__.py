@@ -650,7 +650,7 @@ class State:
         self.states = {}       # record id -> the newest state word a status set on it
         self.waiting = []      # ids of the records that wait for a record of the type their type file names
         self.named = {}        # record id -> {type name -> the records of that type that name it, in log order}
-        self.replaced_by = {}  # record id -> the id of the newest record of its type that replaces it
+        self.replaced_by = {}  # record id -> the id of the newest record that replaces it
         for spec in known.values():
             for rule in spec.get("replay") or []:
                 setattr(self, rule["map"] if rule["rule"] == "chain" else rule["list"],
@@ -760,7 +760,10 @@ def replay(records):
                 if isinstance(word, str) and word in listed:
                     state.states[target] = word
         replaces = body.get(spec["replace_field"]) if spec.get("replace_field") else None
-        if isinstance(replaces, str) and replaces in by_id and by_id[replaces].get("type") == type_name:
+        # A record replaces a record of any type that can be replaced: a question replaces a decision
+        # when a choice of the agent turns out to be the owner's, and a decision replaces a question.
+        if (isinstance(replaces, str) and replaces in by_id
+                and (known.get(by_id[replaces].get("type")) or {}).get("replace_field")):
             state.replaced_by[replaces] = ident
         for target in about:
             if target in by_id and by_id[target].get("type") == type_name:

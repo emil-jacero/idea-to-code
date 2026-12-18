@@ -107,6 +107,10 @@ The converter SHALL write `asked_in` of an entry as a `status` `sent` on its rec
 - **WHEN** an old entry replaces another one
 - **THEN** its new record holds the id of the new record of the other one in `replaces`
 
+#### Scenario: A choice that an entry in question form replaced
+- **WHEN** an old entry of the kind `question`, settled by the agent, replaces an old entry of the kind `choice`
+- **THEN** the `question` holds the id of the `decision` in `replaces`, and the decisions print shows the answer of the question and not the pick of the replaced decision
+
 #### Scenario: A dropped entry
 - **WHEN** an old entry has the status `dropped`
 - **THEN** the log holds its record and a `status` `dropped` that names it

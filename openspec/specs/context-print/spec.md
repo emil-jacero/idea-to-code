@@ -91,6 +91,10 @@ TBD - created by archiving change context-core. Update Purpose after archive.
 - **WHEN** a question was replaced by a later question that was answered
 - **THEN** the print holds the later answer and not the replaced question
 
+#### Scenario: A question that replaces a decision
+- **WHEN** a decision of the agent was replaced by a later question that the owner answered
+- **THEN** the print holds the answer of the owner and not the replaced decision
+
 #### Scenario: Agent decisions with no doubt
 - **WHEN** the run holds a decision of the agent with no doubt
 - **THEN** the exit code is 1, standard error says that a doubt is missing, and no file is written

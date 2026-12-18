@@ -89,7 +89,7 @@ A record is never edited. A later record names the earlier one in `about`:
 
 - An `answer` names its question; the question is settled.
 - A `status` names a record and sets its state, when the type file of the named record lists that state.
-- A record with a `replaces` field replaces the earlier record of its type (`replace_field` of the type file).
+- A record with a `replaces` field replaces the earlier record that the field names (`replace_field` of the type file), when the type of that record can be replaced too: its type file holds a `replace_field`. So a `question` and a `decision` replace each other: a question replaces a choice of the agent that turns out to be the owner's, and a decision replaces a question. A `replaces` that names a record of another type is no replacement.
 - A record that names an earlier record of the same type starts or extends a chain; a `chain` replay rule keeps the newest value of the chain.
 - A `question` or `decision` with `opened_by` names the record that opened it.
 
@@ -104,7 +104,7 @@ A field that a type file marks `names: about` is added to `about` by the core wh
 | `states` | The newest state word each `status` (with no `part`) set on a record, when the named record's type lists it. |
 | `waiting` | Records whose type file has `waits_for` and that no record of that type names. Only `proposal` sets `waits_for` (it waits for a `confirm`). |
 | `named` | For each id, the records that name it, by type, in log order. |
-| `replaced_by` | For each id, the newest record of the same type whose `replace_field` names it. |
+| `replaced_by` | For each id, the newest record whose `replace_field` names it, when the type file of the named record holds a `replace_field` too. |
 | each `list` or `map` of a `replay` rule | The rule of its kind. See the type-file format. |
 
 The lists and maps the built types add: `open_questions`, `needs_why` (question), `second_looks` (decision), `critical` (critical), `artifact_states` (artifact), and `marks` (claim).
@@ -246,7 +246,7 @@ About: any record. States a status may set: `kept`.
 | `doubt` | string | no | any | What could make it wrong. The decisions print needs one on at least one of the decisions that count for it: by `agent`, with a `scope` of a level (not `flow`, not none), and replaced by no later decision. |
 | `scope` | string | no | `product`, `architecture`, `program-design`, `flow`, `slices` | The level of the decision. |
 | `opened_by` | string | no | a record id | The record that opened it. Added to `about`. |
-| `replaces` | string | no | a record id | The decision it replaces. Added to `about`. |
+| `replaces` | string | no | a record id | The decision or the question it replaces. Added to `about`. |
 | `evidence` | list of strings | no | any | Paths of evidence folders. |
 | `rule` | string | no | any | Name of the rule, with `by` `rule`. |
 
@@ -361,7 +361,7 @@ About: any record. States a status may set: `sent`, `dropped`, `kept`.
 | `holds_up` | string | no | any | What this holds up. |
 | `scope` | string | no | `product`, `architecture`, `program-design`, `flow`, `slices` | The level of the question. |
 | `opened_by` | string | no | a record id | The record that opened it. Added to `about`. |
-| `replaces` | string | no | a record id | The question it replaces. Added to `about`. |
+| `replaces` | string | no | a record id | The question or the decision it replaces. Added to `about`. |
 | `evidence` | list of strings | no | any | Paths of evidence folders. |
 | `predicted` | string | no | any | The label the agent expects. Not on a card. |
 
@@ -426,7 +426,7 @@ A type file is `skills/context/context_core/types/<name>.yaml`. `types()` loads 
 | `state_field` | string | Marks the type as the one that sets states (`status`): the body field that holds the state word. |
 | `part_field` | string | With `state_field`: the body field that, when set, makes the record a note on a part. |
 | `part_states` | list | With `part_field`: the state words allowed on a note on a part. |
-| `replace_field` | string | The body field that names the record of the same type that this record replaces. Fills `replaced_by`. |
+| `replace_field` | string | The body field that names the record that this record replaces: a record of any type whose type file holds a `replace_field`. Fills `replaced_by`. |
 | `waits_for` | string | A record of this type waits (in `State.waiting`) until a record of the named type names it. |
 | `replay` | list | Replay rules. See below. |
 | `run` | map | Marks the type as the one that holds the events of a run: `phase` (`when`: body values to match, `field`: the body field that gives the step) and `session` (the body field that holds the session id). |

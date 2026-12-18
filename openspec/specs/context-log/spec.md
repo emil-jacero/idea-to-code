@@ -208,6 +208,18 @@ The core SHALL read the lines of `log.jsonl` in order and give the state of the 
 - **WHEN** a later decision replaces the decision that waits
 - **THEN** the earlier decision no longer waits for a second look
 
+#### Scenario: A question replaces a decision
+- **WHEN** a question names an earlier decision in `replaces`
+- **THEN** the replayed state holds the decision as replaced by the question, and a decision that waited for a second look no longer waits
+
+#### Scenario: A decision replaces a question
+- **WHEN** a decision names an earlier open question in `replaces`
+- **THEN** the question is not open
+
+#### Scenario: A record of a type that cannot be replaced
+- **WHEN** a question names a `want` in `replaces`
+- **THEN** the replayed state holds no replacement
+
 #### Scenario: A claim that names an earlier claim updates it
 - **WHEN** a claim with `about` set to an earlier claim is appended with another mark
 - **THEN** the replayed state holds the later mark for that claim
@@ -217,7 +229,7 @@ The core SHALL read the lines of `log.jsonl` in order and give the state of the 
 - **THEN** the replayed state does not list it, and before the status it did
 
 ### Requirement: The replay rule is general
-The replay rule SHALL be general, so that a type added later needs no change of the core: it SHALL follow any `about` link of any type; a status SHALL set on a record only a state that the record's type file lists; a record whose type file names a type that it waits for SHALL wait until a record of that type names it; and a later record of the same type that names an earlier one SHALL update it.
+The replay rule SHALL be general, so that a type added later needs no change of the core: it SHALL follow any `about` link of any type; a status SHALL set on a record only a state that the record's type file lists; a record whose type file names a type that it waits for SHALL wait until a record of that type names it; and a later record of the same type that names an earlier one SHALL update it. A record that names an earlier record in the replace field of its type file SHALL replace it when the type file of the earlier record holds a replace field too, whatever the two types are.
 
 #### Scenario: A new type file needs no change of the core
 - **WHEN** a type file of a new type that lists the state `done` is added to the types folder, and a record of that type and a status `done` that names it are appended

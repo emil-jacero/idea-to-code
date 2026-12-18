@@ -511,6 +511,52 @@ class ReplayDecisionTest(S5Base):
         self.assertEqual(self.state().second_looks, [])
 
 
+class ReplaceAcrossTypesTest(S5Base):
+    """Requirement Replay finds what is open: a `question` and a `decision` replace each other. The
+    Idea phase writes a question that replaces a choice of the agent when the choice turns out to be
+    the owner's, and the converter writes one for an old choice that an entry in question form replaced."""
+
+    def decision(self, **extra):
+        return self.add("decision", dict({"ask": "Where?", "choice": DECISION_CHOICES, "pick": "A", "reason": "r"},
+                                         **extra))
+
+    def test_a_question_replaces_a_decision(self):
+        """Scenario: A question replaces a decision
+        Fails when: the replay counts a replacement only between two records of one type, so a
+        decision that a later question names in `replaces` still stands."""
+        decision = self.decision()
+        question = self.question("Where, in your view?", replaces=decision)
+        self.assertEqual(self.state().replaced_by.get(decision), question)
+
+    def test_a_decision_replaces_a_question(self):
+        """Scenario: A decision replaces a question
+        Fails when: an open question that a later decision names in `replaces` is still open."""
+        question = self.question()
+        decision = self.decision(replaces=question)
+        state = self.state()
+        self.assertEqual(state.replaced_by.get(question), decision)
+        self.assertEqual(state.open_questions, [])
+
+    def test_a_later_question_ends_the_second_look(self):
+        """Scenario: A later question ends the second look
+        Fails when: a decision that waits for a second look still waits after a question replaced it."""
+        first = self.question("Which one first?")
+        self.add("answer", {"choice": "A", "why": "w"}, by="owner", about=[first])
+        decision = self.decision(opened_by=first)
+        second = self.question("Which one now?", replaces=first)
+        self.add("answer", {"choice": "B", "why": "w"}, by="owner", about=[second])
+        self.assertEqual(self.state().second_looks, [decision])
+        self.question("Where, in your view?", replaces=decision)
+        self.assertEqual(self.state().second_looks, [])
+
+    def test_a_record_of_a_type_with_no_replace_field_is_not_replaced(self):
+        """Fails when: a `replaces` that names a record of a type that cannot be replaced (a `want`)
+        counts as a replacement."""
+        want = self.add("want", {"text": "w"})
+        self.question(replaces=want)
+        self.assertEqual(self.state().replaced_by, {})
+
+
 class ReplayOtherRulesTest(S5Base):
     def test_a_claim_that_names_an_earlier_claim_updates_it(self):
         body = {"claim": "The gate runs first", "mark": "open", "source": "skills/x.py:3"}
