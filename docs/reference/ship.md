@@ -237,7 +237,7 @@ The roads of an answer of `ship.py merge` and of `ship.py checks` other than `me
 | Comes out | The change folder in the archive, its delta specs folded into the repo's main specs, in one archive commit on the change's own branch, pushed. The body of the pull request links the archived folder. The checks of the push are green or none. |
 | Stops for the owner | A commit that the owner has not seen; a push of the archive commit that did not arrive (`not pushed`); no archived folder to link, or a failed edit of the body; red checks of the archive push, a conflict that the host reports after the archive, or checks of that push that still run after four waits, which verify cannot take back. |
 
-The roads of a failed answer of this stage, and the paragraph After the archive commit, are in [`FAILURES.md`](../../skills/ship/FAILURES.md) of the ship command.
+The roads of an answer of `ship.py merge` and of `ship.py checks` other than `merge: clean`, `checks: green` and `checks: none`, and the paragraph After the archive commit, are in [`FAILURES.md`](../../skills/ship/FAILURES.md) of the ship command. The roads of `ship.py unseen` and of a failed edit of the body link stay in [`SKILL.md`](../../skills/ship/SKILL.md) of the ship command.
 
 1. The session tests the merge again with `ship.py merge --base <Base>`. On `merge: conflict` it archives
    nothing and takes the road of the stage Push and checks for a conflict, which ends at item 1 of the stage

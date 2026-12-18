@@ -65,8 +65,8 @@ A *workspace* is a folder that holds the checkouts of several repos, each with i
 and no product code of its own. It may be a git repo or a plain folder. A git repo with no child repo
 whose `i2c.yaml` holds the block `workspace` stays a workspace when the owner answers workspace to
 the question on its kind. Setup names the kind of a folder first, before any question and any write;
-a *child repo* is an immediate child folder that is a git repo. The rules of the setup of a workspace
-stand in [`WORKSPACE.md`](../../skills/setup/WORKSPACE.md) of the setup skill:
+a *child repo* is an immediate child folder that is a git repo. The kind of a folder is named in
+[`SKILL.md`](../../skills/setup/SKILL.md) of the setup skill, by these rules:
 
 - A folder whose `i2c.yaml` holds the block `workspace` is a workspace, with no question, except a
   git repo with no child repo: that folder gets one question, workspace or repo, before any write,
@@ -75,6 +75,9 @@ stand in [`WORKSPACE.md`](../../skills/setup/WORKSPACE.md) of the setup skill:
   confirms it. A folder that is no git repo and holds none stops setup.
 - A git repo with child repos gets one question, workspace or repo, before any write.
 - Any other git repo is a repo, with no question.
+
+The steps of a setup in a workspace, the path of a workspace, stand in
+[`WORKSPACE.md`](../../skills/setup/WORKSPACE.md) of the setup skill.
 
 In a workspace, setup asks four questions in place of the questions of a repo: Plannotator
 (`global.plannotator`), the autonomy (`global.autonomy`), the OpenSpec store
