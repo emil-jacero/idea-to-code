@@ -23,22 +23,22 @@ The Idea phase SHALL look for the unknowns of the idea before its first question
 
 #### Scenario: A decided small change
 - **WHEN** the Idea phase runs on a small change that holds no open decision
-- **THEN** its first answer holds the `Unknowns:` list, and the ledger of the run holds each line as a claim
+- **THEN** its first answer holds the `Unknowns:` list, and the log of the run holds each line as a claim
 
 ### Requirement: An unknown is written as a guess before its lookup
-The session SHALL write each line of the list into the ledger before it looks the line up, as a claim with the mark `open` that states the guess of the session. After the lookup the claim SHALL hold the mark `true` or `false` and its source. A fact that the session learned by a read, with no guess on it before that read, is not an unknown: its claim SHALL hold its mark and its source from the start, never the mark `open`, and the `Unknowns:` list SHALL hold no line for it.
+The session SHALL write each line of the list into the log before it looks the line up, as a `claim` record with the mark `open` that states the guess of the session. After the lookup a later `claim` record that names the guess SHALL hold the mark `true` or `false` and its source. A fact that the session learned by a read, with no guess before it, is no unknown: its claim holds its mark and its source from the start, and the list holds no line for it.
 
 #### Scenario: The guess comes first
 - **WHEN** the session does not know whether a released config holds an old key
-- **THEN** the ledger holds the claim "No released config holds the old key" with the mark `open` before any lookup of it
+- **THEN** the log holds the claim "No released config holds the old key" with the mark `open` before any lookup of it
 
 #### Scenario: The lookup settles the guess
 - **WHEN** the lookup of that claim finds a released config that holds the old key
-- **THEN** the claim holds the mark `false` and the file and the line that show it
+- **THEN** a later claim that names it holds the mark `false` and the file and the line that show it
 
 #### Scenario: A fact learned by a read
 - **WHEN** the session learns the test command of the repo by reading a file of the repo, and held no guess on it before that read
-- **THEN** the ledger holds that claim with its mark and that file as its source from the start, never with the mark `open`, and the `Unknowns:` list holds no line for it
+- **THEN** the log holds that claim with its mark and that file as its source from the start, never with the mark `open`, and the `Unknowns:` list holds no line for it
 
 ### Requirement: Each unknown is settled by a read, a research run or an experiment
 The session SHALL settle each unknown. It SHALL read the repo, the tools or the docs where that gives a source. Where reading gives none, it SHALL start a research run. Where an experiment can run and the answer is not clear from reading, it SHALL run the experiment: a prototype or a runnable check. With `repo.side_steps` set to `off`, the session SHALL start no research run and no experiment, and SHALL put each unknown that reading does not settle to the owner as a question.
@@ -75,10 +75,10 @@ An unknown SHALL count as settled when the session can state its claim with a so
 - **THEN** the claim keeps the mark `open`, no third pass starts, and the grill asks the owner
 
 ### Requirement: The write stage settles each unknown that it meets
-The write stage SHALL settle each unknown that it meets before it writes the change, as the grill does. It SHALL write the unknown into the ledger as a claim with the mark `open` before its lookup.
+The write stage SHALL settle each unknown that it meets before it writes the change, as the grill does. It SHALL write the unknown into the log as a claim with the mark `open` before its lookup.
 
 #### Scenario: A new unknown in the write stage
-- **WHEN** the write stage meets a fact that the design rests on, that no claim of the ledger states, and that the session cannot state with a source yet
+- **WHEN** the write stage meets a fact that the design rests on, that no claim of the log states, and that the session cannot state with a source yet
 - **THEN** it writes the fact as a claim with the mark `open`, and settles it before it writes the change
 
 ### Requirement: One file holds the rule of the unknowns
