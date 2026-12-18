@@ -200,6 +200,10 @@ The core SHALL read the lines of `log.jsonl` in order and give the state of the 
 - **WHEN** a status `kept` names the decision that waits
 - **THEN** the decision no longer waits for a second look
 
+#### Scenario: A kept status on a question
+- **WHEN** a status `kept` names a question
+- **THEN** the append succeeds, the question stays as open or as settled as it was, and no record waits for a second look
+
 #### Scenario: A later decision ends the second look
 - **WHEN** a later decision replaces the decision that waits
 - **THEN** the earlier decision no longer waits for a second look

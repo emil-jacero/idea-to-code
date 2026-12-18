@@ -440,6 +440,16 @@ class ReplayQuestionTest(S5Base):
         self.add("answer", {"choice": "A"}, about=[q])
         self.assertEqual(self.state().open_questions, [])
 
+    def test_a_kept_status_on_a_question_is_written_and_settles_nothing(self):
+        """Fails when: the type `question` does not list the state `kept`, so a status `kept` that
+        names a question is refused, or that status closes an open question or adds a second look."""
+        q = self.question()
+        self.add("status", {"state": "kept", "why": "still right"}, about=[q])
+        state = self.state()
+        self.assertEqual([r["body"].get("state") for r in state.named[q]["status"]], ["kept"])
+        self.assertEqual(state.open_questions, [q])
+        self.assertEqual(state.second_looks, [])
+
     def test_a_dropped_question_is_not_open(self):
         q = self.question()
         other = self.question("Another one?")

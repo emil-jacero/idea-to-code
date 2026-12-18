@@ -340,7 +340,7 @@ About: no record. A proposal waits (`waits_for: confirm`): it is in `State.waiti
 
 A question put to the owner, in the chat or the Inbox.
 
-About: any record. States a status may set: `sent`, `dropped`.
+About: any record. States a status may set: `sent`, `dropped`, `kept`.
 
 | Field | Type | Required | Allowed values | Meaning |
 | --- | --- | --- | --- | --- |
@@ -373,6 +373,8 @@ Replay:
 
 `context-record add question` refuses a question whose first line (see `first_line_key`) equals that of an open question of the run.
 
+A status `kept` on a question is a note that its answer was looked at again and stands. No rule of the replay reads it: the question stays as open or as settled as it was, and no question waits for a second look. `context-print decisions` prints its why on the `**Kept:**` line of the question, and `context-convert` writes one for each keep of an old entry of the kind `question`. Version 2 of the type file added the state.
+
 A **card** is a question of the kind `multi`: the owner ticks none, one or several boxes. `add question --kind multi` takes a `--detail` after each `--choice` and `--recommended-picks` (and `--predicted-picks`) once for each label. The type file refuses, with exit 1, nothing written, each cause on a line of standard error: on a card a `pro`, a `con`, a `recommended`, a `predicted`, or no `recommended_picks`; a box labelled `None of these` in any case (the label stands once, in the type file: the prints add that box last); a label that holds a dash with a space on each side, which the Inbox reads as the start of the detail; two boxes with one label; a pick that is no label; `None of these` beside another label; and a `detail`, `recommended_picks` or `predicted_picks` on a question of another kind. A question that replaces a card is written as a card again.
 
 ### status
@@ -392,7 +394,7 @@ About: any record. States a status may set: none.
 Rules the core applies (`state_field: state`, `part_field: part`, `part_states: [off, fault]`):
 
 - With `part` set, `state` must be `off` or `fault`.
-- With no `part`, the status must name at least one record, and each named record's type must list the state (a status `sent` on a question, `dropped` on a question or critical, `kept` on a decision).
+- With no `part`, the status must name at least one record, and each named record's type must list the state (a status `sent` on a question, `dropped` on a question or critical, `kept` on a decision or a question).
 - A status with no `part` sets `state` for replay in `states`.
 
 The `card` field is kept as written, because the check keeps a field that the type file does not list. `context-record add` would refuse `--card` as an unknown option, and a body-file key `card` as an unknown field.
@@ -1221,7 +1223,7 @@ Writes. `<run folder>/log.jsonl`, through `context_core.append`. Every record is
 | `asked_in` | A `status` `sent` with `ref` `<message id>/<key>`; a send in the chat has no ref. |
 | `replaces`, `opened_by` | The same fields of the new record, as the new ids. |
 | Status `dropped` | A `status` `dropped`. |
-| `kept` | A `status` `kept` for each keep, with its why. |
+| `kept` | A `status` `kept` for each keep, with its why, on the `decision` or the `question` of the entry. |
 | `second_look` | No record: the replay finds the second look from the links. |
 | Claim | A `claim` with its mark, source and `read_at`, at the oldest time of the run. |
 | `critical` mark | A `critical`; a dropped one also a `status` `dropped` by who dropped it. |

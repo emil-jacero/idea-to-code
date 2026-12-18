@@ -115,6 +115,10 @@ The converter SHALL write `asked_in` of an entry as a `status` `sent` on its rec
 - **WHEN** an old entry holds two keeps in `kept`
 - **THEN** the log holds two `status` `kept` records on its `decision`, one for each keep, with the why of each
 
+#### Scenario: A kept question
+- **WHEN** an old entry of the kind `question` holds a keep in `kept`
+- **THEN** the log holds a `status` `kept` on its `question` with the why of the keep, and the decisions print shows that why on a `**Kept:**` line of the question
+
 #### Scenario: An entry that waits for a second look
 - **WHEN** an old entry holds a `second_look` mark
 - **THEN** the log holds no record for the mark, and `context-record check --settled` finds the second look from the links
