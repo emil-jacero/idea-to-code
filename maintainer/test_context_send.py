@@ -1734,5 +1734,485 @@ class DoneWhenStageTest(StageBase):
                         printed.stdout)
 
 
+
+# Slice S5 of message-tool: the option `--slice` of `stage`, and the checklist that the command builds for
+# every message it sends. Expected values come from the delta spec context-send of the change (A stage of
+# the build names its slice; The command builds the checklist of the thread; A step of a slice follows the
+# log and the task file), from the delta spec plannotator-inbox (The checklist of a build holds one step per
+# slice), and from the block The send command of the interface sheet. The states of a step and the limit of
+# twelve steps come from evidence/plannotator-script-command/help.md (todo, doing, done; at most 12 steps).
+# The change folders of these tests are made up.
+#
+# Assumptions:
+# - The checklist is the list `steps` of the JSON on standard input of the stand-in, each step an object
+#   with `step` (its name) and `status`, in the form of the evidence file. A step that is neither doing nor
+#   done is `todo`.
+# - The change folder of a run is `openspec/changes/<name of the run folder>/` under the working folder of
+#   the command, the root of the scratch checkout. Its slices are the headings `### S<n>: <title>` of the
+#   section `## Slices` of its `design.md`, and the section of slice S<n> in `tasks.md` is the section
+#   `## <n>. <title>`, whose boxes are `- [ ]` and `- [x]` lines, as in the change folder of message-tool.
+# - "The first stage of the build" is a `stage` record in the phase `build`. The setup writes the stage
+#   records and the events with `context-record add`, so that each test fails on the checklist and not on
+#   the option `--slice`, and so that an opener of Intake (slice S6) does not change what the tests read.
+# - A slice whose boxes are all ticked is `done` even when the newest `stage` record names it, as the
+#   scenario A change with four slices gives: the message of the closed slice S2 shows `Build: S2` done
+#   while the newest stage (Code of S2) still names it.
+# - The scenario The first stage of a build names the opener of a build, which slice S6 adds: these tests
+#   read the checklist from a free message sent after the first `stage` record of the build.
+# - A slice is refused in any form other than `S` and a number: the refusal names the form `S<n>` on
+#   standard error.
+SLICE_TITLES = ("The first sighting", "The night report", "The second camera", "The weekly sum",
+                "The map of the burrows", "The battery alarm", "The export", "The archive", "The old nights")
+
+
+def design_text(count):
+    lines = ["# Design: the camera trap", "", "## Context", "", "The camera trap writes one sighting a night.",
+             "", "## Slices", ""]
+    for number in range(1, count + 1):
+        lines += ["### S%d: %s" % (number, SLICE_TITLES[(number - 1) % len(SLICE_TITLES)]),
+                  "Delivers: A sighting is kept",
+                  "Seam: The report command",
+                  "Depends on: %s" % ("S%d" % (number - 1) if number > 1 else "none"), ""]
+    return "\n".join(lines)
+
+
+def tasks_text(sections):
+    """`tasks.md` with one section per slice: `sections` holds `(ticked, total)` for each section."""
+    lines = ["# Tasks", ""]
+    for number, (ticked, total) in enumerate(sections, 1):
+        lines += ["## %d. %s" % (number, SLICE_TITLES[(number - 1) % len(SLICE_TITLES)]), ""]
+        for task in range(1, total + 1):
+            lines.append("- [%s] %d.%d Write part %d of the slice" % ("x" if task <= ticked else " ", number,
+                                                                     task, task))
+        lines.append("")
+    return "\n".join(lines)
+
+
+class ChecklistBase(StageBase):
+    def change_folder(self, sections, name="my-run"):
+        """A change folder in the scratch checkout, with one slice in `design.md` and one section in
+        `tasks.md` for each `(ticked, total)` of `sections`."""
+        folder = os.path.join(self.repo, "openspec", "changes", name)
+        os.makedirs(folder)
+        with open(os.path.join(folder, "design.md"), "w", encoding="utf-8") as f:
+            f.write(design_text(len(sections)))
+        with open(os.path.join(folder, "tasks.md"), "w", encoding="utf-8") as f:
+            f.write(tasks_text(sections))
+
+    def event(self, kind, step):
+        self.record("add", "event", "--kind", kind, "--step", step)
+
+    def stage_record(self, name, slice_=None):
+        self.record("add", "stage", "--name", name, *(["--slice", slice_] if slice_ else []))
+
+    def build_started(self):
+        """A run with a thread whose Idea phase ended and whose build started, the stand-in set to take one
+        free message."""
+        self.say_ready()
+        self.event("ended", "idea")
+        self.event("started", "build")
+
+    def steps_of(self, done):
+        """The steps of the one send, as `(step, status)` pairs."""
+        calls = self.calls()
+        self.assertEqual(len(calls), 1, done.stdout + done.stderr)
+        steps = self.sent_json(calls[0]).get("steps")
+        self.assertIsInstance(steps, list, "the send holds no list `steps`: %s" % calls[0]["stdin"])
+        return [(s.get("step"), s.get("status")) for s in steps]
+
+    def assert_steps(self, done, expected):
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.steps_of(done), expected)
+
+
+FOUR_PHASES_IDEA_DOING = [("Idea", "doing"), ("Build", "todo"), ("Verify", "todo"), ("Ship", "todo")]
+FOUR_PHASES_BUILD_DOING = [("Idea", "done"), ("Build", "doing"), ("Verify", "todo"), ("Ship", "todo")]
+
+
+class StageOfSliceTest(ChecklistBase):
+    def test_tests_first_with_slice_s2_writes_the_name_and_the_slice_into_the_record(self):
+        # Scenario: A stage of a slice
+        # Fails when: `stage "Tests first" --slice S2` in a run of the build is refused, writes no `stage`
+        # record, or writes one that lacks the name `Tests first` or the slice `S2`.
+        self.build_started()
+        done = self.stage("Tests first", "--slice", "S2")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        body = self.one_stage_record()["body"]
+        self.assertEqual((body.get("name"), body.get("slice")), ("Tests first", "S2"))
+
+    def test_a_slice_of_two_digits_is_taken(self):
+        # Scenario: A stage of a slice
+        # Fails when: `--slice S12`, a slice whose number has two digits and so is still of the form
+        # `S<n>`, is refused or written as another slice.
+        self.build_started()
+        done = self.stage("Code", "--slice", "S12")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.one_stage_record()["body"].get("slice"), "S12")
+
+
+class SliceInAnotherFormTest(ChecklistBase):
+    def assert_refused(self, form):
+        self.build_started()
+        before = self.log_bytes()
+        done = self.stage("Code", "--slice", form)
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertIn("S<n>", done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+        self.assert_not_called()
+
+    def test_slice_two_exits_2_names_the_form_and_leaves_the_log_unchanged(self):
+        # Scenario: A slice in another form
+        # Fails when: `stage Code --slice two` exits other than 2, writes to the log, calls Plannotator, or
+        # exits 2 with no word of the form `S<n>` (as an unknown option does).
+        self.assert_refused("two")
+
+    def test_a_slice_in_small_letters_is_refused(self):
+        # Scenario: A slice in another form
+        # Fails when: `--slice s2`, one letter away from the form `S<n>`, is taken, or refused without the
+        # form `S<n>` named on standard error.
+        self.assert_refused("s2")
+
+    def test_a_slice_with_no_number_is_refused(self):
+        # Scenario: A slice in another form
+        # Fails when: `--slice S`, the letter of the form with no number, is taken, or refused without the
+        # form `S<n>` named on standard error.
+        self.assert_refused("S")
+
+
+class BeforeTheBuildTest(ChecklistBase):
+    def test_a_free_message_in_the_idea_phase_holds_four_steps_with_idea_doing(self):
+        # Scenario: Before the build
+        # Fails when: a message sent in a run whose only `started` event has the step `idea` carries no
+        # checklist, or one other than `Idea` doing and `Build`, `Verify` and `Ship` to do, in that order.
+        self.say_ready()
+        self.assert_steps(self.say(), FOUR_PHASES_IDEA_DOING)
+
+    def test_a_change_folder_before_the_first_stage_of_the_build_adds_no_slice_step(self):
+        # Scenario: Before the build
+        # Fails when: the change folder of the run, which the Idea phase writes, adds a step `Build: S<n>`
+        # before the first stage of the build.
+        self.say_ready()
+        self.stage_record("Write")
+        self.change_folder([(0, 2)] * 4)
+        self.assert_steps(self.say(), FOUR_PHASES_IDEA_DOING)
+
+    def test_a_build_with_no_stage_yet_holds_the_four_steps_with_build_doing(self):
+        # Scenario: Before the build
+        # Fails when: in a run whose build started and holds no `stage` record of the build yet, the
+        # checklist holds a step of a slice, or `Idea` is not done from its `ended` event and `Build` doing
+        # from its `started` event.
+        self.build_started()
+        self.change_folder([(0, 2)] * 4)
+        self.assert_steps(self.say(), FOUR_PHASES_BUILD_DOING)
+
+
+class FirstStageOfBuildTest(ChecklistBase):
+    def test_the_first_stage_of_a_build_of_four_slices_holds_seven_steps(self):
+        # Scenario: The first stage of a build
+        # Fails when: after the first stage of the build of a change with four slices, the checklist does
+        # not hold exactly `Idea` done, `Build: S1` to `Build: S4` to do, `Verify` and `Ship` to do, in that
+        # order.
+        self.build_started()
+        self.change_folder([(0, 3)] * 4)
+        self.stage_record("Intake")
+        self.assert_steps(self.say(), [("Idea", "done"), ("Build: S1", "todo"), ("Build: S2", "todo"),
+                                       ("Build: S3", "todo"), ("Build: S4", "todo"), ("Verify", "todo"),
+                                       ("Ship", "todo")])
+
+    def test_a_build_of_nine_slices_holds_twelve_steps_one_per_slice(self):
+        # Scenario: The first stage of a build
+        # Fails when: a change of nine slices, whose checklist of twelve steps does not pass twelve, does
+        # not get one step `Build: S<n>` for each slice between `Idea` and `Verify`.
+        self.build_started()
+        self.change_folder([(0, 2)] * 9)
+        self.stage_record("Intake")
+        expected = ([("Idea", "done")] + [("Build: S%d" % n, "todo") for n in range(1, 10)]
+                    + [("Verify", "todo"), ("Ship", "todo")])
+        self.assert_steps(self.say(), expected)
+
+
+class BuildOfFourSlicesTest(ChecklistBase):
+    def test_s1_done_s2_doing_s3_and_s4_to_do(self):
+        # Scenario: A build of four slices
+        # Fails when: with every box of section 1 ticked and the newest `stage` record naming S2, the
+        # checklist does not show `Build: S1` done, `Build: S2` doing and `Build: S3` and `Build: S4` to do.
+        self.build_started()
+        self.change_folder([(3, 3), (0, 4), (0, 2), (0, 3)])
+        self.stage_record("Intake")
+        self.stage_record("Tests first", "S1")
+        self.stage_record("Code", "S1")
+        self.stage_record("Tests first", "S2")
+        self.assert_steps(self.say(), [("Idea", "done"), ("Build: S1", "done"), ("Build: S2", "doing"),
+                                       ("Build: S3", "todo"), ("Build: S4", "todo"), ("Verify", "todo"),
+                                       ("Ship", "todo")])
+
+    def test_a_section_with_one_box_open_is_not_done(self):
+        # Scenario: A build of four slices
+        # Fails when: a slice whose section of `tasks.md` holds one open box among three is shown as done
+        # (the rule: done when every box of its section is ticked).
+        self.build_started()
+        self.change_folder([(2, 3), (0, 4), (0, 2), (0, 3)])
+        self.stage_record("Code", "S1")
+        self.stage_record("Tests first", "S2")
+        self.assert_steps(self.say(), [("Idea", "done"), ("Build: S1", "todo"), ("Build: S2", "doing"),
+                                       ("Build: S3", "todo"), ("Build: S4", "todo"), ("Verify", "todo"),
+                                       ("Ship", "todo")])
+
+    def test_only_the_newest_stage_makes_a_slice_doing(self):
+        # Scenario: A build of four slices
+        # Fails when: a slice that an older `stage` record names, and not the newest, is shown as doing.
+        self.build_started()
+        self.change_folder([(3, 3), (0, 4), (0, 2), (0, 3)])
+        self.stage_record("Tests first", "S3")
+        self.stage_record("Tests first", "S2")
+        self.assert_steps(self.say(), [("Idea", "done"), ("Build: S1", "done"), ("Build: S2", "doing"),
+                                       ("Build: S3", "todo"), ("Build: S4", "todo"), ("Verify", "todo"),
+                                       ("Ship", "todo")])
+
+
+class ChangeWithFourSlicesTest(ChecklistBase):
+    def test_the_message_of_the_closed_slice_s2_shows_s1_and_s2_done(self):
+        # Scenario: A change with four slices
+        # Fails when: the message of the closed slice S2, sent with every box of sections 1 and 2 ticked,
+        # does not show `Build: S1` and `Build: S2` done and `Build: S3` and `Build: S4` to do, or shows S2
+        # as doing because the newest `stage` record still names it.
+        self.build_started()
+        self.change_folder([(3, 3), (4, 4), (0, 2), (0, 3)])
+        self.stage_record("Tests first", "S2")
+        self.stage_record("Code", "S2")
+        done = self.say(text="S2 closed: the night report. S2 of 4 done · 7/12 tasks\n")
+        self.assert_steps(done, [("Idea", "done"), ("Build: S1", "done"), ("Build: S2", "done"),
+                                 ("Build: S3", "todo"), ("Build: S4", "todo"), ("Verify", "todo"),
+                                 ("Ship", "todo")])
+
+
+class NoChangeFolderTest(ChecklistBase):
+    def test_a_build_with_no_change_folder_holds_the_phases_alone_and_exits_0(self):
+        # Scenario: No change folder
+        # Fails when: in a build whose checkout holds no change folder of the name of the run folder, the
+        # send holds a step of a slice, lacks a step of a phase, or the command exits other than 0.
+        self.build_started()
+        self.stage_record("Tests first", "S1")
+        self.assert_steps(self.say(), FOUR_PHASES_BUILD_DOING)
+
+    def test_a_change_folder_of_another_name_is_not_read(self):
+        # Scenario: No change folder
+        # Fails when: the command reads the slices of a change folder whose name is not that of the run
+        # folder.
+        self.build_started()
+        self.change_folder([(0, 2)] * 4, name="other-run")
+        self.stage_record("Tests first", "S1")
+        self.assert_steps(self.say(), FOUR_PHASES_BUILD_DOING)
+
+
+class StepOfAPhaseTest(ChecklistBase):
+    def test_verify_is_doing_from_its_started_event_after_the_build_ended(self):
+        # Scenario: The first stage of a build (the rule: a step of a phase is doing from the `started`
+        # event of its step and done from its `ended` event)
+        # Fails when: after the build ended and verify started, `Verify` is not doing, a slice whose boxes
+        # are all ticked is not done, or `Ship` is not to do.
+        self.build_started()
+        self.change_folder([(2, 2)] * 4)
+        self.stage_record("Report and hand-off")
+        self.event("ended", "build")
+        self.event("started", "verify")
+        self.assert_steps(self.say(), [("Idea", "done"), ("Build: S1", "done"), ("Build: S2", "done"),
+                                       ("Build: S3", "done"), ("Build: S4", "done"), ("Verify", "doing"),
+                                       ("Ship", "todo")])
+
+    def test_every_phase_is_done_from_its_ended_event(self):
+        # Scenario: Before the build (the rule: a step of a phase is done from its `ended` event)
+        # Fails when: a phase whose `ended` event the log holds is not shown as done, Ship included.
+        self.build_started()
+        self.event("ended", "build")
+        self.event("started", "verify")
+        self.event("ended", "verify")
+        self.event("started", "ship")
+        self.event("ended", "ship")
+        self.assert_steps(self.say(), [("Idea", "done"), ("Build", "done"), ("Verify", "done"),
+                                       ("Ship", "done")])
+
+
+class EveryMessageCarriesTheChecklistTest(ChecklistBase):
+    def test_a_round_carries_the_checklist(self):
+        # Scenario: Done when (every message that the command sends carries the checklist built from the
+        # log and from `tasks.md`)
+        # Fails when: the message of a round sent with `ask` in the Idea phase carries no checklist, or one
+        # other than the four steps of the phases with `Idea` doing.
+        self.ready()
+        self.assert_steps(self.ask(), FOUR_PHASES_IDEA_DOING)
+
+    def test_a_round_in_a_build_carries_one_step_per_slice(self):
+        # Scenario: Done when (one step for each slice in a build)
+        # Fails when: the message of a round sent with `ask` during the build of a change with four slices
+        # does not carry one step `Build: S<n>` per slice with the state of each.
+        self.build_started()
+        self.answer({"result": result([ASK])})
+        self.change_folder([(2, 2), (0, 3), (0, 2), (0, 3)])
+        self.stage_record("Tests first", "S2")
+        self.assert_steps(self.ask(), [("Idea", "done"), ("Build: S1", "done"), ("Build: S2", "doing"),
+                                       ("Build: S3", "todo"), ("Build: S4", "todo"), ("Verify", "todo"),
+                                       ("Ship", "todo")])
+
+    def test_a_stage_opener_carries_the_checklist(self):
+        # Scenario: Done when (every message that the command sends carries the checklist)
+        # Fails when: the opener that `stage "Product design"` sends carries no checklist, or one other than
+        # the four steps of the phases with `Idea` doing.
+        self.stage_ready()
+        self.assert_steps(self.stage("Product design"), FOUR_PHASES_IDEA_DOING)
+
+
+
+# The fold of a checklist past twelve steps (the requirement "A checklist past twelve steps folds around the
+# open slices" of the delta spec context-send). The expected lists follow the order of the folds that the
+# requirement gives: `Verify` and `Ship` into `Verify and ship`, then the done slices into one step
+# `Build: S<first> to S<last>`, then the open slices furthest ahead into one last step of that form, each
+# fold only while the list still passes twelve steps.
+#
+# Assumptions:
+# - The progress line in the note of the step of the done slices has the form
+#   `S<n> of <total> done · <done>/<all> tasks` of skills/inbox/SKILL.md and of the scenario A build of
+#   eleven slices; `S<n>` is the last done slice, and `<done>` counts every ticked box of `tasks.md`, a
+#   ticked box of the slice in work included.
+# - A step of a fold has the state of what it folds: the done slices are `done`, the open slices furthest
+#   ahead are `todo`, and `Verify and ship` is `todo` while neither phase started.
+# - A build with one done slice gains no step by the fold of the done slices, so the folds go on to the
+#   open slices furthest ahead; the name of the step of that one slice is left open.
+def slice_steps(first, last, status="todo"):
+    return [("Build: S%d" % n, status) for n in range(first, last + 1)]
+
+
+class FoldBase(ChecklistBase):
+    def build_of(self, sections, slice_=None):
+        """A build of a change of one slice for each `(ticked, total)` of `sections`, past its first
+        stage; with `slice_`, the newest `stage` record names that slice. Returns the free message sent."""
+        self.build_started()
+        self.change_folder(sections)
+        self.stage_record("Intake")
+        if slice_:
+            self.stage_record("Tests first", slice_)
+        return self.say()
+
+    def note_of(self, done, name):
+        """The note of the step `name` of the one send."""
+        self.steps_of(done)
+        steps = self.sent_json(self.calls()[0])["steps"]
+        found = [s for s in steps if s.get("step") == name]
+        self.assertEqual(len(found), 1, "the send holds no one step %r: %s" % (name, steps))
+        return found[0].get("note") or ""
+
+
+class BuildOfElevenSlicesTest(FoldBase):
+    ELEVEN = [(3, 3)] * 3 + [(0, 4)] * 7 + [(0, 3)]
+
+    def test_eleven_slices_with_three_done_hold_eleven_steps_around_the_slice_in_work(self):
+        # Scenario: A build of eleven slices
+        # Fails when: with the first three of eleven slices done and the newest `stage` record naming S4,
+        # the send does not hold exactly `Idea` done, `Build: S1 to S3` done, `Build: S4` doing, `Build: S5`
+        # to `Build: S11` to do and `Verify and ship` to do, or still holds a step `Build` or `Build: S1`.
+        done = self.build_of(self.ELEVEN, "S4")
+        self.assert_steps(done, [("Idea", "done"), ("Build: S1 to S3", "done"), ("Build: S4", "doing")]
+                          + slice_steps(5, 11) + [("Verify and ship", "todo")])
+
+    def test_the_step_of_the_done_slices_holds_the_progress_line_in_its_note(self):
+        # Scenario: A build of eleven slices
+        # Fails when: the note of the step `Build: S1 to S3` does not hold the progress line
+        # `S3 of 11 done · 9/40 tasks` of a build of eleven slices and forty tasks with nine boxes ticked.
+        done = self.build_of(self.ELEVEN, "S4")
+        self.assertIn("S3 of 11 done · 9/40 tasks", self.note_of(done, "Build: S1 to S3"))
+
+
+class BuildOfTenSlicesWithNoneDoneTest(FoldBase):
+    def test_ten_slices_with_none_done_hold_twelve_steps_with_verify_and_ship(self):
+        # Scenario: A build of ten slices with none done
+        # Fails when: a build of ten slices with none done, whose list would hold thirteen steps, does not
+        # fold `Verify` and `Ship` into one step `Verify and ship`, or folds a slice as well.
+        done = self.build_of([(0, 2)] * 10)
+        self.assert_steps(done, [("Idea", "done")] + slice_steps(1, 10) + [("Verify and ship", "todo")])
+
+    def test_done_slices_keep_their_steps_when_verify_and_ship_bring_the_list_to_twelve(self):
+        # Scenario: A build of ten slices with none done (the rule: fold `Verify` and `Ship` first, and stop
+        # when twelve steps hold the list)
+        # Fails when: in a build of ten slices with S1 and S2 done, where `Verify and ship` alone brings the
+        # list to twelve steps, the done slices are folded too, or folded before `Verify` and `Ship`.
+        done = self.build_of([(2, 2)] * 2 + [(0, 2)] * 8, "S3")
+        self.assert_steps(done, [("Idea", "done"), ("Build: S1", "done"), ("Build: S2", "done"),
+                                 ("Build: S3", "doing")] + slice_steps(4, 10) + [("Verify and ship", "todo")])
+
+
+class BuildOfFourteenSlicesWithNoneDoneTest(FoldBase):
+    def test_fourteen_slices_with_none_done_fold_s10_to_s14_into_one_step(self):
+        # Scenario: A build of fourteen slices with none done
+        # Fails when: a build of fourteen slices with none done does not hold exactly twelve steps: `Idea`,
+        # `Build: S1` to `Build: S9`, `Build: S10 to S14` to do and `Verify and ship`.
+        done = self.build_of([(0, 2)] * 14)
+        self.assert_steps(done, [("Idea", "done")] + slice_steps(1, 9)
+                          + [("Build: S10 to S14", "todo"), ("Verify and ship", "todo")])
+
+    def test_eleven_slices_with_none_done_fold_the_last_two_into_one_step(self):
+        # Scenario: A build of fourteen slices with none done (the edge: the first build past ten slices
+        # with no done slice to fold)
+        # Fails when: a build of eleven slices with none done, which `Verify and ship` leaves at thirteen
+        # steps, does not fold the two open slices furthest ahead into `Build: S10 to S11`, or folds more.
+        done = self.build_of([(0, 2)] * 11)
+        self.assert_steps(done, [("Idea", "done")] + slice_steps(1, 9)
+                          + [("Build: S10 to S11", "todo"), ("Verify and ship", "todo")])
+
+
+class FoldOfTheDoneSlicesTest(FoldBase):
+    def test_eleven_slices_with_two_done_fold_no_open_slice(self):
+        # Scenario: A build of eleven slices (the rule: stop when twelve steps hold the list, after the
+        # fold of the done slices)
+        # Fails when: in a build of eleven slices with S1 and S2 done and S3 in work, where the fold of the
+        # done slices brings the list to twelve steps, the open slices furthest ahead are folded too.
+        done = self.build_of([(2, 2)] * 2 + [(0, 2)] * 9, "S3")
+        self.assert_steps(done, [("Idea", "done"), ("Build: S1 to S2", "done"), ("Build: S3", "doing")]
+                          + slice_steps(4, 11) + [("Verify and ship", "todo")])
+
+    def test_twelve_slices_with_two_done_fold_the_last_two_open_slices(self):
+        # Scenario: A build of eleven slices (the edge: one slice more than the fold of the done slices
+        # can hold in twelve steps)
+        # Fails when: in a build of twelve slices with S1 and S2 done and S3 in work, which the fold of the
+        # done slices leaves at thirteen steps, the two open slices furthest ahead are not folded into
+        # `Build: S11 to S12`, or the slice in work or the open slices next to it lose a step of their own.
+        done = self.build_of([(2, 2)] * 2 + [(0, 2)] * 10, "S3")
+        self.assert_steps(done, [("Idea", "done"), ("Build: S1 to S2", "done"), ("Build: S3", "doing")]
+                          + slice_steps(4, 10) + [("Build: S11 to S12", "todo"), ("Verify and ship", "todo")])
+
+    def test_one_done_slice_still_folds_the_open_slices_furthest_ahead(self):
+        # Scenario: A build of eleven slices (the edge: a fold of one done slice gains no step)
+        # Fails when: in a build of eleven slices with S1 done and S2 in work, the list passes twelve steps,
+        # or the two open slices furthest ahead are not folded into `Build: S10 to S11`.
+        done = self.build_of([(2, 2)] + [(0, 2)] * 10, "S2")
+        steps = self.steps_of(done)
+        self.assertEqual(len(steps), 12, steps)
+        self.assertEqual(steps[0], ("Idea", "done"))
+        self.assertEqual(steps[1][1], "done", steps)
+        self.assertTrue(steps[1][0].startswith("Build: S1"), steps)
+        self.assertEqual(steps[2:], [("Build: S2", "doing")] + slice_steps(3, 9)
+                         + [("Build: S10 to S11", "todo"), ("Verify and ship", "todo")])
+
+
+class AllThreeFoldsTest(FoldBase):
+    TWENTY = [(2, 2)] * 10 + [(1, 3)] + [(0, 3)] * 9
+
+    def test_twenty_slices_with_ten_done_fold_three_times_around_the_slice_in_work(self):
+        # Scenario: A build of fourteen slices with none done (the rule: all three folds, in their order)
+        # Fails when: in a build of twenty slices with S1 to S10 done and S11 in work, the list is not
+        # `Idea`, `Build: S1 to S10` done, `Build: S11` doing, `Build: S12` to `Build: S18` to do,
+        # `Build: S19 to S20` to do and `Verify and ship`.
+        done = self.build_of(self.TWENTY, "S11")
+        self.assert_steps(done, [("Idea", "done"), ("Build: S1 to S10", "done"), ("Build: S11", "doing")]
+                          + slice_steps(12, 18) + [("Build: S19 to S20", "todo"), ("Verify and ship", "todo")])
+
+    def test_the_progress_line_counts_every_ticked_box_of_the_build(self):
+        # Scenario: A build of eleven slices (the progress line of the build in the note of the step of the
+        # done slices)
+        # Fails when: the note of `Build: S1 to S10` does not hold `S10 of 20 done · 21/50 tasks` for twenty
+        # slices of fifty tasks, ten done with twenty boxes and one more box ticked in the slice in work.
+        done = self.build_of(self.TWENTY, "S11")
+        self.assertIn("S10 of 20 done · 21/50 tasks", self.note_of(done, "Build: S1 to S10"))
+
+
 if __name__ == "__main__":
     unittest.main()
