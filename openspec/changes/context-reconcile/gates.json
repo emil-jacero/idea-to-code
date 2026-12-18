@@ -30,10 +30,10 @@
       "open-finding",
       "changed-decision"
     ],
-    "reason": "Verify took seven passes and six fix rounds; the build report names disputed tests, bugs and stops; leads D194 to D233 stay in the debt log; q99, q100 and q105 replace entries of the scope architecture.",
+    "reason": "Verify took seven passes and six fix rounds; the build report names disputed tests, bugs and stops; leads D194 to D233 stay in the debt log; q99, q100 and q105 replace entries of the scope architecture. A second review, approved, covered the two archive fixes after q128 and q129.",
     "result": "approve",
     "comments": [],
-    "commit": "ca20f8b7105f0cf9ab824a1d669c96dce6d1e26d",
-    "datetime": "2026-12-18T11:56:16Z"
+    "commit": "34b18f9f9fda58e3e6a46115f09d7b14390c1c7b",
+    "datetime": "2026-12-18T12:33:27Z"
   }
 }
