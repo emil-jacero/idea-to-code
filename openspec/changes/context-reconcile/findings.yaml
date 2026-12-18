@@ -101,6 +101,49 @@ passes:
     hooks, check_tree, check_config, migrate_config, run_tests, start_worker); the
     read_at field of a lead and its ' at <commit>' in the resume Leads line are taken
     as asked by CODING_STANDARDS.md (a record naming a file and a line names its commit).
+- number: 3
+  kind: full
+  base: origin/context-leads
+  rules: openspec/verify.md
+  from: 5aa7603fafe7843e069b6de77782f5aa5b441eef
+  to: b59b9ae688168fac35ba19b48a966971cd695053
+  at: '2026-12-18T09:53:00Z'
+  ran:
+  - verify_rules
+  - unasked
+  - smell
+  - decisions
+  - docs
+  - openspec
+  - code_review
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - openspec/verify.md holds no active check and no rule; the unedited template is
+    already F1 of pass 1
+  - Round 2 behaviours (answer doubt field, lead read_at required when file names
+    a line, required_when_matches, resume read_at line) are each asked by the context-log,
+    context-leads and context-convert deltas and q115-q116; no unasked behaviour found
+  - Read the round 2 code and tests; four leads, no CWE weakness.
+  - Held the whole diff to the change-6 decisions (capture key v8, leads as debt notes
+    with no list or states, skill-text seam via check j, multi-choice ticks plus note,
+    budget behaviour tests) and q111-q116; q111/q112/q113/q114/q115 hold; q116 holds
+    in the type and converter but the decisions print ignores an answer's doubt (F56).
+  - Round 2 docs (lead read_at refusal, answer doubt, required_when_matches) true
+    in REFERENCE.md, verify.md, SKILL.md and context-system.md; two stale conversion
+    lines in context-system.md
+  - 79/79 tasks; fix round 2 (q115 read_at required with a line, q116 answer doubt)
+    held to the delta specs context-leads, context-log and context-convert, design.md
+    and REFERENCE.md; F43, F44 and F41 fixes hold; scenarios of the round each named
+    by a test, except the decisions-print clause of 'A doubt on an answer of the agent'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
 findings:
 - id: F1
   pass: 1
@@ -865,6 +908,189 @@ findings:
   cites: null
   why: Commit 54fa41f deletes four test files with no Tests-For trailer; the lock
     record in build-report.md answers it (keep).
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F52
+  pass: 3
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Speculative Generality: the generic type key required_when_matches
+    has one user (read_at of lead), yet its reason "a %s that names a line needs it"
+    hard-codes that one meaning, so a second user of the key would print a wrong reason;
+    a reason from the type file, or a lead-only rule, would say it.'
+  where: skills/context/context_core/__init__.py:460
+  introduced_by: e13d908
+  type: code
+  route: null
+  outcome: null
+  debt: D216
+- id: F53
+  pass: 3
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Long Function and Duplicated Code: _check grows a fourth near-identical
+    required_* loop (required_when, required_unless, required_when_above, required_when_matches)
+    inside an already long field loop; one helper that returns (needed, why) for a
+    field would hold them.'
+  where: skills/context/context_core/__init__.py:445
+  introduced_by: e13d908
+  type: code
+  route: null
+  outcome: null
+  debt: D217
+- id: F54
+  pass: 3
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Insider Trading in a test: AgentAnswerDoubtTest borrows its helper
+    with record = AnswerNoteTest.record from a sibling class instead of a shared base
+    (S5Base), coupling two test classes.'
+  where: maintainer/test_context_core.py:938
+  introduced_by: 43e6c5c
+  type: test
+  route: null
+  outcome: null
+  debt: D218
+- id: F55
+  pass: 3
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: two tests of LeadWithALineNeedsItsCommitTest
+    spell out the whole add lead command line by hand while the class next to them
+    calls add_lead(read_at=None) for the same command.'
+  where: maintainer/test_context_leads.py:221
+  introduced_by: 43e6c5c
+  type: test
+  route: null
+  outcome: null
+  debt: D219
+- id: F56
+  pass: 3
+  check: decisions
+  kind: finding
+  cites: 'Owner''s answer q116 (context-core decisions.md: Where should the converter
+    put the old doubt of a question the agent answered itself? -> Add an optional
+    doubt field to the answer type, as on a decision)'
+  why: 'The fix for q116 stores the agent''s old doubt as the doubt of the answer,
+    but the decisions print reads a doubt only from a decision record (context-print.py:309-319
+    never reads answer.doubt, and the agent list at :349 holds only decisions), so
+    a converted question answered by the agent loses its Least confident entry that
+    the old ledger printed, which is the loss q116 was chosen to avoid (''as on a
+    decision''; rejected option c: ''Loses what a reader used'').'
+  where: skills/context/context-print.py:309
+  introduced_by: e13d908
+  type: null
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F57
+  pass: 3
+  check: docs
+  kind: finding
+  cites: 'openspec/changes/context-reconcile/design.md Goals and proposal.md (860c64a,
+    after 5159c36, q111): no run at work is converted in this change; a run gets its
+    log when it resumes on the released plugin'
+  why: The status line says change 6 turned each run at work into a log with context-convert,
+    but the change converted no run at work (q111), as line 1291 of the same doc and
+    the Goals of the change's design now say.
+  where: docs/design/context-system.md:5
+  introduced_by: 047f7b1
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F58
+  pass: 3
+  check: docs
+  kind: finding
+  cites: 'openspec/changes/context-reconcile/design.md Goals and the test-strategy
+    row of the converter (860c64a), tasks.md 11.1 (q111): no run at work is converted
+    in this change'
+  why: 'The converter part says it runs once per run at work in change 6 (and lines
+    712 and 743 say at the reconcile pass, tested on copies of the ledgers of the
+    runs at work), but change 6 converted no run at work: a run is converted when
+    it resumes on the released plugin.'
+  where: docs/design/context-system.md:741
+  introduced_by: 5159c36
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F59
+  pass: 3
+  check: openspec
+  kind: finding
+  cites: context-log delta spec, Requirement 'An answer of the agent keeps its doubt
+    apart from the owner's note', Scenario 'A doubt on an answer of the agent'
+  why: 'Scenario not covered: the THEN of ''A doubt on an answer of the agent'' says
+    context-print decisions shows the doubt as no note of the owner, but its test
+    runs only context-record check and the replay and never runs context-print decisions.'
+  where: maintainer/test_context_core.py:941
+  introduced_by: 43e6c5c
+  type: test
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F60
+  pass: 3
+  check: openspec
+  kind: lead
+  cites: null
+  why: 'The new answer field doubt is read by no print: _settled of context-print
+    takes doubt only from a decision, so the doubt of an agent answer (such as a converted
+    old ''by: agent'' entry, which the old ledger listed under Least confident) shows
+    nowhere in the decisions print, though q116 rejected dropping it because it loses
+    what a reader used.'
+  where: skills/context/context-print.py:307
+  introduced_by: e13d908
+  type: code
+  route: null
+  outcome: null
+  debt: D220
+- id: F61
+  pass: 3
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md, Interfaces: a record that names a file and a line also
+    names the commit at which it was written'
+  why: 'The fix of F38 requires read_at only when file ends in :<digits>, so context-record
+    add lead accepts a file with a line range (a.py:3-9, a form the reference uses
+    for sources) and no commit; tried: exit 0.'
+  where: skills/context/context_core/types/lead.yaml:17
+  introduced_by: e13d908
+  type: code
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F62
+  pass: 3
+  check: code_review
+  kind: outside
+  cites: null
+  why: The claim type keeps read_at optional though its source is a path with a line,
+    so context-record accepts a claim with a file and line and no commit, while LEDGER.md
+    of this change asks for read_at; the type predates the diff.
+  where: skills/context/context_core/types/claim.yaml:13
+  introduced_by: null
+  type: code
+  route: null
+  outcome: null
+  debt: D221
+- id: F63
+  pass: 3
+  check: test_lock
+  kind: answered
+  cites: null
+  why: Commit 54fa41f (remove the old ledger skill and its tests) deleted test files
+    without a Tests-For trailer; the committed lock record answers it with keep
   where: null
   introduced_by: null
   type: null

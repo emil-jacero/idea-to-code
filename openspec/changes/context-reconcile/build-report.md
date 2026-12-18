@@ -536,3 +536,34 @@ The whole suite passed after the fix commit and after the docs commit: 62 passed
 
 Project rules: i2c.yaml repo.rules.commit, AGENTS.md ## Text rules
 Check command: runner.py run check, passed
+
+## Fix round
+
+Round 3 of the verify run, after pass 3 (full, 5aa7603..b59b9ae). Base: origin/context-leads.
+
+| Finding | Check | Route | Outcome |
+|---|---|---|---|
+| F56 | decisions | test-first | fixed in ba50a49: the decisions print lists a question answered by the agent with a doubt under Least confident, and that doubt meets the refusal of no doubt |
+| F57 | docs | docs | fixed in f65ee5c: the status line of the design note converts no run at work |
+| F58 | docs | docs | fixed in f65ee5c: the converter part runs once per run at work when it resumes on the released plugin |
+| F59 | openspec | test-first | fixed in 15158b0: the test of "A doubt on an answer of the agent" runs the decisions print too |
+| F61 | code_review | test-first | fixed in ba50a49: a lead whose file names a range of lines (`:<first>-<last>`, `#L<line>`) needs `read_at` |
+
+Commits of the round:
+
+- 15158b0 test(context): cover a lead line range and the doubt of an agent answer (Tests-For: verify; it also carries the spec edits)
+- ba50a49 fix(context): list an agent answer doubt and refuse a lead line range
+- f65ee5c docs(context): say change 6 converts no run at work in the design note
+
+No question to the owner: each finding fell under the answers q111, q115 and q116.
+
+Spec edits: context-log (the decisions print lists the doubt of an answer of the agent under Least confident, with a scenario), context-leads (a range of lines needs `read_at`, with a scenario).
+
+Assumptions of the writers: a doubt on an answer of the agent counts for the refusal "agent decisions hold no doubt"; the reason of a pattern rule comes from the type file (`required_reason`), which also closes the lead F52. The docs writer searched every line of the repo that names a run at work, outside the plans of changes 1 to 5, and corrected each one that said this change converted one.
+
+Leads: D216 to D221 from pass 3.
+
+The whole suite passed after the fix commit and after the docs commit: 62 passed, 0 failed. The check passed before each commit: 11 checks, 0 failed.
+
+Project rules: i2c.yaml repo.rules.commit, AGENTS.md ## Text rules
+Check command: runner.py run check, passed
