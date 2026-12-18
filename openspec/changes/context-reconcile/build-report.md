@@ -628,3 +628,29 @@ The check passed before each commit of the round: 11 checks, 0 failed.
 
 Project rules: i2c.yaml repo.rules.commit, AGENTS.md ## Text rules
 Check command: runner.py run check, passed
+
+## Fix round
+
+Round 6 of the verify run, after pass 6 (5aa7603..47ca456; the readers read only ab9310f..47ca456, as the owner answered in q125, and the mechanical checks ran on the whole change). Base: origin/context-leads.
+
+| Finding | Check | Route | Outcome |
+|---|---|---|---|
+| F98 | code_review | past-commit | answered: the owner keeps fc14a79 as it is (q126) |
+| F99, F102 | openspec, decisions | owner | fixed in a667f9e: the config-migration delta raises the requirement The step to version 7 to version 8 (q127) |
+
+Commits of the round:
+
+- a667f9e docs(context): raise the step to version 7 spec to version 8 (the spec edit and the ledger entries q126 and q127)
+
+Questions to the owner, after the third round, both answered with the recommended option: keep the commit with the 72-character title (q126); fix the step to version 7 in the delta spec (q127).
+
+Leads: D229 to D232 from pass 6.
+
+The check passed before the commit of the round: 11 checks, 0 failed.
+
+### Answers
+
+- Answer: past | fc14a79d2672c4aad8352276d187c1d80582a4b1 | keep | title of 72 characters, over the commit title limit | 2026-12-18T11:25Z
+
+Project rules: i2c.yaml repo.rules.commit, AGENTS.md ## Text rules
+Check command: runner.py run check, passed

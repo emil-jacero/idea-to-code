@@ -244,6 +244,51 @@ passes:
   - 255 added tests read; comment or docstring lines present, no duplicate Fails when
   - no dependency file changed
   - no past record
+- number: 6
+  kind: full
+  base: origin/context-leads
+  rules: openspec/verify.md
+  from: 5aa7603fafe7843e069b6de77782f5aa5b441eef
+  to: 47ca456558f8cf8c2366028d806297465b0b139f
+  at: '2026-12-18T11:15:14Z'
+  ran:
+  - verify_rules
+  - smell
+  - unasked
+  - code_review
+  - openspec
+  - decisions
+  - docs
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - openspec/verify.md holds no active rule or check (unedited template, already recorded
+    as outside in pass 1); nothing to apply to ab9310f..47ca456
+  - Scoped to ab9310f..47ca456; code is two lines in context-convert.py and one test
+    with its fixture; no CWE Top 25 weakness.
+  - 'ab9310f..47ca456: the criterion_from kept by the converter (q123, context-convert
+    ''A mark by a criterion of the project''), the choice fold in the spec (q124),
+    the version 8 bumps of config-migration and setup-command (q122) and the context-convert
+    reference section (q122, F88) are each asked; no unasked behaviour'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - scoped to ab9310f..47ca456; tasks 79/79; criterion_from fix, convert spec, setup-command
+    delta and reference section match; step-7 scenarios of config-migration left at
+    version 7
+  - 'ab9310f..47ca456 held to q111-q125: q123 test first (f526ce4 before b682e7d)
+    holds, q124 spec fold holds, q121 lead wording holds, q125 scope holds; q122 misses
+    the step-to-7 scenarios'
+  - 'No new record: the step-7 scenarios at version 7 (F99, F102) and the missing
+    criterion_from in the 5.10 map (F101) are already recorded in this pass; every
+    other doc read is true.'
+  - '"one transient error in test_reference_tree (findings.yaml tmp file vanished
+    while sibling checks recorded); passes on rerun"'
 findings:
 - id: F1
   pass: 1
@@ -1709,6 +1754,127 @@ findings:
   why: 'Commit 54fa41f46b7707936c3e7171feaeeb10123c85c9 (feat(context): remove the
     old ledger skill and its tests) changed test files with no Tests-For trailer;
     a lock record in build-report.md answers it'
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F96
+  pass: 6
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code: "if text_of(mark.get(\"criterion_from\")): body[\"criterion_from\"]
+    = mark[\"criterion_from\"]" repeats the optional-field copy of read_at in plan_claim,
+    and the guard tests the stripped text while the copy keeps the raw value (read_at
+    is passed through str()), so a small helper would keep the two copies alike.'
+  where: skills/context/context-convert.py:444
+  introduced_by: b682e7d
+  type: code
+  route: null
+  outcome: null
+  debt: D229
+- id: F97
+  pass: 6
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: test_a_mark_by_a_criterion_of_the_project
+    repeats the tuple projection of critical marks (by, behaviour, criterion, why)
+    of test_a_mark_that_stands with one field added; a shared projection helper would
+    keep the critical tests in step.'
+  where: maintainer/test_context_convert.py:673
+  introduced_by: f526ce4
+  type: test
+  route: null
+  outcome: null
+  debt: D230
+- id: F98
+  pass: 6
+  check: code_review
+  kind: finding
+  cites: 'idea-to-code:commit default rule (i2c.yaml has no repo.rules.commit): the
+    first line under 72 characters'
+  why: 'Past commit: the title of fc14a79, ''docs(context): describe context-convert
+    and raise the specs to version 8'', has 72 characters (printf | wc -m), not under
+    72.'
+  where: openspec/changes/context-reconcile/build-report.md:177
+  introduced_by: fc14a79
+  type: null
+  route: past-commit
+  outcome: answered
+  debt: null
+- id: F99
+  pass: 6
+  check: openspec
+  kind: finding
+  cites: config-migration requirement The step to version 7 (SHALL write the current
+    version); skills/setup/check_config.py CURRENT_VERSION = 8; finding F91
+  why: 'The fix of F91 raised the scenarios of the steps to versions 5 and 6 to version:
+    8 but left out the requirement The step to version 7, whose two scenarios still
+    say a file of version 6 ends at version: 7, while its own body and the program
+    write the current version (8), so after the archive the main spec states a version
+    the program no longer writes.'
+  where: openspec/specs/config-migration/spec.md:466
+  introduced_by: fc14a79
+  type: docs
+  route: owner
+  outcome: fixed
+  debt: null
+- id: F100
+  pass: 6
+  check: openspec
+  kind: lead
+  cites: null
+  why: The new sentence on the fields of an old choice makes the requirement An old
+    choice becomes a decision longer than 500 characters, and openspec validate now
+    warns on it; the list could move into its new scenario.
+  where: openspec/changes/context-reconcile/specs/context-convert/spec.md:79
+  introduced_by: 78faa64
+  type: docs
+  route: null
+  outcome: null
+  debt: D231
+- id: F101
+  pass: 6
+  check: openspec
+  kind: lead
+  cites: null
+  why: The map of the new context-convert section says a critical mark becomes a critical
+    record but does not say it keeps criterion_from, which the spec and the fix b682e7d
+    now require.
+  where: skills/context/REFERENCE.md:1227
+  introduced_by: fc14a79
+  type: docs
+  route: null
+  outcome: null
+  debt: D232
+- id: F102
+  pass: 6
+  check: decisions
+  kind: finding
+  cites: 'Owner''s answer q122 (Fix the stale reference and the main specs at version
+    7?: fix all four, delta specs that raise version 7 to 8; the archive would carry
+    wrong specs)'
+  why: 'The config-migration delta raises steps 1 to 6 to version 8 but leaves the
+    requirement ''The step to version 7'', whose scenarios ''A file of version 6''
+    and ''A workspace file of version 6'' still say the file ends at version: 7, though
+    the program now takes a version 6 file to the current version 8, so the archived
+    spec stays wrong at those two lines.'
+  where: openspec/specs/config-migration/spec.md:466
+  introduced_by: fc14a79
+  type: docs
+  route: owner
+  outcome: fixed
+  debt: null
+- id: F103
+  pass: 6
+  check: test_lock
+  kind: answered
+  cites: null
+  why: Commit 54fa41f deleted four ledger test files with no Tests-For trailer; the
+    owner answered keep (lock record in build-report.md).
   where: null
   introduced_by: null
   type: null
