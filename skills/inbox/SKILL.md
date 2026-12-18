@@ -114,12 +114,11 @@ With the switch `on` these messages go to the thread of the run, and with it `of
 
 ### The checklist of a build
 
-With the switch `on`, the checklist of the run holds one step per slice of the build, named `Build: S<n>`.
-- A step is `todo` until its slice starts, `doing` from the first tests commit of the slice (from the start of a slice of text only, which has none), and `done` at its code commit.
-- The note of a step `done` holds the hash of the code commit.
-- A fix slice that the build adds gets its own step, and the total of the progress line grows by one.
-- When the slice steps and the other steps of the checklist pass twelve, one step `Build` takes the place of the slice steps, `doing` during the build and `done` after the last code commit.
-- The note of the one step `Build` holds the progress line.
+With the switch `on`, `context-send` builds the checklist of the thread of the run at every send, from the log and from `tasks.md`. A session sends the message and leaves its steps to the command.
+- The checklist holds one step `Build: S<n>` for each slice of the build, from the first `stage` record of the build. A stage of a slice is recorded with `stage <name> --slice S<n>`.
+- A step is `doing` while the newest `stage` record names its slice, `done` when every box of its section of `tasks.md` is ticked, and `todo` otherwise.
+- A fix slice that the build adds to `design.md` and `tasks.md` gets its own step, and the total of the progress line grows by one.
+- A checklist past twelve steps is folded by the command around the slice in work, and the note of the step of the done slices holds the progress line.
 - The progress line in the message of a closed slice has the form `S<n> of <total> done · <done>/<all> tasks`, as in `S2 of 4 done · 7/16 tasks`.
 - `<n>` and `<total>` come from the slices of the change, and `<done>` and `<all>` from the CLI.
 - With the switch `off`, the progress line goes to the chat in the message of the closed slice.

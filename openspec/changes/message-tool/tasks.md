@@ -39,11 +39,11 @@
 
 ## 5. The checklist from the recorded stage
 
-- [ ] 5.1 Add tests in `maintainer/test_context_send.py` for the scenarios A stage of a slice, A slice in another form, Before the build, The first stage of a build, A build of four slices, A build of eleven slices, A build of ten slices with none done, A build of fourteen slices with none done, and No change folder
-- [ ] 5.2 Add the option `--slice S<n>` of `stage`, written into the `stage` record
-- [ ] 5.3 Build the checklist at every send: the steps of the phases from the events of the log, one step for each slice from `design.md` and `tasks.md` of the change folder, the fold of a checklist that would pass twelve steps (`Verify and ship`, then the done slices in one step with the progress line, then the open slices furthest ahead in one step), and the steps of the phases alone with no change folder
-- [ ] 5.4 Load the `writing-for-agents` skill, then rewrite the rule of the checklist in `skills/inbox/SKILL.md` and `skills/slice-build/SKILL.md`: the command builds it, a step of a slice follows the recorded stage and the ticked boxes, and no session types the steps of the thread of a run
-- [ ] 5.5 Add the checklist and the option `--slice` to `skills/context/REFERENCE.md`
+- [x] 5.1 Add tests in `maintainer/test_context_send.py` for the scenarios A stage of a slice, A slice in another form, Before the build, The first stage of a build, A build of four slices, A build of eleven slices, A build of ten slices with none done, A build of fourteen slices with none done, and No change folder
+- [x] 5.2 Add the option `--slice S<n>` of `stage`, written into the `stage` record
+- [x] 5.3 Build the checklist at every send: the steps of the phases from the events of the log, one step for each slice from `design.md` and `tasks.md` of the change folder, the fold of a checklist that would pass twelve steps (`Verify and ship`, then the done slices in one step with the progress line, then the open slices furthest ahead in one step), and the steps of the phases alone with no change folder
+- [x] 5.4 Load the `writing-for-agents` skill, then rewrite the rule of the checklist in `skills/inbox/SKILL.md` and `skills/slice-build/SKILL.md`: the command builds it, a step of a slice follows the recorded stage and the ticked boxes, and no session types the steps of the thread of a run
+- [x] 5.5 Add the checklist and the option `--slice` to `skills/context/REFERENCE.md`
 
 ## 6. The openers of build, verify and ship
 

@@ -4,7 +4,7 @@
     context-send ask --run <run folder> [--file <JSON file> | --file -]
                      [--intro-file <text file>] [--print] [--reply-to <message id>] [--attach <file>]...
                      [--pull <ref>]...
-    context-send stage <stage name> --run <run folder> [--file <text file>] [--print]
+    context-send stage <stage name> --run <run folder> [--slice S<n>] [--file <text file>] [--print]
                      [--reply-to <message id>] [--attach <file>]... [--pull <ref>]...
     context-send say --run <run folder> --file <text file> [--print] [--reply-to <message id>]
                      [--attach <file>]... [--pull <ref>]...
@@ -51,6 +51,23 @@ in square brackets, then its line `stage <record id>`; with `--print` or in a sh
 prints the body of the message, then its line `stage <record id>`. A run with no thread and the switch on is
 refused with exit 1 after the record is written; a send that failed exits 1 with the record kept.
 
+`--slice S<n>` of stage (the letter S and a whole number from 1) writes the slice into the `stage` record,
+so that the log says which slice a stage of the build works on; another form exits 2 naming the form `S<n>`
+and writes nothing.
+
+Every message that the command sends carries the list `steps`, the checklist of the thread, built at the
+send from the log and from the change folder `openspec/changes/<name of the run folder>/` of the checkout of
+the working folder: the steps `Idea`, `Build`, `Verify` and `Ship`, each `doing` from its newest `started`
+event and `done` from the `ended` event after it, else `todo`. From the first `stage` record of the build,
+one step `Build: S<n>` for each slice of `design.md` takes the place of `Build`: `done` when every box of its
+section of `tasks.md` is ticked, else `doing` when the newest `stage` record names it, else `todo`. A list
+past twelve steps is folded, each fold only while the list still passes twelve: `Verify` and `Ship` into
+`Verify and ship`; the slices done in a row from the first into one step `Build: S<first> to S<last>` with
+the progress line `S<n> of <total> done · <done>/<all> tasks` in its note; the open slices furthest ahead
+into one last step of that form (and, when the slice in work stands among the last, the open slices before
+it). The slice in work keeps a step of its own. With no change folder, or a file of it that does not parse,
+the list holds the steps of the phases alone. A message that the command prints carries no checklist. When Plannotator refuses the list because it knows no agent session of the shell, the message goes again with no list.
+
 Exit 0 when the message was sent or nothing waited, 1 when the command refused or the send failed (an item
 that the checks refuse, a run with no thread, a send that Plannotator refused or that could not run), and 2
 for a wrong call, a missing file or folder, or a file that is no JSON list.
@@ -58,6 +75,7 @@ for a wrong call, a missing file or folder, or a file that is no JSON list.
 import argparse
 import json
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -70,6 +88,9 @@ import context_key  # noqa: E402
 wrong = context_core.wrong
 SOURCE = "tool:context-send"
 WORDS = ("ask", "stage", "say")
+PHASES = (("idea", "Idea"), ("build", "Build"), ("verify", "Verify"), ("ship", "Ship"))
+LIMIT_OF_STEPS = 12  # the limit of Plannotator for the steps of a thread
+SLICE_FORM = re.compile(r"S[1-9][0-9]*\Z")
 OPENERS = {"idea": ("Product design", "Architecture design", "Program design", "Slices and tests")}
 
 
@@ -78,10 +99,18 @@ class Parser(argparse.ArgumentParser):
         self.exit(wrong("%s: %s" % (self.prog, message)))
 
 
+def _slice(value):
+    if not SLICE_FORM.match(value):
+        raise argparse.ArgumentTypeError("%r is not a slice: the form is S<n>, the letter S and a whole "
+                                         "number from 1" % value)
+    return value
+
+
 def _parser(word):
     parser = Parser(prog="context-send %s" % word, add_help=False)
     if word == "stage":
         parser.add_argument("name")
+        parser.add_argument("--slice", type=_slice)
     parser.add_argument("--run", required=True)
     parser.add_argument("--file")
     parser.add_argument("--intro-file")
@@ -186,9 +215,171 @@ def _write_question(run, item):
     return record["id"]
 
 
-def _send(command, message):
-    """Run the program with `inbox call send_message -` and the message on standard input. Returns
-    `(result, None)` or `(None, why)`."""
+def _phase_states(records):
+    """The state of each phase from the `started` and `ended` events of its step, in the order of the log:
+    `doing` from a `started` event, `done` from the `ended` event that follows it, else `todo`."""
+    states = {key: "todo" for key, _ in PHASES}
+    for r in records:
+        body = context_core.body_of(r)
+        if r.get("type") == "event" and body.get("step") in states and body.get("kind") in ("started", "ended"):
+            states[body["step"]] = "doing" if body["kind"] == "started" else "done"
+    return states
+
+
+def _change_slices(change):
+    """The slices of a change folder: `(numbers, boxes)`, the numbers of the headings `### S<n>:` under
+    `## Slices` of `design.md`, and `{n: (ticked, all)}` for the section `## <n>.` of `tasks.md`. None when
+    the folder or a file of it is missing, cannot be read, or holds no slice."""
+    try:
+        with open(os.path.join(change, "design.md"), encoding="utf-8") as handle:
+            design = handle.read().splitlines()
+        with open(os.path.join(change, "tasks.md"), encoding="utf-8") as handle:
+            tasks = handle.read().splitlines()
+    except (OSError, UnicodeDecodeError):
+        return None
+    numbers, in_slices, fence = [], False, False
+    for line in design:
+        if line.lstrip().startswith(("```", "~~~")):
+            fence = not fence
+        heading = None if fence else re.match(r"(#{2,3}) (.*?)\s*$", line)
+        if heading and len(heading.group(1)) == 2:
+            in_slices = heading.group(2) == "Slices"
+        elif heading and in_slices:
+            found = re.match(r"S([1-9][0-9]*):", heading.group(2))
+            if found and int(found.group(1)) not in numbers:
+                numbers.append(int(found.group(1)))
+    if not numbers:
+        return None
+    boxes, section, fence = {}, None, False
+    for line in tasks:
+        if line.lstrip().startswith(("```", "~~~")):
+            fence = not fence
+        if fence:
+            continue
+        head = re.match(r"## ([0-9]+)\.", line)
+        if head:
+            section = int(head.group(1))
+            boxes.setdefault(section, [0, 0])
+            continue
+        box = re.match(r"\s*- \[([ xX])\]", line)
+        if box and section is not None:
+            boxes[section][1] += 1
+            boxes[section][0] += box.group(1) != " "
+    return numbers, {n: tuple(v) for n, v in boxes.items()}
+
+
+def _slice_name(first, last):
+    return "Build: S%d" % first if first == last else "Build: S%d to S%d" % (first, last)
+
+
+def _fold(entries, progress):
+    """Fold the entries `[first, last, status, note]` of the slices until the list, with the `fixed` steps
+    of the phases around it, holds no more than twelve steps, each fold only while it is over: the done
+    slices in a row from the first, the open slices furthest ahead, the open slices just before the slice
+    in work. `progress["line"](last)` gives the note of the step of the done slices."""
+    entries = [list(e) for e in entries]
+
+    def merge(start, stop, status, note=None):
+        entries[start:stop] = [[entries[start][0], entries[stop - 1][1], status, note]]
+
+    def over():
+        return len(entries) + progress["fixed"] - LIMIT_OF_STEPS
+
+    if over() > 0:
+        done = 0
+        while done < len(entries) and entries[done][2] == "done":
+            done += 1
+        if done > 1:
+            merge(0, done, "done", progress["line"](entries[done - 1][1]))
+    if over() > 0:  # the open slices furthest ahead, never the slice in work
+        tail = len(entries)
+        while tail > 0 and entries[tail - 1][2] == "todo":
+            tail -= 1
+        take = min(over() + 1, len(entries) - tail)
+        if take > 1:
+            merge(len(entries) - take, len(entries), "todo")
+    if over() > 0:  # the open slices just before the slice in work
+        work = next((i for i, e in enumerate(entries) if e[2] == "doing"), None)
+        if work is not None:
+            head = work
+            while head > 0 and entries[head - 1][2] == "todo":
+                head -= 1
+            take = min(over() + 1, work - head)
+            if take > 1:
+                merge(work - take, work, "todo")
+    while over() > 0:  # last resort: two neighbours, neither in work
+        pair = next((i for i in range(len(entries) - 1)
+                     if "doing" not in (entries[i][2], entries[i + 1][2])), None)
+        if pair is None:
+            break
+        both = "done" if entries[pair][2] == entries[pair + 1][2] == "done" else "todo"
+        merge(pair, pair + 2, both)
+    return entries
+
+
+def _checklist(run, records):
+    """The checklist of the thread of the run, the list of the objects `{step, status[, note]}` that goes
+    into every message: the phases from the events of the log and, from the first `stage` record of the
+    build, one step for each slice of the change folder of the run in the checkout of the working folder,
+    folded to twelve steps."""
+    states = _phase_states(records)
+    stages = [r for r in records if r.get("type") == "stage"]
+    found = None
+    if any(r.get("phase") == "build" for r in stages):
+        root = context_key._checkout_root(os.getcwd()) or os.getcwd()
+        found = _change_slices(os.path.join(root, "openspec", "changes",
+                                            os.path.basename(os.path.normpath(run))))
+    if found is None:
+        return [{"step": name, "status": states[key]} for key, name in PHASES]
+    numbers, boxes = found
+    current = context_core.body_of(stages[-1]).get("slice") if stages else None
+    entries = []
+    for number in numbers:
+        ticked, count = boxes.get(number, (0, 0))
+        if count and ticked == count:
+            status = "done"
+        else:
+            status = "doing" if current == "S%d" % number else "todo"
+        entries.append([number, number, status, None])
+    every = [boxes.get(n, (0, 0)) for n in numbers]
+    finished = [n for n, e in zip(numbers, entries) if e[2] == "done"]
+    fixed = 3  # Idea, Verify, Ship
+    both = len(entries) + fixed > LIMIT_OF_STEPS  # `Verify` and `Ship` fold first
+    if both:
+        fixed = 2
+    progress = {"fixed": fixed, "line": lambda last: "S%d of %d done \u00b7 %d/%d tasks" % (
+        max(finished) if finished else last, len(numbers), sum(t for t, _ in every), sum(a for _, a in every))}
+    steps = [{"step": "Idea", "status": states["idea"]}]
+    for first, last, status, note in _fold(entries, progress):
+        step = {"step": _slice_name(first, last), "status": status}
+        if note:
+            step["note"] = note
+        steps.append(step)
+    if both:
+        if states["ship"] == "done":
+            state = "done"
+        else:
+            state = "doing" if "todo" != states["verify"] or states["ship"] == "doing" else "todo"
+        steps.append({"step": "Verify and ship", "status": state})
+    else:
+        steps += [{"step": "Verify", "status": states["verify"]}, {"step": "Ship", "status": states["ship"]}]
+    return steps
+
+
+def _send(command, message, run):
+    """Run the program with `inbox call send_message -` and the message, with the checklist of the run as
+    its list `steps`, on standard input. Plannotator files a list of steps under an agent session that it
+    knows; when it refuses the list for that reason, the message goes again with no list, since the
+    checklist never stops a message. Returns `(result, None)` or `(None, why)`."""
+    message = dict(message, steps=_checklist(run, context_core.read(run)[0]))
+    result, why = _call(command, message)
+    if why and "agent_session" in why:
+        message.pop("steps")
+        result, why = _call(command, message)
+    return result, why
+
+
+def _call(command, message):
     try:
         done = subprocess.run(command + ["inbox", "call", "send_message", "-"], input=json.dumps(message),
                               capture_output=True, text=True)
@@ -284,7 +475,7 @@ def ask(args):
         message["attachments"] = list(args.attach)
     if args.pull:
         message["pulls"] = list(args.pull)
-    result, why = _send(_program(), message)
+    result, why = _send(_program(), message, run)
     if why:
         print(why, file=sys.stderr)
         sys.stdout.write("%s\n\n%s" % (intro, chat) if intro else chat)
@@ -333,7 +524,7 @@ def say(args):
         message["attachments"] = list(args.attach)
     if args.pull:
         message["pulls"] = list(args.pull)
-    result, why = _send(_program(), message)
+    result, why = _send(_program(), message, run)
     if why:
         print(why, file=sys.stderr)
         sys.stdout.write(text)
@@ -385,6 +576,8 @@ def stage(args):
         return wrong("%r is no stage of the %s phase; its stages are %s" % (
             args.name, phase, ", ".join(stages)))
     body = {"name": args.name}
+    if args.slice:
+        body["slice"] = args.slice
     session = os.environ.get("CLAUDE_CODE_SESSION_ID")
     if session:
         body["session"] = session
@@ -421,7 +614,7 @@ def stage(args):
         message["attachments"] = list(args.attach)
     if args.pull:
         message["pulls"] = list(args.pull)
-    result, why = _send(_program(), message)
+    result, why = _send(_program(), message, run)
     if why:
         print(why, file=sys.stderr)
         sys.stdout.write(text + "\n")
