@@ -250,7 +250,7 @@ the lead and its state, which `debt.py list` and `debt.py close` read and write.
 
 After the report of a pass is shown, the session writes one note for each lead of the report and each item
 outside the change that got a debt entry, once, with `context-record add lead --run <run folder> --text
-"<text>" --file "<place>" --found-by "<check>" --debt D<n>`. `--debt` is the id of the entry in the debt log.
+"<text>" --file "<place>" --read-at <commit> --found-by "<check>" --debt D<n>`. `--read-at` is the commit at which the line of `file` was read (`git rev-parse HEAD` of the pass); `--debt` is the id of the entry in the debt log.
 The call exits 1 when `--text`, `--file` or `--found-by` is missing. Before it writes, the session runs
 `context-print resume --run <run folder>`: when a `Leads:` line names the id, the note exists and the
 session writes no second one. A lead takes no status, so no `status` is written on a note, and a finding

@@ -16,8 +16,8 @@ leaves open, and the place of every artifact that a message or a session names. 
 these as one line in an append-only log per run, outside the repo. Small commands write the lines,
 read the Inbox, run as hooks and print what a reader needs: a resume of the run, the decisions of a
 change, the cards of a question round and the leads that Verify noted. The owner's own name for it is
-External Context. It replaces the question ledger (`skills/ledger/ledger.py`, `questions.yaml`,
-`run.yaml` and the `decisions.md` that the ledger prints), and it builds on the ideal design in
+External Context. It replaced the old question ledger (a tool, a ledger file and a run file, all removed by change 6),
+and it prints the `decisions.md` of a change from the log. It builds on the ideal design in
 [The capture system](capture-system.md).
 
 ## Why
@@ -32,15 +32,15 @@ changes.
 Five requirements follow, each in the owner's words or from the owner's answers.
 
 - **Resume after a week.** A session can stop halfway through the Idea phase for a week. The new
-  session must find everything important recorded. Today a resumed session reads `run.yaml`, the
-  ledger and its memory, and much of what the owner said outside a question card is gone.
+  session must find everything important recorded. Before the system, a resumed session read a run file, the
+  old ledger and its memory, and much of what the owner said outside a question card is gone.
 - **Every question, answer and decision.** All decisions made by the owner or an agent must be
-  recorded, and all questions with their answers. Today the ledger holds the Idea phase well, but
-  the agent's choices in Build and Verify are not written: in three changes the prototype read, no
+  recorded, and all questions with their answers. The old ledger held the Idea phase well, but
+  the agent's choices in Build and Verify were not written: in three changes the prototype read, no
   ledger held a single choice by an agent.
 - **The Inbox, captured.** The owner works in the Plannotator Inbox: answers, notes, reactions,
-  comments on message text, annotations of files, review verdicts. Today only answers to question
-  cards reach the ledger, and only when an agent pastes message ids into it by hand. The owner wants
+  comments on message text, annotations of files, review verdicts. Before the system, only answers to question
+  cards reached the ledger, and only when an agent pastes message ids into it by hand. The owner wants
   the log read from Plannotator directly, with no wrapper to write or maintain.
 - **Leads.** Verify must have a way to report every finding that it did not act on. The owner calls
   these leads, or tech debt. The debt log is the one list of them, so the owner chooses what to do
@@ -188,7 +188,7 @@ command line.
 | `want` | What a change must do | The earlier want it rewords | **`text`**, `quote`, `idea` (true for the idea of the run) | none |
 | `like` | Taste about how the work is done | none | **`text`**, `quote`, `applies_to` (paths, parts, roles or phases) | none |
 | `correction` | The owner or a reviewer rejects what an agent made | The record it rejects, when it is one | **`text`**, `quote`, `of` (a path, a commit or a review), `applies_to` | none |
-| `lead` | Anything a verify pass saw and did not act on: a smell, a suggestion, or a finding or bug that the owner chose to leave | none | **`text`**, **`file`** (a repo path, with `:line` when known), **`found_by`** (the check, the review or the pass), `why_left` (why it was not acted on), `debt` (the id of its entry in the debt log) | none |
+| `lead` | Anything a verify pass saw and did not act on: a smell, a suggestion, or a finding or bug that the owner chose to leave | none | **`text`**, **`file`** (a repo path, with `:line` when known), `read_at` (the commit at which the line of `file` was read), **`found_by`** (the check, the review or the pass), `why_left` (why it was not acted on), `debt` (the id of its entry in the debt log) | none |
 | `artifact` | One mention of an artifact, by its place | The artifact record whose state it stamps | **`kind`** (`attachment`, `url`, `path`, `commit`, `pr_or_issue`, `claude_artifact` or `other`), **`location`** (as written), **`normalized`**, `subkind`, `author` (`owner`, `agent`, `tool` or `session`), `in_fence`, `maybe_example`, `ambiguous`, `candidates`, `repo_assumed`, `exists`, `mtime`, `is_dir`, `repo` (`owner/repo`; left out for a `PR #N` or a hex word with no GitHub remote), `state` (of a pull request or issue: `pending`, `open`, `closed`, `merged` or `unknown`), `name`, `size`, `media_type`, `sha256` | none |
 | `interaction` | What the owner did in the Inbox besides an answer | The question, for a late answer | **`kind`** (`reaction`, `comment`, `annotation`, `verdict` or `late-answer`), **`of`** (the Plannotator message, attachment or file with lines it is on, or the card of a late answer), `text` (the owner's comment or note), `words` (the words it is anchored on), `reaction` (the emoji or label), `verdict` (`approved` or `changes_requested`), `pick` (the label or the owner's words of a late answer) | none |
 | `event` | A step of the run | none | **`kind`** (`started`, `ended`, `stopped`, `autonomy`, `rename` or `thread`), `step` (`idea`, `build`, `verify` or `ship`), `note` (required for `stopped`: what the run waits for), `session`, `value` (for `autonomy`: `step`, `run` or `chief`), `name` (for `rename` and `thread`), `thread` (the Plannotator thread id) | none |
@@ -198,7 +198,7 @@ command line.
 | `critical` | A behaviour marked critical | none | **`behaviour`**, **`criterion`** (`money`, `lost-data`, `security` or `public-contract`, and after the reconcile pass the criteria of the project's test strategy), **`why`** | `dropped` |
 
 An interaction and an attachment keep what Plannotator's own record keeps, field by field, minus any
-content. The ledger's fields that no reader used
+content. The old ledger's fields that no reader used
 (`predicted_outcome`, `observed`, `thoughts`, `leads_to`) are gone; `thoughts` fold into
 `background`, and the `output` of a confirm takes the place of `leads_to`.
 
@@ -230,10 +230,10 @@ Each run has one folder, as today: `<home>/.i2c/runs/<project>/<run>/`, found by
 The other folders and files of a run folder stay as they are: `evidence/` (which the write stage
 still moves into the change folder), `scratch/`, `captures/`,
 `compactions/`, and the files that Build adds (`build-record.md`, `commands.jsonl`). A new run has no
-`questions.yaml`, no hash file and no `run.yaml`.
+ledger file, no hash file and no run file: its `log.jsonl` holds all of it.
 
-The log never moves. Today the ledger moves from the run folder to the change folder at the write
-stage, so `--run` names two different folders over the life of a run. Now the run folder holds the
+The log never moves. The old ledger moved from the run folder to the change folder at the write
+stage, so `--run` named two different folders over the life of a run. Now the run folder holds the
 log from the first record to the last, and the change folder gets only a print. When the write stage
 renames the run folder to the name of the change, the log goes with it, and an `event` of kind
 `rename` records the old and the new name.
@@ -266,7 +266,7 @@ The repo is public. Owner messages, transcripts and attachments hold private tex
 
 Each part is one command file in `skills/context/`, beside the core package `context_core/` and the
 skill text `SKILL.md` (which change 6 added). All commands share the core, so the record form cannot drift between them.
-Change 6 removed the old `skills/ledger/`.
+Change 6 removed the old ledger folder.
 
 The parts, by the names that the seam map of each change uses in its first cell and on each `Seam:`
 line, word for word:
@@ -312,7 +312,7 @@ checks. Every command writes and reads through it.
   shell; the text goes on standard input, never on the command line. With no `CONTEXT_MODEL`, the
   command is `claude -p` with a small model and JSON output; with no `claude` on the `PATH`, the
   model is off.
-- **The clock.** `CONTEXT_NOW` sets the time of a write in tests, as `LEDGER_NOW` does today. A value
+- **The clock.** `CONTEXT_NOW` sets the time of a write in tests, as the old ledger's clock did. A value
   that is not in the form `YYYY-MM-DDTHH:MM:SSZ` is refused, with a line that names it, and nothing
   is written.
 
@@ -332,10 +332,10 @@ record of any type: the options of the type come from its type file, so a new ty
 code here, as long as its fields use the field types the core knows (`artifact` brought `integer`). `answer` settles a question with the checks an answer needs. `check` checks the log, and
 the change folder against the log.
 
-`check` takes over three commands of the ledger: `settled` (no open question, no second look and no
-waiting proposal), `claims check` (no claim whose cited source changed since its commit) and `lint`
+`check` took over three commands of the old ledger: `--settled` (no open question, no second look and no
+waiting proposal), `--claims` (no claim whose cited source changed since its commit) and `--change`
 (no record id in the change files, the names of critical marks in the requirements, the section
-order and seam names of `design.md`, read as the old `lint` read them, and `decisions.md` equal to its
+order and seam names of `design.md`, read as the old lint read them, and `decisions.md` equal to its
 print).
 
 **Reads and writes.** Reads the log; `add` and `answer` append one record each. `check` writes
@@ -495,7 +495,7 @@ no prompt hook; the turn-end reader still records its answers, and the proposer 
 hook adds about 2 seconds when it waits on a model, so the model call runs only in the `async` hook.
 agy has no tested hook path: in agy the context system runs only by skill text.
 
-`hooks/compaction.py` stays a separate hook. It used to find its run by `run.yaml`; change 6
+`hooks/compaction.py` stays a separate hook. It used to find its run by the run file of the old ledger; change 6
 rewired it to find the run by the log.
 
 **Tested through.** Each hook script fed the stdin JSON fixtures recorded in the hooks prototype,
@@ -699,7 +699,7 @@ confirmed records and writes the drafts into the run folder.
 
 **What it does.** `hooks/compaction.py` saves the summary of a compaction in the run folder and tells
 the session after it what to read again. It stays a separate hook beside the capture hooks. It used to
-find its run by `run.yaml`; change 6 rewired it to find the run whose log holds the newest `event`
+find its run by the run file of the old ledger; change 6 rewired it to find the run whose log holds the newest `event`
 that names the session, and its text after a compaction names `context-print resume`.
 
 **When it runs.** On `PreCompact`, `PostCompact` and a `SessionStart` after a compaction, as today.
@@ -782,12 +782,12 @@ It says:
 - Run `context-inbox read` before acting on an Inbox reply. With the hooks it has already run, and it
   finds nothing new.
 
-Change 6 moves every skill from the ledger to these commands. The rules move into this one skill, so
-the three prose files that restate the ledger today (8,098 words, all loaded for a grill) shrink to
+Change 6 moved every skill from the old ledger to these commands. The rules moved into this one skill, so
+the three prose files that restated the ledger (8,098 words, all loaded for a grill) shrank to
 the skill and the pages it names.
 
-**Tested through.** Unit tests that read the skills for the new commands and for no call of the old
-`ledger.py`, plus one live trial of a whole run at the reconcile pass.
+**Tested through.** The tree check refuses a call of the old tool in a skill at every commit, and one live
+trial of a whole run ran at the reconcile pass (`openspec/changes/context-reconcile/evidence/trial.md`).
 
 ## Interface sheet
 
@@ -1226,7 +1226,7 @@ with `context-record add confirm`.
    debt log of the project, with its entry id (`debt.py`). The debt log is the one list of leads.
 2. After the report of the pass is shown, the agent writes one note for each lead of the report and each
    item outside the change that got a debt entry: `context-record add lead --text "..." --file
-   skills/build/SKILL.md:40 --found-by "code review" --debt D12`. It runs `context-print resume` first,
+   skills/build/SKILL.md:40 --read-at <commit> --found-by "code review" --debt D12`. It runs `context-print resume` first,
    and writes no second note for an id that a `Leads:` line already names.
 3. A lead takes no status. The owner picks, fixes, closes or sends a lead through the debt log
    (`debt.py pick`, `close`, `issue`), and the note in the run's log stays as written.
@@ -1258,7 +1258,7 @@ run moves into the folder of change 1, and the others name it.
 | 2. Inbox reader, interactions and attachment artifacts | `context-inbox read`; the type files of `interaction` and `artifact`; the card match of questions, with late answers; attachments as artifacts; what the Inbox brought, in the resume print | 1 |
 | 3. Artifact extractor | `context-artifacts` (`scan`, `transcript`, `stamp`) for message bodies and transcripts; the reader hands each new message body to it | 1, 2 |
 | 4. Hooks, proposer, net, batch and the config key | `context-capture` and its hook config; `context-propose` (`message`, `transcript`); the type files of `proposal` and `confirm`; `context-print batch`; the card match of batch cards; the waiting proposals in the resume print; `global.capture.proposals` read by the proposer and the hooks | 1, 2, 3 |
-| 5. Leads, search and outputs | The type file of `lead`; `context-print leads`; `context-search`; `context-output` (`draft`, `issue`); the card match of lead cards; the leads in the resume print (change 6 removes the leads print, the lead cards and `context-output issue`: the debt log lists the leads, and the log holds one note for each); the search plugged into the net's lookup and the batch's "may repeat" line | 1 to 4 |
+| 5. Leads, search and outputs | The type file of `lead`; `context-print leads`; `context-search`; `context-output` (`draft`, `issue`); the card match of lead cards; the leads in the resume print (change 6 removed the leads print, the lead cards and `context-output issue`: the debt log lists the leads, and the log holds one note for each); the search plugged into the net's lookup and the batch's "may repeat" line | 1 to 4 |
 | 6. The reconcile change | `context-convert`; every skill moved to the new commands; `hooks/compaction.py` and the chief of staff moved to the log; the features of the Build, Verify and Ship changes ported; the old ledger, its tests and its specs removed; the key `global.capture.proposals` in `check_config.py` and the config version raised | 1 to 5, and the release of the Ship change |
 
 Each change brings the type files it is the first to write, so change 1 builds and tests ten types,
@@ -1270,36 +1270,39 @@ until change 6 moves the skills.
 
 ### Beside the old ledger
 
-Changes 1 to 5 live beside the old ledger and change nothing it does:
+This section and the next tell the plan of the build as it ran; change 6 has since done what the
+next section lists, and the old ledger is gone.
 
-- The new code sits in `skills/context/`; `skills/ledger/` is untouched.
-- The tests sit under `maintainer/` beside today's ledger tests.
+Changes 1 to 5 lived beside the old ledger and changed nothing it did:
+
+- The new code sits in `skills/context/`; the old ledger folder is untouched.
+- The tests sit under `maintainer/` beside the tests of the old ledger.
 - No skill calls a new command before change 6.
-- The Build change goes ahead as planned on the old `ledger.py`: it adds the criteria of the project's
+- The Build change goes ahead as planned on the old ledger tool: it adds the criteria of the project's
   test strategy to the critical marks, and links a departure of a writer to the decision it replaces.
   The Verify and Ship changes may add readers of `decisions.md` and a form of finding records. This
   design takes those features in; change 6 ports them.
 
 ### Change 6, after Ship
 
-Change 6 runs after the Ship change is released. It:
+Change 6 ran after the Ship change was released. It:
 
-1. rebases the stack on `main`;
-2. converts each run at work with `context-convert`; archived ledgers stay as they are;
-3. moves every skill to the new commands: the ledger skill becomes `idea-to-code:context`;
+1. rebased the stack on `main`;
+2. converted no run at work (the owner's answer, q111: the live runs stay on the old tool until each resumes after the release); archived ledgers stay as they are;
+3. moved every skill to the new commands: the ledger skill becomes `idea-to-code:context`;
    `skills/grilling/LEDGER.md` and `RUN.md`; the Idea skill, `WRITE.md`, `LEVELS.md` and `SECTIONS.md`;
    `SEAM.md` and `AUTONOMY.md`; Build, slice-build and its briefs, failures and fix rounds; Verify, with
    the rule that it records every lead; the owner gates; the Inbox skill, where `cards`, `place` and
    `pull` give way to `context-print cards` and the reader; the chief of staff; research and
    prototype; and the reference docs;
-4. ports the features of the changes that landed meanwhile: the Build change's criteria and
+4. ported the features of the changes that landed meanwhile: the Build change's criteria and
    departures, Verify's finding records (to the `lead` type, or to a new type file), and the readers of
    `decisions.md` that Verify and Ship added;
-5. moves `hooks/compaction.py` from `run.yaml` to the log;
-6. removes `skills/ledger/`, its tests and fixtures, and replaces the specs `ledger-tool`,
+5. moved `hooks/compaction.py` from the run file of the old ledger to the log;
+6. removed the old ledger folder, its tests and fixtures, and replaced the specs `ledger-tool`,
    `question-ledger` and the ledger parts of `run-folder` with the specs of the context system;
-7. raises the config version for `global.capture.proposals`, to the next free one;
-8. runs one live trial of a whole run on the new commands.
+7. raised the config version for `global.capture.proposals`, to the next free one;
+8. ran one live trial of a whole run on the new commands.
 
 ### The merge rule
 
@@ -1348,7 +1351,7 @@ No decision settles these points. The design takes each as written; the plan gat
    `context-record` in text is short for that call.
 2. **The id form.** `r-` and 12 lowercase base32 characters, time first, unique in the project without
    the lock; a record names a record of another run by the bare id.
-3. **`--run`.** Every command takes the full path of the run folder, as `ledger.py` does, and the lines
+3. **`--run`.** Every command takes the full path of the run folder, as the old ledger tool did, and the lines
    of `RUN.md` stay the way to find it.
 4. **Home paths.** The core rewrites every absolute path under the home folder to `<home>/` at write,
    and tools expand it on read.
@@ -1393,7 +1396,7 @@ No decision settles these points. The design takes each as written; the plan gat
 19. **Type files by change.** Each change brings the type files it first writes; change 1 holds ten.
 20. **The decisions print.** It keeps today's sections and columns, and today's refusal when no agent
     decision holds a doubt. It is no longer printed again by every write.
-21. **One check command.** The ledger's `settled`, `claims check` and `lint` fold into
+21. **One check command.** The old ledger's `settled`, claims check and lint folded into
     `context-record check`.
 22. **Converted runs.** The old files stay in place, untouched; the converter refuses a run that already
     has a log; the Inbox saves are not converted.
@@ -1413,7 +1416,7 @@ The evidence of the run `ledger-system`. The write stage moved the folders into 
 1, so they sit in `openspec/changes/context-core/evidence/`. Each has a `README.md`.
 
 - `01-ledger-today`: the ledger's data model, commands, readers, tests and specs on `main`.
-- `02-ledger-in-use`: 19 ledgers, 13 `run.yaml` files and the transcripts that call `ledger.py`: which
+- `02-ledger-in-use`: 19 ledgers, 13 run files and the transcripts that call the old tool: which
   fields and commands are used, and the errors.
 - `03-parallel-work`: the changes that touch the ledger in parallel (workspace, Build, Verify, Ship,
   reporting) and the config versions they claim.

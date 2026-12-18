@@ -325,7 +325,7 @@ Delivers: context-skills: "The trial record names each part".
 Seam: The skill text
 May affect: none
 Depends on: S9; S10
-Done when: the dry run of `context-convert` changes no file of a run at work on this machine, and verify's reader finds in `evidence/trial.md` each of the six parts of the trial with its verdict.
+Done when: no run at work on this machine is converted and the live trial ran in a scratch repo, and verify's reader finds in `evidence/trial.md` each of the six parts of the trial with its verdict.
 Evidence: none.
 
 ### S12: The reference docs describe the log

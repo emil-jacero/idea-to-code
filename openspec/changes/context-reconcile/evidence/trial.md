@@ -13,6 +13,7 @@ A resumed session: holds
 The write stage prints the decisions: holds
 A lead in Verify: holds
 The Verify end report: holds
+A grill round, after the answers: holds
 
 ## A grill round
 
@@ -49,3 +50,22 @@ Each hook ran from the branch's `hooks.json`; times from the debug log of Claude
 - A compaction: `compact` and `compaction.py pre`, `post` and `start` each ended with status 0, `start` in 44 ms (timeouts 10 s). The trial started the compaction with `/compact`; a compaction that the harness starts by itself was not reached in a short session.
 - A session end: `end` ended with status 0 (timeout 2 s).
 - An Inbox wake: not shown. A headless session is not woken by a reply, so no reply arrived during a session.
+
+### Checked in the log
+
+Each hook was checked against its contract (`specs/context-capture/spec.md` and `skills/context/REFERENCE.md`) by reading the log of each run, read-only. Run A holds 73 records and run B 56; every line of both logs parses as a whole record.
+
+- A typed prompt (`prompt`): run A holds 21 `artifact` records `by: tool`, source `hook:prompt/<session>`, author `owner` (14 paths, 2 commits, 1 URL, 4 other); run B holds 3 (other). The contract says the event runs `context-artifacts scan --no-stamp` with that source and that author. It matches, and no record has `state` stamped, because the event runs no `gh`.
+- The proposer (`propose`): run A holds one `proposal` record `by: model`, source `hook:propose/<session>`, a claim with its quote. The contract says source `hook:propose/<ref>` and a record by the model that waits for the owner's confirm. It matches. Run B holds none.
+- A stop (`stop`) and a session end (`end`): both only run the Inbox reader. The records that the reader writes carry the source `inbox:<message>`: run A holds 12 `artifact` records `by: tool`, 1 `interaction` `by: owner` and 1 `answer` `by: owner` (source `inbox:<message>/<key>`); run B holds 12 `artifact` records `by: tool` (3 of them attachments), 3 `answer` records `by: owner` and 4 `status` records `sent` `by: tool`. That is what the contract says the reader writes. The log cannot tell the reader of a stop from the reader of an end or a manual read, so this check shows that the records are of the contract's form and source, not which event wrote each.
+- A compaction (`compact`): the contract says it runs the Inbox reader and prints one line that names `context-print resume`, and writes no record of its own. Run A's log holds no record with another source than the three above, and the run folder holds one saved summary of the compaction (`compactions/`, a manual one). It matches.
+- An Inbox wake: not shown. No log record has a prompt that starts with `Plannotator Inbox:`, because a headless session is not woken by a reply.
+- A compaction that the harness starts by itself: not shown. The trial reached only the compaction that `/compact` started, and run B had none.
+
+## After the answers
+
+Run A, resumed after the owner approved its final review in the Inbox and answered "Green" to its checks question: it recorded the result gate in `gates.json` (scratch commit 513df81), pushed, archived the change and pushed the archive (218ff06). The log holds the `answer` `Green` `by: owner` with the source `inbox:<message>/<key>`. Ship's checks step reads the checks only through `gh`, so with a remote that is not on GitHub it stops on a question. That is a lead for the debt list.
+
+Run B, resumed with the owner's two Inbox answers, a single pick ("An option on the command") and a multi-choice of four languages (Swedish, Spanish, French, German): its log holds two `answer` records `by: owner` whose source names the Inbox question (`inbox:<message>/<key>`), and the multi-choice answer holds `picks`, a list of the four. A third answer, "Refuse with an error", led the session to write and commit its plan, and its build paused on a question about the scratch repo's tracked cache files.
+
+So the line "A grill round: holds in part" now holds: the answers read back into the log with the owner as author and the Inbox question in the source. The verdict line "A grill round, after the answers: holds" stands under the old ones, and the old line stays as it was.

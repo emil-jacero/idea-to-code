@@ -288,7 +288,7 @@ holds every field, command and exit code.
   (`confirm`, `direct` or `off`; [Setup](setup.md#the-capture-key)).
 - **The note of a lead:** in Verify, each lead that a pass put in the debt log gets one `lead`
   record in the log of the run, once, after the report of the pass: `context-record add lead` with
-  `--text`, `--file`, `--found-by` and `--debt`, the id of its entry in the debt log. The debt log
+  `--text`, `--file` (with its line), `--read-at` (the commit at which that line was read), `--found-by` and `--debt`, the id of its entry in the debt log. The debt log
   holds the lead and its state; the note lets `context-print resume` and `context-search find`
   see it. A lead takes no status, and a finding that a fix round fixes gets no note
   ([Verify](verify.md#leads-in-the-context-log)).
