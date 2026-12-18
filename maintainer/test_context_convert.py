@@ -53,8 +53,12 @@ Verify finding F24 (the owner's answer q113: follow the spec) turns the map of a
 requirement "An old question becomes a question, and an answer when it was settled" says. Its
 assumptions:
 - The answer of the agent holds no `delegated` mark: only an old `by: delegated` sets it.
-- The old `doubt` is a field a reader used; neither the question nor the answer type has a field for
-  it, so the test asks only that its words stand in a record of the entry, not where.
+- The old `doubt` is a field a reader used. Fix round 2 (verify findings F40 and F46, the owner's
+  answer q116: an optional `doubt` field on the answer type, as on a decision) gives it a place: the
+  words of the old doubt are the `doubt` of the answer by `agent`, and the answer holds no `note`,
+  which holds only the owner's words (scenario "An answer of the agent").
+- The test of the fields of the question and the test of the answer of the agent are two tests: the
+  first keeps the fields a reader used on the question, the second the doubt on the answer.
 """
 import json
 import os
@@ -730,8 +734,7 @@ class EveryRealFormTest(FixtureCase):
         """Scenario: A settled question (the fields a reader used, on an entry answered `by: agent`)
         Fails when: the `question` of an entry answered `by: agent` loses a field a reader used:
         a choice lacks its `pro` or `con`, the recommended or the predicted option is not the
-        label of its letter, the background or the scope is not kept, or the words of the old
-        doubt are in no record of the entry.
+        label of its letter, or the background or the scope is not kept.
         """
         records = self.converted(self.fixture("question-by-agent"))
         body = self.single(records, "q1", "question")["body"]
@@ -742,8 +745,22 @@ class EveryRealFormTest(FixtureCase):
         self.assertEqual((body.get("recommended"), body.get("predicted"), body.get("scope")),
                          ("A song of numbers", "A notch in a reed", "program-design"))
         self.assertIn("The heron keeps the count from one dawn to the next.", body.get("background") or "")
-        words = json.dumps(from_old(records, "q1"))
-        self.assertIn(STONE_DOUBT, words, "the doubt of the entry is in no record")
+
+    def test_an_answer_of_the_agent_keeps_the_doubt_as_its_doubt_and_holds_no_note(self):
+        """Scenario: An answer of the agent
+        Fails when: an old answer `by: agent` on an entry with a `doubt` does not give one `answer`
+        by `agent` with no `delegated` mark whose `doubt` field holds the words of the old doubt, or
+        that answer holds a `note`, such as when the converter writes the doubt of the agent as the
+        owner's note.
+        """
+        records = self.converted(self.fixture("question-by-agent"))
+        question = self.single(records, "q1", "question")
+        answers = naming(records, question, "answer")
+        self.assertEqual(len(answers), 1, answers)
+        answer = answers[0]
+        self.assertEqual((answer.get("by"), answer["body"].get("delegated"), answer["body"].get("doubt")),
+                         ("agent", None, STONE_DOUBT), answer)
+        self.assertNotIn("note", answer["body"], answer)
 
     def test_a_choice_of_the_agent_keeps_its_folded_fields(self):
         """Scenario: Every old entry has its record (the pros, the con of the pick, the recommended

@@ -745,7 +745,8 @@ class BudgetTest(HookEventCase):
         return [r for r in self.of_type("artifact") if r["body"].get("normalized", "").startswith("notes/herd-")]
 
     def test_the_end_event_exits_0_cuts_the_read_short_and_writes_whole_records(self):
-        """Fails when the end event under its real budget reads every one of the 30 messages (it keeps to no
+        """Scenario: A hook stops at its budget and writes nothing partial
+        Fails when: the end event under its real budget reads every one of the 30 messages (it keeps to no
         budget), runs no reader, exits other than 0, or leaves a part of a record in the log."""
         self.link()
         self.append_overlay(MANY)
@@ -895,9 +896,10 @@ class SlowGhStopTest(HookEventCase):
         return factor_env(env, None)
 
     def test_the_stop_event_leaves_a_mention_pending_and_the_next_stop_stamps_the_rest(self):
-        """The first stop event runs with the real budget of 8 s, which three gh calls of 4.5 s outlast; the next
+        """Scenario: A slow gh at the stop event
+        The first stop event runs with the real budget of 8 s, which three gh calls of 4.5 s outlast; the next
         stop event runs with CONTEXT_BUDGET_FACTOR set to 10, because it only has to go on with the stamp.
-        Fails when the stop event hands no budget to the stamp, so it asks gh for every pending mention and stamps
+        Fails when: the stop event hands no budget to the stamp, so it asks gh for every pending mention and stamps
         them all; or exits other than 0; or leaves a part of a record; or stamps a mention it did not reach; or
         when the next stop event does not stamp the mentions left, or stamps a mention twice."""
         scan = subprocess.run([sys.executable, ARTIFACTS, "scan", "--run", self.run_dir, "--source",

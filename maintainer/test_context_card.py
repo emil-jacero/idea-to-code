@@ -620,6 +620,24 @@ class DecisionsPrintTest(LogCase):
         self.assertEqual(len(whys), 1, "\n".join(block))
         self.assertGreater(notes[0], whys[0], "\n".join(block))
 
+    def test_a_doubt_on_an_answer_of_the_agent_is_no_note_of_the_owner(self):
+        """Scenario: A doubt on an answer of the agent (the print; fix round 2 of context-reconcile,
+        verify findings F40 and F46, the owner's answer q116)
+        Fails when: `context-print decisions` on a question of one pick settled by an answer by
+        `agent` that holds a `doubt` and no `note` does not exit 0, does not show the question with
+        the label as its decision, or shows a `**Note:**` line in its block, such as one that puts
+        the agent's doubt in the owner's words.
+        """
+        ask = "Which mark keeps the tally?"
+        doubt = "A flood may cover the stone."
+        self.add(SINGLE_ID, "question", {"ask": ask, "background": BACKGROUND, "kind": "single",
+                                         "choice": [{"label": "A stone"}, {"label": "A reed"}],
+                                         "recommended": "A stone", "scope": "product"})
+        self.add("r-ansaaaaaaaaa", "answer", {"choice": "A stone", "doubt": doubt}, about=[SINGLE_ID], by="agent")
+        block = self.block(self.section(self.decisions(), "Product design"), ask)
+        self.assertIn("> A stone", block, "\n".join(block))
+        self.assertEqual([ln for ln in block if ln.startswith("**Note:**")], [], "\n".join(block))
+
 
 # ---------------------------------------------------------------------------------------------
 # The second look on a card (context-log)

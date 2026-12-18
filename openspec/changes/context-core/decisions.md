@@ -501,6 +501,8 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | Who commits the printed list of leads, now that there is none? | No one: Verify commits no list of leads; it writes a note of each debt entry in the run's log | owner |
 | When the owner ticks boxes on a multi-choice card and also writes words, which counts as the answer? | The ticks count; the words are kept beside them as a note | owner |
 | How should the converter write an old question that the agent answered itself? | Follow the spec: a question plus an answer by the agent | owner |
+| A lead's commit field: must every lead that names a file line also name the commit? | Required when the file names a line: refuse it without a commit, and change the spec example | owner |
+| Where should the converter put the old doubt of a question the agent answered itself? | Add an optional doubt field to the answer type, as on a decision | owner |
 
 ### What is the system called in the plugin: the name of its skill and the prefix of its commands?
 
@@ -949,6 +951,31 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 **Not chosen:**
 
 - Keep my choice: one decision, and write it into the spec: Changes the spec after the fact
+
+---
+
+### A lead's commit field: must every lead that names a file line also name the commit?
+
+> Required when the file names a line: refuse it without a commit, and change the spec example
+
+**Why:** recommendation: a line number without its commit points at the wrong code once the file changes
+
+**Not chosen:**
+
+- Optional, as now: write into the spec that a lead may leave it out: Breaks the coding standard
+
+---
+
+### Where should the converter put the old doubt of a question the agent answered itself?
+
+> Add an optional doubt field to the answer type, as on a decision
+
+**Why:** recommendation: the same name for the same thing, and only an added optional field
+
+**Not chosen:**
+
+- Add it to the answer's why: Mixes the reason and the doubt
+- Drop it: Loses what a reader used
 
 ## Slices and tests
 

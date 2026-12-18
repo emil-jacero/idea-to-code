@@ -44,3 +44,11 @@ The type `answer` SHALL hold the field `note`: the owner's note from the Inbox, 
 #### Scenario: A note meets the need of a why
 - **WHEN** an owner answer picks a label other than the recommended one and holds a note and no why
 - **THEN** the question is settled and is not listed as needing a why
+
+### Requirement: An answer of the agent keeps its doubt apart from the owner's note
+The type `answer` SHALL hold the optional field `doubt`: the agent's doubt about an answer that the agent gave, as on a `decision`. The field `note` SHALL hold only the owner's words.
+
+#### Scenario: A doubt on an answer of the agent
+- **WHEN** a log holds an answer by `agent` with a `doubt` and no `note`
+- **THEN** `context-record check` passes, the replayed answer holds the doubt, and `context-print decisions` shows it as no note of the owner
+

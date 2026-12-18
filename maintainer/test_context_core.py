@@ -926,5 +926,34 @@ class AnswerNoteTest(S5Base):
         self.assertEqual(state.needs_why, [])
 
 
+# Fix round 2 of context-reconcile (verify findings F40 and F46; the owner's answer q116: an optional
+# `doubt` field on the answer type, as on a decision): requirement "An answer of the agent keeps its
+# doubt apart from the owner's note" of the delta spec context-log. Assumption: "a log holds an answer
+# by `agent` with a `doubt`" is written by `context-record add answer --doubt`, since the requirement
+# makes `doubt` a field of the type `answer`, as `note` is written by `--note` above. (`check` reads a
+# field the type does not list without a finding, so a line written by hand would not show the missing
+# field.)
+class AgentAnswerDoubtTest(S5Base):
+    DOUBT = "A flood may cover the stone."
+    record = AnswerNoteTest.record
+
+    def test_a_doubt_on_an_answer_of_the_agent(self):
+        """Scenario: A doubt on an answer of the agent
+        Fails when: the type `answer` holds no field `doubt`, so `context-record add answer --doubt`
+        is refused, or `context-record check` on the log with that answer by `agent` and no `note`
+        does not exit 0 with nothing printed, or the replayed answer does not hold the doubt, or holds
+        it as a `note`.
+        """
+        q = self.question(recommended="A")
+        done = self.record("add", "answer", "--by", "agent", "--about", q, "--choice", "A", "--doubt", self.DOUBT)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        check = self.record("check")
+        self.assertEqual((check.returncode, check.stdout), (0, ""), check.stderr)
+        answers = self.state().named[q]["answer"]
+        self.assertEqual(len(answers), 1, answers)
+        self.assertEqual(answers[0]["body"].get("doubt"), self.DOUBT)
+        self.assertNotIn("note", answers[0]["body"])
+
+
 if __name__ == "__main__":
     unittest.main()

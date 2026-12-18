@@ -63,6 +63,10 @@ The converter SHALL write each entry of the kind `question` as a `question` reco
 - **WHEN** an old answer holds `by: delegated`
 - **THEN** the `answer` record is by `agent` with `delegated` true
 
+#### Scenario: An answer of the agent
+- **WHEN** an old answer holds `by: agent`, and the entry holds a `doubt`
+- **THEN** the `answer` record is by `agent`, holds no `delegated` mark, holds the words of the doubt as `doubt` and no `note`
+
 #### Scenario: A rule answer
 - **WHEN** an old answer holds `by: rule` and the file of the rule
 - **THEN** the `answer` record is by `rule` and holds the file as `rule`

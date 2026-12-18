@@ -20,8 +20,12 @@ openspec/changes/context-reconcile/design.md):
 - Verify findings F14 and F15 (CODING_STANDARDS.md, Interfaces: a record that names a file and a line also names
   the commit at which it was written) add the optional field `read_at`, the commit at which the line of `file` was
   read, named as the field of the claim with the same meaning; `context-print resume` prints a lead that holds it
-  as `- <debt>: <text> (<file> at <read_at>)`. A lead with a line and no `read_at` is still added: the scenario
-  "A lead is added" gives no commit, so the verify skill, the writer of the note, names it.
+  as `- <debt>: <text> (<file> at <read_at>)`.
+- Fix round 2 (verify finding F38, the owner's answer q115): a lead whose `file` names a line (`<path>:<line>`)
+  with no `read_at` is refused (exit 1, standard error says that a file with a line needs `read_at`, the log is
+  unchanged); a lead whose file names no line needs no commit. The scenario "A lead is added" now gives the
+  `read_at`, so `add_lead` gives it unless a test passes `read_at=None`. Assumption: a file "names a line" when it
+  ends in `:<digits>`; the spec gives the form `<path>:<line>` and no other.
 
 Each test runs the commands on a scratch run folder `my-run` inside a scratch project folder (`runs/acme`), in a
 temporary folder, with HOME set to a scratch home, the GIT_* and CLAUDE_* variables removed, PLANNOTATOR_DATA_DIR
@@ -30,9 +34,9 @@ and CONTEXT_MODEL the stub model command of maintainer/fixtures/context/propose/
 GitHub, the network or a file of the owner. The current folder is a scratch folder that is no git checkout.
 
 The fixture logs of maintainer/fixtures/context/leads/ hold made-up text:
-- `one-open-lead.jsonl`: one lead with no debt id (FIXTURE_ID).
+- `one-open-lead.jsonl`: one lead with no debt id (FIXTURE_ID), with the `read_at` of the line of its file.
 - `two-lead-notes.jsonl`: an idea, then two leads in log order, the first with the `debt` `D12`, the second with
-  none.
+  none; their files name no line, so they need no `read_at` and print as `(<file>)`.
 - `no-lead.jsonl`: an idea and no lead.
 """
 import json
@@ -74,8 +78,10 @@ FIXTURE_ID = "r-6sq3k2ab7wmz"
 # The states that change context-leads gave a lead; a lead now lists none of them.
 OLD_LEAD_STATES = ("planned", "fixed", "sent", "kept", "dropped")
 # The two leads of two-lead-notes.jsonl, in log order: (debt or None, text, file).
-NOTE_ONE = ("D12", "The nest box list counts empty boxes twice", "skills/verify/SKILL.md:18")
-NOTE_TWO = (None, "The trail camera log has no time zone", "skills/build/SKILL.md:73")
+NOTE_ONE = ("D12", "The nest box list counts empty boxes twice", "skills/verify/SKILL.md")
+NOTE_TWO = (None, "The trail camera log has no time zone", "skills/build/SKILL.md")
+# A file that names no line, for the scenario "A lead with a file and no line needs no commit".
+FILE_NO_LINE = "skills/build/SKILL.md"
 
 
 class LeadCase(unittest.TestCase):
@@ -108,9 +114,10 @@ class LeadCase(unittest.TestCase):
         return subprocess.run([sys.executable, script, *args], capture_output=True, text=True, env=self.env(),
                               cwd=self.work, timeout=60)
 
-    def add_lead(self, *extra):
+    def add_lead(self, *extra, read_at=READ_AT):
+        commit = ["--read-at", read_at] if read_at else []
         return self.command(RECORD, "add", "lead", "--run", self.run_dir, "--phase", "verify", "--text", TEXT,
-                            "--file", FILE, "--found-by", FOUND_BY, "--why-left", WHY_LEFT, *extra)
+                            "--file", FILE, "--found-by", FOUND_BY, "--why-left", WHY_LEFT, *commit, *extra)
 
     def use_log(self, name):
         shutil.copy(os.path.join(LEADS, name), self.log)
@@ -138,8 +145,8 @@ class LeadIsAddedTest(LeadCase):
 
     def test_a_lead_with_a_debt_id_exits_0_and_prints_its_id(self):
         """Scenario: A lead is added
-        Fails when: `context-record add lead` with a text, a file with a line, a found_by and `--debt D12` does
-        not exit 0, or does not print the id of the one record it wrote, such as when `--debt` is an unknown
+        Fails when: `context-record add lead` with a text, a file with a line, its `read_at`, a found_by and
+        `--debt D12` does not exit 0, or does not print the id of the one record it wrote, such as when `--debt` is an unknown
         option."""
         done = self.add_lead("--debt", DEBT)
         self.assertEqual(done.returncode, 0, done.stderr)
@@ -149,15 +156,15 @@ class LeadIsAddedTest(LeadCase):
     def test_a_lead_with_a_debt_id_is_one_lead_record_with_its_fields(self):
         """Scenario: A lead is added
         Fails when: the log does not hold exactly one `lead` record whose body holds the text, the file with its
-        line, the found_by, the why_left and the `debt` `D12` as given."""
+        line, its `read_at`, the found_by, the why_left and the `debt` `D12` as given."""
         done = self.add_lead("--debt", DEBT)
         self.assertEqual(done.returncode, 0, done.stderr)
         leads = self.leads_in_log()
         self.assertEqual(len(leads), 1, self.records())
         body = leads[0]["body"]
-        self.assertEqual((body.get("text"), body.get("file"), body.get("found_by"), body.get("why_left"),
-                          body.get("debt")),
-                         (TEXT, FILE, FOUND_BY, WHY_LEFT, DEBT))
+        self.assertEqual((body.get("text"), body.get("file"), body.get("read_at"), body.get("found_by"),
+                          body.get("why_left"), body.get("debt")),
+                         (TEXT, FILE, READ_AT, FOUND_BY, WHY_LEFT, DEBT))
 
     def test_a_lead_with_no_debt_id_is_still_added(self):
         """Scenario: A lead is added (guard, delivered early: `debt` is an optional field, so a lead with no debt id
@@ -181,7 +188,7 @@ class LeadNamesTheCommitOfItsLineTest(LeadCase):
         Fails when: `context-record add lead` with `--read-at <commit>` beside a file with a line does not exit 0
         (such as exit 2 for an unknown field), or the one `lead` record it writes does not hold that commit as
         `read_at` beside the file with its line."""
-        done = self.add_lead("--debt", DEBT, "--read-at", READ_AT)
+        done = self.add_lead("--debt", DEBT)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         leads = self.leads_in_log()
         self.assertEqual(len(leads), 1, self.records())
@@ -192,12 +199,58 @@ class LeadNamesTheCommitOfItsLineTest(LeadCase):
         Fails when: `context-print resume` on a run whose lead holds `read_at` does not print its line as
         `- D12: <text> (<file> at <commit>)`, so the reader cannot find the same lines again."""
         self.use_log("no-lead.jsonl")
-        added = self.add_lead("--debt", DEBT, "--read-at", READ_AT)
+        added = self.add_lead("--debt", DEBT)
         self.assertEqual(added.returncode, 0, added.stdout + added.stderr)
         done = self.command(PRINT, "resume", "--run", self.run_dir)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(leads_section(done.stdout), ["- %s: %s (%s at %s)" % (DEBT, TEXT, FILE, READ_AT)],
                          done.stdout)
+
+
+class LeadWithALineNeedsItsCommitTest(LeadCase):
+    """Fix round 2, verify finding F38 (the owner's answer q115): a lead whose file names a line needs the commit
+    at which the line was read, and a lead whose file names no line needs none."""
+
+    def test_a_lead_with_a_line_and_no_commit_exits_1_says_it_needs_read_at_and_leaves_the_log(self):
+        """Scenario: A lead with a line and no commit is refused
+        Fails when: `context-record add lead` with a text, a file with a line and a found_by but no `--read-at`
+        does not exit 1 (such as exit 0 because `read_at` stays optional), does not say on standard error that a
+        file with a line needs `read_at`, or changes a byte of the log."""
+        self.fixture_lead()
+        before = self.log_bytes()
+        done = self.command(RECORD, "add", "lead", "--run", self.run_dir, "--phase", "verify", "--text", TEXT,
+                            "--file", FILE, "--found-by", FOUND_BY)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("read_at", done.stderr)
+        self.assertRegex(done.stderr, r"\bline\b", "standard error does not say that the file names a line:\n%s"
+                         % done.stderr)
+        self.assertEqual(self.log_bytes(), before, "the log changed")
+
+    def test_a_lead_with_a_line_a_debt_id_and_no_commit_is_refused(self):
+        """Scenario: A lead with a line and no commit is refused (with the `debt` of the note, as a verify pass
+        adds it)
+        Fails when: a lead with a file with a line, `--debt D12` and no `--read-at` is written, such as when the
+        debt id stands in for the commit."""
+        self.fixture_lead()
+        before = self.log_bytes()
+        done = self.add_lead("--debt", DEBT, read_at=None)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("read_at", done.stderr)
+        self.assertEqual(self.log_bytes(), before, "the log changed")
+
+    def test_a_lead_with_a_file_and_no_line_needs_no_commit(self):
+        """Scenario: A lead with a file and no line needs no commit (guard: `read_at` is optional before this
+        round, so the other side of the new rule already holds)
+        Fails when: `context-record add lead` with a text, a file that names no line and a found_by but no
+        `--read-at` does not exit 0, or the log does not then hold exactly one `lead` record with that file and
+        no `read_at`, such as when every lead is made to need a commit."""
+        done = self.command(RECORD, "add", "lead", "--run", self.run_dir, "--phase", "verify", "--text", TEXT,
+                            "--file", FILE_NO_LINE, "--found-by", FOUND_BY)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        leads = self.leads_in_log()
+        self.assertEqual(len(leads), 1, self.records())
+        self.assertEqual(leads[0]["body"].get("file"), FILE_NO_LINE)
+        self.assertNotIn("read_at", leads[0]["body"])
 
 
 class LeadWithNoFileIsRefusedTest(LeadCase):

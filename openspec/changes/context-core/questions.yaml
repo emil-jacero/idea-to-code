@@ -4175,3 +4175,92 @@ entries:
       via: "chat"
       message: null
       key: null
+  - id: "q115"
+    type: "decision"
+    phase: "verify"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q113"
+    replaces: null
+    asked: "2026-12-18T09:26:15Z"
+    question: "A lead's commit field: must every lead that names a file line also name the commit?"
+    background: "Round 1 added an optional read_at to a lead, as the coding standard asks, but a lead with a file line and no commit is still accepted; the spec example adds one."
+    options:
+      a: "Required when the file names a line: refuse it without a commit, and change the spec example"
+      b: "Optional, as now: write into the spec that a lead may leave it out"
+    pros:
+      a: "A line always points at the code it was read in"
+      b: "No change"
+    cons:
+      a: "A spec change and a refusal to test"
+      b: "Breaks the coding standard"
+    recommended: "a"
+    reason: "a line number without its commit points at the wrong code once the file changes"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "F38 goes test-first with a spec change"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: a line number without its commit points at the wrong code once the file changes"
+      by: "owner"
+      rule: null
+      at: "2026-12-18T09:26:16Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q116"
+    type: "decision"
+    phase: "verify"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q113"
+    replaces: null
+    asked: "2026-12-18T09:26:15Z"
+    question: "Where should the converter put the old doubt of a question the agent answered itself?"
+    background: "Round 1 put it in the answer's note, the owner's field, so decisions.md would show the agent's doubt as the owner's note. A decision record already has a doubt field."
+    options:
+      a: "Add an optional doubt field to the answer type, as on a decision"
+      b: "Add it to the answer's why"
+      c: "Drop it"
+    pros:
+      a: "Same name for the same thing; an added optional field"
+      b: "No type change"
+      c: "Simplest"
+    cons:
+      a: "A type change"
+      b: "Mixes the reason and the doubt"
+      c: "Loses what a reader used"
+    recommended: "a"
+    reason: "the same name for the same thing, and only an added optional field"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "F40 and F46 go test-first"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: the same name for the same thing, and only an added optional field"
+      by: "owner"
+      rule: null
+      at: "2026-12-18T09:26:17Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
