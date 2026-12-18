@@ -32,6 +32,8 @@ Find the default branch, once, with the lines of Default branch in the `CHECKS.m
 
 Ship runs in four stages, in this order: Final review, Push and checks, Archive, and Ready and merge. A stage starts only when the stage before it is done.
 
+At the start of each stage run `context-send stage "<stage name>" --run <run folder>`, with the name of the stage: `context-send stage "Final review"`, `context-send stage "Push and checks"`, `context-send stage "Archive"` and `context-send stage "Ready and merge"`. The call at Final review opens Ship with a stage opener in the thread of the run, before the session submits the review.
+
 ## Final review
 
 1. Ask whether verify passed on the head: run `python3 <folder of the slice-build skill>/ship.py verified --change <name>`, from the repo root. On exit 0, the line `verified: pass <n>` says that the change holds a pass with no open finding and no code commit after it, and the stage goes on. On exit 1, show the line of the tool, name `/idea-to-code:verify <name>`, which runs the checks again, and write the event `stopped`, with a note that holds the line. Then stop: apply no gate and push nothing. On exit 2, the tool refuses or git fails: show the line of the tool, write the event `stopped`, with a note that holds the line, and stop: apply no gate and push nothing. When a final review waits (`<waiting commit>` is set), each stop of this item appends `stopped` with the note `final review at <waiting commit>` in place of the note that holds the line, so that the next start finds the review. When the line says that there is no change folder and the change is archived, also name the two ways on, as After the archive commit of the stage Archive says.

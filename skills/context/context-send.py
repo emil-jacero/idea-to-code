@@ -91,7 +91,12 @@ WORDS = ("ask", "stage", "say")
 PHASES = (("idea", "Idea"), ("build", "Build"), ("verify", "Verify"), ("ship", "Ship"))
 LIMIT_OF_STEPS = 12  # the limit of Plannotator for the steps of a thread
 SLICE_FORM = re.compile(r"S[1-9][0-9]*\Z")
-OPENERS = {"idea": ("Product design", "Architecture design", "Program design", "Slices and tests")}
+OPENERS = {
+    "idea": ("Product design", "Architecture design", "Program design", "Slices and tests"),
+    "build": ("Intake",),
+    "verify": ("Mechanical checks",),
+    "ship": ("Final review",),
+}
 
 
 class Parser(argparse.ArgumentParser):
@@ -545,8 +550,8 @@ def _diagram(stages, current):
     if place:
         lines.append("    class %s done" % ",".join(ids[:place]))
     lines.append("    class %s now" % ids[place])
-    lines.append("    classDef done fill:#d4edda,stroke:#28a745")
-    lines.append("    classDef now fill:#fff3cd,stroke:#d39e00,stroke-width:3px")
+    lines.append("    classDef done fill:#d4edda,stroke:#28a745,color:#000")
+    lines.append("    classDef now fill:#fff3cd,stroke:#d39e00,stroke-width:3px,color:#000")
     lines.append("```")
     return "\n".join(lines)
 

@@ -47,8 +47,8 @@
 
 ## 6. The openers of build, verify and ship
 
-- [ ] 6.1 Add tests in `maintainer/test_context_send.py` for the scenarios The build opens, A pass of verify opens, and Ship opens
-- [ ] 6.2 Send the opener at Intake of the build, at Mechanical checks of verify and at Final review of Ship
-- [ ] 6.3 Load the `writing-for-agents` skill, then name `context-send stage` at each of the six stages in `skills/slice-build/SKILL.md`, with `--slice` at Tests first and Code
-- [ ] 6.4 Name `context-send stage` at each of the five stages in `skills/verify/SKILL.md`, in every pass, and at each of the four stages in `skills/ship/SKILL.md`, with the opener of Ship before the guided review
-- [ ] 6.5 Complete the section of `context-send` in `skills/context/REFERENCE.md`: each option, each exit code with its cause, the stages that have an opener, and the count of nine commands
+- [x] 6.1 Add tests in `maintainer/test_context_send.py` for the scenarios The build opens, A pass of verify opens, and Ship opens
+- [x] 6.2 Send the opener at Intake of the build, at Mechanical checks of verify and at Final review of Ship
+- [x] 6.3 Load the `writing-for-agents` skill, then name `context-send stage` at each of the six stages in `skills/slice-build/SKILL.md`, with `--slice` at Tests first and Code
+- [x] 6.4 Name `context-send stage` at each of the five stages in `skills/verify/SKILL.md`, in every pass, and at each of the four stages in `skills/ship/SKILL.md`, with the opener of Ship before the guided review
+- [x] 6.5 Complete the section of `context-send` in `skills/context/REFERENCE.md`: each option, each exit code with its cause, the stages that have an opener, and the count of nine commands
