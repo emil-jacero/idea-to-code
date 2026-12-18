@@ -2,8 +2,9 @@
 
 **Status:** design settled with the owner in the run `ledger-system`, 2026-12-12. The system is built
 and converted: six changes built it, and the sixth, `context-reconcile`, moved every skill and hook
-from the question ledger to the commands below, turned each run at work into a log with
-`context-convert`, removed the old ledger and tried a whole run live. The commands are in
+from the question ledger to the commands below, built `context-convert` (proven on copies and in a live
+trial in a scratch repo; a run at work is converted later, when it resumes on the released plugin),
+removed the old ledger and tried a whole run live. The commands are in
 `skills/context/`, and [`skills/context/REFERENCE.md`](../../skills/context/REFERENCE.md) is the
 reference of every record, field and command. The parts below describe the design; where a part says
 that a later change adds something, the six changes of [The six changes](#the-six-changes) have
@@ -188,7 +189,7 @@ command line.
 | `want` | What a change must do | The earlier want it rewords | **`text`**, `quote`, `idea` (true for the idea of the run) | none |
 | `like` | Taste about how the work is done | none | **`text`**, `quote`, `applies_to` (paths, parts, roles or phases) | none |
 | `correction` | The owner or a reviewer rejects what an agent made | The record it rejects, when it is one | **`text`**, `quote`, `of` (a path, a commit or a review), `applies_to` | none |
-| `lead` | Anything a verify pass saw and did not act on: a smell, a suggestion, or a finding or bug that the owner chose to leave | none | **`text`**, **`file`** (a repo path, with `:line` when known), `read_at` (the commit at which the line of `file` was read), **`found_by`** (the check, the review or the pass), `why_left` (why it was not acted on), `debt` (the id of its entry in the debt log) | none |
+| `lead` | Anything a verify pass saw and did not act on: a smell, a suggestion, or a finding or bug that the owner chose to leave | none | **`text`**, **`file`** (a repo path, with `:<line>`, `:<first>-<last>` or `#L<line>` when known), `read_at` (the commit at which the line of `file` was read), **`found_by`** (the check, the review or the pass), `why_left` (why it was not acted on), `debt` (the id of its entry in the debt log) | none |
 | `artifact` | One mention of an artifact, by its place | The artifact record whose state it stamps | **`kind`** (`attachment`, `url`, `path`, `commit`, `pr_or_issue`, `claude_artifact` or `other`), **`location`** (as written), **`normalized`**, `subkind`, `author` (`owner`, `agent`, `tool` or `session`), `in_fence`, `maybe_example`, `ambiguous`, `candidates`, `repo_assumed`, `exists`, `mtime`, `is_dir`, `repo` (`owner/repo`; left out for a `PR #N` or a hex word with no GitHub remote), `state` (of a pull request or issue: `pending`, `open`, `closed`, `merged` or `unknown`), `name`, `size`, `media_type`, `sha256` | none |
 | `interaction` | What the owner did in the Inbox besides an answer | The question, for a late answer | **`kind`** (`reaction`, `comment`, `annotation`, `verdict` or `late-answer`), **`of`** (the Plannotator message, attachment or file with lines it is on, or the card of a late answer), `text` (the owner's comment or note), `words` (the words it is anchored on), `reaction` (the emoji or label), `verdict` (`approved` or `changes_requested`), `pick` (the label or the owner's words of a late answer) | none |
 | `event` | A step of the run | none | **`kind`** (`started`, `ended`, `stopped`, `autonomy`, `rename` or `thread`), `step` (`idea`, `build`, `verify` or `ship`), `note` (required for `stopped`: what the run waits for), `session`, `value` (for `autonomy`: `step`, `run` or `chief`), `name` (for `rename` and `thread`), `thread` (the Plannotator thread id) | none |
@@ -282,7 +283,7 @@ line, word for word:
 | The search | Its command line on a fixture corpus with known repeat groups |
 | The prints | Their command line on fixture logs, compared with expected files |
 | The outputs | Their command line on confirmed records of a phase-end batch |
-| The converter | Its command line on copies of the old ledgers of the runs at work |
+| The converter | Its command line on copies of old ledgers, and in a live trial in a scratch repo |
 | The compaction hook | The hook script fed a fixture of a compaction event, finding its run by the log |
 | The config key | The command line of `check_config.py` and `migrate_config.py` on fixture `i2c.yaml` files |
 | The skill text | Unit tests that read the skills, plus one live trial of a whole run |
@@ -649,9 +650,10 @@ the log.
 | `autonomy` | The autonomy of the run and where it came from: the run's newest `autonomy` event, then the workspace `i2c.yaml` (when it holds the block `workspace`), then the repo `i2c.yaml` (whatever blocks it holds), then `step` | Every step that decides whether to stop for the owner |
 
 The `decisions` print keeps today's headings and columns, because Build, Verify and Ship read them.
-Least confident says `The agent made no decision of its own.` when no decision of the agent stands (a
-delegated answer is no decision of the agent). It refuses, as today, when the run holds decisions of the
-agent and none of them holds a doubt. It is
+Least confident lists each decision of the agent that holds a doubt, and also each question whose newest
+answer is by the agent and holds a doubt. It says `The agent made no decision of its own.` when no decision
+of the agent stands (a delegated answer is no decision of the agent). It refuses, as today, when the run
+holds decisions of the agent and none of them holds a doubt. It is
 printed when asked, and no longer again by every write; `context-record check --change` finds a
 `decisions.md` that is not equal to its print.
 
@@ -709,7 +711,7 @@ scratch home whose run folders hold a log, finding its run by the log.
 
 ### The converter: context-convert
 
-**What it does.** It turns the old ledger of a run at work into a log, once, at the reconcile pass:
+**What it does.** It turns the old ledger of a run at work into a log, once, when that run resumes on the released plugin:
 
 | Old | New |
 | --- | --- |
@@ -738,10 +740,10 @@ converted.
 **Reads and writes.** `questions.yaml` (of the run folder or of the change folder) and `run.yaml`;
 writes `log.jsonl`.
 
-**When it runs.** Once per run at work, in change 6.
+**When it runs.** Once per run at work, when the run resumes on the released plugin. Change 6 converts no run at work (q111).
 
-**Tested through.** Its command line on copies of the old ledgers of the runs at work at the time of
-the reconcile pass.
+**Tested through.** Its command line on copies of old ledgers, with made-up text, and in a live trial
+in a scratch repo at the reconcile pass.
 
 ### The config key: global.capture.proposals
 
