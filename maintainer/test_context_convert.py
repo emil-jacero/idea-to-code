@@ -48,6 +48,13 @@ assumptions:
   period of such a paragraph does not count, and the order of the middle paragraphs is free.
 - A `thread` event of a block with a null id holds no `thread` field at all.
 
+A run at work held one more form after the release of 0.14.0: an entry of the kind `question`,
+settled by the agent, with a keep in `kept` (fixture `kept-question`). The converter writes each
+keep as a `status` `kept` (requirement "The links of an old entry stay links"), so the type
+`question` lists the state `kept`; before, the core refused the status and the run did not convert.
+Its assumption: the decisions print shows the why of that status on a `**Kept:**` line of the
+question, as it does for a decision.
+
 Verify finding F24 (the owner's answer q113: follow the spec) turns the map of an entry of the kind
 `question` answered `by: agent` from a `decision` into a `question` and an `answer` by `agent`, as the
 requirement "An old question becomes a question, and an answer when it was settled" says. Its
@@ -293,6 +300,7 @@ MARK_ASK = "Which mark does the heron use to keep the count?"
 STONE = "A tally on a stone"
 STONE_REASON = "A stone keeps the tally through rain."
 STONE_DOUBT = "A flood may cover the stone."
+KEPT_WHY = "The mark does not hang on the hour of the count."
 BEHAVIOUR = "The count of the fish"
 FAKE_SESSION = "00000000-0000-4000-8000-00000000a001"
 
@@ -741,6 +749,30 @@ class EveryRealFormTest(FixtureCase):
         answers = naming(records, question, "answer")
         self.assertEqual([(a.get("by"), a["body"].get("choice"), a["body"].get("delegated")) for a in answers],
                          [("agent", STONE, None)])
+
+    def test_a_kept_question_settled_by_the_agent_keeps_its_keep(self):
+        """Scenario: A kept question
+        Fails when: an entry of the kind `question` that holds a keep in `kept` is refused (the type
+        `question` lists no state `kept`), or its `question` does not get one `status` `kept` with the
+        why of the keep, or `context-print decisions` does not show that why on a `**Kept:**` line of
+        the block of the question.
+        """
+        run_dir = self.fixture("kept-question")
+        records = self.converted(run_dir)
+        self.assertEqual(from_old(records, "q2", "decision"), [])
+        question = self.single(records, "q2", "question")
+        statuses = naming(records, question, "status")
+        self.assertEqual([(s.get("by"), s["body"].get("state"), s["body"].get("why")) for s in statuses],
+                         [("agent", "kept", KEPT_WHY)])
+        printed = self.command(PRINT, "decisions", run_dir=run_dir)
+        self.assertEqual(printed.returncode, 0, message(printed))
+        lines = printed.stdout.splitlines()
+        self.assertIn("### " + MARK_ASK, lines, printed.stdout)
+        # The last block of the ask: a question with a doubt also heads a block in Least confident.
+        begin = len(lines) - lines[::-1].index("### " + MARK_ASK)
+        block = lines[begin:next((i for i in range(begin, len(lines)) if lines[i].startswith("#")), len(lines))]
+        self.assertEqual([ln for ln in block if ln.startswith("**Kept:**")], ["**Kept:** " + KEPT_WHY],
+                         printed.stdout)
 
     def assertFolded(self, reason, expected):
         """The reason starts with the old reason and holds each expected line as a paragraph of its

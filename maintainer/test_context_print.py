@@ -694,6 +694,23 @@ class DecisionsFromRecordsTest(unittest.TestCase):
         other = self.block_of(done.stdout, "Which language writes the counter?")
         self.assertEqual([ln for ln in other if "**Kept:**" in ln], [], "\n".join(other))
 
+    def test_the_kept_line_of_a_question(self):
+        """Scenario: The Kept line of a question
+        Fails when: a question that a status `kept` with a why names does not carry one line
+        `**Kept:** <why>` after its `**Why:**` line in the decisions print."""
+        self.question("qkeptaaaaaaa", "Which unit counts the weights?", scope="product")
+        self.add("akeptaaaaaaa", "answer", {"choice": "Alpha", "why": "Grams are enough"},
+                 about=["qkeptaaaaaaa"], by="agent")
+        self.add("skeptqaaaaaa", "status", {"state": "kept", "why": "still right"}, about=["qkeptaaaaaaa"])
+        done = self.decisions()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        block = self.block_of(done.stdout, "Which unit counts the weights?")
+        why = [n for n, ln in enumerate(block) if ln.startswith("**Why:**")]
+        kept = [n for n, ln in enumerate(block) if ln.startswith("**Kept:**")]
+        self.assertEqual(len(why), 1, "\n".join(block))
+        self.assertEqual([block[n] for n in kept], ["**Kept:** still right"], "\n".join(block))
+        self.assertGreater(kept[0], why[0], "\n".join(block))
+
     def test_the_kept_line_holds_the_why_of_the_newest_kept_status(self):
         self.second_look_log()
         self.add("skept1aaaaaa", "status", {"state": "kept", "why": "first look"}, about=["dcacheaaaaaa"])

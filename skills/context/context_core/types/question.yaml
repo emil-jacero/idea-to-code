@@ -1,5 +1,5 @@
 name: question
-version: 1
+version: 2
 about: [any]
 fields:
   ask:
@@ -69,7 +69,7 @@ fields:
   predicted:
     type: string
     not_when: {kind: multi}
-states: [sent, dropped]
+states: [sent, dropped, kept]
 replace_field: replaces
 replay:
   - {rule: open, list: open_questions, until: [answer], states: [dropped], replaced: true}

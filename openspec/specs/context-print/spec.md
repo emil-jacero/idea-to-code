@@ -118,11 +118,15 @@ The critical behaviours SHALL stand in the block `### Critical behaviours` at th
 - **THEN** the block `### Critical behaviours` at the end of the section Product design holds a table with only the other one, with its criterion and why
 
 ### Requirement: The decisions print shows the second look
-A decision that a status `kept` with a why names SHALL carry the line `**Kept:** <why>` after its `**Why:**` line in the decisions print, with the why of the newest such status.
+A decision or a question that a status `kept` with a why names SHALL carry the line `**Kept:** <why>` after its `**Why:**` line in the decisions print, with the why of the newest such status.
 
 #### Scenario: The Kept line
 - **WHEN** a decision waits for a second look and a status `kept` with the why "still right" names it
 - **THEN** the print holds the line `**Kept:** still right` after the `**Why:**` line of that decision; a decision with no such status has no `**Kept:**` line
+
+#### Scenario: The Kept line of a question
+- **WHEN** a status `kept` with the why "still right" names a settled question
+- **THEN** the print holds the line `**Kept:** still right` after the `**Why:**` line of that question
 
 ### Requirement: Each print refuses a home path
 Every print SHALL check its output for a home path before it writes, and a print that finds one SHALL write nothing and exit 1. A committed print SHALL show no message text beyond the owner quotes it is meant to show: the why and the note of an owner answer and the quote of a record that the print names.
