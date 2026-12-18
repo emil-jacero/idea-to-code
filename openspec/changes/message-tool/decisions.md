@@ -1,0 +1,1145 @@
+# Decisions
+
+The context tool printed this file from the log. Do not edit it: the next print writes it again.
+
+## Least confident
+
+### How does the drafter of a slice summary run?
+
+> A fresh sub-agent at the size medium, in the foreground, after the code commit and before the next slice
+
+**Doubt:** A foreground drafter adds 1 to 2 minutes a slice; if builds feel slower, a background drafter would be better.
+
+### What does a caller of the question tool add for the four tests?
+
+> ask, and replace when it writes an open question, take --test <key>=<yes|no> four times, with the keys new, shape, weight and fork, and one part for each yes: --about <text> for new, --shows-file <path of a file with one fenced block> for shape, --cost <text> for weight, and --leads <letter>=<text> once per option for fork. The tool refuses, with exit 1, a call with fewer than four test answers, a yes with no part, and a part whose test is no; each refusal names the test in words and the option that is missing. The entry keeps the test answers and the parts. With a yes, the printed question is a section: a heading with the question, then What it is about, the shown block, What a wrong pick costs and What each choice leads to, each only when its test is yes, then the card. With four no's the print is the card alone, as today. cards prints the sections first and then the plain cards under the heading Quick questions. An entry from before the change holds no test answers, prints as today and passes check.
+
+**Doubt:** Four more inputs for each question may lead an agent to answer four no's, and no test checks that the answers are honest.
+
+### What does a caller of the findings tool add for the plain explanation?
+
+> add takes --plain <text> or --plain-file <path>: what is wrong and why it matters, in two to four sentences, for a junior developer who has not seen the code. A record of the kind finding needs one of the two, and the tool refuses the call without it, with exit 2. The other kinds may hold one. explain --change <name> --pass <n> prints the explained file of the pass in Markdown: for each finding a heading with its number and its check in plain words, the plain explanation, the place with the code lines around it at the last commit of the pass, what its route or its outcome means in plain words where the record holds one, and the exact record; then the leads, the items outside the change and the answered records, each with its plain explanation where it holds one. report prints as today. A record from before the change holds no plain explanation, and explain prints its one-sentence why in that place.
+
+**Doubt:** A reader at a small model size may write a weak explanation, and one free text gives the tool nothing to check but that it is there.
+
+### What does an agent do when the Inbox answers an explained round with the advice to be more succinct?
+
+> It keeps the forms of the skill, and the forms hold the length: at most three sentences on what a question is about, one shown block, one sentence on the cost and one per choice on what it leads to; a longer explanation goes into an attached file, and a message outside a round stays near 300 words
+
+**Doubt:** The limits per part are a guess: a real round may need more room, or still run long.
+
+### In what form does the log of a run hold the stage?
+
+> A record type of its own, stage
+
+**Doubt:** The stage names stand in three places then (the docs spec, the runner and the type file), and they can drift apart unless one list feeds the others.
+
+### When does the tool send a message itself, and when does it print it?
+
+> It sends where the shell names the session, and prints elsewhere
+
+**Doubt:** Not tried from Antigravity: the help of Plannotator leaves it out of its list, and a way to name the session there may exist.
+
+### How does a session send a round again after a failed send?
+
+> It runs the same command again
+
+**Doubt:** A send that reached the Inbox and whose answer was lost on the way back is written as not sent; the reader must then mark it as sent at its next read.
+
+### Does the tool hold a form for an action item?
+
+> No, an action item goes in a free message
+
+**Doubt:** The Done of the owner on an action item then stands in no record of the log, only in the thread.
+
+### Which sends does change 1 leave to the session?
+
+> The first message that starts a thread, and every send of the debt skill
+
+**Doubt:** The first message of a run stays hand-written, so its form can drift from the forms of the tool.
+
+### What are the parts of change 1, the change message-tool?
+
+> Five parts: the command context-send, the record type stage, the Inbox reader, the text of the skills, and the specs with the reference docs
+
+**Doubt:** The checklist built by the command needs the slices of the change, which stand in the change folder and not in the log; the command then reads a file of the checkout.
+
+### Where do the tests of the message tool go?
+
+> The command line of context-send, with a stand-in program for Plannotator
+
+**Doubt:** The stand-in can drift from what the real script command answers; only the one real test would show it, and it is skipped on the host.
+
+### What does a caller of context-send type, and what does it get?
+
+> Three words with few options: ask, stage and say; one line back for each record and each send
+
+**Doubt:** A message that needs a field of the Inbox that no option names, such as a picture choice or an approval of a file, cannot be sent; the option list will grow.
+
+### What does context-send do when it cannot send?
+
+> With the switch off or no session it prints and exits 0; a failed send prints the chat form, names the cause and exits 1
+
+**Doubt:** Exit 1 with a printed chat form is two signals at once; a session may show the chat form and never send the round again.
+
+### What does a stage record hold, and where do the stage names live?
+
+> The name and the slice in the record; the names of each phase as data in the type file
+
+**Doubt:** A list of names inside a type file is a key that the loader of the types may refuse today; then the loader changes too.
+
+### How does a send of the command reach the log so that the reader writes no second status?
+
+> The command writes the sent status with the card id as ref, and the reader skips a card whose question holds that ref
+
+**Doubt:** The key of a question is matched to its record by the first line of the question, as the reader does; two questions of one round with one first line cannot be told apart.
+
+### What is the checklist that the command builds?
+
+> One step for each phase, and in the build one step for each slice, from the log and the task file
+
+**Doubt:** The note of a done slice no longer holds the hash of its code commit, which the spec asks for today, and a run cut into several changes shows only the steps of its own change.
+
+### What is the cut of change 1, the change message-tool?
+
+> Six slices, with issue 78 as the first two
+
+**Doubt:** S1 and S2 change skill text that S3 changes again, so the same sentences of the inbox skill are edited in three slices.
+
+## Product design
+
+| Decision | Decided | By |
+| --- | --- | --- |
+| Does the build send a summary of each slice when the slice closes? | Yes, at the code commit, at most 250 words of prose, with a diagram or snippet | owner |
+| Who drafts the slice summary? | A fresh sub-agent that reads the slice's two commits | owner |
+| What counts toward the 250 words of a slice summary? | Prose only, with at most one diagram and one snippet of 15 lines, neither counted | owner |
+| Which other reports does the flow add? | All five: Idea summary per design level, a message at once when a writer departs from the plan, a start message with a time estimate per writer, a Verify summary per fix round, a report on the docs pass and the whole suite at the end of the build | owner |
+| Where does the rule that a session talks in the Inbox go? | The owner's own Inbox rules now, and the inbox skill of idea-to-code in this run | owner |
+| When the owner types in the chat, where does the answer go? | In the chat; the Inbox gets only questions, gates and reports, and the chat gets one line with the thread link for those | owner |
+| Where is each slice summary kept after it is sent? | One file per slice in the change folder, committed with the next commit of the build | owner |
+| Where does the time estimate in a writer's start message come from? | No estimate: the start message gives the start time and what the writer does | owner |
+| What does the checklist do when a build has many slices? | Never fold the slices: the steps before the build fold into one, the steps after it into one, and past that the finished slices fold into one step | owner |
+| What does the chat get when a run sends a report or a question to the thread? | One line: what went to which thread, with its link; an answer to the owner's own chat words stays in the chat | agent |
+| Where do the reports of verify go with Plannotator on? | To the thread: the report of each pass and a summary of each fix round, and the chat gets one line with the link | agent |
+| What does the thread get during a build? | Summaries only | owner |
+| Where does a diagram of the stages, with the current one marked, open a stage? | Idea at each design level, verify at each pass, build and Ship once at their start | owner |
+| Where does the explanation of the findings of verify go? | A short message, with every finding explained in an attached file | owner |
+| Where is the level of each phase set? | Fixed in the skills | owner |
+| Does the Idea phase explain as much as verify? | Yes: it explains and writes as to a junior developer | owner |
+| What is the wish for more information in verify first about? | The questions: each carries the information and the diagrams that the owner needs for an informed decision | owner |
+| How does a build show its progress? | A diagram of the slices with the finished ones marked, at the start of the build and in each slice summary | owner |
+| How much context does a question carry? | A section per question, as in this message | owner |
+| Does a round of several questions stay one message? | One message, a section per question | owner |
+| How do quick questions stand in a round? | Together in the message as plain cards, with no section each; the round stays one message | agent |
+| How does an agent judge how much context a question needs? | Four tests, and each yes adds its part | owner |
+| What marks the tests commit of a slice to the owner? | Nothing in the thread: the checklist step of the slice turns to in work, as it does today | agent |
+| How does the owner learn of a departure from the plan in a build? | The summary of the slice names each departure of that slice, and a departure that needs the owner is a question; no message of its own | agent |
+| Does the message at a design level stop the Idea phase? | No: a stage opener is sent when Product design, Architecture design, Program design, and Slices and tests start; it takes the place of the summary per level, and it stops nothing | agent |
+| Where does the report on the docs pass and the whole suite go? | Into the hand-over at the end of the build, in three lines (what was built, the docs and the tests, what comes next), with the build report as an attached file | agent |
+| Which sends does change 1 leave to the session? | The first message that starts a thread, and every send of the debt skill | agent |
+
+### Does the build send a summary of each slice when the slice closes?
+
+> Yes, at the code commit, at most 250 words of prose, with a diagram or snippet
+
+**Why:** Easier to follow along, and easier to give a relevant review at the end (answered in the thread Improve reporting on 2026-12-12).
+
+**Not chosen:**
+
+- No, the closed-slice message stays one line: The owner learns the slice only from the diff
+
+---
+
+### Who drafts the slice summary?
+
+> A fresh sub-agent that reads the slice's two commits
+
+**Why:** A summary to review against should come from the diff, not the writer's memory (answered in the thread Improve reporting on 2026-12-12).
+
+**Not chosen:**
+
+- The code writer, in its report: It describes its own intent
+
+---
+
+### What counts toward the 250 words of a slice summary?
+
+> Prose only, with at most one diagram and one snippet of 15 lines, neither counted
+
+**Why:** Diagram and code do not count (answered in the thread Improve reporting on 2026-12-12).
+
+**Not chosen:**
+
+- Everything, code and diagram included: Punishes a useful diagram
+
+---
+
+### Which other reports does the flow add?
+
+> All five: Idea summary per design level, a message at once when a writer departs from the plan, a start message with a time estimate per writer, a Verify summary per fix round, a report on the docs pass and the whole suite at the end of the build
+
+**Why:** The owner picked all five (answered in the thread Improve reporting on 2026-12-12).
+
+**Not chosen:**
+
+- Only the slice summary: The silent stretches stay
+
+---
+
+### Where does the rule that a session talks in the Inbox go?
+
+> The owner's own Inbox rules now, and the inbox skill of idea-to-code in this run
+
+**Why:** The owner picked the recommendation (answered in the thread Improve reporting on 2026-12-12).
+
+**Not chosen:**
+
+- Only this run: Nothing changes until the release
+
+---
+
+### When the owner types in the chat, where does the answer go?
+
+> In the chat; the Inbox gets only questions, gates and reports, and the chat gets one line with the thread link for those
+
+**Why:** When I type in the chat it is because I want to chat in the chat (answered in the thread Improve reporting on 2026-12-12).
+
+**Not chosen:**
+
+- In the Inbox, with one chat line that links to it: Breaks a chat conversation
+
+---
+
+### Where is each slice summary kept after it is sent?
+
+> One file per slice in the change folder, committed with the next commit of the build
+
+**Why:** It would be easier to read. We can leave a reference in the build report and in the design.md
+
+**Not chosen:**
+
+- A section per slice in the build report, which is committed in the change folder: The build report grows by about 250 words a slice
+- Only in the run folder, outside the repo: Only this computer has it, and the archived change does not hold it
+
+---
+
+### Where does the time estimate in a writer's start message come from?
+
+> No estimate: the start message gives the start time and what the writer does
+
+**Why:** I never wanted to estimate time.
+
+**Not chosen:**
+
+- This build's own writers: the build records each writer's start and end, and the range comes from earlier writers of the same kind in this build: The first test writer and the first code writer give only their start time
+- Earlier builds too: the range comes from the writer times of all runs of the repo: More code, and old runs hold no times, so it starts empty as well
+
+---
+
+### What does the checklist do when a build has many slices?
+
+> Never fold the slices: the steps before the build fold into one, the steps after it into one, and past that the finished slices fold into one step
+
+**Why:** If there are so many slices we need to find a way to splitup the change instead. What do you suggest we do?
+
+**Not chosen:**
+
+- Keep today's fold into one step 'Build': Large builds show no slices, as on 2026-12-09
+
+---
+
+### What does the chat get when a run sends a report or a question to the thread?
+
+> One line: what went to which thread, with its link; an answer to the owner's own chat words stays in the chat
+
+**Why:** The owner's answer on 2026-12-12: no copy in the chat. Recommended: One line: what went to which thread, with its link; an answer to the owner's own chat words stays in the chat
+
+**Not chosen:**
+
+- A short summary and the link, as Plannotator's rule says: The summary is the copy the owner wants gone
+
+---
+
+### Where do the reports of verify go with Plannotator on?
+
+> To the thread: the report of each pass and a summary of each fix round, and the chat gets one line with the link
+
+**Why:** The owner's answer on where a session talks: reports go to the Inbox, and the chat is for chat.
+
+**Not chosen:**
+
+- To the chat reply, word for word, as today: The owner reads runs in the Inbox and asked for no copies in the chat
+
+---
+
+### What does the thread get during a build?
+
+> Summaries only
+
+**Why:** Summary when each slice finishes. It would be more helpful to also show a diagram of the slices and which slice finished. It is a clear visualization of progress.
+
+**Not chosen:**
+
+- Summaries, and a message at each departure: More messages in a build with many retries
+- Summaries, departures and a message when each writer starts: The most text, against your wish to minimize it
+
+---
+
+### Where does a diagram of the stages, with the current one marked, open a stage?
+
+> Idea at each design level, verify at each pass, build and Ship once at their start
+
+**Why:** In build showing each slice and the progress
+
+**Not chosen:**
+
+- In the Idea phase only: Verify, which should explain more, opens with no picture of where it is
+- At every stage of every phase: Six more messages in a build that should be quiet
+
+---
+
+### Where does the explanation of the findings of verify go?
+
+> A short message, with every finding explained in an attached file
+
+**Why:** recommendation: It keeps the thread short and still explains every finding; a walkthrough can be tried later on a real pass.
+
+**Not chosen:**
+
+- Every finding explained in the thread: A long pass becomes several long messages, and Plannotator flags long messages
+- A walkthrough with the code beside each finding: At most ten chapters, so findings share chapters; not tried yet for this use
+
+---
+
+### Where is the level of each phase set?
+
+> Fixed in the skills
+
+**Why:** recommendation: There is one user of the levels so far, and a setting can follow when a repo needs other defaults.
+
+**Not chosen:**
+
+- A setting in i2c.yaml, one key per phase, with these defaults: A new config version with a migration step, and about two more slices of code and tests
+
+---
+
+### Does the Idea phase explain as much as verify?
+
+> Yes: it explains and writes as to a junior developer
+
+**Why:** The owner's note: the Idea phase also gets the same style as verify, explain and write as if the user is a junior developer.
+
+**Not chosen:**
+
+- No: it only opens each stage with a diagram: A question of the design may assume what the owner has not seen
+
+---
+
+### What is the wish for more information in verify first about?
+
+> The questions: each carries the information and the diagrams that the owner needs for an informed decision
+
+**Why:** The owner's words: during the verify phase it may ask questions, and these questions usually need more context around the question, like information or diagrams to help the user understand the question fully so they make an informed decision.
+
+**Not chosen:**
+
+- The report of a pass: A question can still arrive with too little context
+
+---
+
+### How does a build show its progress?
+
+> A diagram of the slices with the finished ones marked, at the start of the build and in each slice summary
+
+**Why:** The owner's notes: it would be more helpful to also show a diagram of the slices and which slice finished; in build showing each slice and the progress.
+
+**Not chosen:**
+
+- The checklist only: Progress shows only as a list of steps
+
+---
+
+### How much context does a question carry?
+
+> A section per question, as in this message
+
+**Why:** We need to figure out a way to judge how complex a question is so that the context for the user is scaled based on how complex it is. Easier questions don't require much extra information.
+
+**Not chosen:**
+
+- A lighter form: two or three more sentences, and a diagram only when you ask: You may still have to ask what a question is about
+- The full form, plus a file with every detail of each question: More to read, and more for the agent to write for every question
+
+---
+
+### Does a round of several questions stay one message?
+
+> One message, a section per question
+
+**Why:** tiny/quick questions can be allowed to be in one message
+
+**Not chosen:**
+
+- One message per question, sent together: Several notifications, and the round is spread over the thread
+- The cards in the message, the context in one attached file: The context is a click away from its card
+
+---
+
+### How do quick questions stand in a round?
+
+> Together in the message as plain cards, with no section each; the round stays one message
+
+**Why:** The owner's note: tiny or quick questions can be allowed to be in one message; and easier questions do not require much extra information. Recommended: Together in the message as plain cards, with no section each; the round stays one message
+
+**Not chosen:**
+
+- Each quick question gets a short section of its own: A heading and a paragraph for a question that needs neither
+
+---
+
+### How does an agent judge how much context a question needs?
+
+> Four tests, and each yes adds its part
+
+**Why:** recommendation: A yes or a no can be checked, and it can be held against the question afterwards; a size cannot.
+
+**Not chosen:**
+
+- Three sizes that the agent picks: quick, standard or full: Picking a size is a judgement with no test, so two agents pick differently
+- By weight alone: only a decision that is hard to undo gets the full section: A light question about something new to you still arrives bare
+
+---
+
+### What marks the tests commit of a slice to the owner?
+
+> Nothing in the thread: the checklist step of the slice turns to in work, as it does today
+
+**Why:** 
+
+**Not chosen:**
+
+- The start message of the code writer names the commit: One more message per slice, in a build that the owner wants quiet
+
+---
+
+### How does the owner learn of a departure from the plan in a build?
+
+> The summary of the slice names each departure of that slice, and a departure that needs the owner is a question; no message of its own
+
+**Why:** 
+
+**Not chosen:**
+
+- A message at each departure: Text in the middle of a slice, which the owner wants gone
+
+---
+
+### Does the message at a design level stop the Idea phase?
+
+> No: a stage opener is sent when Product design, Architecture design, Program design, and Slices and tests start; it takes the place of the summary per level, and it stops nothing
+
+**Why:** 
+
+**Not chosen:**
+
+- Yes: the owner approves each level: A stop at each level, which the phases review ruled out
+
+---
+
+### Where does the report on the docs pass and the whole suite go?
+
+> Into the hand-over at the end of the build, in three lines (what was built, the docs and the tests, what comes next), with the build report as an attached file
+
+**Why:** 
+
+**Not chosen:**
+
+- A message of its own before the hand-over: One more message in a quiet build
+
+---
+
+### Which sends does change 1 leave to the session?
+
+> The first message that starts a thread, and every send of the debt skill
+
+**Why:** The thread of a run is made before its run folder, and the debt skill is no run. The tool works on the log of a run, so it starts where a run folder exists.
+
+**Not chosen:**
+
+- None: Both happen where no run folder exists, so the tool has no log to record in.
+
+### Critical behaviours
+
+| Behaviour | Criterion | Why | Marked by |
+| --- | --- | --- | --- |
+| The send command and its exit codes | public-contract | The skills of every phase and other tools call the command by its words, its options and its exit codes, so a change of one of them breaks each caller. | agent |
+| The command calls Plannotator with no shell | security | The command passes text of the owner and of the agent to another program, and a shell would run what such text holds. | agent |
+
+## Architecture design
+
+| Decision | Decided | By |
+| --- | --- | --- |
+| How does the drafter of a slice summary run? | A fresh sub-agent at the size medium, in the foreground, after the code commit and before the next slice | agent |
+| What path does the summary file of a slice take, and which commit carries it? | slices/S<n>.md in the change folder, carried by the next commit of the build (the next slice's first commit; for the last slice, the build report commit), linked from build-report.md and from the slice block in design.md | agent |
+| Where do the rules on how to write to the owner live? | In a separate skill for style and communication | owner |
+| Does a tool hold the new rules on diagrams and questions, or do words in the skill hold them alone? | A tool draws the diagrams, and the question tool asks the four tests | owner |
+| Who writes the plain explanation of a finding of verify? | The reader that found it, into its record | owner |
+| What is the name of the new skill on how to write to you? | writing-for-owner | owner |
+| Where do the forms of the new messages live? | In the new skill writing-for-owner, one form per kind of message; the inbox skill keeps where a message goes and the question card, and each step skill points to the new skill | owner |
+| Where do the tests of the text parts go? | No test seam for the wording: the new skill and the pointers in the other skills are text that an agent follows, and the suite holds no word test. The tree check holds the list of skill folders and every link between skill files. | agent |
+| Where do the tests of the four tests of a question go? | The command line of ledger.py, run on a temporary run folder, as its tests do today. Catches: the refusal of a yes with no matching part, the printed section and the plain card, a ledger from before the change that still checks. Misses: whether the yes and the no of the agent are honest. | agent |
+| Where do the tests of the plain explanation of a finding go? | The command line of findings.py, run on the change folder of a temporary git repo, as its tests do today. Catches: the refusal of a finding with no plain explanation, the printed file with the code lines of each place, a findings file from before the change that still reports. Misses: whether an explanation is good. | agent |
+| Where do the tests of the list of skills and of the stage names go? | The command line of the tree check on a copy of the repo, and the tests of the reference docs, as today. Catches: a missing or an extra skill folder, a broken link between skill files, a stage name of the message tool that differs from the reference docs. Misses: nothing of this part. | agent |
+| Which behaviours of the owner's answers does no seam catch? | That a session sends each message at its moment and in its place: the stage opener, the slice summary with its diagram, the quiet build, the answer in the chat, the checklist that keeps each slice, the proposal of parts above eight slices, and the level of explanation. Each is a rule in words and is not proven by a test, because no seam reaches what a session sends. The tools prove what they print and what they refuse. | agent |
+| How does the new skill reach an agent that is about to write to the owner? | By three roads: the inbox skill, which is loaded for every question, gate and report, orders the load before the first message; each of the four step commands names the skill at its start; and the brief of a sub-agent that writes for the owner orders the load | agent |
+| Is every message of a run sent by the tool? | Yes: every message, and a free answer goes from a text file that the agent writes | owner |
+| How does the tool know the stage of a run? | run.yaml holds the phase and the stage: the agent records each stage as it starts, with one short call, and the tool reads the stage and the one before it from there | owner |
+| What are the parts of the change? | Seven parts. One: the new skill writing-for-owner, text only: the reader, the level of each phase, the rule to read cold, when to draw, the four tests, and what an agent gives for each kind of message. Two: the message tool, one tool that a run talks through: it records the stage of the run in the record of the run, builds each message from the records and a fixed form, sends it through the command of Plannotator for scripts, and gives one line back; a free answer goes from a text file. Three: the question tool, which asks the four tests and keeps the parts of the context. Four: the findings tool, which takes the plain explanation of a finding and prints the explained file. Five: the pointers and the new steps in the skills that write to the owner. Six: the tree check and the reference docs, which hold the list of skills and the stage names. Seven: the specs. Where the tools of parts two, three and four live, and their commands, is settled at the refine after the Ledger/Capture system is released, because that system replaces the ledger tool. | agent |
+| Does the tool of change 1 also send the review of a gate? | No, the review of a gate stays as it is | owner |
+| In what form does the log of a run hold the stage? | A record type of its own, stage | agent |
+| When does the tool send a message itself, and when does it print it? | It sends where the shell names the session, and prints elsewhere | agent |
+| How does a session send a round again after a failed send? | It runs the same command again | agent |
+| Does the tool hold a form for an action item? | No, an action item goes in a free message | agent |
+| Can a session add a question to a round that is sent? | No, a later question goes in a new message | agent |
+| What are the parts of change 1, the change message-tool? | Five parts: the command context-send, the record type stage, the Inbox reader, the text of the skills, and the specs with the reference docs | agent |
+| Where do the tests of the message tool go? | The command line of context-send, with a stand-in program for Plannotator | agent |
+| Where do the tests of the record type stage go? | The command line of context-record and the replay of the core, as for every type | agent |
+| Where do the tests of the changed Inbox reader go? | The command line of context-inbox read on a copy of the fixture data folder, as today | agent |
+| Which behaviours of change 1 does no seam catch? | Where a session talks and when it calls the tool, which are rules of skill text | agent |
+| Which decisions of Architecture design get a decision record? | A tool sends every message of a run; The log of a run holds the stage | owner |
+| Which terms of Architecture design go into the glossary? | Stage opener; Round; Free message | owner |
+
+### How does the drafter of a slice summary run?
+
+> A fresh sub-agent at the size medium, in the foreground, after the code commit and before the next slice
+
+**Why:** Writers run in the foreground (slice-build SKILL.md:12), and medium is Sonnet (MODELS.md), as the owner picked. Recommended: A fresh sub-agent at the size medium, in the foreground, after the code commit and before the next slice
+
+**Not chosen:**
+
+- In the background while the next slice starts: The session waits on writers in the foreground and may not see the drafter's result until the next slice ends
+
+---
+
+### What path does the summary file of a slice take, and which commit carries it?
+
+> slices/S<n>.md in the change folder, carried by the next commit of the build (the next slice's first commit; for the last slice, the build report commit), linked from build-report.md and from the slice block in design.md
+
+**Why:** The owner picked one file per slice committed with the next commit, with a link in the build report and design.md. Recommended: slices/S<n>.md in the change folder, carried by the next commit of the build (the next slice's first commit; for the last slice, the build report commit), linked from build-report.md and from the slice block in design.md
+
+**Not chosen:**
+
+- An extra commit of its own after each code commit: One more commit per slice, against the owner's 'committed with the next commit'
+
+---
+
+### Where do the rules on how to write to the owner live?
+
+> In a separate skill for style and communication
+
+**Why:** The owner's words: I don't think the skills should say that. That should be a separate User or Style or other skill, meant to instruct on how to write messages and communicate with the user in the thread.
+
+**Not chosen:**
+
+- In the inbox skill and the phase skills: The rules on writing are spread over the phase skills
+
+---
+
+### Does a tool hold the new rules on diagrams and questions, or do words in the skill hold them alone?
+
+> A tool draws the diagrams, and the question tool asks the four tests
+
+**Why:** recommendation: The question tool refuses a question with no background today, and agents keep that rule; the rule on where a run talks stands only in words, and agents miss it. From the code of the question tool and from this thread.
+
+**Not chosen:**
+
+- Words only, in the new skill: A rule in words fades, as the rule that reports go to the thread did
+- A tool draws the two diagrams; the four tests stay words: Nothing checks that a question got its context
+
+---
+
+### Who writes the plain explanation of a finding of verify?
+
+> The reader that found it, into its record
+
+**Why:** recommendation: The reader knows the finding best at the moment it writes the record, and a tool that needs the explanation cannot be skipped. My judgement, not researched.
+
+**Not chosen:**
+
+- A fresh sub-agent, after the pass: One more sub-agent per pass, and it explains what it did not find
+- The session: It spends the context of the session, and it has only the one-sentence records
+
+---
+
+### What is the name of the new skill on how to write to you?
+
+> writing-for-owner
+
+**Why:** recommendation: A line that says to load writing-for-owner tells the agent why. My judgement, not researched.
+
+**Not chosen:**
+
+- style: In a coding plugin it reads as code style
+- explaining: The build is quiet, so part of the skill is about not explaining
+
+---
+
+### Where do the forms of the new messages live?
+
+> In the new skill writing-for-owner, one form per kind of message; the inbox skill keeps where a message goes and the question card, and each step skill points to the new skill
+
+**Why:** That should be a separate User or Style or other skill, meant to instruct on how to write messages and communicate with the user in the thread.
+
+**Not chosen:**
+
+- In the inbox skill, in a new file beside its SKILL.md: The owner ruled it out: the phase skills and the inbox skill hold no writing rule
+
+---
+
+### Where do the tests of the text parts go?
+
+> No test seam for the wording: the new skill and the pointers in the other skills are text that an agent follows, and the suite holds no word test. The tree check holds the list of skill folders and every link between skill files.
+
+**Why:** 
+
+**Kept:** The new skill and the pointers are still text that an agent follows, whoever sends the messages.
+
+**Not chosen:**
+
+- A word test per rule: The plugin-release spec forbids a word test
+
+---
+
+### Where do the tests of the four tests of a question go?
+
+> The command line of ledger.py, run on a temporary run folder, as its tests do today. Catches: the refusal of a yes with no matching part, the printed section and the plain card, a ledger from before the change that still checks. Misses: whether the yes and the no of the agent are honest.
+
+**Why:** maintainer/test_ledger.py runs the tool as a command on temporary run folders. Recommended: The command line of ledger.py, run on a temporary run folder, as its tests do today. Catches: the refusal of a yes with no matching part, the printed section and the plain card, a ledger from before the change that still checks. Misses: whether the yes and the no of the agent are honest.
+
+**Kept:** The four tests are still asked by the question tool, and its tests still run it as a command; the refine names the tool.
+
+**Not chosen:**
+
+- Its functions, imported into the test: The tests of the ledger tool run it as a command today
+
+---
+
+### Where do the tests of the plain explanation of a finding go?
+
+> The command line of findings.py, run on the change folder of a temporary git repo, as its tests do today. Catches: the refusal of a finding with no plain explanation, the printed file with the code lines of each place, a findings file from before the change that still reports. Misses: whether an explanation is good.
+
+**Why:** maintainer/test_findings.py names the command line of the tool as its seam. Recommended: The command line of findings.py, run on the change folder of a temporary git repo, as its tests do today. Catches: the refusal of a finding with no plain explanation, the printed file with the code lines of each place, a findings file from before the change that still reports. Misses: whether an explanation is good.
+
+**Kept:** The reader still writes the explanation into its record, and the tests of the findings tool still run it as a command.
+
+**Not chosen:**
+
+- Its functions, imported into the test: The tests of the findings tool run it as a command today
+
+---
+
+### Where do the tests of the list of skills and of the stage names go?
+
+> The command line of the tree check on a copy of the repo, and the tests of the reference docs, as today. Catches: a missing or an extra skill folder, a broken link between skill files, a stage name of the message tool that differs from the reference docs. Misses: nothing of this part.
+
+**Why:** maintainer/check_tree.py check 9 holds the list of skill folders, and maintainer/test_reference_docs.py holds the stage names. Recommended: The command line of the tree check on a copy of the repo, and the tests of the reference docs, as today. Catches: a missing or an extra skill folder, a broken link between skill files, a stage name of the message tool that differs from the reference docs. Misses: nothing of this part.
+
+**Kept:** A new skill folder still fails the tree check until its list grows, and the stage names still need one test against the reference docs.
+
+**Not chosen:**
+
+- No test: the list is read by eye: The tree check counts the skill folders today, so a new folder fails it until the list changes
+
+---
+
+### Which behaviours of the owner's answers does no seam catch?
+
+> That a session sends each message at its moment and in its place: the stage opener, the slice summary with its diagram, the quiet build, the answer in the chat, the checklist that keeps each slice, the proposal of parts above eight slices, and the level of explanation. Each is a rule in words and is not proven by a test, because no seam reaches what a session sends. The tools prove what they print and what they refuse.
+
+**Why:** 
+
+**Not chosen:**
+
+- A fixture run that sends messages: It needs a live model and an Inbox, and the suite has neither
+
+---
+
+### How does the new skill reach an agent that is about to write to the owner?
+
+> By three roads: the inbox skill, which is loaded for every question, gate and report, orders the load before the first message; each of the four step commands names the skill at its start; and the brief of a sub-agent that writes for the owner orders the load
+
+**Why:** skills/inbox/SKILL.md is loaded whenever a session asks, gates or reports, and each step command already points to it. My judgement on the three roads, not researched. Recommended: By three roads: the inbox skill, which is loaded for every question, gate and report, orders the load before the first message; each of the four step commands names the skill at its start; and the brief of a sub-agent that writes for the owner orders the load
+
+**Not chosen:**
+
+- By the description of the skill alone: A session in the middle of a build does not match a description again, so the rules would be missing where they are needed
+
+---
+
+### Is every message of a run sent by the tool?
+
+> Yes: every message, and a free answer goes from a text file that the agent writes
+
+**Why:** recommendation: One way to talk is easier for an agent to keep than a rule with an exception. My judgement, not researched.
+
+**Not chosen:**
+
+- Only the messages with a fixed form; a free answer is sent by hand: Two ways to talk, and the second one skips the tool
+
+---
+
+### How does the tool know the stage of a run?
+
+> run.yaml holds the phase and the stage: the agent records each stage as it starts, with one short call, and the tool reads the stage and the one before it from there
+
+**Why:** What about we store the phase and stage in run.yaml, so that the tool can infer what stage we are in and moving to so the diagram in for example build can be autogenerated. No tokens.
+
+**Not chosen:**
+
+- The agent names the phase and the stage in every call that draws or sends: The stage is typed again in every call, and nothing records it
+
+---
+
+### What are the parts of the change?
+
+> Seven parts. One: the new skill writing-for-owner, text only: the reader, the level of each phase, the rule to read cold, when to draw, the four tests, and what an agent gives for each kind of message. Two: the message tool, one tool that a run talks through: it records the stage of the run in the record of the run, builds each message from the records and a fixed form, sends it through the command of Plannotator for scripts, and gives one line back; a free answer goes from a text file. Three: the question tool, which asks the four tests and keeps the parts of the context. Four: the findings tool, which takes the plain explanation of a finding and prints the explained file. Five: the pointers and the new steps in the skills that write to the owner. Six: the tree check and the reference docs, which hold the list of skills and the stage names. Seven: the specs. Where the tools of parts two, three and four live, and their commands, is settled at the refine after the Ledger/Capture system is released, because that system replaces the ledger tool.
+
+**Why:** 
+
+**Not chosen:**
+
+- The tools print, and the session copies and sends: The owner ruled it out: every message of a run is sent by the tool
+
+---
+
+### Does the tool of change 1 also send the review of a gate?
+
+> No, the review of a gate stays as it is
+
+**Why:** 
+
+**Not chosen:**
+
+- Yes, change 1 sends it through the tool too: The tool cannot build the guide, so it saves few tokens, and the run Guided Review would change the same code again.
+
+---
+
+### In what form does the log of a run hold the stage?
+
+> A record type of its own, stage
+
+**Why:** A type is a data file, and the core holds no code for one type, so a new type touches no reader of the events. The record holds the phase, the name of the stage and the session; the stage of a run is its newest such record. The names are the 23 stage names that the spec of the workflow docs fixes.
+
+**Not chosen:**
+
+- A new kind of the record event: The capture hooks find the run of a session through the newest event, the resume print shows the newest event as the last event, and the check of a run in work reads that line; a stage event would change all three.
+- A field of the started event: A step starts once and passes through several stages, so one started event cannot hold them.
+
+---
+
+### When does the tool send a message itself, and when does it print it?
+
+> It sends where the shell names the session, and prints elsewhere
+
+**Why:** The script command of Plannotator counts as the session only in a harness whose shell names it, Claude Code among them. Elsewhere, and with the switch of Plannotator off, the tool prints the body and its key, or the chat form, and the session sends or shows it as today.
+
+**Not chosen:**
+
+- It always sends: From a shell that names no session, as in Antigravity, the owner's reply finds no session; and with Plannotator off there is nothing to send to.
+- It always prints, and the session sends: The session then types the send by hand again, which is the cost that the owner wants gone.
+
+---
+
+### How does a session send a round again after a failed send?
+
+> It runs the same command again
+
+**Why:** The key of a round is made from the ids of its questions, so the Inbox posts a round once. A failed send leaves the questions open and not sent, and the print of the cards stays as the way to see them and to send them by hand.
+
+**Not chosen:**
+
+- A resend option of the command: One more option that does what the plain call does, since the key of a round already makes a second send safe.
+
+---
+
+### Does the tool hold a form for an action item?
+
+> No, an action item goes in a free message
+
+**Why:** A park and a blocker are rare, and their words are thinking that only the agent can write. The tool sends the text file as it is, with the block in it.
+
+**Not chosen:**
+
+- Yes, a kind of its own with a record: The log holds no record type for an action item and the reader writes none for its Done, so it needs a new type, a new part of the reader and a new print.
+
+---
+
+### Can a session add a question to a round that is sent?
+
+> No, a later question goes in a new message
+
+**Why:** The owner settled that a round is one message. A question that comes up later is a round of its own.
+
+**Not chosen:**
+
+- Yes, the tool changes the sent message: The Inbox gives a session no action that changes a sent message, and a round that grows after the owner read it is easy to miss.
+
+---
+
+### What are the parts of change 1, the change message-tool?
+
+> Five parts: the command context-send, the record type stage, the Inbox reader, the text of the skills, and the specs with the reference docs
+
+**Why:** One: the command context-send beside the context commands, with the words ask (a round of questions: it writes the questions, sends one message and records the send), stage (it records the stage and sends the opener where the phase has one) and say (it sends a text file); it builds the checklist of the thread from the recorded stage and the slices. Two: the record type stage, a type file. Three: the Inbox reader, which must count a send that the command recorded. Four: the skills that send today by hand (inbox, context, grilling, idea, slice-build, verify, ship, owner-gate for the park, worker) and the start text of the compaction hook. Five: the specs, the reference of the context commands and the reference docs. The review of a gate stays as it is, by the owner's answer.
+
+**Not chosen:**
+
+- One part, the command alone: A send that the reader does not know gives a second sent status, and a command that no skill names is never run.
+
+---
+
+### Where do the tests of the message tool go?
+
+> The command line of context-send, with a stand-in program for Plannotator
+
+**Why:** The tests run the command on a temporary run folder. A variable of the environment names the command of Plannotator, as CONTEXT_GH names gh, and the tests name a small stand-in that records what it was given and answers as the script command does. Catches: the body of each kind, the key, the records written, the exit codes, the print with the switch off or with no session, and a failed send that leaves the questions not sent. Misses: how the Inbox draws the body, and that the owner's reply wakes the session. One test sends for real into the sandbox of Plannotator where it is installed, as the Inbox reader has today.
+
+**Not chosen:**
+
+- A real send into a sandbox of Plannotator, in every test: The suite must pass where Plannotator is not installed, and the checks of the host install none.
+- The functions inside the command: They miss the exit codes and the records that a session relies on.
+
+---
+
+### Where do the tests of the record type stage go?
+
+> The command line of context-record and the replay of the core, as for every type
+
+**Why:** A type is a data file that the core loads. The repo tests each type through context-record add and check and through the replay. Catches: a stage name that the phase does not hold, a missing field, and the newest stage of a run. Misses: nothing that a session relies on.
+
+---
+
+### Where do the tests of the changed Inbox reader go?
+
+> The command line of context-inbox read on a copy of the fixture data folder, as today
+
+**Why:** The reader has this seam already. Catches: that a card whose send the command recorded gets no second sent status, and that its answer is still written. Misses: the files of a newer Plannotator, as today.
+
+---
+
+### Which behaviours of change 1 does no seam catch?
+
+> Where a session talks and when it calls the tool, which are rules of skill text
+
+**Why:** Not proven by a test: that a report, a question or a gate goes only to the thread and the chat gets one line, that words typed in the chat are answered in the chat, that a worker is exempt, and that a session calls the tool at each stage. No seam reaches what a session sends, the suite holds no word test, and the readers of verify check the text against the specs.
+
+---
+
+### Which decisions of Architecture design get a decision record?
+
+> A tool sends every message of a run; The log of a run holds the stage
+
+**Note:** The owner gave no note.
+
+**Not picked:**
+
+- The review of a gate stays outside the tool
+
+---
+
+### Which terms of Architecture design go into the glossary?
+
+> Stage opener; Round; Free message
+
+**Note:** The owner gave no note.
+
+## Program design
+
+| Decision | Decided | By |
+| --- | --- | --- |
+| How does design.md refer to the summaries? | The write stage adds one line to the Slices section of each new design.md: the summary of each slice stands in slices/S<n>.md after its build | agent |
+| What does a caller of the question tool add for the four tests? | ask, and replace when it writes an open question, take --test <key>=<yes\|no> four times, with the keys new, shape, weight and fork, and one part for each yes: --about <text> for new, --shows-file <path of a file with one fenced block> for shape, --cost <text> for weight, and --leads <letter>=<text> once per option for fork. The tool refuses, with exit 1, a call with fewer than four test answers, a yes with no part, and a part whose test is no; each refusal names the test in words and the option that is missing. The entry keeps the test answers and the parts. With a yes, the printed question is a section: a heading with the question, then What it is about, the shown block, What a wrong pick costs and What each choice leads to, each only when its test is yes, then the card. With four no's the print is the card alone, as today. cards prints the sections first and then the plain cards under the heading Quick questions. An entry from before the change holds no test answers, prints as today and passes check. | agent |
+| What does a caller of the findings tool add for the plain explanation? | add takes --plain <text> or --plain-file <path>: what is wrong and why it matters, in two to four sentences, for a junior developer who has not seen the code. A record of the kind finding needs one of the two, and the tool refuses the call without it, with exit 2. The other kinds may hold one. explain --change <name> --pass <n> prints the explained file of the pass in Markdown: for each finding a heading with its number and its check in plain words, the plain explanation, the place with the code lines around it at the last commit of the pass, what its route or its outcome means in plain words where the record holds one, and the exact record; then the leads, the items outside the change and the answered records, each with its plain explanation where it holds one. report prints as today. A record from before the change holds no plain explanation, and explain prints its one-sentence why in that place. | agent |
+| How does a reader of verify learn how to write the plain explanation? | From its brief: the part that every reader brief shares gains the rule in three lines (who reads it, what it holds, how long it is), and a reader loads no further skill | agent |
+| Which libraries does the change add? | None: the message tool uses the standard library of Python only, and the two other tools keep what they import today | agent |
+| What does an agent do when the Inbox answers an explained round with the advice to be more succinct? | It keeps the forms of the skill, and the forms hold the length: at most three sentences on what a question is about, one shown block, one sentence on the cost and one per choice on what it leads to; a longer explanation goes into an attached file, and a message outside a round stays near 300 words | agent |
+| What are the file names and the layout of the new text and code? | The new skill is the folder skills/writing-for-owner with SKILL.md, QUESTIONS.md and MESSAGES.md, text only. A slice summary is slices/S<n>.md in the change folder, and the brief of its drafter is a section of the briefs of the build. The folder of the message tool, the file of its stage names and the names of the test files are settled at the refine, because they depend on where the Ledger/Capture system puts the record of a run. | agent |
+| What is the command called that sends? | One command, context-send, with a word for each kind | owner |
+| What does a caller of context-send type, and what does it get? | Three words with few options: ask, stage and say; one line back for each record and each send | agent |
+| What does context-send do when it cannot send? | With the switch off or no session it prints and exits 0; a failed send prints the chat form, names the cause and exits 1 | agent |
+| What does a stage record hold, and where do the stage names live? | The name and the slice in the record; the names of each phase as data in the type file | agent |
+| How does a send of the command reach the log so that the reader writes no second status? | The command writes the sent status with the card id as ref, and the reader skips a card whose question holds that ref | agent |
+| What is the checklist that the command builds? | One step for each phase, and in the build one step for each slice, from the log and the task file | agent |
+| Where does the command find the thread, the switch, the session and the command of Plannotator? | The thread from the log, the switch from the config files, the session and the command from the environment | agent |
+| Which stages have an opener? | The four design levels of the Idea phase, the first stage of a build, the first stage of each pass of verify, and the first stage of ship | agent |
+| Which files does change 1 add and move? | The command and one shared module beside the context commands, a type file, and a stand-in program under the fixtures | agent |
+| Which libraries does change 1 add? | None | agent |
+
+### How does design.md refer to the summaries?
+
+> The write stage adds one line to the Slices section of each new design.md: the summary of each slice stands in slices/S<n>.md after its build
+
+**Why:** The owner asked for a reference in design.md; a line written at the plan keeps the plan unchanged during the build. Recommended: The write stage adds one line to the Slices section of each new design.md: the summary of each slice stands in slices/S<n>.md after its build
+
+**Not chosen:**
+
+- The build edits each slice block after the slice closes: The build would edit the plan, which the plan gate approved
+
+---
+
+### What does a caller of the question tool add for the four tests?
+
+> ask, and replace when it writes an open question, take --test <key>=<yes|no> four times, with the keys new, shape, weight and fork, and one part for each yes: --about <text> for new, --shows-file <path of a file with one fenced block> for shape, --cost <text> for weight, and --leads <letter>=<text> once per option for fork. The tool refuses, with exit 1, a call with fewer than four test answers, a yes with no part, and a part whose test is no; each refusal names the test in words and the option that is missing. The entry keeps the test answers and the parts. With a yes, the printed question is a section: a heading with the question, then What it is about, the shown block, What a wrong pick costs and What each choice leads to, each only when its test is yes, then the card. With four no's the print is the card alone, as today. cards prints the sections first and then the plain cards under the heading Quick questions. An entry from before the change holds no test answers, prints as today and passes check.
+
+**Why:** The owner picked the four tests and that the question tool asks them; the options follow the form of --pro and --con, one value per key (skills/ledger/ledger.py, the options of ask). Recommended: ask, and replace when it writes an open question, take --test <key>=<yes|no> four times, with the keys new, shape, weight and fork, and one part for each yes: --about <text> for new, --shows-file <path of a file with one fenced block> for shape, --cost <text> for weight, and --leads <letter>=<text> once per option for fork. The tool refuses, with exit 1, a call with fewer than four test answers, a yes with no part, and a part whose test is no; each refusal names the test in words and the option that is missing. The entry keeps the test answers and the parts. With a yes, the printed question is a section: a heading with the question, then What it is about, the shown block, What a wrong pick costs and What each choice leads to, each only when its test is yes, then the card. With four no's the print is the card alone, as today. cards prints the sections first and then the plain cards under the heading Quick questions. An entry from before the change holds no test answers, prints as today and passes check.
+
+**Not chosen:**
+
+- One option --size with quick, standard or full: The owner chose four tests with a yes or a no over a size that the agent picks
+
+---
+
+### What does a caller of the findings tool add for the plain explanation?
+
+> add takes --plain <text> or --plain-file <path>: what is wrong and why it matters, in two to four sentences, for a junior developer who has not seen the code. A record of the kind finding needs one of the two, and the tool refuses the call without it, with exit 2. The other kinds may hold one. explain --change <name> --pass <n> prints the explained file of the pass in Markdown: for each finding a heading with its number and its check in plain words, the plain explanation, the place with the code lines around it at the last commit of the pass, what its route or its outcome means in plain words where the record holds one, and the exact record; then the leads, the items outside the change and the answered records, each with its plain explanation where it holds one. report prints as today. A record from before the change holds no plain explanation, and explain prints its one-sentence why in that place.
+
+**Why:** The owner picked that the reader writes the explanation into its record and that the findings tool prints the file; one text keeps the call small. My judgement on one field, not researched. Recommended: add takes --plain <text> or --plain-file <path>: what is wrong and why it matters, in two to four sentences, for a junior developer who has not seen the code. A record of the kind finding needs one of the two, and the tool refuses the call without it, with exit 2. The other kinds may hold one. explain --change <name> --pass <n> prints the explained file of the pass in Markdown: for each finding a heading with its number and its check in plain words, the plain explanation, the place with the code lines around it at the last commit of the pass, what its route or its outcome means in plain words where the record holds one, and the exact record; then the leads, the items outside the change and the answered records, each with its plain explanation where it holds one. report prints as today. A record from before the change holds no plain explanation, and explain prints its one-sentence why in that place.
+
+**Not chosen:**
+
+- Three fields: what is wrong, why it matters, what to do: Three more inputs for each finding, and the tool already knows what happens next from the route of the record
+
+---
+
+### How does a reader of verify learn how to write the plain explanation?
+
+> From its brief: the part that every reader brief shares gains the rule in three lines (who reads it, what it holds, how long it is), and a reader loads no further skill
+
+**Why:** skills/slice-build/READERS.md holds the part that every brief shares, and a reader writes one kind of text only. Recommended: From its brief: the part that every reader brief shares gains the rule in three lines (who reads it, what it holds, how long it is), and a reader loads no further skill
+
+**Not chosen:**
+
+- Each reader loads the skill writing-for-owner: A verify pass starts many readers, and each would spend its context on forms that it never uses
+
+---
+
+### Which libraries does the change add?
+
+> None: the message tool uses the standard library of Python only, and the two other tools keep what they import today
+
+**Why:** What the language gives comes first (skills/idea/LEVELS.md, The topic libraries). Recommended: None: the message tool uses the standard library of Python only, and the two other tools keep what they import today
+
+**Kept:** Building and sending a message needs the standard library and the command of Plannotator only.
+
+**Not chosen:**
+
+- A Markdown library to count the prose words: A new dependency for a count that a few lines do: every line outside a fenced block
+
+---
+
+### What does an agent do when the Inbox answers an explained round with the advice to be more succinct?
+
+> It keeps the forms of the skill, and the forms hold the length: at most three sentences on what a question is about, one shown block, one sentence on the cost and one per choice on what it leads to; a longer explanation goes into an attached file, and a message outside a round stays near 300 words
+
+**Why:** The Inbox answered each explained round of this run with that advice, and the owner picked the section per question after seeing one. The limits per part are my judgement, not researched. Recommended: It keeps the forms of the skill, and the forms hold the length: at most three sentences on what a question is about, one shown block, one sentence on the cost and one per choice on what it leads to; a longer explanation goes into an attached file, and a message outside a round stays near 300 words
+
+**Not chosen:**
+
+- It cuts context until the advice stops: The owner asked for the context, and the advice of the Inbox comes after every explained round
+
+---
+
+### What are the file names and the layout of the new text and code?
+
+> The new skill is the folder skills/writing-for-owner with SKILL.md, QUESTIONS.md and MESSAGES.md, text only. A slice summary is slices/S<n>.md in the change folder, and the brief of its drafter is a section of the briefs of the build. The folder of the message tool, the file of its stage names and the names of the test files are settled at the refine, because they depend on where the Ledger/Capture system puts the record of a run.
+
+**Why:** 
+
+**Not chosen:**
+
+- Settle every file name now: The names would follow the ledger tool, which the Ledger/Capture system replaces
+
+---
+
+### What is the command called that sends?
+
+> One command, context-send, with a word for each kind
+
+**Why:** 
+
+**Not chosen:**
+
+- Three commands: context-ask, context-stage, context-say: Three files share one sender, and the reference grows by three commands.
+
+---
+
+### What does a caller of context-send type, and what does it get?
+
+> Three words with few options: ask, stage and say; one line back for each record and each send
+
+**Why:** context-send ask --run <run folder> [--file <JSON file> | --file -] [--intro-file <text file>] writes one question for each item of the file, then sends every open question that is not sent as one message. With no file it sends the open questions that wait, which is also the resend. context-send stage <stage name> --run <run folder> [--slice S<n>] [--file <text file>] records the stage and, where the phase has an opener for that stage, sends it: the diagram, then the words of the file. context-send say --run <run folder> --file <text file> sends the file as it is. Every word takes --reply-to <message id>, --attach <file> and --pull <ref>, each as often as needed, and --print, which writes the message to standard output and sends nothing. Each send goes to the thread of the run, carries the checklist that the command builds, and prints one line: the kind, the message id and the ids of the records. The command hides the block forms, the key, the diagram, the checklist, the call of Plannotator and the records of the send.
+
+**Not chosen:**
+
+- One word with a kind option and a JSON body for every kind: A caller would have to learn the body of each kind, which is the knowledge that the command is there to hide.
+
+---
+
+### What does context-send do when it cannot send?
+
+> With the switch off or no session it prints and exits 0; a failed send prints the chat form, names the cause and exits 1
+
+**Why:** Exit 0: sent, or printed because the switch of Plannotator is off, the shell names no session, or --print was given; a printed round is the lettered chat form with the switch off and the Inbox body with its key otherwise, and no sent status is written. Exit 1: the core refused a record, the text holds a home path, the run holds no thread, or Plannotator refused or failed the send; then the questions stay written and not sent, standard error holds the code and the message of Plannotator, and standard output holds the chat form. Exit 2: a wrong call, no run folder, a file that does not parse, a stage name that the phase does not hold. A record is written before the send, so a failed send loses nothing.
+
+**Not chosen:**
+
+- A failed send exits 0 with the chat form: A session would not notice that the Inbox is down and would go on as if the owner had the message.
+- A failed send prints nothing and exits 1: Issue 78 asks for the chat form when the send fails, so that the question can still be asked.
+
+---
+
+### What does a stage record hold, and where do the stage names live?
+
+> The name and the slice in the record; the names of each phase as data in the type file
+
+**Why:** The type file types/stage.yaml holds the fields name (required), slice (the slice that the stage works on, in the build) and session, and the stage names of each phase as a list that the command reads through the core. The phase is that of the envelope. The command refuses a name that the phase does not hold, because Intake is a stage of three phases and the type file can only list the names. A test compares the lists of the type file with the list of the reference docs, so one list cannot drift from the other. The resume print gains one line, the newest stage.
+
+**Not chosen:**
+
+- The names in the code of the command: The core and the prints could not check a stage record, and the list would stand apart from the type.
+
+---
+
+### How does a send of the command reach the log so that the reader writes no second status?
+
+> The command writes the sent status with the card id as ref, and the reader skips a card whose question holds that ref
+
+**Why:** Plannotator answers a send with the message id and the key of each question. The command writes one status sent for each question, by tool, with the source tool:context-send and the ref <message id>/<key>, and a status for a send that Plannotator names as a replay of an earlier one is written once. The reader today knows only its own sources, so it changes: a card whose question already holds a sent status with that card id gets no second one, and its answer is written as before.
+
+**Not chosen:**
+
+- The command writes its status with a source in the form of the reader: A record would claim to come from the Inbox when the command wrote it.
+- The command writes nothing and runs the reader after the send: The reader reads the files of Plannotator, which a test with a stand-in program does not have.
+
+---
+
+### What is the checklist that the command builds?
+
+> One step for each phase, and in the build one step for each slice, from the log and the task file
+
+**Why:** Each send carries the whole list. Before the build it holds Idea, Build, Verify and Ship; from the first stage of the build it holds Idea, one step Build: S<n> for each slice of the design of the change, Verify and Ship, and one step Build when the list would pass twelve, as the spec says today. A phase is doing from its started event and done at its ended event. A slice is doing when the newest stage record names it and done when every box of its section in the task file is ticked. The command finds the change folder under openspec/changes by the name of the run folder, and with none it sends the phase steps alone.
+
+**Not chosen:**
+
+- The session passes the steps: The session would type the list at every send, which is the cost that the command removes.
+
+---
+
+### Where does the command find the thread, the switch, the session and the command of Plannotator?
+
+> The thread from the log, the switch from the config files, the session and the command from the environment
+
+**Why:** The thread is the newest thread event of the run; a run with none is refused with exit 1, because the first message of a thread stays with the session. The switch is global.plannotator of the config files, read as the autonomy print reads them. The shell names a session when CLAUDE_CODE_SESSION_ID is set. The command of Plannotator is the value of CONTEXT_PLANNOTATOR, split as a shell would and run with no shell, and plannotator when the variable is not set; the JSON of the send goes to it on standard input.
+
+---
+
+### Which stages have an opener?
+
+> The four design levels of the Idea phase, the first stage of a build, the first stage of each pass of verify, and the first stage of ship
+
+**Why:** The owner settled where a stage diagram opens: in the Idea phase at each design level, in verify at each pass, and once at the start of the build and of ship. The command holds that rule, so a session calls context-send stage at every stage and the command decides whether a message goes out. Every other stage is recorded and sends nothing.
+
+---
+
+### Which files does change 1 add and move?
+
+> The command and one shared module beside the context commands, a type file, and a stand-in program under the fixtures
+
+**Why:** skills/context/context-send.py is the command. The forms of the question blocks and their key move out of context-print.py into a module beside it, as context_key.py stands today, so that the card print and the command build a block in one place. skills/context/context_core/types/stage.yaml is the type. maintainer/test_context_send.py holds the tests, and maintainer/fixtures/context/send/ the stand-in program for Plannotator and its answers. No new skill folder is added, so the counts of the tree check stay.
+
+---
+
+### Which libraries does change 1 add?
+
+> None
+
+**Why:** The command uses what Python gives and the YAML library that the context commands already use.
+
+## Slices and tests
+
+| Decision | Decided | By |
+| --- | --- | --- |
+| When the cut gives many slices, does the Idea phase propose cutting the run into several changes? | Yes, above 8 slices: the session proposes parts, each a change with its own pull request, and the owner picks | owner |
+| What is the cut of this change? | Eight slices. S1, the stage opener of an Idea level, is the tracer bullet: the new skill with the reader and the levels, the stages command of the message tool, the opener at each design level of the Idea phase, the pointer in the inbox skill, and the tree check with the new folder. S2, the explained question: the four tests in the question tool, with the file on questions in the new skill and the pointers of the grilling and inbox skills. S3, the stage openers of build, verify and ship. S4, where a run talks, and the plan of more than eight slices. S5, the slice progress diagram and the summary check of the message tool. S6, the quiet build: the summary step and its drafter, the start message, the hand-over and the checklist that keeps each slice. S7, the plain explanation of a finding in the findings tool, with the reader briefs. S8, the messages of a verify pass. | agent |
+| How many changes does this run have, and where does the tool go? | Three changes, the tool first | owner |
+| What does each change hold, now that the tool sends? | Three changes, in this order. Change 1, the tool: the stage opener of an Idea level as the tracer bullet (the stage record, the opener with its diagram built and sent by the tool, the pointer in the Idea phase); a round of questions sent by the tool, with the cards as they are today; a free answer through the tool, and where a run talks; the checklist from the recorded stage; the stage openers of build, verify and ship. Change 2, how agents write and ask: the new skill writing-for-owner; the context of a question by the four tests, with the section in the round; what the stage before settled, in the opener; the rule for a plan of more than eight slices. Change 3, the quiet build and the explained verify: the slice progress diagram and the message of a finished slice; the quiet build with the drafter of the summary; the plain explanation of a finding; the message of a verify pass; the form of the hand-over. The refine makes each cut final. | agent |
+| What is the cut of change 1, the change message-tool? | Six slices, with issue 78 as the first two | agent |
+| What must the docs learn from change 1? | The command and the stage record in the reference of the context commands and in the reference docs; the hand-sent round and the hand-made checklist leave them | agent |
+
+### When the cut gives many slices, does the Idea phase propose cutting the run into several changes?
+
+> Yes, above 8 slices: the session proposes parts, each a change with its own pull request, and the owner picks
+
+**Why:** recommendation: 8 leaves room for a fix slice and two folded steps in the twelve of a checklist, and the tools to record the parts of a cut run exist (ledger.py part).
+
+**Not chosen:**
+
+- Yes, above 10 slices: A run of 10 fills the checklist with no room left
+- Not in this run: a card for a later change: Large changes keep coming until then
+
+---
+
+### What is the cut of this change?
+
+> Eight slices. S1, the stage opener of an Idea level, is the tracer bullet: the new skill with the reader and the levels, the stages command of the message tool, the opener at each design level of the Idea phase, the pointer in the inbox skill, and the tree check with the new folder. S2, the explained question: the four tests in the question tool, with the file on questions in the new skill and the pointers of the grilling and inbox skills. S3, the stage openers of build, verify and ship. S4, where a run talks, and the plan of more than eight slices. S5, the slice progress diagram and the summary check of the message tool. S6, the quiet build: the summary step and its drafter, the start message, the hand-over and the checklist that keeps each slice. S7, the plain explanation of a finding in the findings tool, with the reader briefs. S8, the messages of a verify pass.
+
+**Why:** 
+
+**Not chosen:**
+
+- One slice per tool and one slice for all the text: One text slice across ten skills is too large to review, and no slice crosses every layer first
+
+---
+
+### How many changes does this run have, and where does the tool go?
+
+> Three changes, the tool first
+
+**Why:** recommendation: The forms are settled, so the tool can be designed for them and built first; my reason against a change of its own held only against building it last. My judgement, not researched.
+
+**Not chosen:**
+
+- Two changes, the tool inside the first: A first change of about seven slices that mixes a new tool, a new skill and the question tool
+- Three changes, the tool last: The skills are written for copy and send by hand, and the third change rewrites them
+
+---
+
+### What does each change hold, now that the tool sends?
+
+> Three changes, in this order. Change 1, the tool: the stage opener of an Idea level as the tracer bullet (the stage record, the opener with its diagram built and sent by the tool, the pointer in the Idea phase); a round of questions sent by the tool, with the cards as they are today; a free answer through the tool, and where a run talks; the checklist from the recorded stage; the stage openers of build, verify and ship. Change 2, how agents write and ask: the new skill writing-for-owner; the context of a question by the four tests, with the section in the round; what the stage before settled, in the opener; the rule for a plan of more than eight slices. Change 3, the quiet build and the explained verify: the slice progress diagram and the message of a finished slice; the quiet build with the drafter of the summary; the plain explanation of a finding; the message of a verify pass; the form of the hand-over. The refine makes each cut final.
+
+**Why:** 
+
+**Not chosen:**
+
+- Keep the draft for two changes, with the tool inside the first: The owner picked three changes with the tool first
+
+---
+
+### What is the cut of change 1, the change message-tool?
+
+> Six slices, with issue 78 as the first two
+
+**Why:** S1, the tracer bullet: a round of one question sent by the command (context-send ask writes the question, sends one message through the command of Plannotator, records the send; the reader writes no second status; a second call posts nothing new; the skills that ask point to the command). S2: every kind of question and a round that cannot be sent (cards of several picks, free text, several questions in one message, the chat form with the switch off, the print where no session is named, a failed send, the resend); with S1 it meets issue 78. S3: a free message and where a run talks (context-send say; a report, a question or a gate goes to the thread and the chat gets one line; words typed in the chat are answered there; a worker is exempt). S4: the stage of a run and the opener of a design level (the record type, context-send stage, the diagram, the line of the resume print, the calls in the Idea phase). S5: the checklist from the recorded stage (built at every send; the slice of a stage in the build). S6: the openers of build, verify and ship (the calls in their skills, and the opener at each pass of verify). Each slice names a row of the seam map, and S1 crosses every layer: skill text, the command, the log, the command of Plannotator and the reader.
+
+**Not chosen:**
+
+- Five slices as drafted at the park, with the opener of a stage first: The opener needs the stage record, the diagram and the sender at once, so it is no smallest path; a round of one question crosses the same layers with less.
+
+---
+
+### What must the docs learn from change 1?
+
+> The command and the stage record in the reference of the context commands and in the reference docs; the hand-sent round and the hand-made checklist leave them
+
+**Why:** New: context-send with its three words, options and exit codes, the record type stage, the variable CONTEXT_PLANNOTATOR, the opener of a stage, and where a run talks. Changed: how the agent asks a question (search for context-print cards and send_message), the checklist of a build (search for Build: S), the count of the context commands (search for eight commands) and of the rules of the context skill. Retired: no name. Removed: no doc.
