@@ -171,8 +171,10 @@ class TheDoneWhenOfSliceS2(Case):
     `skills/ship/notes.md`, is the test of Another file in the folder of the ship command."""
 
     def test_a_copy_with_refine_md_and_failures_md_gives_no_fail_line_on_either(self):
-        """Done when of S2: no `FAIL` line names `skills/idea/REFINE.md` or
-        `skills/ship/FAILURES.md` on one copy that holds both.
+        """Scenario: Done when of S2
+        Its first half (The refine file in the folder of the idea command; The failures file in
+        the folder of the ship command, together): no `FAIL` line names
+        `skills/idea/REFINE.md` or `skills/ship/FAILURES.md` on one copy that holds both.
 
         Fails when: the tree check takes one of the two new files as a file that does not
         belong, so a `FAIL` line names `skills/idea/REFINE.md` or `skills/ship/FAILURES.md`.
