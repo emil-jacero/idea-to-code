@@ -349,6 +349,12 @@ An *owner gate* is a soft check that `owner-gate`
 ([`skills/owner-gate/SKILL.md`](../../skills/owner-gate/SKILL.md)) applies and records. The
 `repo.gates` keys of `i2c.yaml` turn each gate on or off (`repo.gates.plan`, `repo.gates.result`),
 and `global.plannotator` switches Plannotator. The owner can override either gate for a single change.
+The skill has one file for each gate. `SKILL.md` holds what every load needs: the criteria of the two
+gates, the record, the build check and the push check. A session at the plan gate reads
+[`PLAN-GATE.md`](../../skills/owner-gate/PLAN-GATE.md) (the autonomy, the steps of the gate, and the
+push and the draft pull request that follow it), and a session at the result gate reads
+[`RESULT-GATE.md`](../../skills/owner-gate/RESULT-GATE.md) (the steps of the gate, the roads of a
+comment, the review after feedback and the commit of the record).
 
 When a gate is on, the agent evaluates its criteria. At the plan gate at `step`, if none holds, the gate passes and
 the work goes on; at `run`, a plan gate that is on shows the plan anyway, with the outcome `reviewed` and the

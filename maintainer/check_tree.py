@@ -19,7 +19,8 @@ list, so the list below skips some:
      list of hits that were read (the address of the attribution line,
      `noreply@anthropic.com`, is no leak)
   10 the step commands: each folder of `build`, `idea`, `ship` and `verify` holds only its allowed
-     files and no folder; `SKILL.md` starts with a front matter that holds `name:` equal to
+     files (`SKILL.md`; the folder of `idea` also `LEVELS.md`, `WRITE.md`, `SECTIONS.md` and
+     `REFINE.md`; the folder of `ship` also `FAILURES.md`) and no folder; `SKILL.md` starts with a front matter that holds `name:` equal to
      the folder, `description:` and `argument-hint:`; `disable-model-invocation: true`
      matches LOCKED; no `$ARGUMENTS`; the front matter of `skills/setup/SKILL.md` holds
      `name: setup`
@@ -74,6 +75,12 @@ maintainer's own search words to the leak checks. One line per word:
 starts with `page:` is for the page checker only. The label `allow` marks a
 hit that is fine: its regex matches the line with the hit marked as `<<hit>>`.
 
+The size line: after the lines of the checks and before the summary line, the script prints one
+line `NOTE  size     <path>  <count> characters, over 20000` for each `SKILL.md` directly in a
+folder under `skills/` whose body, the text after the closing line of the front matter (the
+whole file when it has none), holds more than 20,000 characters. It counts characters, not bytes,
+and no other file. A size line is no check: it changes no exit code and no count of the summary line.
+
 Output: one line per check that passes or is skipped, one line per failure of
 a check that fails. A failure names the file by its path in the tree that is
 read, also with `--tree DIR`. Exit code 1 when a check fails, else 0.
@@ -102,9 +109,15 @@ SKILLS = [
 ]
 
 # The four step commands. Each one is a skill folder whose `name:` is the folder name. The folder
-# of `idea` also holds `LEVELS.md`, the four levels, `WRITE.md`, the write stage, and `SECTIONS.md`, the form of the four sections of a design; no other command folder holds a further file.
+# of `idea` also holds `LEVELS.md`, the four levels, `WRITE.md`, the write stage, `SECTIONS.md`, the form of the four sections of a design, and `REFINE.md`, the rules of a refine; the folder of `ship` also holds `FAILURES.md`, the road of a failed answer; no other command folder holds a further file.
 COMMANDS = ["build", "idea", "ship", "verify"]
-STEP_FILES = {"idea": ["SKILL.md", "LEVELS.md", "WRITE.md", "SECTIONS.md"]}
+STEP_FILES = {"idea": ["SKILL.md", "LEVELS.md", "WRITE.md", "SECTIONS.md", "REFINE.md"],
+              "ship": ["SKILL.md", "FAILURES.md"]}
+
+# The size line: a `SKILL.md` directly in a folder under `skills/` whose body holds more than this
+# many characters gets a NOTE line. It stands for 5k tokens at 4 characters a token, the advice of
+# Anthropic's documentation for a skill body. It is a note and fails nothing.
+SIZE_FIGURE = 20000
 
 # The setup command. Its folder is a skill folder whose `name:` is the folder name. It is
 # no step command: it has no run folder, so check 10 reads only its front matter.
@@ -288,6 +301,16 @@ class Doc:
                 if self.lines[index].strip() == "---":
                     return index + 1
         return 0
+
+    def body_size(self):
+        """The count of characters after the closing line of the front matter; a file with no
+        front matter counts as a whole."""
+        if self.frontmatter_end() == 0:
+            return len(self.text)
+        rest = self.text
+        for _ in range(self.frontmatter_end()):
+            rest = rest.partition("\n")[2]
+        return len(rest)
 
     def fenced(self):
         """The numbers of the lines inside a fenced code block, fence lines included."""
@@ -479,11 +502,11 @@ def link_path(doc, target, base):
 def check_8(run):
     """What another file names exists."""
     doc = run.need("skills/slice-build/SKILL.md")
-    if doc:
-        for heading in ("## Before the first slice", "## After the last slice",
-                        "## After verify"):
-            if exact_line(doc, heading) is None:
-                run.fail(doc, 1, "no line is exactly `%s`" % heading)
+    if doc and exact_line(doc, "## After verify") is None:
+        run.fail(doc, 1, "no line is exactly `## After verify`")
+    # The start and the end of a build live in files of their own.
+    run.need("skills/slice-build/BEFORE-FIRST-SLICE.md")
+    run.need("skills/slice-build/AFTER-LAST-SLICE.md")
     run.need("skills/codebase-design/DEEPENING.md")
     doc = run.need("skills/slice-build/CHECKS.md")
     if doc and exact_line(doc, "## Test lock at verify") is None:
@@ -976,6 +999,18 @@ CHECKS = [
 ]
 
 
+def size_lines(tree):
+    """The size lines: one NOTE for each `skills/<folder>/SKILL.md` whose body is over SIZE_FIGURE."""
+    lines = []
+    for rel in sorted(tree):
+        parts = rel.split("/")
+        if len(parts) == 3 and parts[0] == "skills" and parts[2] == "SKILL.md":
+            count = tree[rel].body_size()
+            if count > SIZE_FIGURE:
+                lines.append("NOTE  size     %s  %d characters, over %d" % (rel, count, SIZE_FIGURE))
+    return lines
+
+
 def main(argv):
     global PRIVATE_PATTERNS, PRIVATE_ALLOW
     tree_dir = None
@@ -1006,6 +1041,8 @@ def main(argv):
         total += len(run.fails)
         for group, place, text in run.fails:
             print("FAIL  %-8s [%s] %s  %s" % (name, group, place, text))
+    for line in size_lines(tree):
+        print(line)
     print("# %d checks, %d failed, %d failures" % (len(CHECKS), failed, total))
     return 1 if failed else 0
 

@@ -36,7 +36,7 @@ The **autonomy** of a run is how far the session drives the run by itself. Read 
 
 ## After the plan gate
 
-- After the plan gate has its outcome, at every value, the session pushes the branch and opens a draft pull request. The exception is the plan gate of a part-built refine, which Push and draft of the `idea-to-code:owner-gate` skill rules.
+- After the plan gate has its outcome, at every value, the session pushes the branch and opens a draft pull request. The exception is the plan gate of a part-built refine, which Push and draft in `PLAN-GATE.md` of the `idea-to-code:owner-gate` skill rules.
 - A park is the owner's answer approve and park at the plan gate, or the owner's word to park at `step`.
 - A park ends the walk at every value: it starts no build.
 - A parked change stays on its pushed branch with its draft pull request.

@@ -1,0 +1,27 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "assumption"
+    ],
+    "reason": "The figure of 20,000 characters stands for 5k tokens at 4 characters a token, and no source gives that rate. The refine adds choices of the agent's own on slice-build, setup and ship that no answer of the owner settles.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-18T17:10:00Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "fix-round",
+      "report",
+      "open-finding"
+    ],
+    "reason": "Verify needed three fix rounds before pass 4 passed; the build report names a stop, the design flaw at S4; the reports list leads that stay in the debt log.",
+    "result": "approve",
+    "comments": [],
+    "commit": "7e087403d9e2b1dbde35b8fc2f246848db544bbb",
+    "datetime": "2026-12-18T19:36:27Z"
+  }
+}
