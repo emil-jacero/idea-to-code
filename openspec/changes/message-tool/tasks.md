@@ -27,15 +27,15 @@
 
 ## 4. The stage of a run, and the opener of a design level
 
-- [ ] 4.1 Add tests in `maintainer/test_context_record.py` and `maintainer/test_context_core.py` for the scenarios A stage record is written, A name that the phase does not hold is refused, The newest stage is the stage of the run, and A stage record after a started event
-- [ ] 4.2 Add a test in `maintainer/test_reference_docs.py` for the scenario The stage names are those of the reference docs
-- [ ] 4.3 Add tests in `maintainer/test_context_print.py` for the scenarios The stage of the run and A run with no stage
-- [ ] 4.4 Add tests in `maintainer/test_context_send.py` for the scenarios A design level opens, A stage with no opener, A name that the phase does not hold, Words after the diagram, and An opener with Plannotator off
-- [ ] 4.5 Add the type file `skills/context/context_core/types/stage.yaml` with the fields `name`, `slice` and `session` and the stage names of each phase; where the loader needs a rule that ties a value to the phase of the envelope, add it as a rule of a general kind, with no name of a type in the core
-- [ ] 4.6 Print the stage of the run in `context-print resume`, and no line of a stage for a run with no `stage` record
-- [ ] 4.7 Add the word `stage`: the record, the refusal of a name that the phase does not hold, and the opener with its Mermaid diagram at the four design levels of the Idea phase, with the text of `--file` after it
-- [ ] 4.8 Load the `writing-for-agents` skill, then name `context-send stage` as the first act of each of the eight stages in `skills/idea/SKILL.md`, `skills/idea/LEVELS.md` and `skills/idea/WRITE.md`, and say that an opener stops nothing
-- [ ] 4.9 Add the rule of the start of a stage to `skills/context/SKILL.md`, which then holds nine rules, name the three words in `skills/inbox/SKILL.md`, and add the type `stage` and the word `stage` to `skills/context/REFERENCE.md`
+- [x] 4.1 Add tests in `maintainer/test_context_record.py` and `maintainer/test_context_core.py` for the scenarios A stage record is written, A name that the phase does not hold is refused, The newest stage is the stage of the run, and A stage record after a started event
+- [x] 4.2 Add a test in `maintainer/test_reference_docs.py` for the scenario The stage names are those of the reference docs
+- [x] 4.3 Add tests in `maintainer/test_context_print.py` for the scenarios The stage of the run and A run with no stage
+- [x] 4.4 Add tests in `maintainer/test_context_send.py` for the scenarios A design level opens, A stage with no opener, A name that the phase does not hold, Words after the diagram, and An opener with Plannotator off
+- [x] 4.5 Add the type file `skills/context/context_core/types/stage.yaml` with the fields `name`, `slice` and `session` and the stage names of each phase; where the loader needs a rule that ties a value to the phase of the envelope, add it as a rule of a general kind, with no name of a type in the core
+- [x] 4.6 Print the stage of the run in `context-print resume`, and no line of a stage for a run with no `stage` record
+- [x] 4.7 Add the word `stage`: the record, the refusal of a name that the phase does not hold, and the opener with its Mermaid diagram at the four design levels of the Idea phase, with the text of `--file` after it
+- [x] 4.8 Load the `writing-for-agents` skill, then name `context-send stage` as the first act of each of the eight stages in `skills/idea/SKILL.md`, `skills/idea/LEVELS.md` and `skills/idea/WRITE.md`, and say that an opener stops nothing
+- [x] 4.9 Add the rule of the start of a stage to `skills/context/SKILL.md`, which then holds nine rules, name the three words in `skills/inbox/SKILL.md`, and add the type `stage` and the word `stage` to `skills/context/REFERENCE.md`
 
 ## 5. The checklist from the recorded stage
 

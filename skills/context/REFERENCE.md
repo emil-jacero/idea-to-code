@@ -377,6 +377,20 @@ A status `kept` on a question is a note that its answer was looked at again and 
 
 A **card** is a question of the kind `multi`: the owner ticks none, one or several boxes. `add question --kind multi` takes a `--detail` after each `--choice` and `--recommended-picks` (and `--predicted-picks`) once for each label. The type file refuses, with exit 1, nothing written, each cause on a line of standard error: on a card a `pro`, a `con`, a `recommended`, a `predicted`, or no `recommended_picks`; a box labelled `None of these` in any case (the label stands once, in the type file: the prints add that box last); a label that holds a dash with a space on each side, which the Inbox reads as the start of the detail; two boxes with one label; a pick that is no label; `None of these` beside another label; and a `detail`, `recommended_picks` or `predicted_picks` on a question of another kind. A question that replaces a card is written as a card again.
 
+### stage
+
+The stage of a run: the part of a phase that the session works in.
+
+About: no record. States a status may set: none.
+
+| Field | Type | Required | Allowed values | Meaning |
+| --- | --- | --- | --- | --- |
+| `name` | string | yes | the stage names of the phase of the envelope (`allowed_by_phase`) | The stage that starts. |
+| `slice` | string | no | any | The slice that the stage works on, when it has one. |
+| `session` | string | no | any | The session id that wrote the record. |
+
+The type file holds the stage names of each phase, the same as in `docs/reference/README.md`, and a record is refused when the phase of its envelope does not hold its name. The stage of a run is its newest `stage` record. A `stage` record is no `event`: the newest event of a run, the run of a session and the `Last event:` line of the resume print do not change with it.
+
 ### status
 
 The new state of a record, or a note on a part of the system.
@@ -445,6 +459,7 @@ A type file is `skills/context/context_core/types/<name>.yaml`. `types()` loads 
 | `min` | For an integer field: the lowest value. |
 | `at_most` | For an integer field: the name of another integer field of the body that the value may not exceed. |
 | `required_when_matches` | Map of body field to a regular expression: the field is required when a named string field matches it (`read_at` of `lead` holds `{file: '(:[0-9]+(-[0-9]+)?|#L[0-9]+(-L[0-9]+)?)$'}` and the reason text in `required_reason`). |
+| `allowed_by_phase` | For a string field: a map of phase (`idea`, `build`, `verify`, `ship`) to the list of values that the phase holds. The value must stand in the list of the phase of the envelope; a phase with no list holds no value. `name` of `stage` holds the stage names. |
 | `required_when_above` | Map of body field to a whole number: the field is required when a named field holds a whole number above it. |
 | `only_when` | Map of body field to value: the field may be set only when every named field has its value (`detail`, `recommended_picks` and `predicted_picks` of `question` hold `{kind: multi}`). Also a sub-field of a group. |
 | `not_when` | Map of body field to value: the field is refused when any named field has its value (`pro`, `con`, `recommended` and `predicted` hold `{kind: multi}`). Also a sub-field of a group. |
@@ -667,6 +682,7 @@ Prints these lines, each only when it has content:
 | `Idea: <text>` or `The run holds no idea.` | The `text` of the newest `want` with `idea` true. |
 | `Autonomy: <value> (<source>)` | As the `autonomy` print gives it, with the current folder as repo. |
 | `Last event: <kind>[, step <step>][: <note>]` | The newest event whose kind is not `thread`, `autonomy` or `rename`. |
+| `Stage: <name>[ (<slice>)]` | The newest `stage` record, with its slice when it holds one. A run with no `stage` record prints no such line. |
 | `Threads:` and `- <thread id> <name>` | Each `event` of kind `thread`. |
 | `Open questions:` and `- <first line of ask> (<ref>)` | Each open question. `<ref>` is the `ref` of the newest status `sent` on it (`sent` when it has no ref), else `not sent`. |
 | `Proposals that wait:` and `- <type>: <summary>` | Each proposal that no `confirm` names, of any phase, in log order. |
@@ -1247,16 +1263,19 @@ Exit codes. 0 done. 1 a refusal above. 2 a wrong call (an unknown option, a miss
 
 ```
 context-send ask --run <run folder> [--file <JSON file> | --file -] [--intro-file <text file>] [--print] [--reply-to <message id>] [--attach <file>]... [--pull <ref>]...
+context-send stage <stage name> --run <run folder> [--file <text file>] [--print] [--reply-to <message id>] [--attach <file>]... [--pull <ref>]...
 context-send say --run <run folder> --file <text file> [--print] [--reply-to <message id>] [--attach <file>]... [--pull <ref>]...
 ```
 
-Builds, sends and records a message of a run. The words are `ask` and `say`; any other word, in any case, exits 2 with nothing written and nothing sent.
+Builds, sends and records a message of a run. The words are `ask`, `stage` and `say`; any other word, in any case, exits 2 with nothing written and nothing sent.
 
 `ask` writes one `question` record for each item of the file, as `context-record add question` does. The file is a JSON list of objects with the fields of a `question` record (`ask`, `background`, `kind`, `choice`, `recommended`, `why`, and the rest). `--file -` reads standard input. It then sends every open question of the run that has no `status` `sent` as one message to the thread that the newest `event` of the kind `thread` names, one block each, in the form of `context-print cards`, with the idempotency key that `context-print cards` gives for the same questions. For each question sent it writes one `status` `sent` by `tool`, with the source `tool:context-send` and `<message id>/<key>` in `ref`; `context-inbox read` writes no second one for that card. With no `--file` it writes no question and sends what waits; with nothing waiting it prints nothing. `--reply-to`, `--attach` and `--pull` are passed on to Plannotator, each as often as it is given.
 
 The items are checked as `context-record add question` checks them, every one before a write: when one fails, the command writes no question, sends nothing and names the item (`item <n>`) and the field on standard error. An item of the kind `multi` or `text` goes out as its own block, as `context-print cards` gives it. `--intro-file` puts the text of a file in the body before the first block, also with no `--file`.
 
 The command sends nothing, writes no `status` `sent` and exits 0 in three cases, and writes the questions of the call in each. With `global.plannotator` off (read as the other commands read `i2c.yaml`: the workspace file first, then the repo file of the working folder; unset counts as on) it prints the round in the lettered chat form of `context-print cards --chat`, and a run with no thread is no refusal. With no `CLAUDE_CODE_SESSION_ID` in the environment, or with `--print`, it prints the body of the Inbox message on standard output and `idempotency_key: <key>` on standard error, the key that `context-print cards` gives for the same questions. A round whose blocks, or whose chat form, hold a path under the home folder is refused in every case. When Plannotator refuses the send or cannot run, the command writes its code and message on standard error, prints the round in the chat form on standard output, writes no `status` and exits 1; `ask` with no `--file` then sends the same round under the same key. When Plannotator answers `replayed` true, a question that holds a `status` `sent` already (written by `context-inbox read` while the send was under way) gets no second one, and the exit code is 0.
+
+`stage` writes one `stage` record with the name, in the phase of the newest `started` event, by `agent`, with the source `tool:context-send` and the session of `CLAUDE_CODE_SESSION_ID` when the shell names one. A name that the phase does not hold, matched exactly, exits 2 with the stages of the phase on standard error and writes nothing; a run with no `started` event exits 1. At Product design, Architecture design, Program design and Slices and tests of the Idea phase it sends one opener to the thread: a Mermaid diagram of the stages of the phase in order, the stages before the named one marked as done and the named one as current, then the text of `--file` when given. Any other stage sends nothing. An opener stops nothing. It prints `stage <message id> <record id>`, or `stage <record id>` where nothing was sent. With `global.plannotator` off it prints one line of the stage names with the current one in square brackets, then `stage <record id>`; with `--print` or with no session in the shell it prints the body of the message, then `stage <record id>`.
 
 `say` sends the text of the file, byte for byte, as the body of one message to the thread of the newest `thread` event, or to `--reply-to`, with each `--attach` and each `--pull`. It writes no record and sets no idempotency key, and it prints one line: `say` and the message id. With `global.plannotator` off (a run with no thread is no refusal), with `--print`, or with no `CLAUDE_CODE_SESSION_ID`, it prints the text on standard output, calls no program and exits 0. A run with no thread and the switch on exits 1; so does a send that Plannotator refused or that could not run, with its words on standard error and the text on standard output. A missing file exits 2 and names the file.
 

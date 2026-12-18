@@ -9,7 +9,7 @@
     context-print name --title <title> [--new] [--root <checkout>]
     context-print block --run <run folder> [--after-pr <number>]
 
-resume prints the idea, the autonomy as the autonomy print gives it (the repo is the current folder), the last event, the linked threads, the open questions with where each
+resume prints the idea, the autonomy as the autonomy print gives it (the repo is the current folder), the last event, the stage of the run (the newest `stage` record, with its slice), the linked threads, the open questions with where each
 was sent, and the decisions with their why and a mark on each second look. It lists the proposals that wait (the type and the summary of each), and then what the
 Inbox brought: the records whose source kind is `inbox` that stand after the newest `event` (an answer
 with its question, an interaction by its kind, a status by its state and, for a fault, its why), and the last `seq` of `inbox-cursor.json`; with no
@@ -121,6 +121,13 @@ def resume(run):
             line += ", step %s" % b["step"]
         if b.get("note"):
             line += ": %s" % b["note"]
+        print(line)
+
+    stages = [body_of(r) for r in records if r.get("type") == "stage"]
+    if stages:
+        line = "Stage: %s" % stages[-1].get("name", "")
+        if stages[-1].get("slice"):
+            line += " (%s)" % stages[-1]["slice"]
         print(line)
 
     threads = [body_of(r) for r in events if body_of(r).get("kind") == "thread"]

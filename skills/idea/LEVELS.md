@@ -11,6 +11,7 @@ The design of a change is settled in four levels, from the most abstract to the 
 
 ## The order
 
+- Each level starts with `context-send stage "<level>" --run <run folder>` as its first act: `context-send stage "Product design"`, then `"Architecture design"`, `"Program design"` and `"Slices and tests"`, also on a refine and on a resume, for the level that the session goes on with. The call writes the `stage` record and sends the stage opener to the thread of the run. The opener stops nothing: ask the first question of the level with no wait for an answer to it.
 - Ask the open decisions of a level only when no decision of a level above it is open. Among the questions that the frontier of the grill allows, the level that stands highest in the table goes first.
 - A level with no decision that needs the owner makes no stop. Settle its own choices yourself, each a `decision` written with `context-record add decision`, and go on to the next level with no question and no request for approval. The session stops for the owner at an open decision and at the plan gate, and nowhere else between two levels.
 - Ask a point of Program design (the file or package that holds a part, a type and its fields, a function signature, the call path) only as The topics of Program design below says.

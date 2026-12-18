@@ -18,7 +18,8 @@ The one home of the rules on Plannotator. Every other skill points here where it
 
 - In Claude Code the tool is the Inbox tool of the Plannotator plugin, `plannotator_inbox` (`send_message`, `reply_to`, `read_thread`, `rename_thread`).
 - In `agy` the tools are those of the stdio server `plannotator inbox mcp`.
-- A round of questions goes through `context-send ask`, and each message whose words the session writes itself goes through `context-send say --run <run folder> --file <text file>`: both send with the script command of Plannotator, and `say` takes `--reply-to`, `--attach`, `--pull` and `--print`. Use the tool of your harness only for the three sends that stay with the session: the first message of a thread, the review of a gate, and every send of the debt skill.
+- A round of questions goes through `context-send ask`, the start of a stage through `context-send stage "<stage name>" --run <run folder>`, and each message whose words the session writes itself goes through `context-send say --run <run folder> --file <text file>`: the three send with the script command of Plannotator, and `say` takes `--reply-to`, `--attach`, `--pull` and `--print`. Use the tool of your harness only for the three sends that stay with the session: the first message of a thread, the review of a gate, and every send of the debt skill.
+- A message that the command printed because the shell names no session (no `CLAUDE_CODE_SESSION_ID`, or `--print`) is sent by the session with the tool of its harness: in `agy` it sends the body that the command printed with the tools of `plannotator inbox mcp`.
 - With the switch `on` and no Inbox tool in the session, the session says that Plannotator is missing in this session, and the question or the gate goes to the chat.
 - When the Inbox tool says that an agent that another agent started reports to that agent, a worker that the chief of staff started sets that line aside and reports in its thread.
 

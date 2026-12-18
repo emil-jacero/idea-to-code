@@ -4,6 +4,8 @@
     context-send ask --run <run folder> [--file <JSON file> | --file -]
                      [--intro-file <text file>] [--print] [--reply-to <message id>] [--attach <file>]...
                      [--pull <ref>]...
+    context-send stage <stage name> --run <run folder> [--file <text file>] [--print]
+                     [--reply-to <message id>] [--attach <file>]... [--pull <ref>]...
     context-send say --run <run folder> --file <text file> [--print] [--reply-to <message id>]
                      [--attach <file>]... [--pull <ref>]...
 
@@ -36,6 +38,19 @@ calls no program and exits 0. A run with no thread and the switch on is refused 
 Plannotator refused or that could not run exits 1, with the words of the failure on standard error and the
 text on standard output.
 
+stage writes one `stage` record with the name, in the phase of the newest `started` event of the run, by
+`agent`, with the source `tool:context-send` and the session of CLAUDE_CODE_SESSION_ID when the shell names
+one. A name that the phase does not hold, matched as written, exits 2 with the stages of the phase on standard
+error and writes nothing; a run with no `started` event exits 1. At the four design levels of the Idea phase
+(Product design, Architecture design, Program design, Slices and tests) it then sends one opener to the
+thread of the run: a Mermaid diagram of the stages of the phase in order, the stages before the named one
+marked as done and the named one as current, then the text of `--file` when given. Any other stage sends
+nothing. An opener stops nothing. It prints `stage <message id> <record id>`, or `stage <record id>` where
+nothing was sent. With `global.plannotator` off it prints one line of the stage names with the current one
+in square brackets, then its line `stage <record id>`; with `--print` or in a shell that names no session it
+prints the body of the message, then its line `stage <record id>`. A run with no thread and the switch on is
+refused with exit 1 after the record is written; a send that failed exits 1 with the record kept.
+
 Exit 0 when the message was sent or nothing waited, 1 when the command refused or the send failed (an item
 that the checks refuse, a run with no thread, a send that Plannotator refused or that could not run), and 2
 for a wrong call, a missing file or folder, or a file that is no JSON list.
@@ -54,7 +69,8 @@ import context_key  # noqa: E402
 
 wrong = context_core.wrong
 SOURCE = "tool:context-send"
-WORDS = ("ask", "say")
+WORDS = ("ask", "stage", "say")
+OPENERS = {"idea": ("Product design", "Architecture design", "Program design", "Slices and tests")}
 
 
 class Parser(argparse.ArgumentParser):
@@ -64,6 +80,8 @@ class Parser(argparse.ArgumentParser):
 
 def _parser(word):
     parser = Parser(prog="context-send %s" % word, add_help=False)
+    if word == "stage":
+        parser.add_argument("name")
     parser.add_argument("--run", required=True)
     parser.add_argument("--file")
     parser.add_argument("--intro-file")
@@ -324,6 +342,94 @@ def say(args):
     return 0
 
 
+def _diagram(stages, current):
+    """The Mermaid diagram of the stages of a phase in order: the stages before `current` are marked `done`,
+    `current` is marked `now`, the later ones carry no mark."""
+    place = stages.index(current)
+    lines = ["```mermaid", "flowchart LR"]
+    ids = [chr(ord("A") + number) for number in range(len(stages))]
+    for ident, stage in zip(ids, stages):
+        lines.append("    %s[%s]" % (ident, stage))
+    lines.append("    " + " --> ".join(ids))
+    if place:
+        lines.append("    class %s done" % ",".join(ids[:place]))
+    lines.append("    class %s now" % ids[place])
+    lines.append("    classDef done fill:#d4edda,stroke:#28a745")
+    lines.append("    classDef now fill:#fff3cd,stroke:#d39e00,stroke-width:3px")
+    lines.append("```")
+    return "\n".join(lines)
+
+
+def _chat_line(stages, current):
+    """One line of the stage names in order, the current one in square brackets."""
+    return " > ".join("[%s]" % s if s == current else s for s in stages)
+
+
+def stage(args):
+    run = args.run
+    if not os.path.isdir(run):
+        return wrong("no run folder: %s" % run)
+    words = ""
+    if args.file is not None:
+        try:
+            with open(args.file, encoding="utf-8", newline="") as handle:
+                words = handle.read()
+        except (OSError, UnicodeDecodeError) as error:
+            return wrong("cannot read %s: %s" % (args.file, getattr(error, "strerror", None) or error))
+    phase = context_core._newest_started_step(run)
+    if phase == "none":
+        print("the run has no started event, so no phase: record `started` first", file=sys.stderr)
+        return 1
+    stages = (context_core.types()["stage"]["fields"]["name"].get("allowed_by_phase") or {}).get(phase, [])
+    if args.name not in stages:
+        return wrong("%r is no stage of the %s phase; its stages are %s" % (
+            args.name, phase, ", ".join(stages)))
+    body = {"name": args.name}
+    session = os.environ.get("CLAUDE_CODE_SESSION_ID")
+    if session:
+        body["session"] = session
+    try:
+        record = context_core.append(run, "stage", body, by="agent", phase=phase, source=SOURCE)
+    except context_core.Refused as error:
+        print(error, file=sys.stderr)
+        return 1
+    line = "stage %s" % record["id"]
+    if args.name not in OPENERS.get(phase, ()):
+        print(line)
+        return 0
+    text = "%s\n\n%s" % (_diagram(stages, args.name), words.strip()) if words.strip() else _diagram(
+        stages, args.name)
+    if context_core.holds_home_path(text):
+        print("the message would hold a home path", file=sys.stderr)
+        return 1
+    prints = args.print or not os.environ.get("CLAUDE_CODE_SESSION_ID")
+    if not context_key.plannotator_on(os.getcwd()):
+        print(_chat_line(stages, args.name))
+        print(line)
+        return 0
+    if prints:
+        sys.stdout.write(text + "\n")
+        print(line)
+        return 0
+    thread = _thread_of(context_core.read(run)[0])
+    if thread is None:
+        print("the run has no thread: link one with `context-record add event --kind thread` first",
+              file=sys.stderr)
+        return 1
+    message = {"body": text, "reply_to": args.reply_to or thread}
+    if args.attach:
+        message["attachments"] = list(args.attach)
+    if args.pull:
+        message["pulls"] = list(args.pull)
+    result, why = _send(_program(), message)
+    if why:
+        print(why, file=sys.stderr)
+        sys.stdout.write(text + "\n")
+        return 1
+    print("stage %s %s" % (result["message_id"], record["id"]))
+    return 0
+
+
 def run_command(argv):
     if not argv or argv[0] not in WORDS:
         return wrong("unknown word: %s (the words are %s)" % (argv[0] if argv else "", ", ".join(WORDS)))
@@ -331,7 +437,7 @@ def run_command(argv):
         args = _parser(argv[0]).parse_args(argv[1:])
     except SystemExit as stop:
         return stop.code if isinstance(stop.code, int) else 2
-    return say(args) if argv[0] == "say" else ask(args)
+    return {"say": say, "stage": stage, "ask": ask}[argv[0]](args)
 
 
 if __name__ == "__main__":

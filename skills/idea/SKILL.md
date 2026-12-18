@@ -46,6 +46,8 @@ On a resume or a refine, run `context-record check --claims --run <run folder>` 
 
 ## The steps
 
+Each stage starts with `context-send stage "<stage name>" --run <run folder>` as its first act, also on a refine and on a resume, for the stage that the session goes on with. It writes the `stage` record of the run. Intake runs it right after the event `started`, and Facts as the first act of step 2. `LEVELS.md` gives the call of the four levels of the design, and `WRITE.md` that of Write, and of Checks and gate. The opener that a design level sends to the thread stops nothing: go on to the next act with no wait for an answer to it.
+
 1. From the repo root, run the lines of Default branch and of Fresh base, in the `CHECKS.md` of the `idea-to-code:slice-build` skill, in one shell call. Read that file for these two sections only, and start no build. Act on the result as Fresh base says. Then read the repo guide (`AGENTS.md`, else `CLAUDE.md`), the files it names and `openspec/config.yaml`.
 2. Look up the facts before you ask anything: the code, the tests, the docs, each spec under `openspec/specs/` that the idea touches, and the active changes (run `openspec list --json` and read each one that the idea touches).
    - **The spec sweep:** a spec that the idea does not name can still state the behaviour it changes. Search every spec under `openspec/specs/` for the key terms of that behaviour (the field, the function, the old value or wording), and read each hit. Read those specs also for rules on how the work is done: a requirement with `never`, `only`, `must`, `always` or `no`. An option of the grill that breaks such a rule changes the spec, and its background says so.
