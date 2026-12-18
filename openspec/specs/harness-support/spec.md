@@ -81,7 +81,7 @@ The plugin SHALL ship its hooks for Claude Code only, in a hook config that the 
 
 #### Scenario: The hooks of the two texts are in the config
 - **WHEN** a person reads the hook config
-- **THEN** it holds one hook before a compaction, and one hook at the start of a session with the matcher `compact`
+- **THEN** it holds one hook of the compaction script before a compaction, and one hook at the start of a session with the matcher `compact`
 - **AND** each command runs the hook script under the root of the plugin
 
 #### Scenario: The hook of the saved summary is in the config

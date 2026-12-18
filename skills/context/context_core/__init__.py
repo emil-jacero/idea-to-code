@@ -1,6 +1,7 @@
 """The core library of the context log: the record envelope, the type files, append and read."""
 import datetime
 import fcntl
+import importlib.util
 import json
 import os
 import re
@@ -162,17 +163,40 @@ def _rewrite_home(value, pattern):
     return value
 
 
-def _project_records(run):
-    """Every record of every run folder of the project that holds this run, by id."""
+def project_records(run):
+    """Every record of every run folder of the project that holds this run, the one reader of them all.
+
+    The records are ordered by when they were written: the time of each record, then the name of its run
+    folder, then its place in its log. A record with no `run` field gets the name of its folder."""
     project = os.path.dirname(os.path.abspath(run))
-    found = {}
+    found = []
     for name in sorted(os.listdir(project)):
         folder = os.path.join(project, name)
         if os.path.isdir(folder):
-            for record in read(folder)[0]:
-                if isinstance(record.get("id"), str):
-                    found[record["id"]] = record
-    return found
+            for number, record in enumerate(read(folder)[0]):
+                found.append((str(record.get("at", "")), name, number,
+                              record if record.get("run") else dict(record, run=name)))
+    found.sort(key=lambda item: item[:3])
+    return [record for _at, _name, _number, record in found]
+
+
+def _project_records(run):
+    """Every record of every run folder of the project that holds this run, by id."""
+    return {record["id"]: record for record in project_records(run) if isinstance(record.get("id"), str)}
+
+
+_COMMANDS = {}
+
+
+def load_command(name):
+    """The module of the command file `context-<name>.py` beside this package, loaded once."""
+    if name not in _COMMANDS:
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "context-%s.py" % name)
+        spec = importlib.util.spec_from_file_location("context_%s" % name, path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        _COMMANDS[name] = module
+    return _COMMANDS[name]
 
 
 def _newest_started_step(run):
@@ -202,7 +226,48 @@ def record_problems(run, record):
     return [p for p in problems if not re.match(r"about \S+ names no record of the project$", p)]
 
 
-def _group_problems(name, field, value):
+def _holds(body, wanted):
+    """True when every field of `wanted` (a map of body field to value) has its value in the body."""
+    return all(body.get(key) == value for key, value in wanted.items())
+
+
+def _when_problem(name, spec, body):
+    """The refusal of a field that is set where its `only_when` or `not_when` says it may not be, or None."""
+    only, never = spec.get("only_when"), spec.get("not_when")
+    if only and not _holds(body, only):
+        return "%s is set only when %s" % (name, " and ".join("%s is %s" % item for item in only.items()))
+    if never and any(body.get(key) == value for key, value in never.items()):
+        return "%s is not allowed when %s" % (
+            name, " or ".join("%s is %s" % (key, value) for key, value in never.items() if body.get(key) == value))
+    return None
+
+
+def _label_rule_problems(name, field, labels, body):
+    """The checks of the labels of a group that has `label_rules`, when the rules apply to the body.
+
+    `reserved` is a label that no item may take, in any case; `distinct` bars two items with one label;
+    `avoid` lists strings that no label may hold."""
+    rules = field.get("label_rules")
+    if not rules or not _holds(body, rules.get("when") or {}):
+        return []
+    problems, seen = [], set()
+    for label in labels:
+        if not isinstance(label, str):
+            continue
+        if rules.get("reserved") and label.strip().lower() == rules["reserved"].lower():
+            problems.append("%s: the label %r is taken: the prints add the box %s themselves" % (
+                name, label, rules["reserved"]))
+        for text in rules.get("avoid") or []:
+            if text in label:
+                problems.append("%s: the label %r holds %r, which the Inbox reads as the start of the detail"
+                                % (name, label, text))
+        if rules.get("distinct") and label in seen:
+            problems.append("%s: two items hold the label %r" % (name, label))
+        seen.add(label)
+    return problems
+
+
+def _group_problems(name, field, value, body):
     """The checks of a group field: a list of objects whose first sub-field is its label."""
     subs = field["fields"]
     if not isinstance(value, list) or not all(isinstance(item, dict) for item in value):
@@ -216,6 +281,12 @@ def _group_problems(name, field, value):
                     problems.append("%s %d has no %s" % (name, number, sub))
             elif not isinstance(part, str):
                 problems.append("%s %d: %s must be a string" % (name, number, sub))
+            else:
+                refusal = _when_problem(sub, spec, body)
+                if refusal:
+                    problems.append("%s %d: %s" % (name, number, refusal))
+    if not problems:
+        problems += _label_rule_problems(name, field, group_labels(field, value), body)
     return problems
 
 
@@ -227,14 +298,14 @@ def group_labels(field, value):
     return [item.get(first) for item in value if isinstance(item, dict)]
 
 
-def _value_problems(name, field, value):
+def _value_problems(name, field, value, body=None):
     kind = field.get("type", "string")
     if kind == "boolean":
         return [] if isinstance(value, bool) else ["%s must be true or false" % name]
     if kind == "integer":
         return [] if isinstance(value, int) and not isinstance(value, bool) else ["%s must be a whole number" % name]
     if kind == "group":
-        return _group_problems(name, field, value)
+        return _group_problems(name, field, value, body or {})
     if kind == "list":
         if isinstance(value, list) and all(isinstance(item, str) for item in value):
             return []
@@ -245,6 +316,66 @@ def _value_problems(name, field, value):
     if allowed and value not in [str(item) for item in allowed]:
         return ["%s %r is not one of %s" % (name, value, ", ".join(str(item) for item in allowed))]
     return []
+
+
+def _document_names(config_key, section):
+    """The names that the document named by `config_key` of `i2c.yaml` lists under the heading `section`
+    (each line `- <name>: <text>`), with the path as the config writes it; none when the repo, the file,
+    the key or the document is missing. The repo is the git repo of the current folder, else that folder."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    try:
+        top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True,
+                             env=env).stdout.strip() or os.getcwd()
+        with open(os.path.join(top, "i2c.yaml"), encoding="utf-8") as handle:
+            value = yaml.safe_load(handle)
+        for key in config_key.split("."):
+            value = value[key]
+        with open(os.path.join(top, value), encoding="utf-8") as handle:
+            text = handle.read()
+    except (OSError, subprocess.SubprocessError, yaml.YAMLError, KeyError, TypeError, ValueError):
+        return [], None
+    names, inside = [], False
+    for line in text.splitlines():
+        if line.startswith("## "):
+            inside = line.rstrip() == section
+        elif inside and line.startswith("- ") and ":" in line:
+            name = line[2:].split(":", 1)[0].strip()
+            if name and name not in names:
+                names.append(name)
+    return names, str(value)
+
+
+def widen_allowed(spec, body):
+    """Settle the field of a type file that has `allowed_also` before a record is written.
+
+    A value outside the field's `allowed` list is accepted when the document that `allowed_also` names
+    lists it; the body then gets the path of the document in the field `note`. Any other value is refused
+    with the values that the field accepts. Returns the refusal text, or None."""
+    for name, field in spec["fields"].items():
+        extra = field.get("allowed_also")
+        value = body.get(name)
+        allowed = [str(item) for item in field.get("allowed") or []]
+        if not extra or not isinstance(value, str) or value in allowed:
+            continue
+        value = " ".join(value.split())
+        listed, source = _document_names(extra["config"], extra["section"])
+        if value not in listed:
+            return "%s %r is not one of %s" % (name, value, ", ".join(allowed + listed))
+        body[name] = value
+        body[extra["note"]] = source
+    return None
+
+
+def _range_problems(name, field, value, body):
+    """The checks of a whole number against `min` and `at_most` (the name of another field)."""
+    problems = []
+    if field.get("min") is not None and value < field["min"]:
+        problems.append("%s is %d, below %d" % (name, value, field["min"]))
+    other = field.get("at_most")
+    limit = body.get(other) if other else None
+    if isinstance(limit, int) and not isinstance(limit, bool) and value > limit:
+        problems.append("%s is %d, above %s (%d)" % (name, value, other, limit))
+    return problems
 
 
 def _status_problems(spec, body, named):
@@ -268,6 +399,27 @@ def _status_problems(spec, body, named):
             problems.append("%s %r is not a state of %s %s; it lists %s" % (
                 spec["state_field"], state, record.get("type"), record["id"],
                 ", ".join(listed) if listed else "none"))
+    return problems
+
+
+def _picks_problems(name, target, fields, value, body):
+    """The checks of a list field with `labels_of`: each item is a label of the group `target`, or the
+    reserved label of that group alone (`label_rules.reserved`); no label stands twice."""
+    group = body.get(target)
+    if not isinstance(group, list) or _value_problems(target, fields[target], group, body):
+        return []  # the group has its own refusal
+    labels = group_labels(fields[target], group)
+    reserved = (fields[target].get("label_rules") or {}).get("reserved")
+    problems = []
+    for item in value:
+        if item != reserved and item not in labels:
+            problems.append("%s %r is not a label of %s; it has %s" % (
+                name, item, target, ", ".join(repr(label) for label in labels)))
+    if reserved in value and len(value) > 1:
+        problems.append("%s holds %r beside another label: %r stands alone" % (name, reserved, reserved))
+    for item in dict.fromkeys(value):
+        if value.count(item) > 1:
+            problems.append("%s holds the label %r twice" % (name, item))
     return problems
 
 
@@ -296,16 +448,34 @@ def _check(spec, run, body, by, phase, source, about):
         for key, wanted in (field.get("required_unless") or {}).items():
             if body.get(key) != wanted:
                 needed = True
+        for key, floor in (field.get("required_when_above") or {}).items():
+            other = body.get(key)
+            if isinstance(other, int) and not isinstance(other, bool) and other > floor:
+                needed = True
+        why = None
+        for key, pattern in (field.get("required_when_matches") or {}).items():
+            other = body.get(key)
+            if isinstance(other, str) and re.search(pattern, other):
+                needed = True
+                why = field.get("required_reason") or "a %s matches the pattern that needs it" % key
         if absent:
             if needed:
-                problems.append("%s is required" % name)
+                problems.append("%s is required" % name + (": %s" % why if why else ""))
             continue
-        found = _value_problems(name, field, value)
+        found = _when_problem(name, field, body)
+        found = [found] if found else _value_problems(name, field, value, body)
+        if found and field.get("allowed_also") and body.get(field["allowed_also"]["note"]):
+            # A value that the project's own list allowed when it was written, with the list's path noted.
+            found = [p for p in found if " is not one of " not in p]
+        if not found and field.get("type") == "integer":
+            found = _range_problems(name, field, value, body)
         problems.extend(found)
+        if field.get("labels_of") and not found:
+            problems.extend(_picks_problems(name, field["labels_of"], fields, value, body))
         target = field.get("label_of")
         if target and not found:
             group = body.get(target)
-            if isinstance(group, list) and not _value_problems(target, fields[target], group):
+            if isinstance(group, list) and not _value_problems(target, fields[target], group, body):
                 labels = group_labels(fields[target], group)
                 if value not in labels:
                     problems.append("%s %r is not a label of %s; it has %s" % (
@@ -488,11 +658,12 @@ class State:
 
 
 def _label(record, fields):
-    """The first of the fields that the body of a record sets."""
+    """The first of the fields that the body of a record sets; a list of strings counts as the set of its items."""
     body = body_of(record)
     for name in fields:
         if body.get(name):
-            return body[name]
+            value = body[name]
+            return frozenset(value) if isinstance(value, list) and all(isinstance(x, str) for x in value) else value
     return None
 
 
@@ -512,7 +683,8 @@ def _rule_open(state, record, rule, by_id, root):
 
 def _rule_lacks(state, record, rule, by_id, root):
     """The newest record of type `of` that names it is `by` that party, differs in `field` from this
-    record's `differs_from` and leaves `lacks` empty."""
+    record's `differs_from` and leaves `lacks` empty: one field, or a list of fields of which any one
+    set meets the need."""
     named = state.named.get(record.get("id"), {}).get(rule["of"], [])
     if not named:
         return
@@ -520,8 +692,9 @@ def _rule_lacks(state, record, rule, by_id, root):
     body = body_of(newest)
     wanted = body_of(record).get(rule["differs_from"])
     picked = body.get(rule["field"])
+    meets = rule["lacks"] if isinstance(rule["lacks"], list) else [rule["lacks"]]
     if newest.get("by") == rule["by"] and wanted and picked and picked != wanted \
-            and not body.get(rule["lacks"]):
+            and not any(body.get(name) for name in meets):
         getattr(state, rule["list"]).append(record.get("id"))
 
 

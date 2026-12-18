@@ -21,7 +21,7 @@ the map.
 | `#step-1-explore` | Step 1: Explore | `idea.md#phase-1-idea` |
 | `#the-explore-command` | The explore command | `idea.md#the-idea-command` |
 | `#the-grill` | The grill | `idea.md#the-grill` |
-| `#the-ledger` | The ledger | `README.md#the-ledger` |
+| `#the-log` | The log | `README.md#the-log` |
 | `#the-run-folder` | The run folder | `README.md#the-run-folder` |
 | `#the-track-question` | The track question | `idea.md#the-track-question` |
 | `#step-2-propose` | Step 2: Propose | `idea.md#stage-7-write` |

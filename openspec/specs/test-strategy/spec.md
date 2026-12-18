@@ -62,7 +62,7 @@ Where `repo.test_strategy` names a document, the Idea phase SHALL read it at Arc
 
 #### Scenario: A seam row from the document
 - **WHEN** the document names a real database in a container as the stand-in of the database, and a part of a change writes to the database
-- **THEN** the seam row of that part names the real database in a container as its stand-in, or the ledger entry of the row says why it differs
+- **THEN** the seam row of that part names the real database in a container as its stand-in, or the record of the row in the log says why it differs
 
 #### Scenario: The text of the levels names the document
 - **WHEN** the text of the levels of the Idea phase is read
@@ -92,7 +92,7 @@ At Architecture design, when a seam row or a critical mark needs what the docume
 
 #### Scenario: A critical mark that waits for a new criterion
 - **WHEN** a critical mark needs a criterion that the document does not list, and the owner accepts the edit that adds the criterion
-- **THEN** the mark waits until the write stage has written the edit into the document, and the write stage then adds the mark with `ledger.py critical add`
+- **THEN** the mark waits until the write stage has written the edit into the document, and the write stage then adds the mark with `context-record add critical`
 
 #### Scenario: A repo with no document
 - **WHEN** a change brings a new outside system in a repo with no `repo.test_strategy`

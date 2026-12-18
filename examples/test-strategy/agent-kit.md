@@ -16,7 +16,7 @@
 | System | Stand-in |
 | --- | --- |
 | Model API | A recorded answer in the unit and structure tests; the real model only in the plugin eval |
-| Agent harness | A fake of the Inbox tool, in `maintainer/fixtures/plannotator_fake/`; for the rest, not settled |
+| Agent harness | A stub of the Inbox tool, made by each test that needs one in a scratch data folder; for the rest, not settled |
 | git | A real temporary repo made for each test |
 | Network for links | The offline option of lychee in the normal run |
 

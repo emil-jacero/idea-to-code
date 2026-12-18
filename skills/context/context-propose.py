@@ -32,13 +32,14 @@ answers {"candidates": [{"ask", "summary", "quote", "tags"}]}, the quote a piece
 none is kept as the model wrote it. The lines of the
 file `--rules` (one rule per line) go to the model: a choice that a rule dictates is left out. The passes are
 joined, each choice once. Code drops a choice whose ask equals the ask of a `decision` or a `question` of the
-run, with case, emphasis marks, spacing and closing punctuation set aside; each other choice becomes a `proposal`
+run, with case, emphasis marks, spacing and closing punctuation set aside, and a choice that the search picks
+with the rerank among the `decision` and `question` records of the run (the choice recorded in other words); each
+other choice becomes a `proposal`
 of type `decision` by `model` (what the key `global.capture.proposals` makes of it is as for `message`), one
 line `<id> proposal decision` printed for each. A session with no transcript, a missing rules file or a run
 folder that does not exist exits 2; the exits of the model are as for `message`.
 """
 import argparse
-import importlib.util
 import json
 import os
 import re
@@ -220,18 +221,18 @@ The rules that dictate choices:
 The stretch follows."""
 
 NO_RULES = "(no rule)"
-_artifacts = []
 
 
 def artifacts():
     """The module of `context-artifacts.py`, which reads the transcript files, loaded once."""
-    if not _artifacts:
-        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "context-artifacts.py")
-        spec = importlib.util.spec_from_file_location("context_artifacts", path)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        _artifacts.append(module)
-    return _artifacts[0]
+    return context_core.load_command("artifacts")
+
+
+def is_recorded(run, body):
+    """True when the search, with the types `decision` and `question` of the run and the rerank, picks a record
+    for the choice. The query is the ask, the summary and the quote. A model that is off or fails picks none."""
+    query = " ".join(str(t) for t in (body.get("body"), body["summary"], body.get("quote")) if t)
+    return bool(context_core.load_command("search").picked(run, query, ("decision", "question")))
 
 
 def stretch_text(run, files, since):
@@ -349,6 +350,8 @@ def transcript(argv):
             continue
         key = norm_ask(body.get("body") or body["summary"])
         if key in seen:
+            continue
+        if is_recorded(args.run, body):
             continue
         seen.add(key)
         write_proposal(args.run, mode, body, source)

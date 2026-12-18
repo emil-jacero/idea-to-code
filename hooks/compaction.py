@@ -7,7 +7,7 @@ Run:  python3 hooks/compaction.py pre|start|post
   start  the text for the session that goes on after a compaction, with the session
          title as one more line when the input holds one.
   post   saves the summary of the compaction as a new file in the folder `compactions` of
-         the run folder of the run whose newest event names the session, with rights for
+         the run folder of the run whose log (`log.jsonl`) holds the newest `event` record that names the session, with rights for
          the person only. It prints nothing; with no such run it writes nothing.
 
 Each mode reads the hook input, one JSON object, from standard input. It prints nothing
@@ -46,7 +46,7 @@ Start the summary with a section headed "Session state". Copy each item below in
 START_TEXT = """\
 This session was just compacted. The summary is a lossy copy; the files are the record.
 1. Read "Session state" in the summary.
-2. In a run of the Idea to Code flow, read run.yaml and the ledger in the run folder that Session state names.
+2. In a run of the Idea to Code flow, run context-print resume with the run folder that Session state names, and read what it prints.
 3. Load again each skill whose rules the next action needs. A worker loads idea-to-code:worker and idea-to-code:inbox first.
 4. Read your Inbox thread with read_thread, so that each question reaches the owner once.
 Then continue with the next action that Session state names."""
@@ -201,35 +201,41 @@ def runs_folder(cwd):
     return Path(os.path.expanduser("~")) / ".i2c" / "runs" / project
 
 
-def newest_event_of(run_file, session):
-    """The `at` of the latest event of `run_file` that names `session`, or None."""
+def newest_event_of(log_file, session):
+    """The `at` of the newest `event` record of `log_file` that names `session`, or None.
+
+    Each line is read as JSON on its own; a line that is no JSON object, or no event record, is
+    skipped.
+    """
+    newest = None
     try:
-        lines = run_file.read_text(encoding="utf-8").splitlines()
+        with open(log_file, encoding="utf-8") as lines:
+            for line in lines:
+                try:
+                    record = json.loads(line)
+                except ValueError:
+                    continue
+                body = record.get("body") if isinstance(record, dict) else None
+                if (not isinstance(body, dict) or record.get("type") != "event"
+                        or body.get("session") != session):
+                    continue
+                at = record.get("at")
+                if isinstance(at, str) and (newest is None or at > newest):
+                    newest = at
     except (OSError, ValueError):
         return None
-    newest = at = None
-    for line in lines:
-        start = re.match(r"\s*-\s+at:\s*(.*)$", line)
-        if start:
-            at = start.group(1).split("#")[0].strip().strip("\"'")
-            continue
-        match = re.match(r"\s+session:\s*(.*)$", line)
-        if match and at is not None:
-            value = match.group(1).split("#")[0].strip().strip("\"'")
-            if value == session and (newest is None or at > newest):
-                newest = at
     return newest
 
 
 def run_of_session(runs, session):
-    """The run folder whose latest event naming `session` is the newest, or None."""
+    """The run folder whose log holds the newest `event` naming `session`, or None."""
     best = None
     try:
         folders = sorted(p for p in runs.iterdir() if p.is_dir())
     except OSError:
         return None
     for folder in folders:
-        at = newest_event_of(folder / "run.yaml", session)
+        at = newest_event_of(folder / "log.jsonl", session)
         if at is not None and (best is None or at >= best[0]):
             best = (at, folder)
     return best[1] if best else None

@@ -25,6 +25,7 @@ Inbox form, `<letter>. <choice>` from `a` in the chat form), cards apart by one 
 """
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -394,6 +395,214 @@ class UnsureCardTest(BatchCase):
         choice_lines = ["%s. %s" % (letter, choice) for letter, choice in zip("abcdef", CHOICES)]
         self.assertEqual([line for line in lines if line in choice_lines], choice_lines, done.stdout)
         self.assertTrue(type_lines(lines, choice_lines), done.stdout)
+
+
+
+# Change context-leads, slice S7 (The search in the batch card and the net).
+#
+# Expected values come from the requirement "The batch card shows a May repeat line" of the spec context-search
+# of the change context-leads (openspec/changes/context-leads/specs/context-search/spec.md) and from the block
+# "The prints" of its interface sheet (## Interface sheet in openspec/changes/context-leads/design.md): a card of
+# a waiting proposal holds a `May repeat` line when the search, run at print time over the project, finds an
+# earlier record, and none otherwise.
+#
+# The fixture project maintainer/fixtures/context/batch/may-repeat/ (made-up text) holds two run folders. The
+# earlier run `otter-den` holds a `like` whose text is "use the writing-for-agents skill when writing skills"
+# and a `want` that shares no word with the proposals. The run of the call, `heron-nest`, holds a `started`
+# event of the step `build` and two waiting proposals of that phase: a `like` whose quote shares its key words
+# with the earlier `like` ("Always load writing-for-agents before you edit skills."), and a `want` about wombats
+# that shares no word with any other record, so the only record that matches it is the proposal itself. The
+# project is copied to a scratch project folder `runs/acme`, so the run folders of the project are the folders
+# next to the `--run` folder. CONTEXT_MODEL names the stub model command `model-fail`, which records its call
+# and fails, so no print reaches a model whether it reranks or not.
+
+MAY_REPEAT = os.path.join(FIXTURES, "may-repeat")
+MODEL_FAIL = os.path.join(ROOT, "maintainer", "fixtures", "context", "propose", "model-fail")
+NO_CANDIDATES = os.path.join(ROOT, "maintainer", "fixtures", "context", "propose", "no-candidates.json")
+SEARCH = os.path.join(ROOT, "skills", "context", "context-search.py")
+REPEAT_RUN, EARLIER_RUN = "heron-nest", "otter-den"
+EARLIER_LIKE_TEXT = "use the writing-for-agents skill when writing skills"
+REPEATING = ("like", "Load writing-for-agents before each skill edit")
+REPEATING_QUOTE = "Always load writing-for-agents before you edit skills."
+LONE = ("want", "Wombats graze beside ponds at dawn")
+LONE_QUOTE = "wombats graze near ponds at dawn"
+LONE_ID = "r-6sq5m4apwomb"
+
+
+def may_repeat_lines(card):
+    """The lines of a card that hold `May repeat`."""
+    return [line for line in card if "May repeat" in line]
+
+
+class MayRepeatCase(BatchCase):
+    """A scratch project `acme` that holds the run folders of the fixture project may-repeat."""
+
+    def setUp(self):
+        super().setUp()
+        self.project = os.path.join(self.tmp, "runs", "acme")
+        shutil.copytree(MAY_REPEAT, self.project)
+        self.repeat_run = os.path.join(self.project, REPEAT_RUN)
+        self.work = os.path.join(self.tmp, "work")
+        os.makedirs(self.work)
+
+    def env(self):
+        env = super().env()
+        env["CONTEXT_MODEL"] = shlex.join([sys.executable, MODEL_FAIL, os.path.join(self.tmp, "model-calls.jsonl"),
+                                         NO_CANDIDATES])
+        return env
+
+    def project_batch(self, *args):
+        done = subprocess.run([sys.executable, PRINT, "batch", "--run", self.repeat_run, *args], capture_output=True,
+                              text=True, env=self.env(), cwd=self.work, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done
+
+    def card_of(self, done, proposal):
+        """The card of the batch print whose first line names the proposal."""
+        found = [card for card in cards_of(done.stdout) if card and card[0] == first_line(proposal)]
+        self.assertEqual(len(found), 1, done.stdout)
+        return found[0]
+
+
+class RepeatingProposalTest(MayRepeatCase):
+    """Scenario "A proposal that repeats an earlier record": a waiting proposal has a quote that shares its key
+    words with a `like` of an earlier run."""
+
+    def test_its_card_holds_a_may_repeat_line_that_names_that_like_and_its_run(self):
+        card = self.card_of(self.project_batch(), REPEATING)
+        lines = may_repeat_lines(card)
+        self.assertTrue(lines, "\n".join(card))
+        self.assertTrue([line for line in lines if EARLIER_LIKE_TEXT in line and EARLIER_RUN in line],
+                        "\n".join(card))
+
+    def test_the_card_with_a_may_repeat_line_still_shows_no_record_id_guard(self):
+        # Guard, scenario "The choices of a card" of change context-capture: a card shows no record id, so the
+        # May repeat line names the earlier record by what it says and not by its id.
+        done = self.project_batch()
+        self.card_of(done, REPEATING)
+        self.assertIsNone(ID.search(done.stdout), done.stdout)
+
+
+class NoEarlierRecordTest(MayRepeatCase):
+    """Scenario "A proposal with no earlier record": the waiting `want` about wombats shares no word with any
+    other record. The waiting `like` of the same print, which repeats an earlier `like`, is the control: its card
+    holds the line, so the absence on the `want` says that the search found nothing, and not that the print
+    searches at all."""
+
+    def test_its_card_holds_no_may_repeat_line(self):
+        done = self.project_batch()
+        self.assertTrue(may_repeat_lines(self.card_of(done, REPEATING)), done.stdout)
+        self.assertEqual(may_repeat_lines(self.card_of(done, LONE)), [], done.stdout)
+
+
+class NotItselfTest(MayRepeatCase):
+    """Scenario "A proposal does not repeat itself": the only record of the project that matches the waiting
+    `want` about wombats is the proposal itself, as `context-search find --all` on its words shows."""
+
+    def test_the_only_match_is_the_proposal_itself_and_its_card_holds_no_may_repeat_line(self):
+        search = subprocess.run([sys.executable, SEARCH, "find", "--run", self.repeat_run, "--all",
+                                 "%s %s" % (LONE[1], LONE_QUOTE)], capture_output=True, text=True, input="",
+                                env=self.env(), cwd=self.work, timeout=60)
+        self.assertEqual(search.returncode, 0, search.stderr)
+        self.assertEqual([line.split()[0] for line in search.stdout.splitlines() if line.strip()], [LONE_ID],
+                         search.stdout)
+        done = self.project_batch()
+        self.assertTrue(may_repeat_lines(self.card_of(done, REPEATING)), done.stdout)
+        self.assertEqual(may_repeat_lines(self.card_of(done, LONE)), [], done.stdout)
+
+
+# Fix round 1 of context-leads, verify findings 2 and 3.
+#
+# Expected values come from the requirement "An earlier record counts when it shares two words" of the spec
+# context-search of the change context-leads: an earlier record counts for a `May repeat` line only when it shares
+# at least two words with the proposal, after the common words of a fixed list (such as `the`, `this` and `and`)
+# are set aside before any word is reduced to its stem; no `proposal` record counts as an earlier record.
+#
+# The fixture project maintainer/fixtures/context/batch/two-words/ (made-up text) holds two run folders. The earlier
+# run `badger-sett` (2026-12-01) holds three likes: "keep this table", "the meadow tunnels flood" and "the burrow
+# map legend stays readable". The run of the call, `fox-earth` (2026-12-08), holds a `started` event of the step
+# `build` and five waiting proposals of that phase, each with a quote in the same words as its summary, written in
+# this order:
+#
+# - TABLE "Remove this table": shares with "keep this table" only `table` and the common word `this`.
+# - DIG "Badgers dig deep tunnels": shares one word, `tunnels`, with "the meadow tunnels flood".
+# - MUDDY "Otters slide down muddy banks", then ICY "Otters slide on icy rivers": the two share `otters` and
+#   `slide`, and share no word with any other record.
+# - LEGEND "Keep the burrow map legend" (quote "the burrow map legend must stay"): shares `burrow`, `map` and
+#   `legend` with "the burrow map legend stays readable". It is the control of each test: its card holds a
+#   `May repeat` line, so a card with none says the rule held, and not that the print searches nothing.
+
+TWO_WORDS = os.path.join(FIXTURES, "two-words")
+TWO_WORDS_RUN, TWO_WORDS_EARLIER = "fox-earth", "badger-sett"
+TABLE = ("like", "Remove this table")
+DIG = ("want", "Badgers dig deep tunnels")
+MUDDY = ("like", "Otters slide down muddy banks")
+ICY = ("like", "Otters slide on icy rivers")
+LEGEND = ("like", "Keep the burrow map legend")
+LEGEND_LIKE_TEXT = "the burrow map legend stays readable"
+TUNNELS_LIKE = "r-6sq3k2atunnl"
+MUDDY_ID = "r-6sq5m4botter"
+
+
+class TwoWordsCase(MayRepeatCase):
+    """A scratch project `acme` that holds the run folders of the fixture project two-words."""
+
+    def setUp(self):
+        BatchCase.setUp(self)
+        self.project = os.path.join(self.tmp, "runs", "acme")
+        shutil.copytree(TWO_WORDS, self.project)
+        self.repeat_run = os.path.join(self.project, TWO_WORDS_RUN)
+        self.work = os.path.join(self.tmp, "work")
+        os.makedirs(self.work)
+
+    def search_hits(self, text):
+        """The ids of the hits of `context-search find --all` on the text, from the run of the call."""
+        done = subprocess.run([sys.executable, SEARCH, "find", "--run", self.repeat_run, "--all", text],
+                              capture_output=True, text=True, input="", env=self.env(), cwd=self.work, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return [line.split()[0] for line in done.stdout.splitlines() if line.strip()]
+
+    def assert_control_repeats(self, done):
+        lines = may_repeat_lines(self.card_of(done, LEGEND))
+        self.assertTrue([line for line in lines if LEGEND_LIKE_TEXT in line and TWO_WORDS_EARLIER in line],
+                        done.stdout)
+
+
+class CommonWordTest(TwoWordsCase):
+    """Scenario "A common word is not counted": a waiting proposal "remove this table" and a `like` "keep this
+    table" of an earlier run share only the word `table` and the common word `this`."""
+
+    def test_this_is_set_aside_before_the_stem_so_one_shared_word_gives_no_may_repeat_line(self):
+        """Fails when the common words are set aside after the stem, so that `this` (stem `thi`) counts as a second shared word and the card of "remove this table" names "keep this table"."""
+        done = self.project_batch()
+        self.assert_control_repeats(done)
+        self.assertEqual(may_repeat_lines(self.card_of(done, TABLE)), [], done.stdout)
+
+
+class OneSharedWordTest(TwoWordsCase):
+    """Scenario "One shared word is no repeat": a waiting proposal shares only one word with a `like` of an earlier
+    run. Guard: the code holds the rule already."""
+
+    def test_a_like_that_the_search_finds_on_one_word_gives_no_may_repeat_line_guard(self):
+        """Fails when one shared word is enough for a `May repeat` line, so the card of "Badgers dig deep tunnels" names "the meadow tunnels flood", which the search finds on `tunnels` alone."""
+        self.assertIn(TUNNELS_LIKE, self.search_hits("%s %s" % (DIG[1], DIG[1].lower())))
+        done = self.project_batch()
+        self.assert_control_repeats(done)
+        self.assertEqual(may_repeat_lines(self.card_of(done, DIG)), [], done.stdout)
+
+
+class AnotherProposalTest(TwoWordsCase):
+    """Scenario "Another proposal is never named": a waiting proposal shares two words with another waiting
+    proposal and with no other record. The other proposal is written before it, so only the rule that no
+    `proposal` counts keeps it off the card. Guard: the code holds the rule already."""
+
+    def test_an_earlier_waiting_proposal_that_shares_two_words_gives_no_may_repeat_line_guard(self):
+        """Fails when a `proposal` counts as an earlier record, so the card of "Otters slide on icy rivers" names "Otters slide down muddy banks", written before it in the same run."""
+        self.assertIn(MUDDY_ID, self.search_hits("%s %s" % (ICY[1], ICY[1].lower())))
+        done = self.project_batch()
+        self.assert_control_repeats(done)
+        self.assertEqual(may_repeat_lines(self.card_of(done, ICY)), [], done.stdout)
+        self.assertEqual(may_repeat_lines(self.card_of(done, MUDDY)), [], done.stdout)
 
 
 if __name__ == "__main__":

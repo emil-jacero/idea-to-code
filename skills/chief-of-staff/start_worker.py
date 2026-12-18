@@ -15,7 +15,7 @@ for the working folder, so the script starts it with that folder as its working 
 printed line leaves the folder out: it is the line to run inside --folder.
 
 Exit 0: the line was printed (with --print) or the session was started.
-Exit 2: the name is not a run name (the name check of the ledger tool refuses it; the script
+Exit 2: the name is not a run name (`context-print name` without `--new` refuses it; the script
 prints its line), or (without --print) the folder is not a folder
 or the `claude` program is missing. No session starts.
 Exit 3: `claude` ended with status 0 but its output holds no `claude attach <id>` line, so
@@ -39,7 +39,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-LEDGER = Path(__file__).resolve().parent.parent / "ledger" / "ledger.py"
+CONTEXT_PRINT = Path(__file__).resolve().parent.parent / "context" / "context-print.py"
 NO_ID = 3
 NO_FILE = 4
 TAKEN = (2, NO_ID, NO_FILE)
@@ -64,8 +64,8 @@ def write_session_file(brief, session_id, name, folder):
 
 
 def name_refusal(name):
-    """None when `ledger.py name` accepts the name as a run name, else its refusal line."""
-    res = subprocess.run([sys.executable, str(LEDGER), "name", "--title", name],
+    """None when `context-print name` (without `--new`) accepts the name as a run name, else its refusal line."""
+    res = subprocess.run([sys.executable, str(CONTEXT_PRINT), "name", "--title", name],
                          capture_output=True, text=True)
     if res.returncode == 0:
         return None

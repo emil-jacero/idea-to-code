@@ -69,7 +69,7 @@ One entry of `findings.yaml` in the change folder, written by a reader or the me
 _Avoid_: Issue, report line
 
 **Lead**:
-A record of a smell or a suggestion that cites no written rule. The report lists it, it does not keep verify from passing, and it goes to the debt log.
+A record of a smell or a suggestion that cites no written rule. The report lists it, it does not keep verify from passing, and it goes to the debt log. The run's context log keeps a note of it, a `lead` record that names its debt entry and has no state.
 _Avoid_: Warning, nit
 
 **Debt log**:
@@ -93,7 +93,7 @@ A pass of verify whose readers read only the commits after the last commit of th
 _Avoid_: Partial pass, incremental pass
 
 **Departure**:
-A writer's change of a choice of the agent in `decisions.md`, with its reason. The writer lists it in its report, and the session records it in the ledger before the code commit. A writer departs from no answer of the owner.
+A writer's change of a choice of the agent in `decisions.md`, with its reason. The writer lists it in its report, and the session records it in the log of the run, as a decision that replaces the earlier one, before the code commit. A writer departs from no answer of the owner.
 _Avoid_: Deviation, override
 
 **Test strategy document**:
@@ -101,7 +101,7 @@ The file that `repo.test_strategy` names: the kinds of test of the repo, its out
 _Avoid_: Test plan, test policy
 
 **Unknown**:
-A fact that the work rests on and that the session cannot state with a source yet. It stands in the ledger as an open claim, worded as a guess, until a lookup or the owner settles it.
+A fact that the work rests on and that the session cannot state with a source yet. It stands in the log of the run as an open claim, worded as a guess, until a lookup or the owner settles it.
 _Avoid_: Open question, gap, open point
 
 **Workspace**:

@@ -1,0 +1,13 @@
+name: "old-steps"
+created: 2026-11-02T09:00:00Z
+events:
+  - at: 2026-11-02T09:00:00Z
+    step: explore
+    event: started
+    note: null
+    session: "00000000-0000-4000-8000-00000000a001"
+  - at: 2026-11-02T10:00:00Z
+    step: propose
+    event: started
+    note: null
+    session: "00000000-0000-4000-8000-00000000a001"

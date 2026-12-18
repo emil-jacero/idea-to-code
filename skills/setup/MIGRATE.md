@@ -319,3 +319,33 @@ The session keeps each other line as it was, comments and numbers included. A ch
 - The program exited 0 on the file, and the check script passes on it with no `news:` line.
 - A second run of the program says that the file is current.
 - Each of the two checks, the code review and the check for unasked work, is gone from the `openspec/verify.md` of the repo where it stood as the template wrote it, and stays where the repo changed it; each other line of the file is as it was.
+
+## Version 8
+
+### Why version 8 exists
+
+The block `global` of the `i2c.yaml` gained one optional block: `global.capture`, with the one key `proposals`, whose value is `confirm`, `direct` or `off`. It sets what a proposal of the log does: `confirm` keeps it as a record that waits for the owner, `direct` writes the proposed record at once, and `off` writes nothing. An absent key means `confirm`. Write `off` in quotes, because YAML reads a bare off as false. A workspace file may state the key, and then it wins over the repo file. Version 8 changes no key and no value of a file that exists.
+
+### Does a file of the version before still work
+
+Yes. A file of version 1 to 7 still works: it passes the check script, which prints a line of news, and the step commands go on.
+
+### What the program does in version 8
+
+- It writes `version: 8` on the line of the version, and keeps each other byte of the file, each comment included.
+- The program needs no value for this step, so it never exits 3 for it. A file gets no `global.capture`: the owner adds it when a proposal should not wait for a confirmation.
+- A file from before the version goes through the steps to versions 1, 2, 3, 4, 5, 6 and 7 first, and ends at `version: 8`.
+
+### What the session asks the owner in version 8
+
+No value, and no question: the default `confirm` fits each repo that sets no key.
+
+### What the session changes in the other files in version 8
+
+Nothing. Change no other file of the repo in this migration.
+
+### When the migration of version 8 is done
+
+- The program exited 0 on the file, and the check script passes on it with no `news:` line.
+- A second run of the program says that the file is current.
+- No other file of the repo changed.

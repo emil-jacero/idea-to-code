@@ -1,0 +1,24 @@
+name: lead
+version: 1
+about: []
+fields:
+  text:
+    type: string
+    required: true
+    search: true
+  file:
+    type: string
+    required: true
+  found_by:
+    type: string
+    required: true
+  read_at:
+    type: string
+    required_when_matches: {file: '(:[0-9]+(-[0-9]+)?|#L[0-9]+(-L[0-9]+)?)$'}
+    required_reason: a file that names a line or a range of lines needs it
+  why_left:
+    type: string
+    search: true
+  debt:
+    type: string
+states: []

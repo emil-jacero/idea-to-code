@@ -253,8 +253,8 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
 > **A design flaw stops the build.** A writer hands back a *design flaw* (a seam that does not
 > exist or cannot hold its tests, two requirements or scenarios that contradict, a task that needs a
 > requirement changed, a slice that needs later code) as a hand-back of its own,
-> beside the five owner kinds. The session starts no further writer or slice, writes an open ledger entry and
-> appends `stopped`. The change goes to a refine with `/idea-to-code:idea <change>`; at `run` the
+> beside the five owner kinds. The session starts no further writer or slice, writes the design flaw as an open question to the log and
+> appends the `event` `stopped`. The change goes to a refine with `/idea-to-code:idea <change>`; at `run` the
 > session starts the refine, and the build resumes after its plan gate.
 
 > [!IMPORTANT]
@@ -262,7 +262,7 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
 > departs from no answer of the owner, and hands back an answer that it cannot keep. A choice of
 > the agent is a default: a writer may depart from it for a reason that it names, and ends its
 > report with the section `Departures`, which lists each departure or says `none`. Before the code
-> commit, the session records each departure in the ledger, and `decisions.md` shows it under
+> commit, the session records each departure in the log (`context-record add decision` with `--replaces`), and `decisions.md` shows it under
 > Changed in the build. A library that the `Libraries` section of `design.md` does not name is a
 > hand-back: the writer adds no library and changes the version of none, and the session asks the
 > owner.
@@ -360,7 +360,7 @@ seconds of each run of the whole suite. The report carries them under `## Number
    ([`skills/slice-build/SKILL.md#after-the-last-slice`](../../skills/slice-build/SKILL.md#after-the-last-slice)).
    If the check command fails on the report commit, the session asks the owner to correct and
    recommit or stop.
-3. The session appends `ended` to `run.yaml`, names `/idea-to-code:verify <change>` for the owner
+3. The session appends the `event` of the kind `ended` to the log, names `/idea-to-code:verify <change>` for the owner
    to run in a fresh session ([`verify.md`](verify.md)), and does not start verify itself. At `run`, it starts the sub-agents of the first pass of verify.
 
 ### The final report
