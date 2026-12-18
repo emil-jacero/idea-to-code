@@ -567,3 +567,33 @@ The whole suite passed after the fix commit and after the docs commit: 62 passed
 
 Project rules: i2c.yaml repo.rules.commit, AGENTS.md ## Text rules
 Check command: runner.py run check, passed
+
+## Fix round
+
+Round 4 of the verify run, after pass 4 (full, 5aa7603..faf3c14), on the owner's answers after the third round. Base: origin/context-leads.
+
+| Finding | Check | Route | Outcome |
+|---|---|---|---|
+| F67, F70 | docs, openspec | docs | fixed in 1289d01: the refusal sentence of the reference names every line form |
+| F68 | docs | docs | fixed in 1289d01: LEDGER.md lists the doubt of an answer of the agent under Least confident |
+| F69 | docs | docs | fixed in 1289d01: the hooks find the run through the event that names the session |
+| F71 | openspec | docs | fixed in 1289d01: the interface sheet names every line form |
+| F72 | openspec | owner, then docs | fixed in 1289d01: on the owner's answer, the design lets Least confident list a card that an answer of the agent with a doubt settled |
+| F73 | unasked | owner | answered: kept, and written into the context-log spec (a doubt on an answer of the agent meets the refusal of no doubt) |
+| F74 to F77 | code_review | docs | fixed in 1289d01: a lead keeps the glossary's meaning, and the note records a debt entry, a lead or a finding the owner kept |
+| F78 | decisions | docs | fixed in 1289d01: the verify lead note of the context-skills spec holds `--read-at` when its file names a line |
+
+Commits of the round:
+
+- 1289d01 docs(context): match the lead rule and Least confident text to the code (it also carries the spec edits and the ledger entries of the answers)
+
+Questions to the owner, after the third round, all four answered with the recommended option: fix the six stale places (q117); keep the doubt of an answer of the agent as a doubt for the refusal, in the spec (q118); keep a card with an agent doubt under Least confident, and change the design (q119); keep the glossary's word for a lead and word the note as a record of a debt entry (q120).
+
+The trial record gained the end of run B: Build, Verify and Ship to the archive, with each answer in the Inbox.
+
+Leads: D222 to D224 from pass 4.
+
+The whole suite passed after the docs commit: 62 passed, 0 failed. The check passed before the commit: 11 checks, 0 failed.
+
+Project rules: i2c.yaml repo.rules.commit, AGENTS.md ## Text rules
+Check command: runner.py run check, passed

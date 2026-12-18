@@ -144,6 +144,53 @@ passes:
     and REFERENCE.md; F43, F44 and F41 fixes hold; scenarios of the round each named
     by a test, except the decisions-print clause of 'A doubt on an answer of the agent'
   - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+- number: 4
+  kind: full
+  base: origin/context-leads
+  rules: openspec/verify.md
+  from: 5aa7603fafe7843e069b6de77782f5aa5b441eef
+  to: faf3c1489893df1b6a90a8970aa5c59cb3ac36f1
+  at: '2026-12-18T10:16:53Z'
+  ran:
+  - verify_rules
+  - smell
+  - docs
+  - openspec
+  - unasked
+  - code_review
+  - decisions
+  - test_lock
+  - test
+  - check
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - openspec/verify.md holds no active check and no rule; the unedited template is
+    already F1 of pass 1
+  - Round 3 docs read (read_at range, answer doubt, required_reason, change 6 converts
+    no run); three stale sentences
+  - 79/79 tasks; round 3 fixes of F56, F59, F61 checked against the modified context-leads
+    and context-log requirements and their new scenarios (tests named and present);
+    stale line form left in REFERENCE.md:310 and design.md:126; card case of Least
+    confident against design.md:173
+  - Read round 3 (15158b0, ba50a49, f65ee5c) against the deltas and q111-q116; the
+    Least confident listing and the lead line range are asked by context-log and context-leads;
+    the refusal counting an answer doubt is not; earlier rounds covered by passes
+    1-3
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - Held the diff to the change-6 decisions and q111-q116; one spec scenario misses
+    q115
+  - 1 ANSWERED line (54fa41f); no OFFENCE, no UNCOMMITTED, no IGNORED RECORD
+  - all hits deliberate (converter, check j, history lines, change folders of the
+    stack)
+  - test_the_search_finds_the_lead_by_a_word_of_its_text predates the change (in base,
+    class renamed), no finding
+  - Libraries none; no dependency file changed
+  - no past records
 findings:
 - id: F1
   pass: 1
@@ -1091,6 +1138,257 @@ findings:
   cites: null
   why: Commit 54fa41f (remove the old ledger skill and its tests) deleted test files
     without a Tests-For trailer; the committed lock record answers it with keep
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F64
+  pass: 4
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Conditional Test Logic and Duplicated Code: test_a_doubt_on_an_answer_of_the_agent
+    slices the section and the block of the print with two generator loops (`end =
+    next((i for i in range(start, len(lines)) if lines[i].startswith("## ")), len(lines))`),
+    the job that LogCase.section of test_context_card.py already does.'
+  where: maintainer/test_context_core.py:964
+  introduced_by: faf3c14
+  type: test
+  route: null
+  outcome: null
+  debt: D222
+- id: F65
+  pass: 4
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: print_decisions copies the environment and
+    subprocess call of record() at line 893 (`env = {k: v for k, v in os.environ.items()
+    if k not in ("CLAUDE_CODE_SESSION_ID", "CONTEXT_NOW")}`), only the script and
+    arguments differ.'
+  where: maintainer/test_context_core.py:975
+  introduced_by: faf3c14
+  type: test
+  route: null
+  outcome: null
+  debt: D223
+- id: F66
+  pass: 4
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Mysterious Name and Comments: the list `agent` now holds answers
+    of the agent with a doubt as well as decisions, a comment says so (`# A decision
+    of the agent, or a question that an answer by the agent settled with a doubt.`),
+    and the refusal still reads "no decision of the agent holds a doubt"; a name such
+    as agent_items would say it.'
+  where: skills/context/context-print.py:352
+  introduced_by: faf3c14
+  type: code
+  route: null
+  outcome: null
+  debt: D224
+- id: F67
+  pass: 4
+  check: docs
+  kind: finding
+  cites: 'skills/context/context_core/types/lead.yaml: required_when_matches is now
+    ''(:[0-9]+(-[0-9]+)?|#L[0-9]+(-L[0-9]+)?)$'' with required_reason ''a file that
+    names a line or a range of lines needs it'''
+  why: 'The refusal sentence of the lead type says only a file that ends in :<digits>
+    needs read_at, but fix round 3 also refuses a line range (:<first>-<last>) and
+    a #L<line> anchor with no read_at, as the table row above it says.'
+  where: skills/context/REFERENCE.md:310
+  introduced_by: ba50a49
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F68
+  pass: 4
+  check: docs
+  kind: finding
+  cites: 'skills/context/context-print.py render_decisions: agent = items by agent
+    that are a decision or hold a doubt (answer doubt read in _settled); skills/context/REFERENCE.md:707,709'
+  why: The section list of the decisions print says Least confident holds each decision
+    of the agent that holds a doubt, but fix round 3 also lists each question whose
+    newest answer is by the agent and holds a doubt.
+  where: skills/grilling/LEDGER.md:88
+  introduced_by: ba50a49
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F69
+  pass: 4
+  check: docs
+  kind: finding
+  cites: skills/grilling/RUN.md:96, skills/ship/SKILL.md:25, skills/idea/WRITE.md:26
+    and skills/slice-build/FAILURES.md:20 now write context-record add event --session
+    "$CLAUDE_CODE_SESSION_ID"
+  why: The context-capture section says that until the skills write an event that
+    names the session (change 6) no run holds one in real use and the hooks find no
+    run, but this change made the step commands pass --session to started and stopped,
+    so the hooks now find a run.
+  where: skills/context/REFERENCE.md:1046
+  introduced_by: e7af1e4
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F70
+  pass: 4
+  check: openspec
+  kind: finding
+  cites: 'context-leads requirement: A lead is recorded with its file and the check
+    that found it (refuses <path>:<line>, <path>:<first>-<last> or <path>#L<line>
+    with no read_at)'
+  why: 'Fix round 3 widened the refusal to a range and #L form in the spec, the type
+    file and the table row at line 306, but the prose under the table still says add
+    lead refuses only a file that ends in :<digits>, which contradicts the requirement
+    and the row above it.'
+  where: skills/context/REFERENCE.md:310
+  introduced_by: ba50a49
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F71
+  pass: 4
+  check: openspec
+  kind: finding
+  cites: Design Adherence; context-leads requirement as modified in fix round 3
+  why: The interface sheet of design.md still says read_at is required when file ends
+    in :<digits>, while fix round 3 changed the requirement and lead.yaml to also
+    need it for <path>:<first>-<last> and <path>#L<line>, so the design and the implementation
+    disagree again (as F43 found before).
+  where: openspec/changes/context-reconcile/design.md:126
+  introduced_by: ba50a49
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F72
+  pass: 4
+  check: openspec
+  kind: finding
+  cites: 'design.md:173: A card is never a decision of the agent, so ## Least confident
+    never lists one'
+  why: _settled now sets the doubt of any question whose newest answer is by agent,
+    a card (kind multi) included, so a card settled by a delegated or agent answer
+    with a doubt is listed under Least confident, which the design says never happens;
+    design.md also never states the new rule that Least confident lists agent answers
+    with a doubt.
+  where: skills/context/context-print.py:316
+  introduced_by: ba50a49
+  type: code
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F73
+  pass: 4
+  check: unasked
+  kind: finding
+  cites: 'searched specs/context-log ''An answer of the agent keeps its doubt apart
+    from the owner''s note'' and its two scenarios, specs/context-skills (exits 1
+    because no decision of the agent holds a doubt), specs/idea-phase doubt requirement,
+    tasks.md, design.md ## Slices, q116: none asks it'
+  why: Fix round 3 lets the doubt of an answer by the agent meet the refusal of context-print
+    decisions, so a log whose decisions of the agent hold no doubt now prints with
+    exit 0 when an agent answer holds one; no requirement, scenario, task or Done
+    when line asks that an answer's doubt counts for that refusal (the context-log
+    requirement asks only that Least confident lists it, and the build report names
+    it a writers' assumption).
+  where: skills/context/context-print.py:352
+  introduced_by: ba50a49
+  type: null
+  route: owner
+  outcome: answered
+  debt: null
+- id: F74
+  pass: 4
+  check: code_review
+  kind: finding
+  cites: 'GLOSSARY.md, Lead: a record of a smell or a suggestion that cites no written
+    rule'
+  why: The text defines a lead as also a finding or bug that the owner chose to leave,
+    wider than the glossary term, whose second wider entry this change removed.
+  where: skills/context/REFERENCE.md:297
+  introduced_by: 59cab3c
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F75
+  pass: 4
+  check: code_review
+  kind: finding
+  cites: 'GLOSSARY.md, Lead: a record of a smell or a suggestion that cites no written
+    rule'
+  why: The text defines a lead as also a finding or bug that the owner chose to leave,
+    wider than the glossary term, whose second wider entry this change removed.
+  where: skills/context/SKILL.md:18
+  introduced_by: d03fd82
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F76
+  pass: 4
+  check: code_review
+  kind: finding
+  cites: 'GLOSSARY.md, Lead: a record of a smell or a suggestion that cites no written
+    rule'
+  why: The text defines a lead as also a finding or bug that the owner chose to leave,
+    wider than the glossary term, whose second wider entry this change removed.
+  where: docs/design/context-system.md:192
+  introduced_by: f65ee5c
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F77
+  pass: 4
+  check: code_review
+  kind: finding
+  cites: 'GLOSSARY.md, Lead: a record of a smell or a suggestion that cites no written
+    rule'
+  why: The text defines a lead as also a finding or bug that the owner chose to leave,
+    wider than the glossary term, whose second wider entry this change removed.
+  where: docs/design/context-system.md:1227
+  introduced_by: 047f7b1
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F78
+  pass: 4
+  check: decisions
+  kind: finding
+  cites: 'Owner''s answer q115 (context-core decisions.md: A lead''s commit field:
+    must every lead that names a file line also name the commit? -> Required when
+    the file names a line: refuse it without a commit, and change the spec example)'
+  why: The skill-text requirement for the verify lead note still names only four fields
+    and its scenario says add lead exits 1 only when --file or --found-by is missing,
+    so the spec of the verify text never asks for --read-at, though q115 made the
+    commit required for every lead whose file names a line and asked for the spec
+    examples to change.
+  where: openspec/changes/context-reconcile/specs/context-skills/spec.md:124
+  introduced_by: c025c4c
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F79
+  pass: 4
+  check: test_lock
+  kind: answered
+  cites: null
+  why: 'Commit 54fa41f (feat(context): remove the old ledger skill and its tests)
+    removed test files without a Tests-For trailer; the committed lock record in build-report.md
+    answers it with keep.'
   where: null
   introduced_by: null
   type: null
