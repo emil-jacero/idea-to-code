@@ -502,3 +502,37 @@ Check command: runner.py run check, passed
 ### Answers
 
 - Answer: lock | 54fa41f46b7707936c3e7171feaeeb10123c85c9 | keep | maintainer/test_ledger.py, maintainer/test_ledger_card.py, maintainer/test_ledger_inbox.py, maintainer/test_ledger_skill.py | 2026-12-18T09:17Z
+
+## Fix round
+
+Round 2 of the verify run, after pass 2 (full, 5aa7603..5b3edda). Base: origin/context-leads.
+
+| Finding | Check | Route | Outcome |
+|---|---|---|---|
+| F38 | code_review | owner, then test-first | fixed in e13d908: a lead whose file names a line is refused without `read_at` |
+| F39 | docs | docs | fixed in e13d908: the resume table of the reference names `(<file> at <read_at>)` |
+| F40 | decisions | owner, then test-first | fixed in e13d908: the doubt of an agent answer goes in the answer's `doubt`, never in `note` |
+| F41 | decisions | docs | fixed in 860c64a: the design converts no run at work |
+| F43 | openspec | docs | fixed in 43e6c5c and 860c64a: the delta spec and the interface sheet name `read_at` |
+| F44 | openspec | docs | fixed in 860c64a: the proposal converts no run at work |
+| F46 | unasked | owner, then test-first | fixed in e13d908, with F40 |
+| F47 to F50 | scenario_line, fails_when_line | test-first | fixed in 43e6c5c: the two capture tests name their scenario and their wrong behaviour |
+
+Commits of the round:
+
+- 43e6c5c test(context): require the commit of a lead line and an answer doubt (Tests-For: verify; it also carries the spec edits of the owner's answers)
+- e13d908 fix(context): refuse a lead line with no commit, keep an answer doubt
+- 860c64a docs(context): convert no run at work and name the lead commit field
+
+Questions to the owner, both answered with the recommended option: a lead whose file names a line needs its commit, and the spec example changes (q115); an answer gets an optional `doubt` field, as a decision has (q116).
+
+Spec edits of the answers: context-leads (the refusal, two scenarios and the resume line with the commit), context-convert (the scenario An answer of the agent), context-log (the requirement An answer of the agent keeps its doubt apart from the owner's note).
+
+Assumptions of the writers: a file names a line when it ends in `:<digits>`; the type files gain a key `required_when_matches` for a field that a pattern of another field makes required; the four lead fixtures with a line gained a `read_at`, or lost the line where the scenario prints `(<file>)`.
+
+Leads: D211, D212 and D214 from pass 2; D215 from the trial (the writer of the result-gate guide typed the diff by hand).
+
+The whole suite passed after the fix commit and after the docs commit: 62 passed, 0 failed. The check passed before each commit: 11 checks, 0 failed.
+
+Project rules: i2c.yaml repo.rules.commit, AGENTS.md ## Text rules
+Check command: runner.py run check, passed
