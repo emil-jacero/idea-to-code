@@ -441,6 +441,8 @@ def plan_critical(plan, mark, number, at):
         raise Stop(1, "%s: a mark that is no mapping maps to no record" % LEDGER)
     only_keys(mark, CRITICAL_KEYS, what)
     body = {"behaviour": mark.get("behaviour"), "criterion": mark.get("criterion"), "why": mark.get("why")}
+    if text_of(mark.get("criterion_from")):
+        body["criterion_from"] = mark["criterion_from"]
     made = clock(mark.get("at"), what) if mark.get("at") else at
     index = plan.add("critical", body, mark.get("by") or "agent", made, "tool:" + what, "idea")
     if mark.get("dropped_by"):
