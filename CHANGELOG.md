@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.1](https://github.com/emil-jacero/idea-to-code/compare/v0.14.0...v0.14.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **context:** convert an old question that holds a keep ([#83](https://github.com/emil-jacero/idea-to-code/issues/83)) ([1c3cb0d](https://github.com/emil-jacero/idea-to-code/commit/1c3cb0d78c9de7e65c87739b641689b534beb8dd))
+
 ## [0.14.0](https://github.com/emil-jacero/idea-to-code/compare/v0.13.0...v0.14.0) (2026-12-18)
 
 
