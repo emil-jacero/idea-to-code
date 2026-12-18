@@ -52,3 +52,7 @@
 - [x] 6.3 Load the `writing-for-agents` skill, then name `context-send stage` at each of the six stages in `skills/slice-build/SKILL.md`, with `--slice` at Tests first and Code
 - [x] 6.4 Name `context-send stage` at each of the five stages in `skills/verify/SKILL.md`, in every pass, and at each of the four stages in `skills/ship/SKILL.md`, with the opener of Ship before the guided review
 - [x] 6.5 Complete the section of `context-send` in `skills/context/REFERENCE.md`: each option, each exit code with its cause, the stages that have an opener, and the count of nine commands
+
+## 7. The slice-build skill sets no step of the checklist
+
+- [x] 7.1 Load the `writing-for-agents` skill, then rewrite the sentence of part (g) of `skills/slice-build/SKILL.md` and the sentence of the section A slice of text only of `skills/slice-build/NO-SPECS.md` that tell a session to set the step `Build: S<n>`: the send command builds the step from the recorded stage and the ticked boxes, a step holds no commit hash, and the message of a closed slice names its commit

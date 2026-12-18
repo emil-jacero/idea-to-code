@@ -226,3 +226,11 @@ May affect: maintainer/test_skill_links.py, maintainer/test_tree_check_ship.py, 
 Depends on: S4, S5
 Done when: `context-send stage` sends an opener at Intake of the build, at Mechanical checks of each verify pass and at Final review of Ship, and each of the three step skills names the call at each of its stages.
 Evidence: none
+
+### S7: The slice-build skill sets no step of the checklist
+Delivers: the scenario No session types the checklist of S5, corrected: no sentence of the slice-build skill tells a session to set a step of the checklist
+Seam: The text of the skills
+May affect: maintainer/test_skill_links.py, maintainer/test_tree_check_old_tool.py
+Depends on: S5
+Done when: `skills/slice-build/SKILL.md` and `skills/slice-build/NO-SPECS.md` hold no sentence that tells a session to set or to update a step of the thread of a run, and each says that the send command builds the step of a slice from the recorded stage and the ticked boxes.
+Evidence: none
