@@ -21,7 +21,7 @@ i2c.yaml of the repo (it counts whatever blocks it holds), then `step`.
 
 decisions prints the decisions file: Least confident, Changed in the build, the four levels with the
 columns Decision, Decided and By, and the block `### Critical behaviours` at the end of Product design.
-Least confident lists the doubts of the decisions of the agent, and says `The agent made no decision of
+Least confident lists the doubts of the decisions of the agent and of the answers of the agent, and says `The agent made no decision of
 its own.` when none stands (a delegated answer is no decision of the agent). With --out it writes the
 file and prints nothing. It exits 1, writing nothing, when decisions of the agent hold no doubt.
 
@@ -312,7 +312,8 @@ def _settled(records, state):
             item.update(decided=label(newest), by=newest.get("by"), why=_one_line(answer.get("why")),
                         picked=label(newest), note=_one_line(answer.get("note")),
                         card=b.get("kind") == "multi",
-                        picks=[_one_line(x) for x in answer.get("picks") or []])
+                        picks=[_one_line(x) for x in answer.get("picks") or []],
+                        doubt=_one_line(answer.get("doubt")) if newest.get("by") == "agent" else "")
         elif r.get("type") == "decision":
             item["is_decision"] = True
             item.update(decided=_one_line(b.get("pick")), by=r.get("by"), why=_one_line(b.get("reason")),
@@ -347,7 +348,8 @@ def render_decisions(records):
     """The text of the decisions file, or raises ValueError when agent decisions hold no doubt."""
     state = context_core.replay(records)
     items = _settled(records, state)
-    agent = [i for i in items if i["is_decision"] and i["by"] == "agent"]
+    # A decision of the agent, or a question that an answer by the agent settled with a doubt.
+    agent = [i for i in items if i["by"] == "agent" and (i["is_decision"] or i["doubt"])]
     if agent and not any(i["doubt"] for i in agent):
         raise ValueError("no decision of the agent holds a doubt: record a doubt on the decisions that are least sure")
     lines = ["# Decisions", "",

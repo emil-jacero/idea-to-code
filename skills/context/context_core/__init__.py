@@ -457,7 +457,7 @@ def _check(spec, run, body, by, phase, source, about):
             other = body.get(key)
             if isinstance(other, str) and re.search(pattern, other):
                 needed = True
-                why = "a %s that names a line needs it" % key
+                why = field.get("required_reason") or "a %s matches the pattern that needs it" % key
         if absent:
             if needed:
                 problems.append("%s is required" % name + (": %s" % why if why else ""))
