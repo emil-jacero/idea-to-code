@@ -597,3 +597,34 @@ The whole suite passed after the docs commit: 62 passed, 0 failed. The check pas
 
 Project rules: i2c.yaml repo.rules.commit, AGENTS.md ## Text rules
 Check command: runner.py run check, passed
+
+## Fix round
+
+Round 5 of the verify run, after pass 5 (full, 5aa7603..ab9310f), on the owner's answers q121 to q125. Base: origin/context-leads.
+
+| Finding | Check | Route | Outcome |
+|---|---|---|---|
+| F82 to F86 | code_review, decisions, openspec | docs | fixed in fc14a79: the word lead keeps the glossary's meaning in the context skill, the reference and the intro of change 5's leads spec |
+| F88 | docs | docs | fixed in fc14a79: the reference holds a section on `context-convert`, and its list of parts not built yet is gone |
+| F89 | docs | docs | fixed in fc14a79: the reference says the check script accepts `global.capture.proposals` under version 8 |
+| F90, F91 | docs | docs | fixed in fc14a79: delta specs of setup-command and config-migration raise the current version to 8 |
+| F92 | unasked | owner | answered: kept, and written into the context-convert spec (the fields of an old choice with no field in a decision stay as paragraphs of its reason) |
+| F93 | unasked | test-first | fixed in b682e7d: a converted critical mark keeps its `criterion_from` |
+
+Commits of the round:
+
+- 78faa64 test(context): convert a critical mark by a criterion of the project (Tests-For: verify; it holds the spec edits and the ledger entries, and, by a slip of the session, not the test: the `git add` named a path that does not exist and staged nothing)
+- f526ce4 test(context): add the test and fixture of a project criterion mark (Tests-For: verify; the test and the fixture that 78faa64 should have held)
+- b682e7d fix(context): keep the criterion source of a converted critical mark
+- fc14a79 docs(context): describe context-convert and raise the specs to version 8 (its title has 72 characters, one over the limit: the session counted it in the same call as the commit)
+
+Failed checks of the round: the first docs pass named the old ledger files in the new converter section, so check j of the tree check and two tests that run it failed (56 passed, 6 failed). The fix was unstaged, a fresh docs writer reworded the section, and the whole suite then passed: 62 passed, 0 failed.
+
+Questions to the owner, after the third round, all five answered with the recommended option: fix the lead wording (q121); fix the reference and the main specs at version 7 (q122); fix the converter bug test first (q123); keep the fold of a choice's fields into its reason, in the spec (q124); let the next pass read only the fix commits, with the mechanical checks in full (q125).
+
+Leads: D225 to D228 from pass 5.
+
+The check passed before each commit of the round: 11 checks, 0 failed.
+
+Project rules: i2c.yaml repo.rules.commit, AGENTS.md ## Text rules
+Check command: runner.py run check, passed

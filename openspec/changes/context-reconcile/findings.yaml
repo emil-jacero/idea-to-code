@@ -191,6 +191,59 @@ passes:
     class renamed), no finding
   - Libraries none; no dependency file changed
   - no past records
+- number: 5
+  kind: full
+  base: origin/context-leads
+  rules: openspec/verify.md
+  from: 5aa7603fafe7843e069b6de77782f5aa5b441eef
+  to: ab9310ff8afeaec14c93f157fdae95d1a0c051e8
+  at: '2026-12-18T10:47:23Z'
+  ran:
+  - verify_rules
+  - smell
+  - code_review
+  - decisions
+  - openspec
+  - docs
+  - unasked
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - openspec/verify.md holds no active check and no repo rule; the unedited template
+    is already F1 (pass 1)
+  - round 4 changed only text; two new leads on code unchanged since pass 4
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - Held the diff to the change-6 decisions (leads in the debt log, no leads print,
+    tree-check j, capture key at version 8, ported commands, multi-choice note) and
+    q111-q120; q117-q119 hold after round 4; q120 is met in the design doc but SKILL.md:18
+    and REFERENCE.md:297 still call a kept finding a lead
+  - 79/79 tasks done; round-4 fixes checked against specs, design and code; openspec/verify.md
+    holds no rule (template)
+  - 'Round 4 fixes (lead wording, Least confident, session event) read true; four
+    stale places found: REFERENCE section 8 and 5.7, and the main specs setup-command
+    and config-migration at version 7.'
+  - Round 4 (1289d01, ab9310f) is text only and q118/q119 now ask the answer-doubt
+    refusal and the card in Least confident; swept the code diff (convert, print,
+    record, inbox, core and type files, capture, output, compaction hook, run_tests,
+    check_tree, check_config, migrate_config, start_worker) against the deltas, tasks
+    and Slices; two findings and one lead in the converter
+  - 62 passed, 0 failed
+  - 11 checks, 0 failed
+  - one ANSWERED (54fa41f), no OFFENCE, no UNCOMMITTED, no IGNORED RECORD
+  - hits are deliberate (converter, check j, history lines, stack change folders,
+    untouched runbook-road)
+  - no link to a removed doc
+  - 255 added tests read; comment or docstring lines present, no duplicate Fails when
+  - 255 added tests read; comment or docstring lines present, no duplicate Fails when
+  - no dependency file changed
+  - no past record
 findings:
 - id: F1
   pass: 1
@@ -1389,6 +1442,273 @@ findings:
   why: 'Commit 54fa41f (feat(context): remove the old ledger skill and its tests)
     removed test files without a Tests-For trailer; the committed lock record in build-report.md
     answers it with keep.'
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F80
+  pass: 5
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code: StepToEight is the seventh copy of the same no-key
+    step class (StepToTwo to StepToSeven: `new = dict(self.old); new["version"] =
+    8`), where one step class that takes the version number would serve each version
+    that moves no key.'
+  where: skills/setup/migrate_config.py:851
+  introduced_by: 303ef6f
+  type: code
+  route: null
+  outcome: null
+  debt: D225
+- id: F81
+  pass: 5
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Primitive Obsession with a Repeated Switch: pick_of returns a frozenset
+    for a card and a string otherwise, so shown() must branch on `isinstance(pick,
+    frozenset)` to print it; a small pick value with its own text would hold both
+    forms.'
+  where: skills/context/context-inbox.py:297
+  introduced_by: bf391a5
+  type: code
+  route: null
+  outcome: null
+  debt: D226
+- id: F82
+  pass: 5
+  check: code_review
+  kind: finding
+  cites: 'GLOSSARY.md, Lead: a record of a smell or a suggestion that cites no written
+    rule'
+  why: The fix of F75 still calls a finding that the owner kept a lead (each lead
+    ... (a smell or a suggestion ..., or a finding that the owner kept)), wider than
+    the glossary term the owner kept in q120.
+  where: skills/context/SKILL.md:18
+  introduced_by: 1289d01
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F83
+  pass: 5
+  check: code_review
+  kind: finding
+  cites: 'GLOSSARY.md, Lead: a record of a smell or a suggestion that cites no written
+    rule'
+  why: The fix of F74 still opens with 'the note ... of a lead that a verify pass
+    put in the debt log' and then lists a finding that the owner kept among those
+    leads, wider than the glossary term the owner kept in q120.
+  where: skills/context/REFERENCE.md:297
+  introduced_by: 1289d01
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F84
+  pass: 5
+  check: decisions
+  kind: finding
+  cites: 'Owner''s answer q120 (context-core questions.yaml: How should the texts
+    word what a lead note records? -> Fix the four texts: a lead stays the glossary''s
+    word, and the note records a debt entry: a lead, or a finding the owner kept)'
+  why: 'The round-4 fix of q120 still calls a kept finding a lead: ''each lead that
+    a pass put in the debt log (a smell or a suggestion that cites no written rule,
+    or a finding that the owner kept)'' widens the word lead to a kept finding, the
+    reading q120 rejected (option b), where it should say each debt entry, a lead
+    or a finding the owner kept, gets a note.'
+  where: skills/context/SKILL.md:18
+  introduced_by: 1289d01
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F85
+  pass: 5
+  check: decisions
+  kind: finding
+  cites: 'Owner''s answer q120 (context-core questions.yaml: How should the texts
+    word what a lead note records? -> Fix the four texts: a lead stays the glossary''s
+    word, and the note records a debt entry: a lead, or a finding the owner kept)'
+  why: 'The round-4 fix of q120 opens the lead type with ''the note ... of a lead
+    that a verify pass put in the debt log: a debt entry: a lead (...), or a finding
+    that the owner kept'', so a kept finding is still named a lead, against q120''s
+    answer that lead keeps the glossary''s narrow meaning and the note records a debt
+    entry.'
+  where: skills/context/REFERENCE.md:297
+  introduced_by: 1289d01
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F86
+  pass: 5
+  check: openspec
+  kind: finding
+  cites: GLOSSARY.md Lead; the owner's answer q120 (keep the glossary's word for a
+    lead and word the note as a record of a debt entry)
+  why: The Purpose of the context-leads spec, which this change rewrote, still defines
+    a lead as a smell, a suggestion, or a finding or bug that the owner chose to leave,
+    the wider meaning that fix round 4 removed from REFERENCE.md, SKILL.md and the
+    design note, so the spec disagrees with the glossary term Lead and with the round-4
+    fix.
+  where: openspec/changes/context-leads/specs/context-leads/spec.md:3
+  introduced_by: 59cab3c
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F87
+  pass: 5
+  check: openspec
+  kind: lead
+  cites: null
+  why: The scenario 'A doubt on an answer meets the refusal of no doubt', added to
+    the context-log spec in fix round 4, is covered in substance by test_the_doubt_of_an_answer_of_the_agent_meets_the_refusal_of_no_doubt,
+    but that test's Scenario line names the other scenario, so no test names the new
+    scenario and a trace by Scenario line misses it.
+  where: maintainer/test_context_card.py:672
+  introduced_by: null
+  type: test
+  route: null
+  outcome: null
+  debt: D227
+- id: F88
+  pass: 5
+  check: docs
+  kind: finding
+  cites: skills/context/context-convert.py added (ffe80a9, 1f5b81a), skills/ledger
+    removed (54fa41f), skills/setup/check_config.py CURRENT_VERSION = 8 with global.capture.proposals
+    (303ef6f)
+  why: Section 8 Not built yet still lists context-convert, the skills moved to the
+    new commands, the old ledger removed, the config version raised and the key global.capture.proposals
+    in the check script as parts a later change adds, though this change built each;
+    and no section of REFERENCE.md describes context-convert, while docs/reference/README.md:236
+    says REFERENCE.md holds every command and exit code.
+  where: skills/context/REFERENCE.md:1227
+  introduced_by: ffe80a9
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F89
+  pass: 5
+  check: docs
+  kind: finding
+  cites: skills/setup/check_config.py CURRENT_VERSION = 8 accepts global.capture.proposals;
+    skills/setup/migrate_config.py step to version 8; skills/setup/CONFIG.md:32; examples/i2c.yaml:27
+    (303ef6f)
+  why: Section 5.7 still says the check script does not accept global.capture yet
+    and that change 6 adds the key, its config version, the migration and its docs,
+    until then no skill sets it; this change made each part true, so the paragraph
+    is false (F42 of pass 2 filed it as outside, but the change made it false).
+  where: skills/context/REFERENCE.md:1088
+  introduced_by: 303ef6f
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F90
+  pass: 5
+  check: docs
+  kind: finding
+  cites: 'skills/setup/check_config.py:151 CURRENT_VERSION = 8 and skills/setup/SKILL.md:118
+    version: 8 (303ef6f); precedent openspec/changes/archive/2026-12-14-verify-passes-and-findings/specs/setup-command/spec.md:37'
+  why: 'The main spec scenario A fresh repo says setup writes the current version
+    as version: 7, but this change raised the current version to 8 and its delta specs
+    do not modify this requirement, so after the archive the spec states a wrong version
+    (the version-7 change updated the same scenario in its delta of setup-command).'
+  where: openspec/specs/setup-command/spec.md:133
+  introduced_by: 303ef6f
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F91
+  pass: 5
+  check: docs
+  kind: finding
+  cites: skills/setup/migrate_config.py:860 new version 8 and skills/setup/check_config.py:151
+    CURRENT_VERSION = 8 (303ef6f); precedent openspec/changes/archive/2026-12-14-verify-passes-and-findings/specs/config-migration/spec.md:36
+  why: 'The main config-migration spec still says the current version is version:
+    7 in its scenarios (lines 14, 104, 297, 305, 316, 324, 335, 339, 354, 428, 432,
+    451, 455), and the delta spec of this change modifies none of them, so after the
+    archive they state a version that the program no longer writes (the migration
+    ends at version: 8).'
+  where: openspec/specs/config-migration/spec.md:14
+  introduced_by: 303ef6f
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F92
+  pass: 5
+  check: unasked
+  kind: finding
+  cites: context-convert spec, An old choice becomes a decision (names only ask, choices
+    with a con for each option not picked, pick, reason, doubt, scope, opened_by,
+    evidence) and The links of an old entry stay links (asked_in becomes a status
+    sent); tasks 2.2 and 17.7; design.md S2 and S3 Done when; q111-q120 settle no
+    fold
+  why: 'plan_choice folds the fields that a decision has no field for (each pro, the
+    con of the pick, recommended, predicted, background, thoughts, stakes, stopped,
+    holds_up, the answer''s why) and an ''Asked in the Inbox: <message>/<key>.'' line
+    into the reason of an old choice, so the decisions print shows them as its Why;
+    no requirement, scenario, task or Done when line asks for that fold, and it rests
+    on a session ruling of S2 (build-report.md, Disputed tests), not on an owner''s
+    answer.'
+  where: skills/context/context-convert.py:394
+  introduced_by: 1f5b81a
+  type: code
+  route: owner
+  outcome: answered
+  debt: null
+- id: F93
+  pass: 5
+  check: unasked
+  kind: finding
+  cites: 'context-convert spec, A critical mark becomes a critical record (each mark
+    as a critical record with its behaviour, criterion and why) and The converter
+    keeps every entry of an old ledger; design.md interface sheet: a critical with
+    a project criterion holds criterion_from'
+  why: 'The converter lists criterion_from among the known keys of an old critical
+    mark (CRITICAL_KEYS) but plan_critical never writes it, so a mark whose criterion
+    comes from the project''s test strategy (the old ledger wrote criterion_from for
+    it) is refused by the core: tried, a ledger with criterion slow-start and criterion_from
+    docs/test-strategy.md exits 1 with ''criterion slow-start is not one of money,
+    lost-data, security, public-contract'', a cause that hides the dropped field.'
+  where: skills/context/context-convert.py:443
+  introduced_by: 1f5b81a
+  type: code
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F94
+  pass: 5
+  check: unasked
+  kind: lead
+  cites: null
+  why: RUN_KEYS accepts the key name of run.yaml and no code reads it, so the old
+    run name is dropped in silence, while the module docstring says a key that no
+    record type holds is refused by name, never dropped in silence; a rename event
+    or a refusal would keep the docstring true.
+  where: skills/context/context-convert.py:78
+  introduced_by: null
+  type: code
+  route: null
+  outcome: null
+  debt: D228
+- id: F95
+  pass: 5
+  check: test_lock
+  kind: answered
+  cites: null
+  why: 'Commit 54fa41f46b7707936c3e7171feaeeb10123c85c9 (feat(context): remove the
+    old ledger skill and its tests) changed test files with no Tests-For trailer;
+    a lock record in build-report.md answers it'
   where: null
   introduced_by: null
   type: null
