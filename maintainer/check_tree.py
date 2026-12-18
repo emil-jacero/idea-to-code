@@ -74,6 +74,12 @@ maintainer's own search words to the leak checks. One line per word:
 starts with `page:` is for the page checker only. The label `allow` marks a
 hit that is fine: its regex matches the line with the hit marked as `<<hit>>`.
 
+The size line: after the lines of the checks and before the summary line, the script prints one
+line `NOTE  size     <path>  <count> characters, over 20000` for each `SKILL.md` directly in a
+folder under `skills/` whose body, the text after the closing line of the front matter (the
+whole file when it has none), holds more than 20,000 characters. It counts characters, not bytes,
+and no other file. A size line is no check: it changes no exit code and no count of the summary line.
+
 Output: one line per check that passes or is skipped, one line per failure of
 a check that fails. A failure names the file by its path in the tree that is
 read, also with `--tree DIR`. Exit code 1 when a check fails, else 0.
@@ -105,6 +111,11 @@ SKILLS = [
 # of `idea` also holds `LEVELS.md`, the four levels, `WRITE.md`, the write stage, and `SECTIONS.md`, the form of the four sections of a design; no other command folder holds a further file.
 COMMANDS = ["build", "idea", "ship", "verify"]
 STEP_FILES = {"idea": ["SKILL.md", "LEVELS.md", "WRITE.md", "SECTIONS.md"]}
+
+# The size line: a `SKILL.md` directly in a folder under `skills/` whose body holds more than this
+# many characters gets a NOTE line. It stands for 5k tokens at 4 characters a token, the advice of
+# Anthropic's documentation for a skill body. It is a note and fails nothing.
+SIZE_FIGURE = 20000
 
 # The setup command. Its folder is a skill folder whose `name:` is the folder name. It is
 # no step command: it has no run folder, so check 10 reads only its front matter.
@@ -288,6 +299,16 @@ class Doc:
                 if self.lines[index].strip() == "---":
                     return index + 1
         return 0
+
+    def body_size(self):
+        """The count of characters after the closing line of the front matter; a file with no
+        front matter counts as a whole."""
+        if self.frontmatter_end() == 0:
+            return len(self.text)
+        rest = self.text
+        for _ in range(self.frontmatter_end()):
+            rest = rest.partition("\n")[2]
+        return len(rest)
 
     def fenced(self):
         """The numbers of the lines inside a fenced code block, fence lines included."""
@@ -976,6 +997,18 @@ CHECKS = [
 ]
 
 
+def size_lines(tree):
+    """The size lines: one NOTE for each `skills/<folder>/SKILL.md` whose body is over SIZE_FIGURE."""
+    lines = []
+    for rel in sorted(tree):
+        parts = rel.split("/")
+        if len(parts) == 3 and parts[0] == "skills" and parts[2] == "SKILL.md":
+            count = tree[rel].body_size()
+            if count > SIZE_FIGURE:
+                lines.append("NOTE  size     %s  %d characters, over %d" % (rel, count, SIZE_FIGURE))
+    return lines
+
+
 def main(argv):
     global PRIVATE_PATTERNS, PRIVATE_ALLOW
     tree_dir = None
@@ -1006,6 +1039,8 @@ def main(argv):
         total += len(run.fails)
         for group, place, text in run.fails:
             print("FAIL  %-8s [%s] %s  %s" % (name, group, place, text))
+    for line in size_lines(tree):
+        print(line)
     print("# %d checks, %d failed, %d failures" % (len(CHECKS), failed, total))
     return 1 if failed else 0
 

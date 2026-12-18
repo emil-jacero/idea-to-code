@@ -2,10 +2,10 @@
 
 ## 1. The tree check prints the size of a large skill file
 
-- [ ] 1.1 Add tests in a new file `maintainer/test_tree_check_size.py`, at the command line of `maintainer/check_tree.py` on a scratch copy of the tree, for the scenarios A skill file over the figure, A skill file at the figure, The front matter is not counted, A skill file with no front matter, Two skill files over the figure and A reference file is not measured.
-- [ ] 1.2 Add tests in the same file for the scenarios A size line fails nothing, A failed check with a size line, A wrong call prints no size line and A tree that is no folder prints no size line.
-- [ ] 1.3 Let `maintainer/check_tree.py` print the size lines after the lines of the checks and before the summary line, as the interface sheet says, with the figure as a named constant; the tests of 1.1 and 1.2 pass, and the other tests of the tree check still pass.
-- [ ] 1.4 Describe the size line in the head comment of `maintainer/check_tree.py` and in `maintainer/README.md`: what it measures, its form and that it fails nothing; `python3 -I -B maintainer/check_tree.py` on the repo prints its size lines in the form that both texts give.
+- [x] 1.1 Add tests in a new file `maintainer/test_tree_check_size.py`, at the command line of `maintainer/check_tree.py` on a scratch copy of the tree, for the scenarios A skill file over the figure, A skill file at the figure, The front matter is not counted, A skill file with no front matter, Two skill files over the figure and A reference file is not measured.
+- [x] 1.2 Add tests in the same file for the scenarios A size line fails nothing, A failed check with a size line, A wrong call prints no size line and A tree that is no folder prints no size line.
+- [x] 1.3 Let `maintainer/check_tree.py` print the size lines after the lines of the checks and before the summary line, as the interface sheet says, with the figure as a named constant; the tests of 1.1 and 1.2 pass, and the other tests of the tree check still pass.
+- [x] 1.4 Describe the size line in the head comment of `maintainer/check_tree.py` and in `maintainer/README.md`: what it measures, its form and that it fails nothing; `python3 -I -B maintainer/check_tree.py` on the repo prints its size lines in the form that both texts give.
 
 ## 2. The tree check takes the new files of the idea and ship folders
 

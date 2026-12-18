@@ -10,6 +10,11 @@ only into the folder you give it. `run_tests.py` runs the test files. Run them f
   lists: the files git would commit, and no file that git ignores. Add `--tree DIR` to read every
   file of another copy of the tree. The `maintainer/` folder, the `.git` folder and
   `.agents/skills/` are never part of the tree that is read.
+  After the checks, it prints one size line for each `skills/<folder>/SKILL.md` whose body holds
+  more than 20,000 characters: `NOTE  size     <path>  <count> characters, over 20000`. The body is
+  the text after the closing line of the front matter (the whole file when it has none), counted in
+  characters, not bytes. The line is a note and fails nothing: it changes no exit code and no count
+  of the summary line.
   The checks it keeps, with the letters and numbers of the older list:
   - Check 8: what another file names exists: the headings of `skills/slice-build/SKILL.md` and
     `skills/pr/SKILL.md` that other files point at, `skills/slice-build/CHECKS.md`,
