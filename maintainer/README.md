@@ -23,7 +23,8 @@ only into the folder you give it. `run_tests.py` runs the test files. Run them f
     `TEMPLATE.md`, `skills/` holds the skill folders) and the leak grep: a local path, an email
     address and the private words. Both accept one address, `noreply@anthropic.com`, of the
     attribution line in `AGENTS.md`.
-  - Check 10: the step commands `build`, `idea`, `ship` and `verify` hold only their allowed files, with
+  - Check 10: the step commands `build`, `idea`, `ship` and `verify` hold only their allowed files (`SKILL.md`; the folder of `idea` also `LEVELS.md`, `WRITE.md`,
+    `SECTIONS.md` and `REFINE.md`; the folder of `ship` also `FAILURES.md`), with
     a front matter that holds `name`, `description` and `argument-hint`.
   - Check b: the three JSON manifests parse and hold the expected values. Each `plugin.json` holds
     a `version` of the form `MAJOR.MINOR.PATCH`, such as `0.2.0`, and

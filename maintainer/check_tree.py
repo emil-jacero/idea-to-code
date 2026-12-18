@@ -19,7 +19,8 @@ list, so the list below skips some:
      list of hits that were read (the address of the attribution line,
      `noreply@anthropic.com`, is no leak)
   10 the step commands: each folder of `build`, `idea`, `ship` and `verify` holds only its allowed
-     files and no folder; `SKILL.md` starts with a front matter that holds `name:` equal to
+     files (`SKILL.md`; the folder of `idea` also `LEVELS.md`, `WRITE.md`, `SECTIONS.md` and
+     `REFINE.md`; the folder of `ship` also `FAILURES.md`) and no folder; `SKILL.md` starts with a front matter that holds `name:` equal to
      the folder, `description:` and `argument-hint:`; `disable-model-invocation: true`
      matches LOCKED; no `$ARGUMENTS`; the front matter of `skills/setup/SKILL.md` holds
      `name: setup`
@@ -108,9 +109,10 @@ SKILLS = [
 ]
 
 # The four step commands. Each one is a skill folder whose `name:` is the folder name. The folder
-# of `idea` also holds `LEVELS.md`, the four levels, `WRITE.md`, the write stage, and `SECTIONS.md`, the form of the four sections of a design; no other command folder holds a further file.
+# of `idea` also holds `LEVELS.md`, the four levels, `WRITE.md`, the write stage, `SECTIONS.md`, the form of the four sections of a design, and `REFINE.md`, the rules of a refine; the folder of `ship` also holds `FAILURES.md`, the road of a failed answer; no other command folder holds a further file.
 COMMANDS = ["build", "idea", "ship", "verify"]
-STEP_FILES = {"idea": ["SKILL.md", "LEVELS.md", "WRITE.md", "SECTIONS.md"]}
+STEP_FILES = {"idea": ["SKILL.md", "LEVELS.md", "WRITE.md", "SECTIONS.md", "REFINE.md"],
+              "ship": ["SKILL.md", "FAILURES.md"]}
 
 # The size line: a `SKILL.md` directly in a folder under `skills/` whose body holds more than this
 # many characters gets a NOTE line. It stands for 5k tokens at 4 characters a token, the advice of

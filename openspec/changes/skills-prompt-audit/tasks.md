@@ -9,9 +9,9 @@
 
 ## 2. The tree check takes the new files of the idea and ship folders
 
-- [ ] 2.1 Add tests in `maintainer/test_idea_skill.py`, beside the tests of `SECTIONS.md`, for the scenarios The refine file in the folder of the idea command and Another file in the folder of the idea command.
-- [ ] 2.2 Add tests in `maintainer/test_tree_check_ship.py`, beside the tests of the ship folder, for the scenarios The failures file in the folder of the ship command and Another file in the folder of the ship command, and let the tests of The folder of the ship command is missing and The repo tree as it stands hold for a ship folder of two files.
-- [ ] 2.3 Add `REFINE.md` to the files of the idea command and `FAILURES.md` to the files of the ship command in `maintainer/check_tree.py`, name both files in the comment above that list and in the head comment of the script, and say the same in `maintainer/README.md` where it lists the files of a step folder; the tests of 2.1 and 2.2 pass.
+- [x] 2.1 Add tests in `maintainer/test_idea_skill.py`, beside the tests of `SECTIONS.md`, for the scenarios The refine file in the folder of the idea command and Another file in the folder of the idea command.
+- [x] 2.2 Add tests in `maintainer/test_tree_check_ship.py`, beside the tests of the ship folder, for the scenarios The failures file in the folder of the ship command and Another file in the folder of the ship command, and let the tests of The folder of the ship command is missing and The repo tree as it stands hold for a ship folder of two files.
+- [x] 2.3 Add `REFINE.md` to the files of the idea command and `FAILURES.md` to the files of the ship command in `maintainer/check_tree.py`, name both files in the comment above that list and in the head comment of the script, and say the same in `maintainer/README.md` where it lists the files of a step folder; the tests of 2.1 and 2.2 pass.
 
 ## 3. The rules of a refine move to their own file
 
