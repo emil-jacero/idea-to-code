@@ -57,7 +57,7 @@ None. At Set-up the working branch was one commit behind origin/main (d1238bc, i
 
 ## Project rules
 
-Project rules: i2c.yaml repo.rules.commit, repo.rules.release, AGENTS.md ## Text rules
+Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules
 
 ## Check command
 
@@ -86,6 +86,8 @@ Slices S3 to S7 are text only: the check command is their test, and they have no
 
 ### Round 1 (after pass 1)
 
+Places are lines at d625cce9, the head of pass 1.
+
 Findings, each with its route and outcome:
 
 - F1 (scenario_line), test-first, fixed: the Done when test of S2 names its scenario.
@@ -110,6 +112,37 @@ Questions put to the owner: none.
 
 Leads (debt entries, none routed): F8 D234, F15 D235, F18 D238, F19 D239, F20 D240, F21 D241, F22 D242, F30 D245, F32 D246. Outside the change: F16 D236, F17 D237, F23 D243, F24 D244.
 
-Project rules: i2c.yaml repo.rules.commit, repo.rules.release, AGENTS.md ## Text rules
+Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules
 
 Check command: python3 -I -B maintainer/check_tree.py, passed (11 checks, 0 failed).
+
+### Round 2 (after pass 2)
+
+Places are lines at 66137ed0, the head of pass 2.
+
+Findings, each with its route and outcome:
+
+- F36 (unasked, skills/ship/SKILL.md:67), fix, fixed: the bullet Any other answer of Push and checks item 4 no longer ends with a rule that the old exit 2 road did not have.
+- F37 (unasked, skills/ship/SKILL.md:80), fix, fixed: the same for Archive item 6.
+- F38 to F44 (code_review, build-report.md lines 92 to 99), fix, fixed: the record of round 1 names the commit of its places.
+- F45 (code_review, past commit ffba2e92), past-commit, answered: the owner kept the commit as it is.
+
+Also in this round: the Project rules lines of this report name only sections that i2c.yaml holds; the search for the rule of F2 to F13 found four more pointers by the skill alone (skills/ship/SKILL.md:50, skills/idea/REFINE.md:6, two in skills/idea/WRITE.md:26), and each now names its file.
+
+Commits of the round:
+
+- 4304216e fix(ship): keep the exit 2 roads as they were before the move. It also changes the pointers in skills/idea/WRITE.md and skills/idea/REFINE.md; its title names the ship text only.
+
+Test-file check: no test file changed. Whole suite after the fix commit: 63 passed, 0 failed. Check command: 11 checks, 0 failed.
+
+Questions put to the owner: F45, commit ffba2e92 (Keep it as it is, or Stop). Answer: Keep it as it is.
+
+Leads (debt entries, none routed): F33 D247, F34 D248, F35 D249.
+
+Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules
+
+Check command: python3 -I -B maintainer/check_tree.py, passed (11 checks, 0 failed).
+
+### Answers
+
+- Answer: past | ffba2e92072a13a002c5e1cc493fc8fcc2df76cc | keep | title names the reference doc only, not the setup sentence (F45) | 2026-12-18T18:35Z

@@ -48,6 +48,54 @@ passes:
     line of CLAUDE.md, moved verbatim, and not read as a mention.'
   - 28/28 tasks; tree-check and context-skills scenarios covered; 6 WARNING stale
     pointers or missing links of moved sections, no CRITICAL
+- number: 2
+  kind: full
+  base: main
+  rules: openspec/verify.md
+  from: e41b35ae2107590b2d581c4c32840436f1ccf1f3
+  to: 66137ed03df2a5c25c19ae2a012d2b5b6fc20744
+  at: '2026-12-18T18:17:32Z'
+  ran:
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  - test
+  - verify_rules
+  - openspec
+  - smell
+  - unasked
+  - decisions
+  - code_review
+  - docs
+  notes:
+  - 'openspec/verify.md holds no active rule or check: the user-story check and the
+    repo rules section are template comments only'
+  - 28/28 tasks; 11 ADDED/MODIFIED requirements over three deltas mapped; the six
+    pointer findings of pass 1 (F25-F29, F31) hold fixed; a sweep of skills/, docs/reference/
+    and openspec/specs/ finds no stale pointer or anchor to a moved section; validate
+    --strict passes; no CRITICAL, no WARNING
+  - 'no CWE Top 25 weakness: the touched code runs no shell string and reads only
+    the tree it is given; three test leads, none already held by F18-F22'
+  - pass 1 unasked findings F9-F13 hold fixed; every other added behaviour traces
+    to a requirement, scenario, task or Done when line; two closing sentences of the
+    ship move add a rule to exit 2
+  - 'no finding: the code keeps each owner answer and agent choice of decisions.md
+    (no Changed in the build section); F2-F7 of pass 1 stay fixed; no stale pointer
+    to a moved section remains'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records.
+    i2c.yaml has no repo.rules.commit, so commits are held to the commit skill defaults.
+    No breach of AGENTS.md (the at-sign literals are file content, not sent text),
+    openspec/config.yaml (proposal, MODIFIED scenarios kept, design sections and six-field
+    slices, tasks) or GLOSSARY.md; F38-F44 hold the CODING_STANDARDS file-and-line
+    rule in the fix-round report; F45 is the one past commit whose title misses half
+    its diff. Pass 1 fixes F1-F7, F9-F14, F25-F29, F31 hold.'
+  - six New items present and true; Changed searches clean; fixed docs findings F2-F7,
+    F9-F14, F25-F29, F31 hold
 findings:
 - id: F1
   pass: 1
@@ -545,3 +593,219 @@ findings:
   route: null
   outcome: null
   debt: D246
+- id: F33
+  pass: 2
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Lazy Test and Test Code Duplication: DoneWhen.test_a_large_body_prints_a_size_line_and_ends_as_the_copy_without_it
+    builds the same two TreeCopy copies with set_body(second, TDD, 20001) and compares
+    the same exit code and summary as ASizeLineFailsNothing (line 269), and its NOTE
+    assertion repeats ASkillFileOverTheFigure (line 114), so two more full tree copies
+    and runs check behaviour already held; the Done when line could map to those tests,
+    as slice-build lets a Done when line map to at least one test.'
+  where: maintainer/test_tree_check_size.py:292
+  introduced_by: afffc6aa
+  type: test
+  route: null
+  outcome: null
+  debt: D247
+- id: F34
+  pass: 2
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Lazy Test and Test Code Duplication: TheDoneWhenOfSliceS2 checks
+    again what test_idea_skill.py TheFilesOfTheIdeaFolder.test_a_copy_with_refine_md_gives_no_fail_line_on_it
+    and test_a_copy_with_failures_md_in_the_folder_of_the_ship_command_passes_on_it
+    already check, one file each, and repeats the REFINE.md planting text of test_idea_skill.py:148
+    word for word; its own docstring maps the second half of the Done when line to
+    an existing test, which the first half could do too.'
+  where: maintainer/test_tree_check_ship.py:173
+  introduced_by: bc1a5f3b
+  type: test
+  route: null
+  outcome: null
+  debt: D248
+- id: F35
+  pass: 2
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Magic Number: the figure stands as bare numbers across the size tests
+    (20000 in the format of size_line, 20001, 20000, 19990 and 25000 in about twenty
+    calls and assertions, such as `set_body(copy, TDD, 20001)` and `size_line(RESEARCH,
+    20001)`) with no named constant such as FIGURE and FIGURE + 1, so a change of
+    SIZE_FIGURE means a scattered edit of the test file.'
+  where: maintainer/test_tree_check_size.py:57
+  introduced_by: afffc6aa
+  type: test
+  route: null
+  outcome: null
+  debt: D249
+- id: F36
+  pass: 2
+  check: unasked
+  kind: finding
+  cites: 'skill-files spec, Scenario: No road of a failed answer is lost (no rule
+    says something else than before); task 7.2 (keep the clean and green road, link
+    the road of each other answer) and the Delivers and Done when of S7: none asks
+    for a closing rule over all other answers'
+  why: The new bullet Any other answer of Push and checks item 4 ends with 'Archive
+    nothing.' for exit 2 too, a rule the old exit 2 road never had, and it contradicts
+    that road in FAILURES.md (on the owner's answer green the stage is done) and the
+    stage's Done when, so a session may archive nothing after the owner says the checks
+    are green.
+  where: skills/ship/SKILL.md:67
+  introduced_by: ab0b1447
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F37
+  pass: 2
+  check: unasked
+  kind: finding
+  cites: 'skill-files spec, Scenario: No road of a failed answer is lost (no rule
+    says something else than before); task 7.2 and the Delivers and Done when of S7:
+    none asks for a closing rule over all other answers'
+  why: The new bullet Any other answer of Archive item 6 ends with 'Mark nothing ready.'
+    for exit 2 as a whole, while the old exit 2 road marked nothing ready only on
+    not pushed and let the stage end on the owner's answer green, so a new rule now
+    covers the answer green that FAILURES.md and the stage's Done when let go on to
+    Ready and merge.
+  where: skills/ship/SKILL.md:80
+  introduced_by: ab0b1447
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F38
+  pass: 2
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md, Interfaces: A record that names a file and a line also
+    names the commit at which it was written, so the same lines can be found again'
+  why: The fix-round record of the build report names the place skills/idea/WRITE.md:3
+    (F2, F9, F25) as a file and a line but no commit at which that line stood (pass
+    1 read d625cce9, and the round's own commits then edited those files), so the
+    line cannot be found again.
+  where: openspec/changes/skills-prompt-audit/build-report.md:92
+  introduced_by: 66137ed0
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F39
+  pass: 2
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md, Interfaces: A record that names a file and a line also
+    names the commit at which it was written, so the same lines can be found again'
+  why: The fix-round record of the build report names the place skills/idea/WRITE.md:27
+    (F5, F13, F28) as a file and a line but no commit at which that line stood (pass
+    1 read d625cce9, and the round's own commits then edited those files), so the
+    line cannot be found again.
+  where: openspec/changes/skills-prompt-audit/build-report.md:93
+  introduced_by: 66137ed0
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F40
+  pass: 2
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md, Interfaces: A record that names a file and a line also
+    names the commit at which it was written, so the same lines can be found again'
+  why: The fix-round record of the build report names the place skills/idea/REFINE.md:6
+    (F3, F11, F26) as a file and a line but no commit at which that line stood (pass
+    1 read d625cce9, and the round's own commits then edited those files), so the
+    line cannot be found again.
+  where: openspec/changes/skills-prompt-audit/build-report.md:94
+  introduced_by: 66137ed0
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F41
+  pass: 2
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md, Interfaces: A record that names a file and a line also
+    names the commit at which it was written, so the same lines can be found again'
+  why: The fix-round record of the build report names the place skills/idea/REFINE.md:17
+    (F4, F12, F27) as a file and a line but no commit at which that line stood (pass
+    1 read d625cce9, and the round's own commits then edited those files), so the
+    line cannot be found again.
+  where: openspec/changes/skills-prompt-audit/build-report.md:95
+  introduced_by: 66137ed0
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F42
+  pass: 2
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md, Interfaces: A record that names a file and a line also
+    names the commit at which it was written, so the same lines can be found again'
+  why: The fix-round record of the build report names the place skills/build/SKILL.md:30
+    (F6, F10, F29) as a file and a line but no commit at which that line stood (pass
+    1 read d625cce9, and the round's own commits then edited those files), so the
+    line cannot be found again.
+  where: openspec/changes/skills-prompt-audit/build-report.md:96
+  introduced_by: 66137ed0
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F43
+  pass: 2
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md, Interfaces: A record that names a file and a line also
+    names the commit at which it was written, so the same lines can be found again'
+  why: The fix-round record of the build report names the place docs/reference/idea.md:757
+    (F7) as a file and a line but no commit at which that line stood (pass 1 read
+    d625cce9, and the round's own commits then edited those files), so the line cannot
+    be found again.
+  where: openspec/changes/skills-prompt-audit/build-report.md:98
+  introduced_by: 66137ed0
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F44
+  pass: 2
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md, Interfaces: A record that names a file and a line also
+    names the commit at which it was written, so the same lines can be found again'
+  why: The fix-round record of the build report names the place skills/setup/SKILL.md:13
+    (F14) as a file and a line but no commit at which that line stood (pass 1 read
+    d625cce9, and the round's own commits then edited those files), so the line cannot
+    be found again.
+  where: openspec/changes/skills-prompt-audit/build-report.md:99
+  introduced_by: 66137ed0
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F45
+  pass: 2
+  check: code_review
+  kind: finding
+  cites: 'idea-to-code:commit skill defaults, Message Content: Focus on what is being
+    changed; where the title has a scope, make it clear and obvious'
+  why: 'Past commit ffba2e92 ''docs(reference): link Push and draft in PLAN-GATE.md''
+    also changes skills/setup/SKILL.md (WORKSPACE.md added to the list of detail files,
+    F14), which neither its scope reference nor its subject names, so the title is
+    not clear about what the commit changes (the build report admits it names the
+    reference doc only).'
+  where: skills/setup/SKILL.md:13
+  introduced_by: ffba2e92
+  type: null
+  route: past-commit
+  outcome: answered
+  debt: null
