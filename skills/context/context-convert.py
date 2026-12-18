@@ -11,15 +11,15 @@ its change folder) and `run.yaml` of the run folder, and writes `<run folder>/lo
                         `idea_history` a later `want`
   entry kind question   a `question` (`thoughts` folded into `background`; `predicted_outcome`, `observed`
                         and `leads_to` dropped); a settled or replaced one with an answer also an `answer`
-                        that names it: by owner, by agent with `delegated` for `delegated`, by rule with `rule`
+                        that names it: by owner, by agent with `delegated` for `delegated`, by rule with `rule`,
+                        by agent (no mark) for `agent`, whose old `doubt` is the `note` of the answer
   entry kind multi      a card: a `question` of the kind `multi` (options to boxes, `details` to the `detail` of a
                         box, `recommended` and `predicted_answer` as lists of letters to `recommended_picks`
                         and `predicted_picks`, an empty list to `None of these`; a pro or a con is refused);
                         a settled or replaced one also an `answer` by owner, or by agent with `delegated`,
                         whose `picks` are the labels of the answer's letters in the order of the boxes
                         (an empty list is `None of these`) and whose old `why` stays its `why`
-  entry kind choice     a `decision` (a `con` for each option not picked), by agent or by rule; a question
-                        settled by the agent is a `decision` too; the fields the type has no field for
+  entry kind choice     a `decision` (a `con` for each option not picked), by agent or by rule; the fields the type has no field for
                         (pros, con of the pick, recommended, predicted, thoughts, background, stakes,
                         stopped, holds_up, the answer's why) follow its reason as paragraphs
   asked_in              a `status` `sent` (ref `<message id>/<key>`); a send in the chat has no ref
@@ -220,7 +220,7 @@ def plan_answer(plan, entry, index, asked, phase, source, what):
         raise Stop(1, "%s: the answer is no mapping" % what)
     only_keys(answer, ANSWER_KEYS, what + " answer")
     by = answer.get("by")
-    if by not in ("owner", "delegated", "rule"):
+    if by not in ("owner", "delegated", "rule", "agent"):
         raise Stop(1, "%s: an answer by %r maps to no record in this version" % (what, by))
     at = max(clock(answer.get("at"), what + " answer"), asked)
     reply = {}
@@ -245,6 +245,8 @@ def plan_answer(plan, entry, index, asked, phase, source, what):
         reply["rule"] = answer["rule"]
     if by == "delegated":
         reply["delegated"] = True
+    if by == "agent" and text_of(entry.get("doubt")):
+        reply["note"] = entry["doubt"]
     plan.add("answer", reply, "agent" if by == "delegated" else by, at, source, phase, [index])
 
 
@@ -264,8 +266,7 @@ def plan_entry(plan, entry, idea_index, ids):
     cons = entry.get("cons") or {}
     asked_in = asked_in_of(entry.get("asked_in"), what)
     answer = entry.get("answer")
-    decided = isinstance(answer, dict) and answer.get("by") in ("agent",) + (("rule",) if kind == "choice" else ())
-    is_decision = kind == "choice" or (decided and kind != "multi")
+    is_decision = kind == "choice"
     if is_decision:
         index = plan_choice(plan, entry, what, asked, source, phase, options, cons, asked_in)
     elif kind == "multi":
@@ -366,7 +367,7 @@ def plan_question(plan, entry, what, asked, source, phase, options, cons):
 
 
 def plan_choice(plan, entry, what, asked, source, phase, options, cons, asked_in):
-    """A `decision`: a choice of the agent or of a rule, or a question settled by the agent. The type holds no
+    """A `decision`: a choice of the agent or of a rule. The type holds no
     field for the why of the answer, the pros, the con of the pick, `recommended`, `predicted_answer`,
     background, stakes, stopped, holds_up or thoughts, and lists no `sent` status: their words follow the
     reason, one paragraph each (`Pro of <label>: ...` for each pro, `Con of the pick: ...`, `Recommended:

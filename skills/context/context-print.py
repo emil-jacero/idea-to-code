@@ -50,7 +50,7 @@ on standard error (the same waiting proposals give the same key); with --chat it
 form and no key.
 
 resume also lists the lead notes of the run under `Leads:`, one line each in log order: `- <debt>: <text> (<file>)`, or
-`- <text> (<file>)` for a lead with no debt id. A lead takes no state: the debt log holds it.
+`- <text> (<file>)` for a lead with no debt id; a lead with a `read_at` commit prints `(<file> at <read_at>)`. A lead takes no state: the debt log holds it.
 
 name reads no log. It accepts a title of at most 3 words (split on white space) and 24 characters (after
 trimming) and prints its kebab form: folded to ASCII, lower case, each run of other characters one dash, no
@@ -156,7 +156,8 @@ def resume(run):
         for r in lead_notes:
             b = body_of(r)
             debt = "%s: " % _one_line(b.get("debt")) if b.get("debt") else ""
-            print("- %s%s (%s)" % (debt, _one_line(b.get("text")), _one_line(b.get("file"))))
+            at = " at %s" % _one_line(b.get("read_at")) if b.get("read_at") else ""
+            print("- %s%s (%s%s)" % (debt, _one_line(b.get("text")), _one_line(b.get("file")), at))
 
     decisions = [r for r in records if r.get("type") == "decision" and r.get("id") not in state.replaced_by]
     if decisions:

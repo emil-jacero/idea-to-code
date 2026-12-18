@@ -4046,3 +4046,132 @@ entries:
       via: "chat"
       message: null
       key: null
+  - id: "q112"
+    type: "decision"
+    phase: "verify"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-18T08:42:18Z"
+    question: "Verify flagged the commit that deleted the old ledger's four test files. Keep that deletion?"
+    background: "Commit 54fa41f deleted the four tests of the old ledger tool, as the plan asked, but without the label that a commit that changes tests must carry. The flow never rewrites a commit, so only the owner's answer clears it."
+    options:
+      a: "Keep the deletion"
+      b: "Restore the four test files"
+    pros:
+      a: "The tool they test is gone"
+      b: "No test file leaves without the label"
+    cons:
+      a: "One unlabelled test change stays in the history"
+      b: "Restores tests of a removed tool, which fail"
+    recommended: "a"
+    reason: "the tool they test was removed by the plan"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "F29 closes"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: the tool they test was removed by the plan"
+      by: "owner"
+      rule: null
+      at: "2026-12-18T08:42:22Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q113"
+    type: "decision"
+    phase: "verify"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-18T08:42:19Z"
+    question: "How should the converter write an old question that the agent answered itself?"
+    background: "The spec says an old question answered by the agent becomes a question record plus an answer record by the agent. The build wrote one decision record instead, without asking."
+    options:
+      a: "Follow the spec: a question plus an answer by the agent"
+      b: "Keep my choice: one decision, and write it into the spec"
+    pros:
+      a: "Matches the spec; nothing hides in a block of text"
+      b: "No code change"
+    cons:
+      a: "A test and a code change in the fix round"
+      b: "Changes the spec after the fact"
+    recommended: "a"
+    reason: "the spec already settled it"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "F24 goes test-first"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: the spec already settled it"
+      by: "owner"
+      rule: null
+      at: "2026-12-18T08:42:23Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q114"
+    type: "decision"
+    phase: "verify"
+    scope: "slices"
+    kind: "question"
+    status: "settled"
+    opened_by: "q111"
+    replaces: null
+    asked: "2026-12-18T08:42:19Z"
+    question: "The trial did not show two of the hook events that task 11.2 names. What should I do?"
+    background: "The live trial showed every hook but two: an Inbox reply that wakes a session, and a compaction that Claude Code starts by itself."
+    options:
+      a: "Record the two as not shown, and add the log check"
+      b: "Run a longer interactive trial for the two missing events"
+    pros:
+      a: "Honest record, uses the logs already there"
+      b: "Shows all events"
+    cons:
+      a: "Two events stay unproven live"
+      b: "Hours of interactive work"
+    recommended: "a"
+    reason: "the logs already show what each hook wrote"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "F26 goes to the docs writer"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: the logs already show what each hook wrote"
+      by: "owner"
+      rule: null
+      at: "2026-12-18T08:42:24Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null

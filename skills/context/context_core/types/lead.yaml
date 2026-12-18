@@ -12,6 +12,8 @@ fields:
   found_by:
     type: string
     required: true
+  read_at:
+    type: string
   why_left:
     type: string
     search: true

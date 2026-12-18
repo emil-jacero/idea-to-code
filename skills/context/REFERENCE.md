@@ -302,6 +302,7 @@ About: no record (`about: []`). `states: []`: a lead takes no status, and `conte
 | `text` | string | yes | any | What the pass saw and did not act on. Searched. |
 | `file` | string | yes | any | A repo path, with `:line` when known. |
 | `found_by` | string | yes | any | The check, the review or the pass that found it. |
+| `read_at` | string | no | a git revision | The commit it was read at: the commit at which the line of `file` was read. |
 | `why_left` | string | no | any | Why the verify pass did not act on it, or why the owner chose to leave it. Searched. |
 | `debt` | string | no | any | The id of its entry in the debt log, such as `D12`. |
 

@@ -500,6 +500,7 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | Where does the printed list of leads live in the repo, now that the debt list is the one list of leads? | Nowhere: the debt list is the list, shown by the Debt skill; change 6 writes no docs/leads.md and removes change 5's leads print | owner |
 | Who commits the printed list of leads, now that there is none? | No one: Verify commits no list of leads; it writes a note of each debt entry in the run's log | owner |
 | When the owner ticks boxes on a multi-choice card and also writes words, which counts as the answer? | The ticks count; the words are kept beside them as a note | owner |
+| How should the converter write an old question that the agent answered itself? | Follow the spec: a question plus an answer by the agent | owner |
 
 ### What is the system called in the plugin: the name of its skill and the prefix of its commands?
 
@@ -937,6 +938,18 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 - Only the words count; the ticks are dropped: A comment silently drops the picks
 
+---
+
+### How should the converter write an old question that the agent answered itself?
+
+> Follow the spec: a question plus an answer by the agent
+
+**Why:** recommendation: the spec already settled it
+
+**Not chosen:**
+
+- Keep my choice: one decision, and write it into the spec: Changes the spec after the fact
+
 ## Slices and tests
 
 | Decision | Decided | By |
@@ -949,6 +962,7 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | How should the capture timing tests stop failing on a busy machine? | A fix slice: tests that are not about the budget widen it through a test-only setting; the budget tests keep the real one | owner |
 | The tests that count real seconds still fail about 1 run in 3 when the machine is busy. What should they check? | Behaviour only: a slow read is cut short and goes on at the next hook; no test counts seconds | owner |
 | When should the runs at work on this machine be converted to the new log? | Skip the conversion; run only the live trial in a scratch repo | owner |
+| The trial did not show two of the hook events that task 11.2 names. What should I do? | Record the two as not shown, and add the log check | owner |
 
 ### How is the design cut into changes, and in what order?
 
@@ -1047,3 +1061,15 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 - Now, for real, in each run's own folder: A parked run on the old plugin splits its record
 - Now, on copies only; the real folders wait until each run resumes after the release: More work than c
+
+---
+
+### The trial did not show two of the hook events that task 11.2 names. What should I do?
+
+> Record the two as not shown, and add the log check
+
+**Why:** recommendation: the logs already show what each hook wrote
+
+**Not chosen:**
+
+- Run a longer interactive trial for the two missing events: Hours of interactive work
