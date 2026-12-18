@@ -1,6 +1,6 @@
 ## Purpose
 
-A lead is anything a verify pass saw and did not act on: a smell, a suggestion, or a finding or bug that the owner chose to leave. This capability keeps the note of each lead in the log of a run, with the id of its entry in the debt log, and lists the notes in the resume print. The debt log holds the state of a lead.
+A lead is a smell or a suggestion that cites no written rule. A verify pass puts each lead, and each finding that the owner kept, in the debt log as a debt entry. This capability keeps the note of each debt entry in the log of a run, with the id of the entry, and lists the notes in the resume print. The debt log holds the state of the entry.
 
 ## ADDED Requirements
 

@@ -20,7 +20,6 @@ Contents:
 5. Commands
 6. Environment variables
 7. Files of the run folder
-8. Not built yet
 
 ## 1. The record
 
@@ -68,7 +67,7 @@ The ref names the place, never the text.
 | --- | --- |
 | `owner` | The owner said it. `context-record` refuses a record by `owner` of a type with a `quote` field and no `quote`. The core does not check it, and `context-inbox` writes an `answer` by `owner` with no `quote` when the card has no note. |
 | `agent` | An agent session wrote it. The default of `context-record add`. |
-| `model` | A model call wrote it (reserved for the proposer of a later change). |
+| `model` | A model call wrote it (`context-propose`, 5.5). |
 | `rule` | A rule answered or decided, with the rule's name in `rule`. |
 | `tool` | A command wrote it from data it read. |
 
@@ -294,7 +293,7 @@ About: a `question` (for a late answer). States a status may set: none.
 
 ### lead
 
-The note, in the log of a run, of a lead that a verify pass put in the debt log: a debt entry: a lead (a smell or a suggestion that cites no written rule), or a finding that the owner kept. The debt log holds the entry and its state (`debt.py list`, `debt.py close`); the note lets the run's log, `context-print resume` and `context-search find` see it. Written by `context-record add lead`.
+The note, in the log of a run, of a debt entry that a verify pass put in the debt log: a lead (a smell or a suggestion that cites no written rule), or a finding that the owner kept. The debt log holds the entry and its state (`debt.py list`, `debt.py close`); the note lets the run's log, `context-print resume` and `context-search find` see it. Written by `context-record add lead`.
 
 About: no record (`about: []`). `states: []`: a lead takes no status, and `context-record add status` on a lead exits 1 and says that a lead lists no state. The type has no replay rule.
 
@@ -1085,7 +1084,7 @@ What a proposal does. The default is `confirm`.
 
 How it is read. `context-propose` reads it from the current folder, and `context-capture propose` from the `cwd` of the hook input, with `capture_proposals(folder)` of `skills/context/context_key.py`. The workspace file comes first: the `i2c.yaml` in the folder above the primary checkout of the repo, counted only when it holds a `workspace` block. Then the `i2c.yaml` of the checkout that holds the folder. A file that does not hold the key, holds another value, or cannot be read passes to the next; the answer with none is `confirm`, also outside a git checkout. An unquoted `off` is read as `off`, though YAML makes it false. The key is read at each call, in the order in which `context-print autonomy` reads `global.autonomy`.
 
-The check script does not accept the key yet: `skills/setup/check_config.py` fails a file that sets `global.capture`. Change 6 adds the key to the check script, its config version, the migration and `skills/setup/CONFIG.md`, `examples/i2c.yaml` and the optional parts doc. Until then no skill sets it, and a test or a scratch file sets it by hand.
+The check script accepts the key: `skills/setup/check_config.py` takes `global.capture` as an optional block with the one key `proposals`, and fails any other key of the block and any value outside `confirm`, `direct` and `off` (write `off` in quotes). The key came with config version 8: the step of `skills/setup/migrate_config.py` to version 8 changes only the line of the version, a file of an older version still works, and `skills/setup/CONFIG.md` and `examples/i2c.yaml` name the key.
 
 ### 5.8 context-search
 
@@ -1195,6 +1194,53 @@ All drafts are checked before the first is written. A draft that would hold a ho
 | 1 | A draft would hold a home path, or the core refused a status. |
 | 2 | A wrong call (no subcommand `draft`, an unknown option, an option with no value, a missing `--run`), or no run folder. |
 
+### 5.10 context-convert
+
+```
+context-convert --run <run folder> [--ledger <old ledger>] [--dry-run]
+```
+
+Turns the old ledger and the old run file of a run at work into the log of the context system, once. The old ledger is the YAML file of questions of the old tool; the old run file is the YAML file of the events and the autonomy of a run, in the run folder.
+
+| Flag | Meaning |
+| --- | --- |
+| `--run <run folder>` | Required. The run folder: it holds the old run file, and the old ledger unless `--ledger` names it. The log is written here. |
+| `--ledger <file>` | The old ledger when it does not stand in the run folder, as for a run whose write stage moved it into the change folder. Default: the old ledger in the run folder. |
+| `--dry-run` | Builds and checks every record as a conversion would, prints the counts and writes no file. |
+
+Reads. The old ledger: the idea and `idea_history`, the entries (kinds `question`, `multi` and `choice`), the claims and the `critical` marks; and the old run file of the run folder: its events and its `thread`, `autonomy` and `part` blocks. It changes none of these files, and reads no Inbox save under `inbox/` and no archived ledger.
+
+Writes. `<run folder>/log.jsonl`, through `context_core.append`. Every record is built before any is written, so a run that is refused leaves no log. Each record holds the old time as `at` and the old id in `source` (`tool:<file name of the old ledger>#<id>`, `tool:<file name of the old run file>#event-<n>`, `#thread`, `#autonomy`, `#part`; an item with no id is named `idea`, `idea-history-<n>`, `claim-<n>` or `critical-<n>`). It prints one line for each record type, `<type>: <count>`, in type order.
+
+| Old form | Record |
+| --- | --- |
+| `idea` | A `want` with `idea` true, at the oldest time of the run; each older wording of `idea_history` a later `want`. |
+| Entry of the kind `question` | A `question` (`thoughts` go to `background`; `predicted_outcome`, `observed` and `leads_to` are dropped). A settled or replaced entry also gets an `answer` that names it: by `owner`; by `agent` with `delegated` true for a delegated answer; by `rule` with `rule` for a rule; by `agent` with no mark for an answer of the agent, whose old `doubt` is the `doubt` of the answer, never its `note`. |
+| Entry of the kind `multi` | A `question` of the kind `multi`: options to boxes, `details` to the `detail` of a box, `recommended` and `predicted_answer` to `recommended_picks` and `predicted_picks`, an empty list to `None of these`. A settled or replaced card also gets an `answer` by `owner` (or by `agent` with `delegated`) whose `picks` are the labels of its letters in the order of the boxes. |
+| Entry of the kind `choice` | A `decision`, by `agent` or by `rule`, with a `con` for each option not picked. The fields that a decision has no field for follow its reason as paragraphs, after the old reason and the why of the answer: each pro as `Pro of <label>: <text>`, the con of the pick as `Con of the pick: <text>`, the recommended and the predicted option by their labels, the other words the entry held (`background`, `stakes`, `stopped`, `holds_up`, `thoughts`), and the Inbox question it was asked in as `Asked in the Inbox: <message>/<key>.` |
+| `asked_in` | A `status` `sent` with `ref` `<message id>/<key>`; a send in the chat has no ref. |
+| `replaces`, `opened_by` | The same fields of the new record, as the new ids. |
+| Status `dropped` | A `status` `dropped`. |
+| `kept` | A `status` `kept` for each keep, with its why. |
+| `second_look` | No record: the replay finds the second look from the links. |
+| Claim | A `claim` with its mark, source and `read_at`, at the oldest time of the run. |
+| `critical` mark | A `critical`; a dropped one also a `status` `dropped` by who dropped it. |
+| Event of the old run file | An `event` with its kind, step, note and session. The steps `explore` and `propose` become `idea`. |
+| `thread` of the old run file | An `event` of the kind `thread` with `name` and the old id as `thread`. |
+| `autonomy` of the old run file | An `event` of the kind `autonomy` with its value. |
+| `part` of the old run file | An `event` of the kind `part` with `number`, `of` and `after`, at the oldest time of the run. |
+
+Refusals. Each exits 1, prints each cause on a line of its own to standard error as `context-convert: <cause>`, and leaves no log (a half-written conversion is cleaned up):
+
+- The run folder already holds a `log.jsonl`: a run is converted once.
+- The old ledger or the old run file does not parse, or is no mapping.
+- An old record maps to no type: an entry of another kind or status, an answer by an author with no record, a card that holds a pro or a con, a card answered by a rule, a letter that names no option, a choice with no answer, a choice by a rule with no file of the rule, an `opened_by` or `replaces` that names no earlier entry, an old time not in the form `YYYY-MM-DDTHH:MM:SSZ`.
+- A key of the old files that no record type holds (a block of the old run file of a made-up name, a field of an entry that the map does not know) is refused by its name, never dropped in silence.
+- An old event names a step it cannot map: standard error lists the steps found.
+- The core refused a record.
+
+Exit codes. 0 done. 1 a refusal above. 2 a wrong call (an unknown option, a missing `--run`), no run folder, or no ledger (the message names the file).
+
 ## 6. Environment variables
 
 | Name | Read by | Meaning |
@@ -1223,11 +1269,3 @@ The run folder is the folder that `--run` names; no command checks its path. The
 | `captures/<name>.md` | `context-output draft` | The draft of a confirmed output, made new and never overwritten (5.9). The folder is made by the first draft. |
 
 The prints write to standard output, and `context-print decisions --out <file>` writes the file you name (the change's `decisions.md`). `context-search` writes nothing.
-
-## 8. Not built yet
-
-A later change adds each part below, with its own section in this file.
-
-| Part | Change |
-| --- | --- |
-| `context-convert`; every skill moved to the new commands; the compaction hook and the chief of staff moved to the log; the old ledger removed; the config version raised; the key `global.capture.proposals` accepted by the check script and named in its docs | Change 6 |
