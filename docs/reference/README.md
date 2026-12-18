@@ -169,6 +169,36 @@ missing input is asked in one plain sentence.
 each question goes to the *log* first
 ([The log](#the-log)).
 
+In a run, one call writes, sends and records a round: `context-send ask`
+([The command `context-send`](#the-command-context-send)). The agent gives it the questions of the round as a JSON
+list, one object for each question with the fields of a `question` record. The command checks every
+item, writes one `question` record for each, sends every open question that has no `status` of the
+state `sent` as one message to the Inbox thread of the run, and writes a `status` `sent` for each
+question that went. A second call posts nothing new, because the message carries the same
+idempotency key, and a call with no file sends what waits. With Plannotator off, or when the send
+fails, the command prints the round as lettered chat text instead. It sends nothing and writes no
+`sent` status, and when a send failed it exits 1 and the questions stay, so that a later call sends
+the same round once Plannotator takes it. The agent no longer types the question blocks, and it no
+longer sends a round with the tool of its harness.
+
+### Where a run talks
+
+With Plannotator on, a report, a question or a gate of a run goes only to the Inbox thread of the
+run, also when the owner types in the chat. The chat gets one line for each message that went to
+the thread: what went there and the link of the thread, with no copy of the message. Words that
+the owner types in the chat are answered in the chat, with no message to the thread for that
+answer; the next question of the run goes to the thread, and the chat line says so. A worker
+session, one that the chief of staff started, is exempt from these two rules: it answers the owner
+in its thread.
+
+A session sends each message through the command of the log, `context-send`: `ask` for a round of
+questions, `stage` for the start of a stage, and `say` for a message whose words the session writes
+itself, from a text file. Three sends stay with the session, which sends them with the Inbox tool of
+its harness: the first message of a thread, the review of a gate (a guided review that the session submits), and every send of the
+debt skill. When a shell names no session (no `CLAUDE_CODE_SESSION_ID`), or with `--print`, the
+command sends nothing and prints the body of the message; the session then sends it with the tool
+of its harness, under the idempotency key that the command prints on standard error.
+
 > [!NOTE]
 > **Example:** The running example is a made-up change in a small web service that stores
 > uploaded files. Its first question, in the question form:
@@ -238,15 +268,15 @@ holds every field, command and exit code.
   in `about` changes what it counts for. Each record has an id, a time, a phase, a type, a `by`
   (the owner, an agent, a rule, a tool or the net) and a source that says where it came from. The
   types are `question`, `answer`, `decision`, `claim`, `critical`, `want`, `like`, `correction`,
-  `event`, `lead`, `artifact`, `interaction`, `proposal`, `confirm` and `status`. A type file in
+  `event`, `lead`, `artifact`, `interaction`, `proposal`, `confirm`, `status` and `stage`. A type file in
   `skills/context/context_core/types/` says what a record of the type may hold.
 - **Where it lives:** in the run folder, as `log.jsonl`, for the whole life of the run. The write
   stage does not move it: when it renames the run folder to the name of the change, the log goes
   with it and an `event` of the kind `rename` records both names. No record holds a home path:
   the core writes `<home>/` in its place.
 - **Questions and answers:** the agent writes each question to the log before it asks
-  (`context-record add question`) and asks it from the card or the lettered text that
-  `context-print cards` prints. An answer is a record that names the question: an answer that the
+  (`context-record add question`) and asks the round with `context-send ask`, which sends the cards
+  or, with Plannotator off, prints the lettered text of `context-print cards --chat`. An answer is a record that names the question: an answer that the
   owner types in the chat is written with `context-record answer`, by the owner, with the quote
   and the why. An answer that the owner gives in the Inbox is written by the Inbox reader. An
   answer holds `note`, the note that the owner typed in the Inbox, word for word, and `why`, the
@@ -292,6 +322,15 @@ holds every field, command and exit code.
   holds the lead and its state; the note lets `context-print resume` and `context-search find`
   see it. A lead takes no status, and a finding that a fix round fixes gets no note
   ([Verify](verify.md#leads-in-the-context-log)).
+- **The stage:** a `stage` record holds the name of the stage that a run has just started, in the
+  phase of its newest `started` event. The phases and their stages (above) fix the names: a name
+  that the phase does not hold is refused. A `stage` record may hold a slice, `S<n>`, so that the
+  log says which slice a stage of the build works on. The command `context-send stage "<stage
+  name>"` writes the record, and the first act of each stage is that call. A `stage` record is no
+  event: the step of a phase still starts and ends with its `started` and `ended` events. From the
+  log the command knows where the run stands, so it can draw the stages of the phase and build the
+  checklist of the thread with no words from the agent ([The stage opener](#the-stage-opener) and
+  [The checklist of the thread](#the-checklist-of-the-thread)).
 - **Events:** each step command appends an `event` of the kind `started` when it starts and
   `ended` when its last step is done, or `stopped`, with what the run waits for, when it ends
   early. The newest `thread` event holds the name and the id of the Inbox thread of the run, the
@@ -304,6 +343,7 @@ The commands, each `python3 <plugin root>/skills/context/<command>.py` with `--r
 | --- | --- |
 | `context-record` | Writes a record by hand (`add`, `answer`) and checks the log (`check`, with `--settled`, `--claims` and `--change <change folder>`). |
 | `context-print` | Prints a view of the log and writes none: `resume`, `autonomy`, `decisions`, `cards`, `batch`, `name` and `block`. |
+| `context-send` | Builds, sends and records a message of the run to its Inbox thread: `ask` (a round of questions), `stage` (the start of a stage) and `say` (a free message). |
 | `context-inbox` | Reads the Plannotator Inbox of the linked threads into the log: answers, ticks, notes, reactions and comments. |
 | `context-artifacts` | Finds the artifacts of a text or a transcript (a pull request, an issue, a commit, a file) and stamps their state. |
 | `context-propose` | Asks a model for the records that no one wrote and writes them as proposals, or as records, as the key `global.capture.proposals` says. |
@@ -317,7 +357,8 @@ The prints that the flow reads:
 - **`resume`:** what a session reads first: the idea, the autonomy, the last event, the open
   questions, the proposals that wait, the leads, the decisions and what the Inbox brought.
 - **`cards`:** the open questions of the run, as Inbox blocks (`:::question`, and
-  `:::question-multi` for a card) or, with `--chat`, as lettered text.
+  `:::question-multi` for a card) or, with `--chat`, as lettered text. `context-send ask` builds
+  its message from the same blocks.
 - **`batch`:** the proposals that wait, as one Inbox message for the end of a phase.
 - **`decisions`:** `decisions.md` of the change, whose source is the log ([Stage 7:
   Write](idea.md#stage-7-write)); no one edits it.
@@ -340,6 +381,64 @@ What is committed: only prints. `decisions.md` of the change folder is the one p
 the repo; the log, the cursor of the Inbox reader and the copy of the Inbox threads stay in the
 run folder. A run that an earlier version left with a question ledger and a run file is turned
 into a log once, by `context-convert` ([`SKILL.md`](../../skills/context/SKILL.md)).
+
+#### The command `context-send`
+
+`context-send` is the command that sends the messages of a run, each as
+`python3 <plugin root>/skills/context/context-send.py <word> --run <run folder>`. Its three words:
+
+- **`ask`** takes a round of questions as a JSON list (`--file <file>`, or `--file -` for standard
+  input; `--intro-file <text file>` puts a text before the first block). It works as the section
+  How the agent asks a question says.
+- **`stage <stage name>`** writes the `stage` record and, at a stage that has an opener, sends the
+  opener. `--slice S<n>` (the letter S and a whole number from 1) writes the slice into the record.
+  `--file <text file>` adds a text to the opener.
+- **`say`** sends the text of `--file <text file>`, unchanged, as one message. It writes no record
+  and sets no idempotency key.
+
+Every word takes `--print`, `--reply-to <message id>`, `--attach <file>` and `--pull <ref>`; the
+last two as often as they are given. `--print` prints the message and sends nothing, and
+`--reply-to` answers a message in place of the thread of the run. The thread is the one that the
+newest `event` of the kind `thread` names.
+
+The command sends through the script command of Plannotator, `plannotator inbox call send_message
+-`, with the message as JSON on standard input, so the text of a question never stands on a command
+line. The variable `CONTEXT_PLANNOTATOR` names another program in its place, split as a shell
+splits it (a test sets it to a stub). For each message sent the command prints one line: the word,
+the message id, and the id of each record that it wrote. It sends nothing, and exits 0, in three
+cases: `global.plannotator` is off, the shell names no session, and `--print`. A send that
+Plannotator refused or that could not run exits 1, with the words of the failure on standard
+error. Exit 2 is a wrong call: an unknown word or option, a missing run folder or file, a name that
+is no stage of the phase, or a slice that is not `S<n>`. Each word, option and exit code is in
+[`REFERENCE.md`](../../skills/context/REFERENCE.md#511-context-send).
+
+#### The stage opener
+
+At some stages `context-send stage` also sends a *stage opener* to the thread: a diagram of the
+stages of the phase in order, with the stages before the named one marked as done and the named
+one marked as current, then the text of `--file` when one is given. It tells the owner where the run
+stands among the stages of its phase. An opener stops nothing: the session goes on with the next
+act and waits for no answer to it. The stages that have an opener are Product design, Architecture
+design, Program design and Slices and tests of the Idea phase, Intake of the build, Mechanical
+checks of verify (so that each pass of verify opens), and Final review of Ship. Every other stage
+only writes its record.
+
+#### The checklist of the thread
+
+With Plannotator on, every message that `context-send` sends carries the checklist of the thread,
+which the command builds at the send from the log and from the change folder
+(`openspec/changes/<name of the run>/`). The session writes none of it. The checklist starts with
+one step for each phase: Idea, Build, Verify and Ship, each `doing` from the newest `started`
+event of the phase and `done` from the `ended` event after it. From the first `stage` record of the
+build, one step `Build: S<n>` for each slice of `design.md` takes the place of the step Build. A
+step of a slice is `done` when every box of its section of `tasks.md` is ticked, `doing` when the
+newest `stage` record names the slice, and `todo` otherwise. A step holds no commit hash. Plannotator
+accepts at most twelve steps. A list that would pass twelve is folded, each fold only while the list
+still passes twelve: first Verify and Ship into one step `Verify and ship`; then the slices that
+are done in a row from the first into one step `Build: S<first> to S<last>`, with a progress line
+(`S<n> of <total> done · <done>/<all> tasks`) in its note; then the open slices furthest ahead into
+one last step of that form. The slice in work always keeps a step of its own, so the checklist
+never falls back to one step Build. With no change folder, the list holds the four phases alone.
 
 ### The run folder
 

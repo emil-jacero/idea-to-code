@@ -9,7 +9,9 @@ removed the old ledger and tried a whole run live. The commands are in
 reference of every record, field and command. The parts below describe the design; where a part says
 that a later change adds something, the six changes of [The six changes](#the-six-changes) have
 added it. The leads of Verify have one list, the debt log of the project, and a note in the log of
-the run for each ([Verify records leads](#verify-records-leads)).
+the run for each ([Verify records leads](#verify-records-leads)). The later change `message-tool`
+added the command `context-send` and the record type `stage`: a session no longer types the messages
+of a run, and the log holds the stage of the run ([The sender: context-send](#the-sender-context-send)).
 
 The context system keeps everything a run must not lose: every question, answer and decision of the
 owner or an agent, every interaction of the owner in the Plannotator Inbox, every finding that Verify
@@ -169,7 +171,7 @@ with the type files of the later changes:
 
 ### The record types of the first release
 
-Fifteen types, of which changes 1 to 3 build twelve; `proposal` and `confirm` come with change 4, and `lead` with change 5. Each type is one small data file in `skills/context/context_core/types/`: its name,
+Fifteen types in the first release (the change `message-tool` later added a sixteenth, `stage`, in the row at the end of the table), of which changes 1 to 3 build twelve; `proposal` and `confirm` come with change 4, and `lead` with change 5. Each type is one small data file in `skills/context/context_core/types/`: its name,
 its version, its fields, which fields are required, the values each field allows, which fields hold
 words that search reads, the types its `about` may name, the states a status may set on it, and its
 replay rules. No name of a type stands in the code of the core. A new type is a new file and its tests.
@@ -197,6 +199,7 @@ command line.
 | `confirm` | The owner's word on a proposal | The proposal | **`keep`** (true or false), `type` (the type it counts as, when the owner changed it), `output` (`none`, `rule`, `check`, `decision-record` or `glossary-term`), `why` | `drafted` |
 | `status` | The new state of a record, or a note on a part | The record; for a part note, the records the note concerns, if any | **`state`** (one of the states of the named record's type, or `off` or `fault` for a part), `why`, `ref` (an issue, a commit, a message or a path), `part` (for a note on a part: `inbox`, `proposer` or `capture`; its `about` sets no state) | none |
 | `critical` | A behaviour marked critical | none | **`behaviour`**, **`criterion`** (`money`, `lost-data`, `security` or `public-contract`, and after the reconcile pass the criteria of the project's test strategy), **`why`** | `dropped` |
+| `stage` | The stage of its phase that a run has just started | none | **`name`** (one of the stages of the phase of the newest `started` event: the type file lists them for each phase, `allowed_by_phase`), `slice` (`S<n>`, the slice that a stage of the build works on), `session` | none |
 
 An interaction and an attachment keep what Plannotator's own record keeps, field by field, minus any
 content. The old ledger's fields that no reader used
@@ -266,7 +269,7 @@ The repo is public. Owner messages, transcripts and attachments hold private tex
 ## The parts
 
 Each part is one command file in `skills/context/`, beside the core package `context_core/` and the
-skill text `SKILL.md` (which change 6 added). All commands share the core, so the record form cannot drift between them.
+skill text `SKILL.md` (which change 6 added). All commands share the core, so the record form cannot drift between them. The change `message-tool` added one more command, `context-send` ([The sender: context-send](#the-sender-context-send)), which sends the messages of a run.
 Change 6 removed the old ledger folder.
 
 The parts, by the names that the seam map of each change uses in its first cell and on each `Seam:`
@@ -282,6 +285,7 @@ line, word for word:
 | The artifact extractor | Its command line on fixture Inbox lines, a fixture transcript and a scratch git repo, with a stub `gh` |
 | The search | Its command line on a fixture corpus with known repeat groups |
 | The prints | Their command line on fixture logs, compared with expected files |
+| The sender | Its command line against a stub of the program that sends, with fixture logs and change folders |
 | The outputs | Their command line on confirmed records of a phase-end batch |
 | The converter | Its command line on copies of old ledgers, and in a live trial in a scratch repo |
 | The compaction hook | The hook script fed a fixture of a compaction event, finding its run by the log |
@@ -676,6 +680,39 @@ end of each phase; `decisions` at the write stage and after a change of a decisi
 resume, batch cards; each print checked for no home path and no message text beyond the owner quotes
 it is meant to show.
 
+### The sender: context-send
+
+**What it does.** It builds, sends and records each message of a run to its owner, so that the
+session types no question block, no diagram and no checklist. It has three words.
+
+- `ask` takes a round of questions as a JSON list, writes one `question` record for each item,
+  sends every open question that has no `status` `sent` as one Inbox message to the thread of the
+  run (one block each, as `context-print cards` forms them, under the idempotency key that
+  `context-print cards` gives for the same questions), and writes a `status` `sent` for each
+  question that went. A second call posts nothing new, and a failed send leaves the round to send
+  again.
+- `stage <name>` writes a `stage` record in the phase of the newest `started` event and, at the
+  four design levels of the Idea phase, Intake of the build, Mechanical checks of verify and Final
+  review of Ship, sends a stage opener: a diagram of the stages of the phase with the current one
+  marked. An opener stops nothing.
+- `say` sends the text of a file, unchanged, as one message. It writes no record.
+
+Every message that it sends carries the checklist of the thread, built from the log and from the
+change folder at the send. A list past twelve steps, the limit of Plannotator, is folded around the
+slice in work and never into one step `Build`. The command sends through the script command of
+Plannotator (`plannotator inbox call send_message -`, the message as JSON on standard input;
+`CONTEXT_PLANNOTATOR` names another program in a test). With `global.plannotator` off, with
+`--print` or in a shell that names no session, it sends nothing and prints the message. Three
+sends stay with the session and its harness tool: the first message of a thread, the review of a
+gate and every send of the debt skill.
+
+**Reads and writes.** The log of the run and the change folder `openspec/changes/<run name>/`
+(`design.md` and `tasks.md`) for the checklist; `i2c.yaml` for the switch. It writes `question`,
+`status` and `stage` records and sends over the process of Plannotator.
+
+**Tested through.** Its command line against a stub program in `CONTEXT_PLANNOTATOR`, on scratch
+run folders and change folders.
+
 ### The outputs: context-output
 
 **What it does.** It turns the owner's answers of a phase-end batch into drafts. For each confirm that
@@ -770,7 +807,8 @@ tests do today.
 The skill `idea-to-code:context` (`skills/context/SKILL.md`) is the one home of the rules for agents.
 It says:
 
-- Write a `question` before the question is shown, and ask it from `context-print cards`.
+- Write a `question` before the question is shown, and ask the round with `context-send ask` (or show the lettered text of `context-print cards --chat`).
+- Start a stage with `context-send stage "<stage name>"`, which writes the `stage` record and, at a stage that has an opener, sends it. A `stage` record is no `event`.
 - Write a `decision` for every choice between options that a later session or a reviewer could need,
   in every phase, when it is made, with its reason and, for a choice of the agent, its doubt.
 - Record each owner answer typed in the chat with `context-record answer`, by `owner`, with the why
@@ -1113,6 +1151,31 @@ context-print autonomy  --run <run folder> [--repo <folder>]
 
 It hides the replay, the layout of each print and the first line of each card.
 
+### Sender: context-send
+
+```text
+context-send ask   --run <run folder> [--file <JSON file> | --file -] [--intro-file <text file>] [--print] [--reply-to <message id>] [--attach <file>]... [--pull <ref>]...
+context-send stage <stage name> --run <run folder> [--slice S<n>] [--file <text file>] [--print] [--reply-to <message id>] [--attach <file>]... [--pull <ref>]...
+context-send say   --run <run folder> --file <text file> [--print] [--reply-to <message id>] [--attach <file>]... [--pull <ref>]...
+```
+
+- For each message sent it prints one line: the word, the message id, then the id of each record that
+  it wrote. `stage` prints `stage <message id> <record id>`, or `stage <record id>` where it sent
+  nothing; `say` prints `say <message id>`.
+- `--print`, no `global.plannotator`, or no `CLAUDE_CODE_SESSION_ID` in the shell: it sends nothing,
+  prints the message, and exits 0.
+- The variable `CONTEXT_PLANNOTATOR` names the program that sends, default `plannotator`.
+- Exit 0: sent, printed, or nothing waited. Exit 1: an item that the checks of a question refuse, a run
+  with no thread, a run with no `started` event (`stage`), or a send that Plannotator refused or that
+  could not run. Exit 2: an unknown word or option, no run folder, a missing file, a file that is no
+  JSON list, a name that is no stage of the phase, or a slice that is not `S<n>`.
+
+Every field, option and exit code is in section 5.11 of
+[`REFERENCE.md`](../../skills/context/REFERENCE.md#511-context-send).
+
+It hides the form of each message, the stage opener, the idempotency key and the build of the
+checklist.
+
 ### Outputs: context-output
 
 ```text
@@ -1171,13 +1234,19 @@ It hides the map from the old entry forms to records.
 
 ### A question round through the Inbox
 
-1. The agent writes one `question` per question it can ask now: `context-record add question ...`.
-   Each call prints the id.
-2. It runs `context-print cards`. Standard output is one message body with a block for each open
-   question not yet sent; standard error is the idempotency key.
-3. It sends the body with the Inbox tool, to the run's thread, with that key. On the first send of the
-   run it links the thread: `context-record add event --kind thread --thread <thread id> --name
-   <project>/<run>`.
+1. The agent writes the questions that it can ask now as a JSON list, one object for each question,
+   and runs `context-send ask --run <run folder> --file <list>`. The command writes one `question`
+   record for each item and checks them all before it writes any.
+2. The command forms the message from the records: one block for each open question that has no
+   `status` `sent`, in the form of `context-print cards`, with the idempotency key that
+   `context-print cards` gives for the same questions, and the checklist of the thread.
+3. It sends the message to the run's thread through the script command of Plannotator, writes a
+   `status` `sent` for each question that went, with the message id and the key in `ref`, and prints
+   one line. The run's thread was linked before the first send: `context-record add event --kind
+   thread --thread <thread id> --name <project>/<run>`. When the send fails, the command prints the
+   round in the lettered chat form and exits 1; the questions stay, and `context-send ask` with no
+   file sends the same round under the same key. With the switch off, or with `--print`, it prints
+   and sends nothing.
 4. The owner answers the cards and presses Send. Plannotator writes the answers to its own log.
 5. The Plannotator plugin wakes the session with the reply. The `prompt` hook runs the reader: it
    matches each card to its question by the card's first line, writes a `status` `sent` and an
@@ -1198,7 +1267,9 @@ No step asks the agent to copy a message id or a key.
 2. The agent runs `context-record answer <question id> --by owner --choice "A key in the service
    config" --why "The count changes more often than we release." --quote "<the owner's words>"`.
 3. When the question was sent to the Inbox, the agent closes its card with the Inbox tool's
-   `answered_in_reply`, so the card shows the owner's words.
+   `answered_in_reply`, so the card shows the owner's words. The agent answers the owner in the
+   chat, with no message to the thread for that answer, and the chat line says that the next
+   question goes to the thread.
 4. The `async` hook gave the same words to the proposer. The proposer saw the open question and
    proposed nothing for the answer.
 

@@ -26,6 +26,14 @@ The stages follow, and the overview lists the stages of every phase
 
 ![Build stages](../../diagrams/build-stages.svg)
 
+Each stage starts with the call `context-send stage "<stage name>" --run <run folder>`, which writes
+the `stage` record of the run. At Tests first and Code the call adds `--slice S<n>`, so that the
+log says which slice the build works on and the checklist of the thread follows it. At Intake the
+call also sends a *stage opener* to the Inbox thread of the run: a diagram of the six stages of the
+build with the current one marked. The opener stops nothing. Set-up, Tests first, Code, Whole suite
+and docs, and Report and hand-off send no opener
+([The command `context-send`](README.md#the-command-context-send), [The stage opener](README.md#the-stage-opener)).
+
 ## Stage 1: Intake
 
 | | |
@@ -128,8 +136,9 @@ The session sets up once, before the first slice
 A slice of text only skips this stage: when every row that its `Seam` line names says
 `Not proven by a test` in the seam map, the build builds it by the path of a repo without specs
 ([A repo without specs](optional-parts.md#a-repo-without-specs)), with no tests commit and no
-`Tests-For` trailer, one commit that carries the trailer `Text-Only: S<n>`, and its checklist step
-`Build: S<n>` starts with the slice. Every other slice is built tests first.
+`Tests-For` trailer, one commit that carries the trailer `Text-Only: S<n>`. Its checklist step
+`Build: S<n>` is `doing` while the newest `stage` record names the slice, which the stage Code
+records for it. Every other slice is built tests first.
 
 One `slice-build` run builds every slice in order, never in parallel. A slice runs seven parts,
 (a) to (g): this stage holds parts (a) to (d), and the stage Code holds parts (e) to (g). Each part
@@ -268,8 +277,17 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
 > owner.
 
 > [!NOTE]
-> With Plannotator on, the run's checklist holds one step `Build: S<n>` per slice, and the
-> message of each closed slice carries a progress line such as `S2 of 4 done · 7/16 tasks`.
+> With Plannotator on, `context-send` builds the checklist of the thread at every send, and the
+> session writes none of it. From the first `stage` record of the build it holds one step
+> `Build: S<n>` per slice: `done` when every box of the slice's section of `tasks.md` is ticked,
+> `doing` while the newest `stage` record names the slice, `todo` otherwise. A step holds no commit
+> hash. A fix slice that the build adds to `design.md` and `tasks.md` gets a step of its own. A list
+> that would pass the twelve steps that Plannotator takes is folded around the slice in work, never
+> into one step `Build`: first Verify and Ship into `Verify and ship`, then the done slices into one
+> step `Build: S<first> to S<last>` whose note holds a progress line such as
+> `S2 of 4 done · 7/16 tasks`, then the open slices furthest ahead into one last step. The message
+> of each closed slice is sent with `context-send say`
+> ([The checklist of the thread](README.md#the-checklist-of-the-thread)).
 
 > [!NOTE]
 > **Example:** The owner asks in words to build, loading `/idea-to-code:build`. The session sets

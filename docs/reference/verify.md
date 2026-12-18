@@ -29,6 +29,14 @@ The stages follow, and the overview lists the stages of every phase
 
 ![Verify stages](../../diagrams/verify-stages.svg)
 
+Each stage starts with the call `context-send stage "<stage name>" --run <run folder>`, which
+writes the `stage` record of the run: Intake, Mechanical checks, Reading checks, Report and verdict
+and Fix round. The three stages of a pass are called again in every later pass. Mechanical checks
+also sends a *stage opener* to the Inbox thread of the run, a diagram of the five stages with the
+current one marked, so each pass opens in the thread. The other stages send no opener, and an opener
+stops nothing ([The command `context-send`](README.md#the-command-context-send), [The stage
+opener](README.md#the-stage-opener)).
+
 A stage starts only when the stage before it is done, with one exception: the readers of Stage 3 start in the same
 message as the mechanical sub-agent of Stage 2. Stages 2 to 4 make one pass. After each fix round the next pass runs
 them again.
