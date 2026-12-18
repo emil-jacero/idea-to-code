@@ -1,0 +1,7 @@
+{
+  "agentType": "general-purpose",
+  "description": "Check the newest commit",
+  "isBuiltIn": true,
+  "spawnDepth": 1,
+  "toolUseId": "toolu_stub_00"
+}

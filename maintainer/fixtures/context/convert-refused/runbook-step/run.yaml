@@ -1,0 +1,18 @@
+name: "runbook-step"
+created: 2026-11-02T09:00:00Z
+events:
+  - at: 2026-11-02T09:00:00Z
+    step: idea
+    event: started
+    note: null
+    session: "00000000-0000-4000-8000-00000000c001"
+  - at: 2026-11-02T09:20:00Z
+    step: idea
+    event: ended
+    note: "the plan waits for the owner"
+    session: "00000000-0000-4000-8000-00000000c001"
+  - at: 2026-11-02T09:30:00Z
+    step: runbook-run
+    event: started
+    note: null
+    session: "00000000-0000-4000-8000-00000000c002"

@@ -40,17 +40,6 @@ The value of a run SHALL be, in this order: the value that its run file holds, w
 - **WHEN** the print command runs for a run with no autonomy in its run file, the workspace file holds `global.autonomy: run` and the `i2c.yaml` of the repo holds `global.autonomy: step`
 - **THEN** it prints `run` and names the workspace file as the place
 
-### Requirement: The ledger tool writes and prints the value of a run
-The ledger tool SHALL hold one command that writes the value of a run and its source, `owner` or `thread`, into its run file, and one command that prints the value that holds for a run together with the place it came from. The write command SHALL accept only `step` and `run`, SHALL refuse any other value, and the run file SHALL then stay as it was.
-
-#### Scenario: A value that is none of the values
-- **WHEN** the write command gets the value `chief`
-- **THEN** it exits 1, names `step` and `run`, and the run file is not changed
-
-#### Scenario: The value is changed
-- **WHEN** the write command sets `step` on a run whose run file holds `run`
-- **THEN** the run file holds `step`, and every event of the run file is unchanged
-
 ### Requirement: Each step command names the value of its run
 When the owner names a value for a run in words, at the start of a step command or later, the session SHALL write that value into the run file before its next act. Each step command SHALL name, in its first answer, the autonomy that holds for the run and the place it came from.
 
@@ -219,3 +208,14 @@ A session SHALL hold at most one run in write work: the write stage of the Idea 
 #### Scenario: A second run beside Ship
 - **WHEN** a session runs Ship for one change and the owner asks it to build a second change
 - **THEN** the session builds nothing for it, and names the build command for another session
+
+### Requirement: The autonomy rule reads and writes the value through the context commands
+The text of the autonomy rule SHALL read the value of a run with `context-print autonomy`, and SHALL write a value with `context-record add event --kind autonomy`. It SHALL name no `autonomy show` and no `autonomy set` of the old tool.
+
+#### Scenario: The value is read
+- **WHEN** the text of `skills/grilling/AUTONOMY.md` is read
+- **THEN** it runs `context-print autonomy` before the first answer of each step
+
+#### Scenario: The value is set
+- **WHEN** the same text is read for the case that the owner sets the value
+- **THEN** it writes an `event` of the kind `autonomy` with the value `step` or `run`

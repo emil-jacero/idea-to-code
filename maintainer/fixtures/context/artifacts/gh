@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""A stub `gh` for the tests of the state stamp of context-artifacts (slice S5). It reaches no network.
+
+The tests name it by CONTEXT_GH as several words, which the extractor splits and runs with no shell:
+
+    <this file> <calls file> <mode> <owner/repo#N>
+
+and the extractor adds the words of its own call, `pr view <N> --repo <owner/repo> --json state` or
+`issue view <N> --repo <owner/repo> --json state`. Each call appends one JSON line `{"event": "start",
+"argv": [...]}` to the calls file before it answers, and one line `{"event": "end"}` after; a call that
+is stopped from outside leaves no `end` line.
+
+Only a call of the right shape for the target `<owner/repo#N>` is answered; any other call prints
+`no pull requests found` or `Could not resolve to an issue` on stderr and exits 1, as gh does. The
+answer is shaped like the one of `gh ... --json state`, whose state is upper case. The mode:
+  merged        `pr view` prints {"state": "MERGED"}
+  open          `pr view` prints {"state": "OPEN"}
+  issue-closed  `pr view` exits 1; `issue view` prints {"state": "CLOSED"}
+  fail          every call exits 1
+  no-state      every call prints {} and exits 0
+  not-json      every call prints a line that is no JSON and exits 0
+  slow          every call sleeps for 10 seconds, then answers as `merged`
+"""
+import json
+import sys
+import time
+
+
+def log(calls, entry):
+    with open(calls, "a", encoding="utf-8") as f:
+        f.write(json.dumps(entry) + "\n")
+        f.flush()
+
+
+def answer(mode, target, argv):
+    repo, _, number = target.partition("#")
+    shape = len(argv) == 7 and argv[1] == "view" and argv[2:] == [number, "--repo", repo, "--json", "state"]
+    if mode == "fail":
+        print("HTTP 502: stub gh fails", file=sys.stderr)
+        return 1
+    if mode == "no-state":
+        print("{}")
+        return 0
+    if mode == "not-json":
+        print("stub gh: no JSON here")
+        return 0
+    if mode == "slow":
+        time.sleep(10)
+        mode = "merged"
+    states = {"merged": ("pr", "MERGED"), "open": ("pr", "OPEN"), "issue-closed": ("issue", "CLOSED")}
+    if mode in states and shape and argv[0] == states[mode][0]:
+        print(json.dumps({"state": states[mode][1]}))
+        return 0
+    if argv[:1] == ["issue"]:
+        print("GraphQL: Could not resolve to an issue or pull request with the number of %s." % number,
+              file=sys.stderr)
+    else:
+        print("no pull requests found for %s" % target, file=sys.stderr)
+    return 1
+
+
+def run(words):
+    calls, mode, target, argv = words[0], words[1], words[2], words[3:]
+    log(calls, {"event": "start", "argv": argv})
+    code = answer(mode, target, argv)
+    log(calls, {"event": "end"})
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(run(sys.argv[1:]))

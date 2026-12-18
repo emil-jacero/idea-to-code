@@ -1,0 +1,41 @@
+idea: "A heron counts the fish of the pond once a day"
+idea_history: []
+claims: []
+critical: []
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-11-02T09:10:00Z"
+    question: "Which mark does the heron use to keep the count?"
+    background: "The heron keeps the count from one dawn to the next."
+    options:
+      a: "A tally on a stone"
+      b: "A notch in a reed"
+    pros: null
+    cons:
+      b: "A reed breaks in the wind"
+    recommended: null
+    reason: "A stone keeps the tally through rain."
+    stakes: "A lost tally means a day with no count."
+    stopped: "The heron waited for the rain to stop."
+    holds_up: "The count of the frogs waits on this mark."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: "The stone sits by the nest."
+      by: "agent"
+      rule: null
+      at: "2026-11-02T09:10:00Z"
+    thoughts: "A mark the heron can read from the air is best."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null

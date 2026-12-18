@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""A slow stub `gh` for the budget tests of the state stamp (fix round 1 of context-capture). It reaches no network.
+
+The tests name it by CONTEXT_GH as several words, which the extractor splits and runs with no shell:
+
+    <python> -I -S <this file> <calls file> <seconds>
+
+and the extractor adds the words of its own call, such as `pr view <N> --repo <owner/repo> --json state`. Each
+call appends one JSON line `{"event": "start", "at": <time.time()>, "argv": [...]}` to the calls file, sleeps for
+<seconds>, prints {"state": "MERGED"} for a `pr view` call (as `gh ... --json state` does, in upper case), appends
+one line `{"event": "end", "at": <time.time()>}` and exits 0. Any other call exits 1 after the same sleep. A call
+that is stopped from outside leaves no `end` line.
+"""
+import json
+import sys
+import time
+
+
+def log(calls, entry):
+    with open(calls, "a", encoding="utf-8") as f:
+        f.write(json.dumps(entry) + "\n")
+        f.flush()
+
+
+def run(words):
+    calls, seconds, argv = words[0], float(words[1]), words[2:]
+    log(calls, {"event": "start", "at": time.time(), "argv": argv})
+    time.sleep(seconds)
+    code = 1
+    if argv[:2] == ["pr", "view"]:
+        print(json.dumps({"state": "MERGED"}))
+        code = 0
+    log(calls, {"event": "end", "at": time.time()})
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(run(sys.argv[1:]))

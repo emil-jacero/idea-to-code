@@ -1,10 +1,10 @@
 # The run folder
 
-A **run** is one piece of work on its way through the four step commands: idea, build, verify and ship. Its **run folder** holds the working files of the run that no commit carries, and `run.yaml`, the state of the run. No other run writes into it. Read this file when a step command names the run folder, or when a side step of a run needs its folder.
+A **run** is one piece of work on its way through the four step commands: idea, build, verify and ship. Its **run folder** holds the working files of the run that no commit carries, and `log.jsonl`, the log of the run: its questions, decisions, claims and events, which the skill `idea-to-code:context` writes and reads. No other run writes into it. Read this file when a step command names the run folder, or when a side step of a run needs its folder.
 
 ## The name
 
-`<name>` is the kebab form of the run name, a short title of at most 3 words and 24 characters, that `ledger.py name` prints. The Idea phase takes the run name as its first act and checks it with `ledger.py name --new`. With the Inbox switch on, the Idea phase creates the thread with that name before it makes the run folder. The change takes the run name, so build and verify find the run folder under it. Only a part of a cut run takes a name of its own, and the write stage then gives its run folder that name (The rename at the write stage).
+`<name>` is the kebab form of the run name, a short title of at most 3 words and 24 characters, that `context-print name --title "<title>"` prints. The Idea phase takes the run name as its first act and checks it with `context-print name --title "<title>" --new`. With the Inbox switch on, the Idea phase creates the thread with that name before it makes the run folder. The change takes the run name, so build and verify find the run folder under it. Only a part of a cut run takes a name of its own, and the write stage then gives its run folder that name (The rename at the write stage).
 
 ## Find the run folder
 
@@ -21,7 +21,7 @@ echo "Run folder: $N"
 
 `P` is the project part: the full path of `M` with each `/` turned into `-`. Two checkouts at different paths give two projects, also when their folders have one name. The run folder `N` stands under the home folder of the person, outside every checkout and every linked worktree, so the lines write nothing in the repo.
 
-Use the full path of the `Run folder:` line for every read and write of the run. When that folder holds no `run.yaml` (it does not exist, or holds only a ledger that the owner moved there by hand), create it with `mkdir -p`, then run `ledger.py event` with `--event started` for this step command: it writes `run.yaml` with `name`, `created` and that event, and a new run has no run in work to check. Done when the `Run folder:` line is printed and the folder holds `run.yaml`.
+Use the full path of the `Run folder:` line as `--run` of every command of the context skill. When that folder holds no `log.jsonl`, create the folder with `mkdir -p`, then run `context-print resume` and `context-record add event --kind started --step <step>` for this step command: the event is the first record of the log, and a new run has no run in work to check. Done when the `Run folder:` line is printed and the folder holds `log.jsonl`.
 
 ## A run from before the update
 
@@ -38,11 +38,17 @@ The lines do not touch `.i2c/.gitignore` of an earlier version. The owner remove
 
 ## List the runs
 
-To list the runs that hold a ledger, in the new place and in the old place, run the first line of Find the run folder and this line in one shell call. It prints each run name once; a run that stands in both places is listed once:
+To list the runs that hold a log, in the new place and in the old place, run the first line of Find the run folder and this line in one shell call. It prints each run name once; a run that stands in both places is listed once:
 
 ```sh
-P=$(printf '%s' "$M" | tr / -); for D in "$HOME/.i2c/runs/$P" "$M/.i2c/runs"; do for F in "$D"/*/questions.yaml; do [ -f "$F" ] && basename "${F%/*}"; done; done | sort -u
+P=$(printf '%s' "$M" | tr / -); for D in "$HOME/.i2c/runs/$P" "$M/.i2c/runs"; do for F in "$D"/*/log.jsonl; do [ -f "$F" ] && basename "${F%/*}"; done; done | sort -u
 ```
+
+A run waits for the write stage when its `Last event:` line, from `context-print resume`, names the step `idea` and a kind other than `ended`. With one such run and no name in the input, the write stage takes it. With several, it asks the owner one question that lists them.
+
+## A run with an old ledger
+
+A run at work from before the log holds an old ledger and an old run file. Run `context-convert` once for it, as the `idea-to-code:context` skill says, and go on from the log. The step command that resumes it writes a new `started` event, and the converted events stay as the converter wrote them.
 
 ## A run of the workspace
 
@@ -52,7 +58,7 @@ A run of the workspace (`WORKSPACE.md`) has a run folder like any run, and it ne
 M=$(pwd -P); P=$(printf '%s' "$M" | tr / -); N="$HOME/.i2c/runs/$P/<name>"; mkdir -p "$N"; echo "Run folder: $N"
 ```
 
-The run folder of a run of the workspace holds `run.yaml` and the ledger `questions.yaml`, and the rest of this file holds for it (A run in work, the layout, `run.yaml`). The run writes no change folder, so the write stage does not move the ledger and the run folder is not renamed: the ledger of a run of the workspace stays in its run folder.
+The run folder of a run of the workspace holds `log.jsonl`, and the rest of this file holds for it (A run in work, the layout, The events). The run writes no change folder, so its write stage runs no `check --change`, writes no `decisions.md` and renames no run folder: the log stays in its run folder.
 
 ### The thread of a run of the workspace
 
@@ -63,11 +69,10 @@ The thread of a run of the workspace carries the run name, a short title with no
 ```text
 <home>/.i2c/
   runs/<project>/<name>/
-    run.yaml
-    questions.yaml      until the write stage moves it
+    log.jsonl           the log of the run, never moved
     evidence/<nn>-<name>/   until the write stage moves it
     captures/           until the write stage writes them
-    inbox/<thread id>.json   the full read of a thread, saved at each pull
+    inbox/<thread id>.jsonl   the raw lines of a linked thread, from `context-inbox`
     compactions/        one file per compaction, from the hook after a compaction
     scratch/<name>/
   research/<project>/<name>/
@@ -75,64 +80,56 @@ The thread of a run of the workspace carries the run name, a short title with no
 
 `<home>` is the home folder of the person, and `<project>` is `P` of Find the run folder. The folder stands outside every repo, so no repo needs a `.gitignore` line for it.
 
-This file holds the rules of `run.yaml`, and of `evidence/` and `scratch/` (The folder of a side step). Each other entry has its rules in the file of the step or the skill that writes it. The hook after a compaction writes `compactions/`, and nothing removes its files.
+This file holds the rules of the events, and of `evidence/` and `scratch/` (The folder of a side step). The context skill holds the rules of the log, and each other item has its rules in the file of the step or the skill that writes it. The hook after a compaction writes `compactions/`, and nothing removes its files.
 
-## run.yaml
+## The events
 
-```yaml
-name: "upload-retries"
-created: 2026-12-02T10:00:00Z
-autonomy:              # optional, written by ledger.py autonomy set
-  value: run           # step | run
-  source: owner        # owner | thread
-thread:                # optional, written by ledger.py thread
-  name: "Upload retries"
-  id: "msg_01"         # or null while the id is not known
-events:
-  - at: 2026-12-02T10:00:00Z
-    step: idea           # idea | build | verify | ship
-    event: started       # started | ended | stopped
-    note: null           # for stopped: what the run waits for
-    session: "3f2b8c1e-7a4d-4e2b-9c1f-0d5e6a7b8c9d"   # id of the session that wrote the event, or null
-```
+The state of a run is its `event` records. Each is written with `context-record add event`, never by hand, and none changes or goes: the newest event whose kind is `started`, `ended` or `stopped` is the state of the run, and `context-print resume` prints it as `Last event:`.
 
-`created` is a fixed fact, and `name` changes only at The rename at the write stage. `events` is the last key. `autonomy` holds how far the run goes alone, and `ledger.py autonomy set` writes it before `events`. `thread` holds the name and the id of the Inbox thread of the run, and `ledger.py thread` writes it before `events`; a run from before the update holds none. `part` holds `number`, `of` and `after` of a change that is a part of a cut run, and `ledger.py part` writes it before `events`. `ledger.py` of the `idea-to-code:ledger` skill is the only writer of `run.yaml`: `event` appends one event at the end, takes the time from its clock and the `session` from `CLAUDE_CODE_SESSION_ID` (`null` when it is not set), and parses the file after the write. No one edits the file by hand, and no event is changed or deleted. The last event is the state of the run.
+- `--kind started --step <step>`: the step command starts, after the check of A run in work. `<step>` is `idea`, `build`, `verify` or `ship`.
+- `--kind ended --step <step>`: the last step of the step command is done.
+- `--kind stopped --step <step> --note "<text>"`: the step command ends before its last step. The note says what the run waits for: a gate that waits for the owner, a blocked build, a question that the owner has not answered, the step that the owner named next.
+- `--kind autonomy --value step|run`: the value of the run, as `AUTONOMY.md` says.
+- `--kind thread --thread <thread id> --name "<thread name>"`: the Inbox thread of the run, written at the first send, as the `idea-to-code:inbox` skill says. A run from before the log holds none.
+- `--kind rename --name <change>` and `--kind part --number <n> --of <total> [--after <change before it>]`: The rename at the write stage.
 
-- `started`: the step command starts, after the check of A run in work.
-- `ended`: the last step of the step command is done.
-- `stopped`: the step command ends before its last step. `note` says what the run waits for: a gate that waits for the owner, a blocked build, a question that the owner has not answered, the step that the owner named next.
-
-Each run of a step command runs `event` for one `started`, and when it ends, for one `ended` or one `stopped`. `stopped` needs `--note`. A step command that goes on in the same session after its `stopped` (the owner answers a gate there) runs `event` for a new `started` first. Done when `event` exits 0.
+Pass `--session "$CLAUDE_CODE_SESSION_ID"` to `started` and `stopped`, so that a hook finds the events of a session. Each run of a step command writes one `started`, and when it ends one `ended` or one `stopped`. A step command that goes on in the same session after its `stopped` (the owner answers a gate there) writes a new `started` first. Done when `context-record add event` exits 0.
 
 ## A run in work
 
-Before any other write of the step command, read the last event of `run.yaml`. When it is `ended` or `stopped`, run `event` for `started` and go on. When it is `started`, another session can be at work on the run, or a session ended with no event. Only the owner knows which. Put one question to the owner, in the form of The question in [SKILL.md](SKILL.md): go on, or stop. Give the time and the step of that event in the background, and recommend stop.
+Before any other write of the step command, run `context-print resume` and read its `Last event:` line. When it is `ended` or `stopped`, write a `started` event and go on. When it is `started`, another session can be at work on the run, or a session ended with no event. Only the owner knows which. Put one question to the owner, in the form of The question in [SKILL.md](SKILL.md): go on, or stop. Give the time and the step of that event in the background, and recommend stop.
 
 - Stop: write nothing, and end the step command.
-- Go on: run `event` for a new `started`, and run the steps.
+- Go on: write a new `started` event, and run the steps.
 
-The question comes before any write, so it gets no ledger entry.
+The question comes before any write, so it gets no `question` record.
 
 ## The folder of a side step
 
 A **side step** is a research run or a prototype that a step command starts to settle a fact. The session that runs the step command names the folder of each side step; the side step never picks a number or a name. Before the side step starts:
 
-1. Pick kept or temporary. A side step that settles an entry of the ledger or a claim is kept. Every other side step is temporary, for example background reading that the owner asked for.
+1. Pick kept or temporary. A side step that settles a question, a decision or a claim of the log is kept. Every other side step is temporary, for example background reading that the owner asked for.
 2. Create the folder with `mkdir`, with no `-p` on its last part, so that a name that exists fails. `<name>` is a short name of the side step in kebab-case.
-   - Kept: `evidence/<nn>-<name>/` in the folder that holds the ledger: the run folder until the write stage has moved the ledger, the change folder after that. `<nn>` is the next free two-digit number of that `evidence/` folder, `01` in an empty one. When `mkdir` fails, take the next number.
+   - Kept: `evidence/<nn>-<name>/` in the run folder until the write stage has moved the evidence, in the change folder after that. `<nn>` is the next free two-digit number of that `evidence/` folder, `01` in an empty one. When `mkdir` fails, take the next number.
    - Temporary: `scratch/<name>/` in the run folder.
-3. For a kept folder, write its path, relative to the folder that holds the ledger (`evidence/03-retry-backoff`), into the `--evidence` of the entry that the side step settles, or into the `--source` of the claim.
+3. For a kept folder, write its path, relative to the folder that holds `evidence/` (`evidence/03-retry-backoff`), into the `--evidence` of the question or the decision that the side step settles, or into the `source` of the claim.
 4. Give the side step the full path of the folder in its brief.
 
 Done when the folder exists and the brief names its full path.
 
-The side step writes its files only into that folder. It writes no ledger entry and commits nothing. When it reports, the session writes the finding into the ledger. Several side steps of one run can be at work at once, each in its own folder.
+The side step writes its files only into that folder. It writes no record of the log and commits nothing. When it reports, the session writes the finding into the log. Several side steps of one run can be at work at once, each in its own folder.
 
-When a later entry or claim cites a folder under `scratch/`, move that folder into `evidence/` under the next free number, as step 2 says for a kept folder, and write the new path into the claim with `claim update`, or into the `--evidence` of the entry that cites it. A folder under `scratch/` that nothing cites stays in the run folder: the write stage moves only `evidence/`.
+When a later record cites a folder under `scratch/`, move that folder into `evidence/` under the next free number, as step 2 says for a kept folder, and write the new path into a later `claim` that names the old one, or into the `--evidence` of the record that cites it. A folder under `scratch/` that nothing cites stays in the run folder: the write stage moves only `evidence/`.
 
 ## The rename at the write stage
 
-The change takes the kebab form of the run name, and the run folder keeps its name. Only a part of a cut run takes a name of its own: the write stage renames the run folder to the change name for it, after the change name is fixed and before its next write to the run: `mv "<run folder>" "<parent of the run folder>/<change>"` (the parent is `${N%/*}` of Find the run folder), and run `ledger.py rename --run <run folder> --name <change>` (the `rename` command sets `name` in `run.yaml`), and records the part with `ledger.py part --run <run folder> --number <n> --of <total> [--after <change before it>]`. The events stay as they are. When a folder of the change name exists already, rename nothing, and put it to the owner as one question in the form of The question. Done when the run folder is named `<change>` in the same parent, and no folder of the first name is left. The thread and the Board card keep the run name, as the `idea-to-code:inbox` skill says.
+The change takes the kebab form of the run name, and the run folder keeps its name. Only a part of a cut run takes a name of its own: the write stage renames the run folder to the change name for it, after the change name is fixed and before its next write to the run:
+
+1. `mv "<run folder>" "<parent of the run folder>/<change>"` (the parent is `${N%/*}` of Find the run folder). The log goes with the folder, and no file moves out of it.
+2. With the new path as `--run`, write `context-record add event --kind rename --name <change>`.
+3. With the same path, write the part: `context-record add event --kind part --number <n> --of <total> [--after <change before it>]`.
+
+The earlier events stay as they are. When a folder of the change name exists already, rename nothing, and put it to the owner as one question in the form of The question. Done when the run folder is named `<change>` in the same parent, no folder of the first name is left, and the log holds the `rename` event. The thread and the Board card keep the run name, as the `idea-to-code:inbox` skill says.
 
 ## The run folder stays
 

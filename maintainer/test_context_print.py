@@ -5,6 +5,7 @@ words of the idea. The fixture log is maintainer/fixtures/context/resume-one-ide
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -173,6 +174,126 @@ class ResumeFullTest(unittest.TestCase):
             found = out.find(word, position)
             self.assertNotEqual(found, -1, "%r missing, or out of order, in:\n%s" % (word, out))
             position = found + len(word)
+
+
+INBOX_RUN = os.path.join(ROOT, "maintainer", "fixtures", "context", "resume-inbox")
+
+
+class ResumeInboxTest(unittest.TestCase):
+    """Slice S12 of context-inbox: the part of `resume` that the Inbox brought.
+
+    The fixture run folder resume-inbox holds a log and an `inbox-cursor.json` whose `seq` is 41.
+    Before the newest `event` (a `stopped`), the Inbox brought an answer to "Which battery powers
+    the trap?" and a reaction "Thanks". After it, the Inbox brought an answer "A steel clamp" to
+    "Which camera mounts on the fence post?" and a reaction "Looks good", and the chat brought an
+    answer to "Which colour is the trap case?". Every question is settled, so no other part of
+    `resume` names one. The spec fixes no layout: a test finds a record by a word of it and reads
+    the line that holds it."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.run_dir = os.path.join(self.tmp.name, "my-run")
+
+    def env(self):
+        env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_SESSION_ID"}
+        env["HOME"] = self.tmp.name
+        return env
+
+    def resume(self):
+        done = subprocess.run([sys.executable, PRINT, "resume", "--run", self.run_dir],
+                              capture_output=True, text=True, env=self.env(), cwd=self.tmp.name)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout
+
+    def inbox_run(self):
+        shutil.copytree(INBOX_RUN, self.run_dir)
+        return self.resume()
+
+    def line_with(self, out, word):
+        lines = [ln for ln in out.splitlines() if word in ln]
+        self.assertTrue(lines, "no line holds %r in:\n%s" % (word, out))
+        return lines[0]
+
+    def test_the_inbox_answer_is_listed_with_its_question(self):
+        out = self.inbox_run()
+        line = self.line_with(out, "Which camera mounts on the fence post?")
+        self.assertIn("A steel clamp", line)
+        self.assertIn("answer", line.lower())
+
+    def test_the_inbox_reaction_is_listed(self):
+        out = self.inbox_run()
+        line = self.line_with(out, "Looks good")
+        self.assertIn("reaction", line)
+
+    def test_the_last_seq_of_the_cursor_file_is_shown(self):
+        out = self.inbox_run()
+        lines = [ln for ln in out.splitlines() if "seq" in ln.lower() and re.search(r"\b41\b", ln)]
+        self.assertTrue(lines, "no line shows the seq 41 in:\n%s" % out)
+
+    def test_only_what_the_inbox_brought_after_the_newest_event_is_listed(self):
+        out = self.inbox_run()
+        self.line_with(out, "Which camera mounts on the fence post?")
+        self.line_with(out, "Looks good")
+        self.assertNotIn("Which battery powers the trap?", out)
+        self.assertNotIn("Thanks", out)
+
+    def test_an_answer_from_the_chat_after_the_newest_event_is_not_listed(self):
+        out = self.inbox_run()
+        self.line_with(out, "Which camera mounts on the fence post?")
+        self.assertNotIn("Which colour is the trap case?", out)
+
+    def test_a_run_with_a_cursor_file_does_not_say_the_inbox_was_not_read(self):
+        out = self.inbox_run()
+        self.assertIn("Looks good", out)
+        self.assertNotIn("inbox was not read", out.lower())
+
+    def test_the_inbox_was_not_read_when_the_run_holds_no_cursor_file(self):
+        os.makedirs(self.run_dir)
+        shutil.copy(FIXTURE, os.path.join(self.run_dir, "log.jsonl"))
+        out = self.resume()
+        self.assertIn(IDEA, out)
+        self.assertIn("inbox was not read", out.lower())
+
+
+INBOX_STATUS_RUN = os.path.join(ROOT, "maintainer", "fixtures", "context", "resume-inbox-status")
+FAULT_WHY = "answered card msg-c2/k-fence matches no question of the run"
+
+
+class ResumeInboxStatusTest(unittest.TestCase):
+    """Fix round after verify pass 2 of context-inbox, finding 2, slice S12: a `status` from the
+    Inbox shows its state.
+
+    The fixture run folder resume-inbox-status holds a log and an `inbox-cursor.json` whose `seq` is
+    41. After the newest `event` (a `stopped`), the Inbox brought a `status` `sent` for the card of
+    "Which gate does the trap face?" and a `status` `fault` with part `inbox` and the `why`
+    FAULT_WHY; then the chat answered that question, so no other part of `resume` names it and no
+    other word of the output is `sent` or `fault`. The spec fixes no layout: a test finds a record by
+    a word of it and reads the line that holds it."""
+
+    setUp = ResumeInboxTest.setUp
+    env = ResumeInboxTest.env
+    resume = ResumeInboxTest.resume
+    line_with = ResumeInboxTest.line_with
+
+    def status_run(self):
+        shutil.copytree(INBOX_STATUS_RUN, self.run_dir)
+        return self.resume()
+
+    def test_a_sent_status_from_the_inbox_shows_its_state(self):
+        """Fails when `resume` lists a `status` from the Inbox by its type alone (`status status`), so the state `sent` is not shown."""
+        # Scenario "A status from the Inbox shows its state": `resume` lists the `status` `sent` with
+        # its state.
+        out = self.status_run()
+        self.assertRegex(out, r"(?m)^.*\bsent\b.*$")
+
+    def test_a_fault_from_the_inbox_shows_its_state_and_its_why(self):
+        """Fails when `resume` lists a `status` fault from the Inbox without its state `fault` or without its `why`."""
+        # Scenario "A status from the Inbox shows its state": `resume` lists the `status` `fault` with
+        # its state and its `why`.
+        out = self.status_run()
+        line = self.line_with(out, FAULT_WHY)
+        self.assertRegex(line, r"\bfault\b")
 
 
 REPO_TEXT = "version: 1\nglobal:\n  plannotator: on\n%srepo:\n  specs: on\n  side_steps: on\n  gates:\n    plan: on\n    result: on\n"
@@ -438,7 +559,25 @@ class DecisionsTest(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.tmp.name, "nowhere")))
 
     def test_the_print_holds_the_why_but_no_quote_and_no_text_of_a_want(self):
-        out = self.printed()
+        """Scenario: No message text beyond the quotes
+        Fails when: the decisions print leaves out the why or the note of an owner answer, or holds
+        the quote of the answer or a text or quote of the `want`.
+        """
+        # Slice S17 of context-reconcile: the answer of `Which store holds the sightings?` also holds
+        # a note, in a copy of the fixture, so the print must show the note beside the why.
+        note = "Owner note about the store index"
+        with open(DECISIONS_LOG, encoding="utf-8") as handle:
+            records = [json.loads(line) for line in handle if line.strip()]
+        for record in records:
+            if record["id"] == "r-ansarchaaaaa":
+                record["body"]["note"] = note
+        noted = os.path.join(self.tmp.name, "decisions-noted.jsonl")
+        with open(noted, "w", encoding="utf-8") as handle:
+            handle.write("".join(json.dumps(record) + "\n" for record in records))
+        done = self.decisions(log=noted)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        out = done.stdout
+        self.assertIn(note, out)
         self.assertIn("Queries need an index", out)
         self.assertNotIn("Owner quote about the store", out)
         self.assertNotIn("Owner quote about cameras", out)
@@ -784,6 +923,386 @@ class CardsTest(unittest.TestCase):
         done = self.cards()
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(len(self.blocks(done.stdout)), 1)
+
+
+# Slice S15 of context-reconcile: the prints `name` and `block`, run as commands (seam: The context
+# commands of the interface sheet of design.md). Expected values come from the delta spec
+# context-print of the change and the interface sheet.
+#
+# Assumptions:
+# - A refusal of `name` may stand on standard output or standard error: a test reads both for the
+#   limit or the place, and wants no line of standard output that is the kebab form.
+# - The project of a run folder is `<home>/.i2c/runs/<primary checkout, each slash a dash>/`, as the
+#   compaction hook and `context-capture` find it; the print names it from `<home>/`.
+# - `block` on a folder that does not exist names that folder on standard error, as every other
+#   print of `context-print` does for a missing run folder (`no run folder: <path>`).
+# - The scratch log of a `block` test is written with `context-record add event`, as a session
+#   writes it.
+
+def _scratch_env(home):
+    env = {k: v for k, v in os.environ.items()
+           if not k.startswith("GIT_") and k not in ("CLAUDE_CODE_SESSION_ID", "CONTEXT_NOW")}
+    env["HOME"] = home
+    return env
+
+
+class NameCase(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = os.path.realpath(tmp.name)
+        self.home = os.path.join(self.tmp, "home")
+        os.makedirs(self.home)
+        self.repo = None
+
+    def name(self, title, *extra, cwd=None):
+        return subprocess.run([sys.executable, PRINT, "name", "--title", title, *extra],
+                              capture_output=True, text=True, env=_scratch_env(self.home),
+                              cwd=cwd or self.tmp)
+
+    def out(self, done):
+        return done.stdout + done.stderr
+
+    def assertKebab(self, done, form):
+        self.assertEqual((done.returncode, done.stdout.strip()), (0, form), self.out(done))
+
+    def assertRefused(self, done, *parts, form=None):
+        self.assertEqual(done.returncode, 1, self.out(done))
+        for part in parts:
+            self.assertIn(part, self.out(done))
+        if form is not None:
+            self.assertNotIn(form, [ln.strip() for ln in done.stdout.splitlines()],
+                             "a refusal prints the kebab form:\n" + self.out(done))
+
+    def git(self, *args):
+        done = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com",
+                               "-c", "commit.gpgsign=false", "-c", "init.defaultBranch=trunk", *args],
+                              capture_output=True, text=True, cwd=self.repo, env=_scratch_env(self.home))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout.strip()
+
+    def make_repo(self):
+        """A scratch git repo with one commit on the branch `trunk`."""
+        self.repo = os.path.join(self.tmp, "repo")
+        os.makedirs(self.repo)
+        self.git("init", "-q")
+        with open(os.path.join(self.repo, "README.md"), "w", encoding="utf-8") as handle:
+            handle.write("A heron counter.\n")
+        self.git("add", "README.md")
+        self.git("commit", "-q", "-m", "first")
+        return self.git("rev-parse", "HEAD")
+
+    def project_runs(self):
+        """The folder of the run folders of the project, and its form from `<home>/`."""
+        project = os.path.realpath(self.repo).replace("/", "-")
+        return (os.path.join(self.home, ".i2c", "runs", project),
+                "<home>/.i2c/runs/%s" % project)
+
+
+class NameFormTest(NameCase):
+    """Requirement: The name print checks a run name and gives its kebab form."""
+
+    def test_a_short_run_name(self):
+        """Scenario: A short run name
+        Fails when: `context-print name --title "PR Rewrite"` does not print `pr-rewrite` alone, or
+        exits other than 0 (the print has no `name` yet).
+        """
+        self.assertKebab(self.name("PR Rewrite"), "pr-rewrite")
+
+    def test_a_run_name_with_other_characters(self):
+        """Scenario: A run name with other characters
+        Fails when: the slash of `Ledger/Capture system` does not become one dash, so the print is
+        not `ledger-capture-system`, or the exit is other than 0.
+        """
+        self.assertKebab(self.name("Ledger/Capture system"), "ledger-capture-system")
+
+    def test_a_run_of_other_characters_is_one_dash_with_none_at_either_end(self):
+        """Scenario: A run name with other characters (the rule of the kebab form: each run of other
+        characters one dash, no dash at either end, folded to ASCII)
+        Fails when: `--title "(Café) -- Ölscan!"` prints other than `cafe-olscan`: two dashes for a
+        run, a dash at an end, or a letter that is not folded to ASCII.
+        """
+        self.assertKebab(self.name("(Café) -- Ölscan!"), "cafe-olscan")
+
+    def test_a_run_name_of_four_words(self):
+        """Scenario: A run name of four words
+        Fails when: `Upload retries with backoff` exits other than 1, its output does not name the
+        limit of 3 words, or the print holds the kebab form.
+        """
+        self.assertRefused(self.name("Upload retries with backoff"), "3 words",
+                           form="upload-retries-with-backoff")
+
+    def test_three_words_pass(self):
+        """Scenario: A run name of four words (the rule "at most 3 words", the side that passes)
+        Fails when: a title of exactly 3 words, `Heron count fix`, is refused.
+        """
+        self.assertKebab(self.name("Heron count fix"), "heron-count-fix")
+
+    def test_a_run_name_too_long(self):
+        """Scenario: A run name too long
+        Fails when: `Verification passes everywhere` (30 characters) exits other than 1, its output
+        does not name the limit of 24 characters, or the print holds the kebab form.
+        """
+        title = "Verification passes everywhere"
+        self.assertEqual(len(title), 30)
+        self.assertRefused(self.name(title), "24 characters", form="verification-passes-everywhere")
+
+    def test_the_edge_of_24_characters(self):
+        """Scenario: A run name too long (the rule "at most 24 characters after trimming", at each
+        side of the edge)
+        Fails when: a title of 24 characters is refused, a title of 25 characters passes, or the
+        white space around a title counts toward the limit.
+        """
+        at_limit, over = "Sighting counter rebuild", "Sighting counters rebuild"
+        self.assertEqual((len(at_limit), len(over)), (24, 25))
+        self.assertKebab(self.name(at_limit), "sighting-counter-rebuild")
+        self.assertKebab(self.name("   %s   " % at_limit), "sighting-counter-rebuild")
+        self.assertRefused(self.name(over), "24 characters", form="sighting-counters-rebuild")
+
+    def test_a_run_name_with_no_letter_or_digit(self):
+        """Scenario: A run name with no letter or digit
+        Fails when: `!!!` exits other than 1, or the output does not say that the title gives no
+        name.
+        """
+        done = self.name("!!!")
+        self.assertRefused(done)
+        self.assertRegex(self.out(done), r"(?i)gives no name")
+
+
+class NameNewTest(NameCase):
+    """Requirement: A new name is checked against the names taken."""
+
+    def test_the_name_of_a_branch(self):
+        """Scenario: The name of a branch
+        Fails when: with `--new` in a repo with a local branch `pr-rewrite`, the print exits other
+        than 1, does not name the branch `pr-rewrite`, or prints the kebab form alone.
+        """
+        self.make_repo()
+        self.git("branch", "pr-rewrite")
+        done = self.name("PR Rewrite", "--new", cwd=self.repo)
+        self.assertRefused(done, "branch", "pr-rewrite", form="pr-rewrite")
+
+    def test_a_remote_branch_holds_the_name(self):
+        """Scenario: The name of a branch (a remote branch counts as the requirement says)
+        Fails when: a remote branch `origin/pr-rewrite`, with no local branch of that name, leaves
+        the name free under `--new`.
+        """
+        head = self.make_repo()
+        self.git("update-ref", "refs/remotes/origin/pr-rewrite", head)
+        done = self.name("PR Rewrite", "--new", cwd=self.repo)
+        self.assertRefused(done, "pr-rewrite", form="pr-rewrite")
+
+    def test_the_root_names_the_checkout(self):
+        """Scenario: The name of a branch (`--root` names the checkout, by default the current folder)
+        Fails when: `--root <repo>` run from another folder does not find the branch `pr-rewrite`
+        of that repo.
+        """
+        self.make_repo()
+        self.git("branch", "pr-rewrite")
+        done = self.name("PR Rewrite", "--new", "--root", self.repo, cwd=self.tmp)
+        self.assertRefused(done, "branch", "pr-rewrite", form="pr-rewrite")
+
+    def test_the_name_of_a_run_folder(self):
+        """Scenario: The name of a run folder
+        Fails when: a run folder `pr-rewrite` of the project leaves the name free under `--new`, or
+        the output names that folder by its full path in place of `<home>/`.
+        """
+        self.make_repo()
+        runs, shown = self.project_runs()
+        os.makedirs(os.path.join(runs, "pr-rewrite"))
+        done = self.name("PR Rewrite", "--new", cwd=self.repo)
+        self.assertRefused(done, shown + "/pr-rewrite", form="pr-rewrite")
+        self.assertNotIn(self.home, self.out(done))
+
+    def test_an_active_change_folder_holds_the_name(self):
+        """Scenario: An archived change folder (the other side: an active change folder counts)
+        Fails when: a change folder `openspec/changes/pr-rewrite` leaves the name free under `--new`,
+        or the output does not name that folder.
+        """
+        self.make_repo()
+        os.makedirs(os.path.join(self.repo, "openspec", "changes", "pr-rewrite"))
+        done = self.name("PR Rewrite", "--new", cwd=self.repo)
+        self.assertRefused(done, "openspec/changes/pr-rewrite", form="pr-rewrite")
+
+    def test_a_free_name(self):
+        """Scenario: A free name
+        Fails when: with `--new` in a repo where no branch, no change folder and no run folder holds
+        `pr-rewrite`, the print is not `pr-rewrite` or the exit is other than 0.
+        """
+        self.make_repo()
+        runs, _shown = self.project_runs()
+        os.makedirs(os.path.join(runs, "upload-retries"))
+        self.git("branch", "upload-retries")
+        self.assertKebab(self.name("PR Rewrite", "--new", cwd=self.repo), "pr-rewrite")
+
+    def test_the_form_only(self):
+        """Scenario: The form only
+        Fails when: without `--new`, a branch `pr-rewrite` makes the print refuse the name, or the
+        print is not `pr-rewrite` with exit 0.
+        """
+        self.make_repo()
+        self.git("branch", "pr-rewrite")
+        self.assertKebab(self.name("PR Rewrite", cwd=self.repo), "pr-rewrite")
+
+    def test_an_archived_change_folder(self):
+        """Scenario: An archived change folder
+        Fails when: a change folder under `openspec/changes/archive/` counts as taken, so `--new`
+        refuses `pr-rewrite` or exits other than 0.
+        """
+        self.make_repo()
+        os.makedirs(os.path.join(self.repo, "openspec", "changes", "archive", "pr-rewrite"))
+        self.assertKebab(self.name("PR Rewrite", "--new", cwd=self.repo), "pr-rewrite")
+
+    def test_the_limits_hold_with_new(self):
+        """Scenario: A run name of four words (the limits hold under `--new` too)
+        Fails when: with `--new`, a title of four words is not refused by the limit of 3 words.
+        """
+        self.make_repo()
+        self.assertRefused(self.name("Upload retries with backoff", "--new", cwd=self.repo), "3 words",
+                           form="upload-retries-with-backoff")
+
+
+class BlockTest(unittest.TestCase):
+    """Requirement: The block print gives the box of a pull request."""
+
+    NOTE = "> [!NOTE]"
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = tmp.name
+        self.run_dir = os.path.join(self.tmp, "runs", "pr-rewrite")
+        os.makedirs(self.run_dir)
+
+    def record(self, *args, run=None):
+        done = subprocess.run([sys.executable, RECORD, "add", "event", "--run", run or self.run_dir, *args],
+                              capture_output=True, text=True, env=_scratch_env(self.tmp), cwd=self.tmp)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    def thread(self, name=None, ident=None, run=None):
+        args = ["--kind", "thread"]
+        if name is not None:
+            args += ["--name", name]
+        if ident is not None:
+            args += ["--thread", ident]
+        self.record(*args, run=run)
+
+    def part(self, number, total, after=None):
+        args = ["--kind", "part", "--number", str(number), "--of", str(total)]
+        if after is not None:
+            args += ["--after", after]
+        self.record(*args)
+
+    def block(self, *extra, run=None):
+        return subprocess.run([sys.executable, PRINT, "block", "--run", run or self.run_dir, *extra],
+                              capture_output=True, text=True, env=_scratch_env(self.tmp), cwd=self.tmp)
+
+    def box(self, *extra, run=None):
+        done = self.block(*extra, run=run)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        return done.stdout.splitlines()
+
+    def test_a_run_with_a_thread(self):
+        """Scenario: A run with a thread
+        Fails when: the box of a run whose log holds a `thread` event named `PR Rewrite` and no
+        `part` event is not the two lines `> [!NOTE]` and `> **Thread:** PR Rewrite`.
+        """
+        self.record("--kind", "started", "--step", "idea")
+        self.thread("PR Rewrite", "msg_01")
+        self.assertEqual(self.box(), [self.NOTE, "> **Thread:** PR Rewrite"])
+
+    def test_a_part_after_the_first(self):
+        """Scenario: A part after the first
+        Fails when: with `--after-pr 58` on a run whose thread is `Ledger/Capture system` and whose
+        part is 4 of 6, the second line is not `> **Thread:** Ledger/Capture system · **Part:** 4 of
+        6, after #58`.
+        """
+        self.thread("Ledger/Capture system")
+        self.part(4, 6, "context-artifacts")
+        self.assertEqual(self.box("--after-pr", "58"),
+                         [self.NOTE, "> **Thread:** Ledger/Capture system \u00b7 **Part:** 4 of 6, after #58"])
+
+    def test_the_first_part(self):
+        """Scenario: The first part
+        Fails when: on a run whose part is 1 of 6, the second line does not end with `**Part:** 1 of
+        6`, or it holds an `after`.
+        """
+        self.thread("PR Rewrite")
+        self.part(1, 6)
+        lines = self.box()
+        self.assertEqual(lines[0], self.NOTE)
+        self.assertTrue(lines[1].endswith("**Part:** 1 of 6"), lines)
+        self.assertNotIn("after", lines[1])
+
+    def test_the_first_part_takes_no_number_before_it(self):
+        """Scenario: The first part (the rule "after #<number> for a part above 1", at part 1 with
+        `--after-pr`)
+        Fails when: `--after-pr 58` on a run whose part is 1 of 6 adds an `after` to the line.
+        """
+        self.thread("PR Rewrite")
+        self.part(1, 6)
+        self.assertEqual(self.box("--after-pr", "58"),
+                         [self.NOTE, "> **Thread:** PR Rewrite \u00b7 **Part:** 1 of 6"])
+
+    def test_no_thread(self):
+        """Scenario: No thread
+        Fails when: on the run folder `upload-retries`, whose log holds no `thread` event, the
+        second line is not `> **Run:** upload-retries`.
+        """
+        run = os.path.join(self.tmp, "runs", "upload-retries")
+        os.makedirs(run)
+        self.record("--kind", "started", "--step", "idea", run=run)
+        self.assertEqual(self.box(run=run), [self.NOTE, "> **Run:** upload-retries"])
+
+    def test_a_thread_with_no_name(self):
+        """Scenario: A thread with no name
+        Fails when: the newest `thread` event holds an id and no name, an older one holds the name
+        `PR Rewrite`, and the second line is not `> **Thread:** PR Rewrite`.
+        """
+        self.thread("PR Rewrite", "msg_01")
+        self.thread(ident="msg_02")
+        self.assertEqual(self.box(), [self.NOTE, "> **Thread:** PR Rewrite"])
+
+    def test_the_newest_named_thread_holds(self):
+        """Scenario: A thread with no name (the newest `thread` event that holds a name holds)
+        Fails when: of two `thread` events with a name, the box takes the older name.
+        """
+        self.thread("Old Heron")
+        self.thread("PR Rewrite")
+        self.assertEqual(self.box(), [self.NOTE, "> **Thread:** PR Rewrite"])
+
+    def test_the_newest_part_holds(self):
+        """Scenario: A part after the first (the newest `part` event holds)
+        Fails when: of a `part` event 1 of 6 and a newer one 4 of 6, the box takes the older part.
+        """
+        self.thread("PR Rewrite")
+        self.part(1, 6)
+        self.part(4, 6, "context-artifacts")
+        self.assertEqual(self.box("--after-pr", "58"),
+                         [self.NOTE, "> **Thread:** PR Rewrite \u00b7 **Part:** 4 of 6, after #58"])
+
+    def test_a_part_with_no_number_before_it(self):
+        """Scenario: A part with no number before it
+        Fails when: without `--after-pr` on a run whose part is 4 of 6, the print exits other than 1
+        or prints anything on standard output.
+        """
+        self.thread("PR Rewrite")
+        self.part(4, 6, "context-artifacts")
+        done = self.block()
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(done.stdout, "")
+
+    def test_no_run_folder_for_the_box(self):
+        """Scenario: No run folder for the box
+        Fails when: `block` on a folder that does not exist exits other than 2, prints anything on
+        standard output, or does not name that folder on standard error (a print with no `block`
+        exits 2 too, as an unknown subcommand, and names no folder).
+        """
+        gone = os.path.join(self.tmp, "runs", "no-such-run")
+        done = self.block(run=gone)
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertEqual(done.stdout, "")
+        self.assertIn(gone, done.stderr)
 
 
 if __name__ == "__main__":

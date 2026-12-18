@@ -5,18 +5,28 @@
                               [--source <kind>:<ref>] [--about <id>]... [--<field> <value>]...
                               [--body-file <file> | --body-file -]
 
-A list field takes its option again for each item. In a group field (`choice`) each sub-field option
+A list field takes its option again for each item. A boolean field is a flag
+(sets true) that may be followed by the word `true` or `false`. In a group field (`choice`) each sub-field option
 (`--pro`, `--con`) binds to the `--choice` before it. The envelope options --run, --phase, --by,
 --source and --about keep their names: a field of the same name (the `source` of a claim) is given
 in a body file. The body file is one JSON object and is not combined with field options.
 
     context-record answer <question id> --run <run folder> --by owner|agent|rule
-                          (--choice <label or letter> | --other <text>) [--why <text>] [--quote <text>]
+                          (--choice <label or letter> | --pick <label or letter or none>... | --other <text>)
+                          [--why <text>] [--quote <text>]
                           [--rule <name>] [--delegated] [--phase <phase>] [--source <kind>:<ref>]
 
 `answer` settles an open question, or one that needs a why. `--rule` is needed with `--by rule`;
 `--delegated` writes the answer by agent. An owner answer that picks another label than the
-recommended one with no `--why` is written and one line on standard error says it needs a why.
+recommended one with no `--why` is written and one line on standard error says it needs a why: the
+note of the owner's answer from the Inbox (`note`) meets that need too, and `answer` takes no `--note`.
+
+A multi-choice card (a question of the kind `multi`, written with `add question --kind multi`, a
+`--detail` after each `--choice` and `--recommended-picks` once for each recommended label) is answered
+with `--pick`, once for each ticked box (a label as written wins over a letter), or `--pick none`
+alone, or `--other`; the answer holds `picks` in the order of the boxes, or `None of these` alone. Only
+an answer by owner or a delegated answer settles a card, and a card needs no why. `--choice` goes with a
+question of one pick, `--pick` with a card: the other is refused, exit 1, with nothing written.
 
     context-record check --run <run folder> [--settled] [--claims] [--change <change folder>]
 
@@ -34,10 +44,19 @@ Exit 0 clean, 1 with findings, 2 a wrong call, no run folder or no change folder
 A `CONTEXT_NOW` or an `at` that is not in the form `YYYY-MM-DDTHH:MM:SSZ` is refused: exit 1, one line
 that names it, nothing written.
 
+An `event` of the kind `part` with a total below 2, a number outside 1 to the total, or a number above 1 with
+no `after` is refused. A `critical` takes, beside the four criteria, a name that the test strategy document of the
+repo lists under `## Criteria of a critical behaviour`, and then holds `criterion_from`; the type files hold these rules.
+
+A card (`add question --kind multi`) is refused, exit 1 with nothing written, when it has a `pro`, a `con`, a
+`recommended` or a `predicted`, no `recommended_picks`, a box labelled `None of these` in any case, a label with
+a spaced dash, two boxes with one label, a pick that is no label, or `None of these` beside another label; a
+`detail`, `recommended_picks` or `predicted_picks` on a question of another kind is refused too. The type file
+of `question` holds these rules.
+
 A question whose normalized first line equals that of an open question of the run is refused.
 Prints the new id. Exit 0 done, 1 refused, 2 a wrong call or a missing folder.
 """
-import importlib.util
 import json
 import os
 import re
@@ -97,8 +116,12 @@ def add(argv):
                 or name in group_of:
             boolean = name in fields and fields[name].get("type") == "boolean"
             if boolean and name not in ("run", "phase", "by", "source", "about"):
-                body[name] = True
-                i += 1
+                if i + 1 < len(rest) and rest[i + 1] in ("true", "false"):
+                    body[name] = rest[i + 1] == "true"
+                    i += 2
+                else:
+                    body[name] = True
+                    i += 1
                 continue
             if i + 1 >= len(rest):
                 return wrong("%s needs a value" % option)
@@ -126,6 +149,9 @@ def add(argv):
                 body.setdefault(name, []).append({first: value})
             elif fields[name].get("type") == "list":
                 body.setdefault(name, []).append(value)
+            elif fields[name].get("type") == "integer":
+                # A value that is no whole number stays a string, which the check refuses.
+                body[name] = int(value) if re.fullmatch(r"-?[0-9]+", value) else value
             else:
                 body[name] = value
         else:
@@ -143,6 +169,10 @@ def add(argv):
         for name in body:
             if name not in fields:
                 return wrong("unknown field: --%s" % name.replace("_", "-"))
+    refusal = context_core.widen_allowed(spec, body)
+    if refusal:
+        print(refusal, file=sys.stderr)
+        return 1
     if source is None:
         source = _default_source()
     problem = context_core.source_problem(source)
@@ -186,11 +216,35 @@ def _pick_label(question, choice):
     return None, labels
 
 
+def _card_picks(question, picks):
+    """The `picks` of an answer to a card in the order of its boxes, or the cause of the refusal.
+
+    Each pick is a label as written, else `none` (the box for none), else a letter. `none` stands alone."""
+    spec = context_core.types()["question"]["fields"]["choice"]
+    none = spec["label_rules"]["reserved"]
+    labels = context_core.group_labels(spec, context_core.body_of(question).get("choice"))
+    chosen = set()
+    for pick in picks:
+        if pick in labels:
+            chosen.add(pick)
+        elif pick.lower() in ("none", none.lower()):
+            chosen.add(none)
+        else:
+            label, _ = _pick_label(question, pick)
+            if label is None:
+                return None, "--pick %r is no label, no letter and not none of card %s; its labels are: %s" % (
+                    pick, question["id"], "; ".join(repr(x) for x in labels))
+            chosen.add(label)
+    if none in chosen and len(chosen) > 1:
+        return None, "--pick none (%r) stands alone: it goes beside no box" % none
+    return ([none] if none in chosen else [x for x in labels if x in chosen]), None
+
+
 def answer(argv):
     if not argv or argv[0].startswith("--"):
         return wrong("answer needs a question id")
     target, rest = argv[0], argv[1:]
-    values, delegated = {}, False
+    values, delegated, picks = {}, False, []
     names = ("run", "phase", "by", "source", "choice", "other", "why", "quote", "rule")
     i = 0
     while i < len(rest):
@@ -198,6 +252,11 @@ def answer(argv):
         if option == "--delegated":
             delegated = True
             i += 1
+        elif option == "--pick":
+            if i + 1 >= len(rest):
+                return wrong("%s needs a value" % option)
+            picks.append(rest[i + 1])
+            i += 2
         elif option.startswith("--") and option[2:] in names:
             if i + 1 >= len(rest):
                 return wrong("%s needs a value" % option)
@@ -231,11 +290,32 @@ def answer(argv):
     if target not in state.open_questions and target not in state.needs_why:
         print("question %s is settled, dropped or replaced; it takes no answer" % target, file=sys.stderr)
         return 1
-    if ("choice" in values) == ("other" in values):
-        print("give one of --choice and --other, not both and not neither", file=sys.stderr)
-        return 1
+    card = context_core.body_of(question).get("kind") == "multi"
+    if card:
+        if "choice" in values:
+            print("card %s is a multi-choice card: answer with --pick, not --choice" % target, file=sys.stderr)
+            return 1
+        if not delegated and by != "owner":
+            print("only an answer by the owner or a delegated answer settles card %s: give --by owner or "
+                  "--delegated" % target, file=sys.stderr)
+            return 1
+        if bool(picks) == ("other" in values):
+            print("give one of --pick and --other, not both and not neither", file=sys.stderr)
+            return 1
+    else:
+        if picks:
+            print("question %s is no multi-choice card: answer with --choice, not --pick" % target, file=sys.stderr)
+            return 1
+        if ("choice" in values) == ("other" in values):
+            print("give one of --choice and --other, not both and not neither", file=sys.stderr)
+            return 1
     body = {}
-    if "choice" in values:
+    if card and picks:
+        body["picks"], problem = _card_picks(question, picks)
+        if problem:
+            print(problem, file=sys.stderr)
+            return 1
+    elif "choice" in values:
         label, labels = _pick_label(question, values["choice"])
         if label is None:
             print("--choice %r is no label and no letter of question %s; its labels are: %s" % (
@@ -489,11 +569,7 @@ def _seam_findings(text):
 
 
 def _print_module():
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "context-print.py")
-    spec = importlib.util.spec_from_file_location("context_print", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return context_core.load_command("print")
 
 
 def _decisions_findings(run, change):

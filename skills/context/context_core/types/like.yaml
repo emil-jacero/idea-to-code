@@ -4,6 +4,7 @@ about: []
 fields:
   text:
     type: string
+    search: true
     required: true
   quote:
     type: string

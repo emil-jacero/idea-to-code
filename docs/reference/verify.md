@@ -241,6 +241,32 @@ adds, and skips a check that it names and that another reader runs.
 > ([The rules of every phase](README.md#the-rules-of-every-phase)): a rule of the repo guide may
 > say that a listed lead is an open finding.
 
+### Leads in the context log
+
+The debt log is the one list of leads ([Passes, finding records and the debt log](#passes-finding-records-and-the-debt-log)). The
+run's context log holds a note of each: a `lead` record that names its debt entry (see [Lead](../../GLOSSARY.md)).
+The note lets `context-print resume` and `context-search find` see the lead in the run; the debt log holds
+the lead and its state, which `debt.py list` and `debt.py close` read and write.
+
+After the report of a pass is shown, the session writes one note for each lead of the report and each item
+outside the change that got a debt entry, once, with `context-record add lead --run <run folder> --text
+"<text>" --file "<place>" --read-at <commit> --found-by "<check>" --debt D<n>`. `--read-at` is the commit at which the line of `file` was read (`git rev-parse HEAD` of the pass); `--debt` is the id of the entry in the debt log.
+The call exits 1 when `--text`, `--file` or `--found-by` is missing, or when `--file` names a line and `--read-at` is missing. Before it writes, the session runs
+`context-print resume --run <run folder>`: when a `Leads:` line names the id, the note exists and the
+session writes no second one. A lead takes no status, so no `status` is written on a note, and a finding
+that a fix round fixes is no lead and gets no note. A finding that the owner keeps after the third round gets
+its debt entry from `findings.py set --outcome kept` and its note in the same way, with that id.
+
+- **The note in the resume print:** `context-print resume --run <run folder>` lists each lead of the
+  run under `Leads:` with its debt id, its text and its file.
+- **The search:** `context-search find --run <run folder> <text>` ranks the earlier records that may say
+  the same thing as a text, leads included, by keywords; `--all` reads every run of the project and
+  `--rerank` asks a model to pick among the top 20. A hit is a suggestion and enforces nothing.
+
+The owner reads the leads in the debt log, which the debt skill works through
+([`skills/debt/SKILL.md`](../../skills/debt/SKILL.md)); a lead becomes an issue of the tracker with
+`debt.py issue`. No file of the repo lists the leads.
+
 ## Stage 5: Fix round
 
 | | |
@@ -396,7 +422,7 @@ session starts no fourth round before the answers, and verify has not passed. Ea
 
 This section is no stage. Verify applies no owner gate, pushes nothing and marks no pull request ready.
 
-1. When verify has passed, with the report of the pass that passed shown, the session appends `ended` to `run.yaml`
+1. When verify has passed, with the report of the pass that passed shown, the session appends the `event` of the kind `ended` to the log
    and names `/idea-to-code:ship <change>`. At `run`, the session then starts Ship itself, in the same session, with no
    word of the owner. At `step`, it starts no Ship: the owner starts it in a fresh session.
 2. When a finding of the change is still open after the third round and waits for the owner's answer, the session

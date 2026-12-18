@@ -11,16 +11,16 @@ The **autonomy** of a run is how far the session drives the run by itself. Read 
 
 ## Where the value comes from
 
-- The value of a run is, in this order: the value of its run file, written from the owner's words; else `run`, written into the run file when the owner started the run as a new Inbox thread; else `global.autonomy` in the workspace file, the `i2c.yaml` above the main checkout; else `global.autonomy` in the `i2c.yaml` of the repo; else `step`. In both files `chief` reads as `run`.
-- Run `ledger.py autonomy show` before the first answer of each step command.
+- The value of a run is, in this order: the value of its log, an `autonomy` event written from the owner's words; else `run`, written as an `autonomy` event when the owner started the run as a new Inbox thread; else `global.autonomy` in the workspace file, the `i2c.yaml` above the main checkout; else `global.autonomy` in the `i2c.yaml` of the repo; else `step`. In both files `chief` reads as `run`.
+- Run `context-print autonomy --run <run folder>` before the first answer of each step command. It prints the value and its place (`run`, `workspace`, `repo` or `default`).
 - The first answer of each step command names the value and its place.
 - When the owner names a value in words, the first answer names the value and the owner's words as its place.
 - In a repo whose `i2c.yaml` holds `global.autonomy: chief`, the first answer names `run` and says that it comes from `chief` in `i2c.yaml`.
-- A later session of the same run names the value of the run file in its first answer, with no word of the owner in that session.
-- When the owner names a value in words at the start of a step command, write it with `ledger.py autonomy set`, the source `owner` and the owner's words, before the next act.
-- When the owner names a new value later, during a run, write it with `ledger.py autonomy set` before the next act.
+- A later session of the same run names the value of the log in its first answer, with no word of the owner in that session.
+- When the owner names a value in words at the start of a step command, write it with `context-record add event --kind autonomy --value step|run --by owner` before the next act. The first answer of that step names the owner's words as the place of the value.
+- When the owner names a new value later, during a run, write the same event before the next act.
 - After a change to `step` during a build, the build ends by naming verify.
-- When the owner starts a run as a new Inbox thread to a session, write `run` with `ledger.py autonomy set` and the source `thread`.
+- When the owner starts a run as a new Inbox thread to a session, write an `autonomy` event with the value `run`, by `agent`.
 
 ## At run
 
