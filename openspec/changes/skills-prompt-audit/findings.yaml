@@ -154,6 +154,55 @@ passes:
   - six New items present; Changed searches clean; fixed docs findings F2-F7, F9-F14,
     F25-F29, F31 hold; two pointers overclaim what the new file holds (F54 setup.md,
     F55 ship.md)
+- number: 4
+  kind: full
+  base: main
+  rules: openspec/verify.md
+  from: e41b35ae2107590b2d581c4c32840436f1ccf1f3
+  to: cebeb124b077336014bf280ec7890604ae4b8001
+  at: '2026-12-18T19:19:14Z'
+  ran:
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  - verify_rules
+  - smell
+  - openspec
+  - code_review
+  - decisions
+  - unasked
+  - docs
+  notes:
+  - 'openspec/verify.md holds no active rule or check (unedited template, logged as
+    D190): nothing to apply'
+  - 'No new lead in the change: its smells are already held by F18-F24, F33-F35 and
+    F47-F50; no CWE Top 25 weakness (subprocess calls take argument lists, no shell);
+    five outside items recorded.'
+  - '28/28 tasks; 11 ADDED/MODIFIED requirements over three deltas mapped, every scenario
+    covered; validate --strict passes; fix round 3 holds (F53: FAILURES.md opening
+    drops the end rule; F54 setup.md and F55 ship.md now say what each file holds);
+    a sweep of skills/, docs/reference/ and openspec/specs/ finds no stale pointer
+    to a moved section; no CRITICAL, no WARNING; two SUGGESTION heading-level leads
+    (F63, F64)'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - 'no finding: the code keeps each decision of decisions.md (no Changed in the build
+    section); F2-F7 of pass 1 stay fixed; F8 (WORKSPACE.md pointer) is logged already'
+  - 'no unasked behaviour: F36, F37 and F53 hold fixed (06e45ec1 drops the end rule
+    of FAILURES.md; the Any other answer bullets only link their roads); the moves
+    of owner-gate, idea REFINE.md, slice-build, setup and ship keep every rule; the
+    rewordings of the runner line, the tests-commit sentence and FIX-ROUND.md step
+    7 follow the decision on the report commit and the scenario A fix round reads
+    neither; every other added behaviour traces to a requirement, scenario, task or
+    Done when line'
+  - six New items present and true; Changed searches clean across docs/, skills/,
+    maintainer/, openspec/specs and README.md; fixed docs findings F2-F7, F9-F14,
+    F25-F29, F31, F54, F55 hold
 findings:
 - id: F1
   pass: 1
@@ -1024,4 +1073,164 @@ findings:
   type: docs
   route: docs
   outcome: fixed
+  debt: null
+- id: F56
+  pass: 4
+  check: past_commits
+  kind: answered
+  cites: null
+  why: 'ffba2e92: title names the reference doc only, not the setup sentence (F45),
+    answered by owner record keep'
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F57
+  pass: 4
+  check: past_commits
+  kind: answered
+  cites: null
+  why: '4304216e: title names the ship text only, not the pointers in idea/WRITE.md
+    and idea/REFINE.md (F51), answered by owner record keep'
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F58
+  pass: 4
+  check: smell
+  kind: outside
+  cites: null
+  why: 'Possible Global Data: main rebinds the module globals PRIVATE_PATTERNS and
+    PRIVATE_ALLOW with ''global PRIVATE_PATTERNS, PRIVATE_ALLOW'', and check_9 and
+    check_a read them from there, where passing them on the Run object would show
+    what each check depends on; this predates the change.'
+  where: maintainer/check_tree.py:1015
+  introduced_by: null
+  type: code
+  route: null
+  outcome: null
+  debt: D254
+- id: F59
+  pass: 4
+  check: smell
+  kind: outside
+  cites: null
+  why: 'Possible Mysterious Name: check_9 binds names to the manifest handles at line
+    538 (''names = handles(run.tree)'') and rebinds it at line 549 to the paths of
+    the tree (''names = set(run.tree)''), so one name holds two unrelated things in
+    one function; this predates the change.'
+  where: maintainer/check_tree.py:549
+  introduced_by: null
+  type: code
+  route: null
+  outcome: null
+  debt: D255
+- id: F60
+  pass: 4
+  check: smell
+  kind: outside
+  cites: null
+  why: 'Possible Speculative Generality: check_9 loops over a one-item tuple (''for
+    folder in ("commands",):'') for a second commands check beside the one at line
+    556, a loop for folders that no caller adds; this predates the change.'
+  where: maintainer/check_tree.py:558
+  introduced_by: null
+  type: code
+  route: null
+  outcome: null
+  debt: D256
+- id: F61
+  pass: 4
+  check: smell
+  kind: outside
+  cites: null
+  why: 'Possible Test Code Duplication: TheRepoTreeAsItStands builds the command line
+    [sys.executable, ''-I'', ''-B'', str(CHECK_TREE)] with cwd=REPO_ROOT by hand,
+    where run_check_tree(), which the same file imports and calls with no tree, runs
+    exactly that; this predates the change.'
+  where: maintainer/test_tree_check_ship.py:218
+  introduced_by: null
+  type: test
+  route: null
+  outcome: null
+  debt: D257
+- id: F62
+  pass: 4
+  check: smell
+  kind: outside
+  cites: null
+  why: 'Possible Temporary Field and General Fixture: TheTreeCheckOnAPlantedFault
+    keeps the FAIL lines of a clean copy in the class attribute clean, filled lazily
+    inside setUp (''if TheTreeCheckOnAPlantedFault.clean is None''), where setUpClass
+    would say once per class without a field that is None until the first test runs;
+    this predates the change.'
+  where: maintainer/test_idea_skill.py:80
+  introduced_by: null
+  type: test
+  route: null
+  outcome: null
+  debt: D258
+- id: F63
+  pass: 4
+  check: openspec
+  kind: lead
+  cites: null
+  why: 'Code pattern deviation: WORKSPACE.md opens with the level-2 heading ''## The
+    path of a workspace'' kept from its old place in SKILL.md, while every other reference
+    file of the setup skill (CONFIG.md, CONVERT.md, MIGRATE.md, STRATEGY.md) and each
+    new file of this change opens with a level-1 title.'
+  where: skills/setup/WORKSPACE.md:1
+  introduced_by: d818266a
+  type: docs
+  route: null
+  outcome: null
+  debt: D259
+- id: F64
+  pass: 4
+  check: openspec
+  kind: lead
+  cites: null
+  why: 'Code pattern deviation: AFTER-LAST-SLICE.md goes from its level-1 title straight
+    to the level-3 headings ''### The docs pass'' and ''### The report'', kept from
+    their old place under a level-2 section of SKILL.md, so the file skips a heading
+    level where BEFORE-FIRST-SLICE.md and the other new files do not.'
+  where: skills/slice-build/AFTER-LAST-SLICE.md:5
+  introduced_by: a1110839
+  type: docs
+  route: null
+  outcome: null
+  debt: D260
+- id: F65
+  pass: 4
+  check: code_review
+  kind: answered
+  cites: null
+  why: 'Past commit ffba2e92 ''docs(reference): link Push and draft in PLAN-GATE.md''
+    still names the reference doc only and not the setup sentence (F45); the committed
+    record ''- Answer: past | ffba2e92... | keep'' of build-report.md answers it.'
+  where: null
+  introduced_by: ffba2e92
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F66
+  pass: 4
+  check: code_review
+  kind: answered
+  cites: null
+  why: 'Past commit 4304216e ''fix(ship): keep the exit 2 roads as they were before
+    the move'' still names the ship text only and not the pointers in skills/idea/REFINE.md
+    and skills/idea/WRITE.md (F51); the committed record ''- Answer: past | 4304216e...
+    | keep'' of build-report.md answers it.'
+  where: null
+  introduced_by: 4304216e
+  type: null
+  route: null
+  outcome: null
   debt: null
