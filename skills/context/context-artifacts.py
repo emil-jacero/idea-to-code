@@ -42,11 +42,14 @@ named by CONTEXT_GH (default `gh`), run with no shell and a limit of 5 seconds; 
 or a call past the limit gives `unknown`, and the exit stays 0. `--no-stamp` runs no `gh` and writes `pending`.
 A mention with no repo has no state.
 
-    context-artifacts stamp --run <run folder>
+    context-artifacts stamp --run <run folder> [--budget <seconds>]
 
 `stamp` makes one `gh` call for each place whose newest record holds `pending` and appends one later record
 of that place that names the pending record in `about`, with the state or `unknown`; it prints
 `<id> artifact pr_or_issue <normalized>` for each. With no pending place it writes and prints nothing.
+With `--budget` it starts no `gh` call once the seconds are spent, and cuts the limit of each call to the
+seconds left (never above 5), so no call runs past the budget; a place whose call the budget cut or did not reach
+stays pending and gets no record. With no `--budget` the stamp has no limit of its own.
 
 A mention inside a fenced code block (a line run between lines that start with three backticks or tildes) is
 marked `in_fence`; one in inline code is not, and a location that is also named outside a fence is not marked.
@@ -360,12 +363,16 @@ def stamps(full):
     return body
 
 
-def gh_state(repo, number):
+def gh_state(repo, number, deadline=None):
     """The state of a pull request or issue, `open`, `closed` or `merged`, from the command named by
     CONTEXT_GH (default `gh`), run with no shell and a time limit; `unknown` on any failure.
 
     `pr view` is asked first; when it fails, `issue view` with the same arguments, because gh resolves
-    an issue number there. A call past the time limit is stopped and ends the asking."""
+    an issue number there. A call past the time limit is stopped and ends the asking.
+
+    `deadline` is a `time.monotonic()` time that the asking keeps to: no call starts at or past it, and the limit
+    of each call is cut to the time left (never above `GH_TIME_LIMIT`). The result is None when the deadline
+    cut the asking, before a call or by stopping one; the caller leaves that mention pending."""
     try:
         command = shlex.split(os.environ.get("CONTEXT_GH") or "gh")
     except ValueError:
@@ -374,11 +381,16 @@ def gh_state(repo, number):
         return "unknown"
     for noun in ("pr", "issue"):
         argv = command + [noun, "view", str(number), "--repo", repo, "--json", "state"]
+        limit = GH_TIME_LIMIT
+        if deadline is not None:
+            limit = min(GH_TIME_LIMIT, deadline - time.monotonic())
+            if limit <= 0:
+                return None
         try:
             done = subprocess.run(argv, capture_output=True, text=True, stdin=subprocess.DEVNULL,
-                                  timeout=GH_TIME_LIMIT)
+                                  timeout=limit)
         except subprocess.TimeoutExpired:
-            return "unknown"
+            return "unknown" if limit >= GH_TIME_LIMIT else None
         except (OSError, ValueError):
             return "unknown"
         if done.returncode != 0:
@@ -530,11 +542,15 @@ def stamp(args):
         body = context_core.body_of(record)
         if record.get("type") == "artifact" and body.get("kind") == "pr_or_issue" and body.get("repo"):
             newest[body.get("normalized")] = record
+    deadline = None if args.budget is None else time.monotonic() + args.budget
     for record in newest.values():
         body = dict(context_core.body_of(record))
         if body.get("state") != "pending":
             continue
-        body["state"] = gh_state(body["repo"], body["normalized"].rpartition("#")[2])
+        state = gh_state(body["repo"], body["normalized"].rpartition("#")[2], deadline)
+        if state is None:
+            break
+        body["state"] = state
         made = context_core.append(args.run, "artifact", body, by="tool", source=record.get("source"),
                                    about=[record["id"]])
         print("%s artifact pr_or_issue %s" % (made["id"], body["normalized"]))
@@ -708,6 +724,7 @@ def run_cli(argv):
     one.add_argument("--no-stamp", action="store_true")
     two = sub.add_parser("stamp")
     two.add_argument("--run", required=True)
+    two.add_argument("--budget", type=float)
     three = sub.add_parser("transcript")
     three.add_argument("--run", required=True)
     three.add_argument("--session")

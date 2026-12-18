@@ -1,0 +1,20 @@
+{
+  "thread": {
+    "thread_id": "heron-thread",
+    "subject": "The heron count",
+    "messages": [
+      {
+        "id": "msg_000000heron0000000000009",
+        "author": "owner",
+        "body": "The heron should count the eels under the willow as well.",
+        "created_at": "2026-11-02T09:45:00Z"
+      },
+      {
+        "id": "msg_000000heron0000000000010",
+        "author": "agent",
+        "body": "Noted: the eels under the willow join the count.",
+        "created_at": "2026-11-02T09:46:00Z"
+      }
+    ]
+  }
+}

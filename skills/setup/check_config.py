@@ -45,8 +45,12 @@ FILE_NAME = "i2c.yaml"
 BLOCKS = ["global", "repo", "workspace"]
 TOP_LEVEL = ["version"] + BLOCKS
 # The keys of the block `global`.
-GLOBAL_KEYS = ["plannotator", "compaction_hooks", "autonomy", "models"]
+GLOBAL_KEYS = ["plannotator", "compaction_hooks", "autonomy", "models", "capture"]
 GLOBAL_SWITCHES = ["plannotator", "compaction_hooks"]
+# The one key of the block `global.capture`, and the values that it accepts. A value is text:
+# YAML reads an unquoted `off` as false, so the value `off` is written in quotes.
+CAPTURE_KEYS = ["proposals"]
+CAPTURE_PROPOSALS = ["confirm", "direct", "off"]
 # The keys of the block `repo`.
 REPO_KEYS = ["specs", "glossary", "adr_folder", "openspec_store", "tracker", "side_steps",
              "gates", "commands", "property_tool", "test_strategy", "program_design", "verify", "rules"]
@@ -141,9 +145,10 @@ RULE_KEYS = list(SECTIONS) + list(PLAIN_RULES) + ["own"]
 # version 5 adds the optional keys `repo.commands.test_scope`, `repo.property_tool`,
 # `repo.test_strategy` and `repo.program_design`, and version 6 adds the optional key
 # `workspace.tracker`, and version 7 adds the four optional keys `repo.commands.coverage`,
-# `repo.commands.planted_bugs`, `repo.commands.doc_examples` and `repo.verify.full_pass_at`: a
-# file of an older version still works and gets a line of news.
-CURRENT_VERSION = 7
+# `repo.commands.planted_bugs`, `repo.commands.doc_examples` and `repo.verify.full_pass_at`, and
+# version 8 adds the optional key `global.capture.proposals`: a file of an older version still
+# works and gets a line of news.
+CURRENT_VERSION = 8
 OLDEST_WORKING_VERSION = 1
 
 SWITCH_WORDS = "on or off"
@@ -171,6 +176,8 @@ def key_lines():
     keys.append(("global.autonomy", "one of " + ", ".join(AUTONOMIES), False, ""))
     for size in MODEL_SIZES:
         keys.append(("global.models.%s" % size, TEXT, False, "the name of a model"))
+    keys.append(("global.capture.proposals", "one of " + ", ".join(CAPTURE_PROPOSALS), False,
+                 "what a proposal of the log does; absent means confirm; write off in quotes"))
     keys.append(("repo.specs", SWITCH, True, ""))
     keys.append(("repo.glossary", PATH, False, "present means the repo has a glossary"))
     keys.append(("repo.adr_folder", PATH, False, "present means the repo has a folder of decision records"))
@@ -397,6 +404,19 @@ class Checker:
                 self.fail(file, "global.autonomy", "accepts %s" % ", ".join(AUTONOMIES))
         if "models" in block:
             self.models(file, block["models"])
+        if "capture" in block:
+            self.capture(file, block["capture"])
+
+    def capture(self, file, block):
+        """The block `global.capture`: the key `proposals`, optional."""
+        if not self.mapping(file, "global.capture", block):
+            return
+        for key, value in block.items():
+            if key not in CAPTURE_KEYS:
+                self.unknown(file, "global.capture.%s" % key, CAPTURE_KEYS)
+            elif not isinstance(value, str) or value not in CAPTURE_PROPOSALS:
+                self.fail(file, "global.capture.proposals",
+                          "accepts %s (write off in quotes)" % ", ".join(CAPTURE_PROPOSALS))
 
     def models(self, file, models):
         if not self.mapping(file, "global.models", models):
@@ -600,6 +620,10 @@ def states_of_workspace(file, data):
             for size in MODEL_SIZES:
                 if size in block["models"]:
                     lines.append(win_line(file, "global.models.%s" % size, block["models"][size]))
+        elif key == "capture":
+            for name in CAPTURE_KEYS:
+                if name in block["capture"]:
+                    lines.append(win_line(file, "global.capture.%s" % name, block["capture"][name]))
         elif key in GLOBAL_SWITCHES:
             lines.append(win_line(file, "global.%s" % key, switch_word(block[key])))
         else:

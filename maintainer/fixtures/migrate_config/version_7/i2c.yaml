@@ -1,0 +1,31 @@
+# The config of the billing service.
+version: 7
+
+global:
+  plannotator: on    # the owner reads the Inbox
+  autonomy: run
+
+# The repo block: the switches, the gates, the commands and the rules.
+repo:
+  specs: on
+  openspec_store: "platform-enhancements"
+  tracker:
+    kind: issues
+    place: "example-org/.github"
+  side_steps: on
+  gates:
+    plan: on
+    result: on    # the owner reads each result before the merge
+  commands:
+    check: "make check"
+    test: "make test"
+    test_scope:
+      command: [python3, -m, pytest]
+      each: path
+    coverage: "sh scripts/coverage.sh"
+  property_tool: "hypothesis"
+  test_strategy: "docs/test-strategy.md"
+  program_design:
+    errors: off
+  rules:
+    merge: "The owner merges after a review."

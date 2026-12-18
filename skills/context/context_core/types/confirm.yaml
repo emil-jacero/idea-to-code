@@ -1,0 +1,17 @@
+name: confirm
+version: 1
+about: [proposal]
+about_required: true
+fields:
+  keep:
+    type: boolean
+    required: true
+  type:
+    type: string
+    allowed: [want, like, correction, decision, claim]
+  output:
+    type: string
+    allowed: [none, rule, check, decision-record, glossary-term]
+  why:
+    type: string
+states: [drafted]

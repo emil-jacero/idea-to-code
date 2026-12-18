@@ -53,7 +53,7 @@ The flow has three levels:
   A phase document holds one section per stage, in order.
 - A *step* is one action of a stage. A stage lists its steps as a numbered list.
 
-Some skills call a phase a step, for example the field `step:` of `run.yaml`. A *step command*
+Some skills call a phase a step, for example the field `step` of an `event` of the log. A *step command*
 keeps its name: it starts a phase and ships with the kit ([The kit](setup.md#the-kit)).
 The *side step* keeps its name too.
 
@@ -166,8 +166,8 @@ id), two to four lettered options with concrete examples and pros/cons, a source
 and a `Next:` prompt. Elsewhere, offers to write files and picks among findings use it too; a
 missing input is asked in one plain sentence.
 [`skills/grilling/SKILL.md`](../../skills/grilling/SKILL.md) holds the exact template. In the Idea phase,
-each question goes to the *question ledger* first
-([The ledger](#the-ledger)).
+each question goes to the *log* first
+([The log](#the-log)).
 
 > [!NOTE]
 > **Example:** The running example is a made-up change in a small web service that stores
@@ -222,75 +222,131 @@ These rules hold in every phase:
   a repo, it reads the repo guide, the files that it names and the repo's OpenSpec config, and it
   applies the strictest combination of their rules. It checks the branch before it edits.
 - **Defaults.** A rule that these documents call a default holds until the owner sets another.
-- **The ledger and the run folder.** Every phase from Idea to Ship keeps its working files
-  in the run folder, and the Idea phase writes each question to the ledger
-  ([The ledger](#the-ledger), [The run folder](#the-run-folder)).
+- **The log and the run folder.** Every phase from Idea to Ship keeps its working files
+  in the run folder, and each phase writes what it asks, decides, hears and does to the log of the
+  run ([The log](#the-log), [The run folder](#the-run-folder)).
 
-### The ledger
+### The log
 
-The *question ledger* (`questions.yaml`) is one YAML file per piece of work holding every question
-the Idea phase puts to the owner and every agent choice reflected in the change's files. The
-build and fix round append an entry only when an owner's answer or a departure of a writer
-replaces an earlier settlement.
+The *log* of a run is `log.jsonl` in its run folder ([The run folder](#the-run-folder)). It holds
+what the run asked, decided, heard and did, from the first record to the last. The skill
+`idea-to-code:context` ([`skills/context/SKILL.md`](../../skills/context/SKILL.md)) holds the rules
+that each phase follows, and [`skills/context/REFERENCE.md`](../../skills/context/REFERENCE.md)
+holds every field, command and exit code.
 
-- **Location:** the grill starts it in the run folder ([The run folder](#the-run-folder)) as
-  `questions.yaml`; the write stage moves it into the change folder, and archive preserves it.
-- **Claims:** the grill records each fact the design rests on before the first question (claim,
-  mark `true`, `false` or `open`, source, and commit read at). The write stage, a resumed run, a
-  refine and the build re-check a claim when its source file changed since that commit, or every
-  time if untracked by git. A changed mark opens one grill entry in the Idea phase; in the build
-  it sends the change to a refine ([Refine a written change](idea.md#refine-a-written-change)).
-- **Evidence:** an entry that a side step settled names that side step's folder.
-- **Cards:** an entry of the kind `multi` is a *card*, a question that the owner answers with none,
-  one or several picks ([Glossary and decision records](idea.md#glossary-and-decision-records)).
-  `ledger.py ask --multi` writes it, with one `--option` and one `--detail` for each box and a
-  `--recommended` list of letters or `none`; the tool adds the last box `None of these`, and a
-  label holds no mark of the recommendation. `answer --choice a,c` settles it with the picked
-  letters, or `--choice none`, and the note of the owner is its why, though a card needs none.
-  In the chat, a card shows a letter and a plain label for each box and one `Recommendation:` line
-  that names the letters of the recommended boxes; in the Inbox block the line is `Recommended:`
-  and names the labels. No label holds a mark of the recommendation. `pull` settles a card that
-  went to the Inbox from its ticked labels, and `pull --leads-to <id>=<value>`, once for each
-  entry, writes the document that an answer led to onto an entry that it settles. `decisions.md` lists the
-  picked labels and the boxes under `**Not picked:**`. `replace` refuses a card: `ask --multi
-  --replaces` asks the same card again as a whole. A decision that a later answer replaced gets a
-  new ADR card of its own, written with no `--replaces`, so the earlier card keeps its ticks.
-- **Before and after asking:** the agent writes the entry first (options, recommendation,
-  predicted answer and observable predicted outcome) and asks from it so the two never drift;
-  after the answer, it records what was decided, what it learned, and any newly opened questions.
-- **Agent choices and append-only history:** agent choices record the options weighed and any
-  governing rule file; replacing an earlier decision appends a new entry without deleting the old.
-- **Opened by, second look and doubts:** every new entry names the entry whose answer opened it
-  (`--opened-by`), and a choice names a `--con` for each option not picked. When an answer replaces
-  another with a different answer, each entry that the old one opened gets a second look: `keep` with a reason, or replace.
-  The least sure choices get a `doubt`, and `decisions` prints `decisions.md` from the ledger.
-- **Critical marks:** the ledger also holds the list `critical`. A *mark* names one requirement of
-  the change as a critical behaviour, with one criterion and one sentence why
-  (`ledger.py critical add`; the owner's correction at the plan gate is `critical drop`). The marks
-  end the section Product design of `decisions.md`, and the lint lists a mark that names no
-  requirement of the change ([Critical behaviours](idea.md#critical-behaviours)).
-- **The run name and the pull request box:** four more commands of `ledger.py` serve the name of a
-  run and the box that starts its pull request. `name --title "<title>"` checks a title as a run
-  name (at most 3 words and 24 characters, with a letter or a digit) and prints its kebab form;
-  with `--new` it also refuses a name that a local or remote branch, an active change folder or a
-  run folder already holds (a change in the archive does not count). `thread --name "<name>"
-  [--id "<id>"]` writes the block `thread` into `run.yaml`, and `part --number <n> --of <total>
-  [--after <change>]` the block `part`; a second call replaces the block, and a bad value exits 1
-  and writes nothing. `block [--after-pr <number>]` prints the note box of the pull request
+- **A record:** one JSON object on one line. A record never changes: a later record that names it
+  in `about` changes what it counts for. Each record has an id, a time, a phase, a type, a `by`
+  (the owner, an agent, a rule, a tool or the net) and a source that says where it came from. The
+  types are `question`, `answer`, `decision`, `claim`, `critical`, `want`, `like`, `correction`,
+  `event`, `lead`, `artifact`, `interaction`, `proposal`, `confirm` and `status`. A type file in
+  `skills/context/context_core/types/` says what a record of the type may hold.
+- **Where it lives:** in the run folder, as `log.jsonl`, for the whole life of the run. The write
+  stage does not move it: when it renames the run folder to the name of the change, the log goes
+  with it and an `event` of the kind `rename` records both names. No record holds a home path:
+  the core writes `<home>/` in its place.
+- **Questions and answers:** the agent writes each question to the log before it asks
+  (`context-record add question`) and asks it from the card or the lettered text that
+  `context-print cards` prints. An answer is a record that names the question: an answer that the
+  owner types in the chat is written with `context-record answer`, by the owner, with the quote
+  and the why. An answer that the owner gives in the Inbox is written by the Inbox reader. An
+  answer holds `note`, the note that the owner typed in the Inbox, word for word, and `why`, the
+  reason: of a chat answer, of an answer that an agent gave for the owner, or of a rule. A note
+  meets the need of a why.
+- **Cards:** a question of the kind `multi` is a *card*, a question that the owner answers with
+  none, one or several picks ([Glossary and decision
+  records](idea.md#glossary-and-decision-records)). `context-record add question --kind multi`
+  writes it, with one `--choice` and one `--detail` for each box and `--recommended-picks` for
+  each recommended label or `None of these`; the agent writes no box `None of these`, and a label
+  holds no mark of the recommendation. `context-record answer --pick` writes the answer, once for
+  each ticked box or `--pick none`, and a card needs no why. `context-print cards` prints the card
+  as a `:::question-multi` block for the Inbox, with the line `Recommended:` that names the labels,
+  and `--chat` prints it in the chat with a letter for each box and the line `Recommended:` that
+  names the letters. `context-print decisions` lists the picked labels and the boxes under
+  `**Not picked:**`. A decision that a later answer replaced gets a new card of its own, so the
+  earlier card keeps its ticks.
+- **Decisions, doubts and a second look:** each choice between options that a later session or a
+  reviewer could need is a `decision`, written when it is made, with its reason and, for a choice
+  of an agent, its doubt (`context-record add decision`). A decision that replaces another names
+  it with `--replaces`. When an answer replaces another with a different answer, each decision
+  that the old one opened waits for a second look, until a `status` of the state `kept`, with a
+  reason, keeps it or a new decision replaces it. The least sure choices carry a doubt, and
+  `context-print decisions` prints them first in `decisions.md`.
+- **Claims:** the grill writes each fact that the design rests on as a `claim` before the first
+  question, with its source and the commit that it read. `context-record check --claims` finds a
+  claim whose source changed since that commit. The write stage, a resumed run, a refine and the
+  build run it, and a claim that changed sends the change to a refine ([Refine a written
+  change](idea.md#refine-a-written-change)).
+- **Critical marks:** a `critical` record names one requirement of the change as a critical
+  behaviour, with one criterion and one sentence why (`context-record add critical`; the owner's
+  correction at the plan gate drops it with a `status` of the state `dropped`). The marks end the section Product design of
+  `decisions.md`, and `context-record check --change` lists a mark that names no requirement of
+  the change ([Critical behaviours](idea.md#critical-behaviours)).
+- **Wants, likes and corrections:** a want, a like or a correction that the owner says plainly is
+  recorded at once (`context-record add want`, `like`, `correction`), by the owner, with the quote.
+  The proposer, `context-propose`, is the net for what the agent misses: a record that it writes
+  is a `proposal` that waits for the phase-end batch, as the key `global.capture.proposals` says
+  (`confirm`, `direct` or `off`; [Setup](setup.md#the-capture-key)).
+- **The note of a lead:** in Verify, each lead that a pass put in the debt log gets one `lead`
+  record in the log of the run, once, after the report of the pass: `context-record add lead` with
+  `--text`, `--file` (with its line), `--read-at` (the commit at which that line was read), `--found-by` and `--debt`, the id of its entry in the debt log. The debt log
+  holds the lead and its state; the note lets `context-print resume` and `context-search find`
+  see it. A lead takes no status, and a finding that a fix round fixes gets no note
+  ([Verify](verify.md#leads-in-the-context-log)).
+- **Events:** each step command appends an `event` of the kind `started` when it starts and
+  `ended` when its last step is done, or `stopped`, with what the run waits for, when it ends
+  early. The newest `thread` event holds the name and the id of the Inbox thread of the run, the
+  newest `part` event the place of a change that is one part of a cut run, and `autonomy` and
+  `rename` events record a change of the autonomy and of the name.
+
+The commands, each `python3 <plugin root>/skills/context/<command>.py` with `--run <run folder>`:
+
+| Command | What it does |
+| --- | --- |
+| `context-record` | Writes a record by hand (`add`, `answer`) and checks the log (`check`, with `--settled`, `--claims` and `--change <change folder>`). |
+| `context-print` | Prints a view of the log and writes none: `resume`, `autonomy`, `decisions`, `cards`, `batch`, `name` and `block`. |
+| `context-inbox` | Reads the Plannotator Inbox of the linked threads into the log: answers, ticks, notes, reactions and comments. |
+| `context-artifacts` | Finds the artifacts of a text or a transcript (a pull request, an issue, a commit, a file) and stamps their state. |
+| `context-propose` | Asks a model for the records that no one wrote and writes them as proposals, or as records, as the key `global.capture.proposals` says. |
+| `context-search` | Finds the earlier records that may say the same thing as a text, and writes nothing. |
+| `context-output` | Turns the owner's answers into a draft of a rule, a check or a document. |
+| `context-capture` | The entry of the plugin hooks: it runs the others when an event of the session fires. |
+| `context-convert` | Turns the old files of a run at work into its log, once ([`SKILL.md`](../../skills/context/SKILL.md)). |
+
+The prints that the flow reads:
+
+- **`resume`:** what a session reads first: the idea, the autonomy, the last event, the open
+  questions, the proposals that wait, the leads, the decisions and what the Inbox brought.
+- **`cards`:** the open questions of the run, as Inbox blocks (`:::question`, and
+  `:::question-multi` for a card) or, with `--chat`, as lettered text.
+- **`batch`:** the proposals that wait, as one Inbox message for the end of a phase.
+- **`decisions`:** `decisions.md` of the change, whose source is the log ([Stage 7:
+  Write](idea.md#stage-7-write)); no one edits it.
+- **`name`:** checks a title as the name of a run (at most 3 words and 24 characters, with a letter
+  or a digit) and prints its kebab form; with `--new` it also refuses a name that a local or
+  remote branch, an active change folder or a run folder already holds (a change in the archive
+  does not count).
+- **`block`:** the note box that starts the pull request of a run, from the newest `thread` event
+  and the newest `part` event; `--after-pr <number>` names the pull request before a part above 1
   ([Stage 2: Push and checks](ship.md#stage-2-push-and-checks)).
-- **An answer that became a rule:** an entry whose answer the owner kept as a rule of the repo
-  takes `--leads-to rule` ([Keep an answer](idea.md#keep-an-answer)).
 
-The `observed` field stays empty for later review so decisions can be judged against predicted
-outcomes. [`skills/grilling/LEDGER.md`](../../skills/grilling/LEDGER.md) holds the exact YAML
-schema and field rules, and the [ledger skill](../../skills/ledger/SKILL.md) writes the file.
+The hooks of the plugin call `context-capture` when the owner sends a prompt, when a turn ends,
+before a compaction and when a session ends. They read the Inbox into the log, record the
+artifacts that a prompt names, and print one line that names `context-print resume` after a
+compaction. A hook finds the run of the session by the `session` of its newest `event`, and
+finds no run in a session that no run names. The hook of a compaction that
+the switch `global.compaction_hooks` turns off is another file; the capture hooks stay on.
+
+What is committed: only prints. `decisions.md` of the change folder is the one print that reaches
+the repo; the log, the cursor of the Inbox reader and the copy of the Inbox threads stay in the
+run folder. A run that an earlier version left with a question ledger and a run file is turned
+into a log once, by `context-convert` ([`SKILL.md`](../../skills/context/SKILL.md)).
 
 ### The run folder
 
 A *run* is one piece of work on its way from the idea to Ship. Each run has a *run folder*,
-`<home>/.i2c/runs/<project>/<name>/`. It holds the working files of the run that no commit
-carries, and `run.yaml`, the state of the run. No other run writes into it, so several runs can go
-on in one repo side by side, and a run can stop after a phase and go on in a new session.
+`<home>/.i2c/runs/<project>/<name>/`. It holds the log of the run and its working files that no
+commit carries. No other run writes into it, so several runs can go on in one repo side by side,
+and a run can stop after a phase and go on in a new session.
 
 - **Where:** in the home folder of the person, outside the repo. `<project>` is the full path of
   the main checkout with each `/` turned into `-`, so every linked worktree finds one folder and
@@ -300,22 +356,27 @@ on in one repo side by side, and a run can stop after a phase and go on in a new
   changes takes a name of its own, and the write stage then renames the folder to that change
   name. A folder that an earlier version kept at
   `.i2c/runs/<name>/` under the main checkout is brought over by the next step command of the run.
-- **Its state:** `run.yaml` is a list of step events (a step there is a phase). Each step command
-  appends `started` when it starts, `ended` when its last step is done, and `stopped`, with what
-  the run waits for, when it ends early, for example at a gate that waits for the owner. No event
-  is changed or deleted. The last event is the state.
+- **Its state:** the last `event` of the log that is a step is the state of the run. Each step
+  command appends `started` when it starts, `ended` when its last step is done, and `stopped`,
+  with what the run waits for, when it ends early, for example at a gate that waits for the owner.
+  No record is changed or deleted.
 - **A run in work:** when the last event is `started`, another session may be at work on the run,
   or a session ended with no event. Before it writes anything, the step command asks the owner
   one question: go on, or stop.
-- **Its thread and its part:** when Plannotator is on, `run.yaml` also holds the block `thread`
-  (the name and the id of the Inbox thread of the run), and for a change that is one part of a cut
-  run the block `part` (its number, the total and the change before it). A later session reads
-  them to write the box of the pull request ([Stage 2: Push and checks](ship.md#stage-2-push-and-checks)).
+- **Its thread and its part:** when Plannotator is on, the log holds an `event` of the kind
+  `thread` (the name and the id of the Inbox thread of the run), and for a change that is one
+  part of a cut run an `event` of the kind `part` (its number, the total and the change before
+  it). A later session reads them to write the box of the pull request ([Stage 2: Push and
+  checks](ship.md#stage-2-push-and-checks)).
+- **Its other files:** the cursor of the Inbox reader, the copy of each linked Inbox thread, the
+  drafts of `context-output` in `captures/`, and the folders `evidence/` and `scratch/` of the
+  side steps.
 - **Who removes it:** no step command, also not after Ship. The owner removes a run folder by
   hand.
 
-The `grilling` skill holds the command that finds the folder, the layout, the form of
-`run.yaml` and the folder of a side step, in [`RUN.md`](../../skills/grilling/RUN.md).
+The `grilling` skill holds the command that finds the folder and the layout of a side step, in
+[`RUN.md`](../../skills/grilling/RUN.md); the form of each file of the folder is in
+[`REFERENCE.md`](../../skills/context/REFERENCE.md#7-files-of-the-run-folder).
 
 ## The reading map
 

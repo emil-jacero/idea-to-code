@@ -100,6 +100,11 @@ spent in the first scan on any machine, and the budget is long enough for the re
 Fix round 3 (after verify pass 3): a path after a JSON escape of a line break or a tab inside a word, and a kept message
 whose line is gone read again from the same `inbox-cursor.json`, as after a read that stopped before it wrote its
 cursor: the test saves the cursor before the read that writes the fault and puts it back before the next read.
+Fix round 1 of change context-capture (after its verify pass 1): the budget of the stamp (spec delta
+openspec/changes/context-capture/specs/context-artifacts/spec.md, "The stamp keeps to a budget"). CONTEXT_GH names the
+slow stub maintainer/fixtures/context/artifacts/gh-sleep, run as `<python> -I -S <stub> <calls file> <seconds>`: each
+call logs its start time, sleeps, and prints the state `MERGED` for `pr view`, so each pending mention takes one call.
+The pending mentions are written by `scan --no-stamp` on a text that names acme/tools#41, #42, #43 and on.
 """
 import json
 import os
@@ -2656,6 +2661,93 @@ class KeptLineGoneTest(BudgetCutBase):
         self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
         self.assertEqual(self.faults(), faults, self.records())
         self.assertEqual(self.calls(), ["inbox:" + OWNER_MESSAGE])
+
+
+# Fix round 1 of change context-capture: the budget of the stamp.
+
+GH_SLEEP = os.path.join(ROOT, "maintainer", "fixtures", "context", "artifacts", "gh-sleep")
+
+
+class StampBudgetBase(StateBase):
+    """`count` pending mentions acme/tools#41 and on, and CONTEXT_GH the slow stub at `seconds` per call."""
+
+    seconds = 2.0
+
+    def setUp(self):
+        super().setUp()
+        self.sleep_calls = os.path.join(self.base, "gh-sleep-calls.jsonl")
+        self.gh_command = " ".join([sys.executable, "-I", "-S", GH_SLEEP, self.sleep_calls, str(self.seconds)])
+
+    def pending_mentions(self, count):
+        places = ["acme/tools#%d" % n for n in range(41, 41 + count)]
+        done = self.scan_no_stamp("Look at %s later.\n" % ", ".join(places))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(sorted(r["body"]["normalized"] for r in self.of_kind("pr_or_issue")), sorted(places))
+        self.assertEqual({r["body"].get("state") for r in self.of_kind("pr_or_issue")}, {"pending"})
+        return places
+
+    def stamp_budget(self, budget):
+        argv = [sys.executable, SCRIPT, "stamp", "--run", self.run_dir, "--budget", str(budget)]
+        began = time.monotonic()
+        launched = time.time()
+        done = subprocess.run(argv, capture_output=True, text=True, env=self.env(), cwd=self.repo, timeout=60)
+        return done, time.monotonic() - began, launched
+
+    def newest(self, place):
+        found = [r for r in self.of_kind("pr_or_issue") if r["body"]["normalized"] == place]
+        return found[-1]
+
+    def starts(self):
+        """The time of each call's start, as the slow stub logged it."""
+        if not os.path.exists(self.sleep_calls):
+            return []
+        with open(self.sleep_calls, encoding="utf-8") as f:
+            return [x["at"] for x in (json.loads(line) for line in f.read().splitlines()) if x["event"] == "start"]
+
+
+class StampBudgetTest(StampBudgetBase):
+    def test_stamp_with_budget_5_on_three_mentions_exits_0_within_7_seconds(self):
+        """Fails when: `stamp` takes no `--budget`, or runs past the budget and one call of 2 seconds."""
+        # Scenario: The stamp stops at its budget (`--budget 5`, three pending mentions, 2 seconds per call).
+        places = self.pending_mentions(3)
+        done, took, _ = self.stamp_budget(5)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertLess(took, 7.0)
+        reached = [p for p in places if self.newest(p)["body"].get("state") != "pending"]
+        self.assertTrue(reached, "the stamp reached no mention")
+
+    def test_stamp_with_budget_5_gives_each_reached_mention_its_state_and_leaves_the_rest_pending(self):
+        """Fails when: a mention that the stamp reached gets no later record with the state that gh printed, or a
+        mention that it did not reach gets a state other than `pending` (such as `unknown`)."""
+        # Scenario: The stamp stops at its budget ("the mentions it reached have a later artifact record with their
+        # state, and the rest stay pending").
+        places = self.pending_mentions(3)
+        pending_ids = {p: self.newest(p)["id"] for p in places}
+        done, _, _ = self.stamp_budget(5)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        for place in places:
+            with self.subTest(place=place):
+                newest = self.newest(place)
+                if newest["id"] == pending_ids[place]:
+                    continue
+                self.assertEqual(newest["body"].get("state"), "merged", newest)
+                self.assertEqual(newest["about"], [pending_ids[place]])
+
+    def test_stamp_starts_no_call_past_its_budget_and_leaves_the_mentions_it_did_not_reach_pending(self):
+        """Fails when: `--budget` is taken but not kept, so the stamp asks gh for every mention whatever the time."""
+        # Requirement: The stamp keeps to a budget ("start no call past the budget"; "A mention it did not reach
+        # SHALL stay pending"). Six mentions at 2 seconds per call take 12 seconds with no budget; a budget of 5
+        # seconds allows three calls at most. The start time of a call is read against the launch of the command, so
+        # it is late by the start of the command; one second of slack covers that on a busy machine.
+        places = self.pending_mentions(6)
+        done, took, launched = self.stamp_budget(5)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        starts = self.starts()
+        self.assertTrue(starts, "the slow stub gh was not called")
+        self.assertLess(max(starts) - launched, 5.0 + 1.0, "a gh call started past the budget")
+        left = [p for p in places if self.newest(p)["body"].get("state") == "pending"]
+        self.assertTrue(left, "every mention was stamped, past the budget")
+        self.assertLess(took, 9.0)
 
 
 if __name__ == "__main__":

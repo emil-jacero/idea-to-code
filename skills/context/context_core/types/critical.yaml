@@ -9,6 +9,9 @@ fields:
     type: string
     required: true
     allowed: [money, lost-data, security, public-contract]
+    allowed_also: {config: repo.test_strategy, section: "## Criteria of a critical behaviour", note: criterion_from}
+  criterion_from:
+    type: string
   why:
     type: string
     required: true

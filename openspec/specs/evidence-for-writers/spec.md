@@ -54,7 +54,7 @@ The build SHALL read a slice with no `Evidence:` field as a slice that rests on 
 - **THEN** it builds the slice, and the briefs of its writers name no evidence
 
 ### Requirement: A research note is checked before a writer reads it
-Before the write stage names a research note in an `Evidence:` field, a fresh sub-agent SHALL check the note. For each claim of the ledger that cites the note and that the plan rests on, the sub-agent SHALL open the sources that the note gives for it, and SHALL mark the claim `confirmed` or `not confirmed`. The check SHALL cover research notes only: the files of a prototype, of a runnable check or of a library check need none.
+Before the write stage names a research note in an `Evidence:` field, a fresh sub-agent SHALL check the note. For each claim of the log that cites the note and that the plan rests on, the sub-agent SHALL open the sources that the note gives for it, and SHALL mark the claim `confirmed` or `not confirmed`. The check SHALL cover research notes only: the files of a prototype, of a runnable check or of a library check need none.
 
 #### Scenario: A note that a slice rests on
 - **WHEN** the write stage is about to name the note of `evidence/02-retry-backoff/` in an `Evidence:` field
@@ -74,18 +74,18 @@ Before the write stage names a research note in an `Evidence:` field, a fresh su
 - **THEN** no check of a note runs for that folder
 
 ### Requirement: The check writes one file of its own
-The sub-agent that checks a research note SHALL write its result into a file of its own, `CHECK.md`, beside the note. It SHALL change no word of the note, and SHALL write no ledger entry.
+The sub-agent that checks a research note SHALL write its result into a file of its own, `CHECK.md`, beside the note. It SHALL change no word of the note, and SHALL write no record of the log.
 
 #### Scenario: The note stays as it was written
 - **WHEN** the check of a note has ended
-- **THEN** the `README.md` of the note holds the same text as before the check, and the ledger holds no entry that the sub-agent wrote
+- **THEN** the `README.md` of the note holds the same text as before the check, and the log holds no record that the sub-agent wrote
 
 ### Requirement: A claim that the check does not confirm is open again
-When the check marks a claim `not confirmed`, the session SHALL set that claim to the mark `open` in the ledger, and SHALL make one more research pass on it. When that pass does not settle the claim, the session SHALL put it to the owner before it writes the change. No `Evidence:` field SHALL name a note for a claim that the check did not confirm.
+When the check marks a claim `not confirmed`, the session SHALL write a later `claim` record that names it with the mark `open`, and SHALL make one more research pass on it. When that pass does not settle the claim, the session SHALL put it to the owner before it writes the change. No `Evidence:` field SHALL name a note for a claim that the check did not confirm.
 
 #### Scenario: One claim is not confirmed
 - **WHEN** the check of a note marks one of two claims `not confirmed`
-- **THEN** the ledger holds that claim with the mark `open`, and the session starts one more research run for it
+- **THEN** the log holds a later claim on it with the mark `open`, and the session starts one more research run for it
 
 #### Scenario: The field leaves the claim out
 - **WHEN** the write stage writes the `Evidence:` field of a slice that rests on both claims of that note, before the open claim is settled

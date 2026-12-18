@@ -45,9 +45,17 @@ config-migration: The step to version 7) and gave the block `repo` four optional
 `commands.coverage`, `commands.planted_bugs` and `commands.doc_examples`, each a command as text
 that is not empty, and `verify.full_pass_at`, a whole number of 1 or more (its delta spec
 project-config: The keys of verify, and the block "The config check and the migration" of the
-interface sheet in its design). Each fixture of the current form holds `version: 7`. The
-fixtures verify_commands, verify_full_pass_at_zero and verify_coverage_list are repo files of
-version 7 with the values of the scenarios.
+interface sheet in its design). The fixtures verify_commands, verify_full_pass_at_zero and
+verify_coverage_list are repo files with the values of the scenarios.
+
+The change context-reconcile raised the current version to 8 (its delta spec config-migration:
+The capture step changes only the line of the version) and gave the block `global` the optional
+key `capture.proposals`. A test that reads a fixture as a file of the current version, one that
+passes with no line of news, reads that version from `CURRENT_VERSION` of the check script; the
+fixtures it reads so hold `version: 8`: valid, version_5_new_keys, program_design_libraries_off,
+workspace_store, workspace_no_store, workspace_tracker, test_scope_python,
+property_tool_and_document and verify_commands. The other fixtures of the new form hold version 7
+or below, a version that still works.
 """
 
 import os
@@ -233,7 +241,7 @@ class TestAFileHoldsAVersionGlobalAndOneKindBlock(CheckConfigTestCase):
     def test_a_block_that_the_file_does_not_know_fails_and_is_named(self):
         # Scenario: A block that the file does not know
         # Fails when: a top-level block `parts` in a file of version 7 passes or goes unnamed
-        # The fixture holds `version: 7`, the current version, and a top-level `parts`.
+        # The fixture holds `version: 7`, a version that still works, and a top-level `parts`.
         self.assert_fails_on("unknown_block_parts", "parts")
 
 
@@ -331,14 +339,13 @@ class TestTheConfigFileHoldsAVersion(CheckConfigTestCase):
 
     def test_a_current_file_passes_with_no_news(self):
         # Scenario: A current file
-        # Fails when: a file of version 7 is refused as ahead, or still gets a line of news, as
-        # if 6 were current
-        # The fixture `valid` holds version 7, the current version since the change
-        # verify-passes-and-findings. The design's table: exit 0, and no line that starts with
-        # `news:`.
+        # Fails when: a file of the current version is refused as ahead, or still gets a line
+        # of news, as if the version before were current
+        # The fixture `valid` holds the current version of the check script, 8 since the change
+        # context-reconcile. The design's table: exit 0, and no line that starts with `news:`.
         output = self.assert_passes("valid")
         self.assertEqual((FIXTURES / "valid" / "i2c.yaml").read_text(encoding="utf-8")
-                         .splitlines()[0], "version: 7")
+                         .splitlines()[0], "version: %d" % current_version_of_script())
         self.assertEqual(news_lines(output), [], output)
 
     def assert_one_finding_that_names_setup(self, fixture):
@@ -456,13 +463,14 @@ class TestOneConfigFileAtTheRoot(CheckConfigTestCase):
 
     def test_the_example_file_passes_in_the_new_form(self):
         # Scenario: none of its own; requirement The version stands in four places that agree
-        # Fails when: the example file that setup reads its defaults from keeps `version: 6`
+        # Fails when: the example file that setup reads its defaults from keeps a version below
+        # the current version of the check script
         # Done when line of slice S1 of config-form: the check script passes on
-        # examples/i2c.yaml in the new form. Version 7 (the change verify-passes-and-findings,
-        # task 5.3 and the Done when line of its slice S5) puts `version: 7` on its first line.
+        # examples/i2c.yaml in the new form. Each new version (8 since the change
+        # context-reconcile) puts its line `version: <n>` on its first line.
         self.assertTrue(self.EXAMPLE.is_file(), "examples/i2c.yaml is missing")
         text = self.EXAMPLE.read_text(encoding="utf-8")
-        self.assertEqual(text.splitlines()[0], "version: 7")
+        self.assertEqual(text.splitlines()[0], "version: %d" % current_version_of_script())
         code, output = run_check(self.EXAMPLE.parent)
         self.assertEqual(code, 0, output)
 
@@ -1135,21 +1143,21 @@ class TestTheBlockWorkspaceNamesTheOpenSpecStore(CheckConfigTestCase):
 
     def test_a_workspace_with_a_store_passes(self):
         # Scenario: A workspace with a store
-        # Fails when: a workspace file of version 7 with `workspace.openspec_store` fails or
-        # gets a line of news
+        # Fails when: a workspace file of the current version with `workspace.openspec_store`
+        # fails or gets a line of news
         # `workspace.openspec_store: platform-enhancements`. The Done when line of slice S1 of
         # the change workspace: the check script passes on a workspace file of the current
         # version that names its store.
         text = (FIXTURES / "workspace_store" / "i2c.yaml").read_text(encoding="utf-8")
-        self.assertEqual(text.splitlines()[0], "version: 7")
+        self.assertEqual(text.splitlines()[0], "version: %d" % current_version_of_script())
         self.assertIn("  openspec_store: %s\n" % STORE, text)
         output = self.assert_passes("workspace_store")
         self.assertEqual(news_lines(output), [], output)
 
     def test_a_workspace_with_no_store_passes(self):
         # Scenario: A workspace with no store
-        # Fails when: a workspace file of version 7 with `workspace: {}` fails or gets a line
-        # of news
+        # Fails when: a workspace file of the current version with `workspace: {}` fails or
+        # gets a line of news
         output = self.assert_passes("workspace_no_store")
         self.assertEqual(news_lines(output), [], output)
 
@@ -1166,12 +1174,13 @@ class TestTheBlockWorkspaceNamesTheOpenSpecStore(CheckConfigTestCase):
 
     def test_a_store_in_the_workspace_file_above_a_repo_passes(self):
         # Scenario: A workspace with a store
-        # Fails when: a repo below a workspace file of version 7 that names its store fails or
-        # gets a line of news
+        # Fails when: a repo below a workspace file of the current version that names its store
+        # fails or gets a line of news
         # Requirement The check script checks the workspace file: a repo below a workspace
         # file of the current version that names its store passes, and no finding names the
         # file above.
-        text = "version: 7\nglobal:\n  plannotator: on\nworkspace:\n  openspec_store: %s\n" % STORE
+        text = ("version: %d\nglobal:\n  plannotator: on\nworkspace:\n  openspec_store: %s\n"
+                % (current_version_of_script(), STORE))
         with tempfile.TemporaryDirectory() as tmp:
             root, _ = make_workspace(tmp, text, repo_text("on"))
             code, output = run_check(root)
@@ -1212,13 +1221,13 @@ class TestTheBlockWorkspaceNamesTheTracker(CheckConfigTestCase):
 
     def test_a_workspace_with_a_tracker_passes(self):
         # Scenario: A workspace with a tracker
-        # Fails when: a workspace file of version 7 with `workspace.tracker` of kind `issues`
-        # and a place fails, or gets a line of news
+        # Fails when: a workspace file of the current version with `workspace.tracker` of kind
+        # `issues` and a place fails, or gets a line of news
         # The first part of the Done when line of slice S1 of the change tracking-item: the
         # check script passes on a workspace file with `workspace.tracker` of kind `issues` and a
-        # place, at the current version, 7 since the change verify-passes-and-findings.
+        # place, at the current version, 8 since the change context-reconcile.
         text = (FIXTURES / "workspace_tracker" / "i2c.yaml").read_text(encoding="utf-8")
-        self.assertEqual(text.splitlines()[0], "version: 7")
+        self.assertEqual(text.splitlines()[0], "version: %d" % current_version_of_script())
         self.assertEqual(yaml.safe_load(text)["workspace"],
                          {"tracker": {"kind": "issues", "place": PLACE}})
         output = self.assert_passes("workspace_tracker")
@@ -1240,12 +1249,12 @@ class TestTheBlockWorkspaceNamesTheTracker(CheckConfigTestCase):
 
     def test_a_tracker_in_the_workspace_file_above_a_repo_passes(self):
         # Scenario: A workspace with a tracker
-        # Fails when: a repo below a workspace file of version 7 that names its tracker fails,
-        # or gets a line of news
+        # Fails when: a repo below a workspace file of the current version that names its
+        # tracker fails, or gets a line of news
         # Requirement The check script checks the workspace file: the tracker of the file above
         # the main checkout is checked there, and a well-formed one gives no finding.
-        text = ("version: 7\nglobal:\n  plannotator: on\nworkspace:\n  tracker:\n"
-                "    kind: issues\n    place: \"%s\"\n" % PLACE)
+        text = ("version: %d\nglobal:\n  plannotator: on\nworkspace:\n  tracker:\n"
+                "    kind: issues\n    place: \"%s\"\n" % (current_version_of_script(), PLACE))
         with tempfile.TemporaryDirectory() as tmp:
             root, _ = make_workspace(tmp, text, repo_text("on"))
             code, output = run_check(root)
@@ -1345,8 +1354,8 @@ class TestTheKeysOfTheTestListThePropertyToolAndTheDocument(CheckConfigTestCase)
 
     def test_a_file_of_today_passes(self):
         # Scenario: A file of today
-        # Fails when: a repo file of version 7 that holds none of the three keys fails, as if
-        # one of them were required
+        # Fails when: a repo file of the current version that holds none of the three keys
+        # fails, as if one of them were required
         # The fixture `valid` holds none of the three keys. Only the part of the check script
         # is tested here: what a slice, the test writer and the repo then do is in later slices.
         text = (FIXTURES / "valid" / "i2c.yaml").read_text(encoding="utf-8")
@@ -1393,10 +1402,10 @@ class TestAFileOfVersion5WithTheFourNewKeys(CheckConfigTestCase):
 
     def test_a_file_of_version_5_with_the_four_new_keys_passes(self):
         # Scenario: none of its own; the Done when line of slice S2
-        # Fails when: a repo file of version 7 that holds the four new keys together fails or
-        # gets a line of news
+        # Fails when: a repo file of the current version that holds the four new keys together
+        # fails or gets a line of news
         text = (FIXTURES / "version_5_new_keys" / "i2c.yaml").read_text(encoding="utf-8")
-        self.assertEqual(text.splitlines()[0], "version: 7")
+        self.assertEqual(text.splitlines()[0], "version: %d" % current_version_of_script())
         for key in ("test_scope:", "property_tool:", "test_strategy:", "program_design:"):
             with self.subTest(key=key):
                 self.assertIn(key, text)
@@ -2028,19 +2037,21 @@ class TestRunFolderInTheHomeFolder(unittest.TestCase):
 
     def test_the_idea_phase_starts_a_run_in_the_home_folder(self):
         # Scenario The Idea phase starts a run: the lines print a path under the home folder; the
-        # documented next step (mkdir -p, then ledger.py event --event started) makes the run
-        # folder hold run.yaml; the checkout stays clean.
+        # documented next step (mkdir -p, then `context-record add event --kind started`) makes
+        # the run folder hold log.jsonl; the checkout stays clean (task 9.5 of context-reconcile:
+        # the run starts with the context command, not the old ledger tool).
         path = run_folder_of(self.primary, self.home)
         self.assertEqual(path, self.new_place(self.primary))
         env = git_env()
         env["HOME"] = str(self.home)
         path.mkdir(parents=True, exist_ok=True)
-        done = subprocess.run([sys.executable, str(REPO_ROOT / "skills" / "ledger" / "ledger.py"),
-                               "event", "--run", str(path), "--step", "idea",
-                               "--event", "started"],
+        done = subprocess.run([sys.executable, str(REPO_ROOT / "skills" / "context" / "context-record.py"),
+                               "add", "event", "--run", str(path), "--kind", "started",
+                               "--step", "idea"],
                               cwd=self.primary, env=env, capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertTrue((path / "run.yaml").is_file())
+        self.assertTrue((path / "log.jsonl").is_file())
+        self.assertFalse((path / "run.yaml").exists(), "the run started with the old ledger tool")
         self.assertFalse((self.primary / ".i2c").exists(), "the lines wrote .i2c/ in the checkout")
         status = subprocess.run(["git", "status", "--porcelain", "--ignored"], cwd=self.primary,
                                 env=git_env(), capture_output=True, text=True, check=True)
@@ -2143,6 +2154,154 @@ class TestRunFolderInTheHomeFolder(unittest.TestCase):
                          "name: the-run\ncreated: new\n")
         self.assertEqual((old / "run.yaml").read_text(encoding="utf-8"), OLD_RUN_TEXT)
         self.assertEqual(sorted(p.name for p in old.iterdir()), ["run.yaml"])
+
+
+# Change context-reconcile, slice S10: the capture key (delta spec project-config: The capture key
+# sets what a proposal does; The key is listed and the workspace file wins). The files are built
+# from fixture `valid` at the current version of the check script, with the block `capture` under
+# `global`. The value `off` stands in quotes,
+# as docs/reference/setup.md writes it: an unquoted `off` is read as false.
+
+CAPTURE_KEY = "global.capture.proposals"
+CAPTURE_VALUES = ["confirm", "direct", "off"]
+
+
+def repo_text_with_capture(capture_lines):
+    """The repo file of fixture `valid` at the current version of the check script, with
+    `capture_lines` added at the end of its block `global`, right after `plannotator: on`."""
+    text = repo_text_of_version(current_version_of_script())
+    old = "  plannotator: on\n"
+    assert old in text, "fixture valid no longer sets global.plannotator: on"
+    return text.replace(old, old + capture_lines, 1)
+
+
+class TestTheCaptureKeySetsWhatAProposalDoes(CheckConfigTestCase):
+    """Requirement (project-config) The capture key sets what a proposal does."""
+
+    def check_text(self, text):
+        """Run the check script on a repo whose i2c.yaml is `text`; return the exit code and the
+        lines of the output, each with the path of the file written as `i2c.yaml`."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root, _ = make_workspace(tmp, None, text)
+            code, output = run_check(root)
+        path = str(root / "i2c.yaml")
+        return code, [line.replace(path, "i2c.yaml") for line in output.splitlines()
+                      if line.strip()]
+
+    def assert_fails_naming(self, text, key, *words):
+        """Exit 1, and a line that names `key` and each of `words`."""
+        code, lines = self.check_text(text)
+        shown = "\n".join(lines)
+        self.assertEqual(code, 1, shown)
+        self.assertTrue([line for line in lines
+                         if names(line, key) and all(names(line, word) for word in words)],
+                        "no line names %s with %s:\n%s" % (key, ", ".join(words), shown))
+
+    def test_each_value_passes(self):
+        # Scenario: Each value passes
+        # Fails when: the check script refuses `global.capture.proposals` set to `confirm`,
+        # `direct` or `off`, as an unknown key, an unknown block or a wrong value
+        for value in ("confirm", "direct", '"off"'):
+            with self.subTest(value=value):
+                code, lines = self.check_text(
+                    repo_text_with_capture("  capture:\n    proposals: %s\n" % value))
+                self.assertEqual(code, 0, "\n".join(lines))
+
+    def test_the_key_is_absent(self):
+        # Scenario: The key is absent
+        # Fails when: the check script makes `global.capture` required, and fails on a file with
+        # each required key and no `global.capture`
+        # A guard, delivered early: the check script passes on such a file today, and the slice
+        # keeps it so.
+        text = repo_text("on")
+        self.assertNotIn("capture", text)
+        code, lines = self.check_text(text)
+        self.assertEqual(code, 0, "\n".join(lines))
+
+    def test_another_value_fails_and_names_the_key_and_the_three_values(self):
+        # Scenario: Another value
+        # Fails when: `global.capture.proposals: sometimes` passes, or no line names the key
+        # with `confirm`, `direct` and `off`
+        self.assert_fails_naming(repo_text_with_capture("  capture:\n    proposals: sometimes\n"),
+                                 CAPTURE_KEY, *CAPTURE_VALUES)
+
+    def test_another_value_is_refused_for_the_value_not_for_the_key(self):
+        # Scenario: Another value
+        # Fails when: the check script refuses `global.capture.proposals: sometimes` with no
+        # line that names the three values it accepts, so that the key itself goes unknown
+        # The one finding of the file names the full key and the three values on one line: a
+        # finding that names only `global.capture` as an unknown key does not hold it.
+        code, lines = self.check_text(
+            repo_text_with_capture("  capture:\n    proposals: sometimes\n"))
+        shown = "\n".join(lines)
+        self.assertEqual(code, 1, shown)
+        self.assertEqual(len(lines), 1, "not one finding:\n%s" % shown)
+        self.assertTrue(names(lines[0], CAPTURE_KEY), shown)
+        for value in CAPTURE_VALUES:
+            self.assertTrue(names(lines[0], value), "the finding does not name %s:\n%s"
+                            % (value, shown))
+
+    def test_another_key_under_capture_fails_and_names_it(self):
+        # Scenario: Another key under capture
+        # Fails when: `global.capture.transcripts: on` passes, or no line names
+        # `global.capture.transcripts`
+        self.assert_fails_naming(repo_text_with_capture("  capture:\n    transcripts: on\n"),
+                                 "global.capture.transcripts")
+
+    def test_another_key_beside_the_key_fails_and_names_it(self):
+        # Scenario: Another key under capture
+        # Fails when: a well-formed `proposals` lets another key under `global.capture` pass
+        self.assert_fails_naming(
+            repo_text_with_capture("  capture:\n    proposals: confirm\n    transcripts: on\n"),
+            "global.capture.transcripts")
+
+    def test_capture_that_is_no_mapping_is_refused_as_capture(self):
+        # Scenario: Capture is no mapping
+        # Fails when: `global.capture: on` passes, no line names `global.capture`, or the check
+        # script refuses it as an unknown key of `global` in place of a `capture` that is not a
+        # mapping
+        # One finding, and it names `global.capture` with the word mapping, as the check script
+        # words each block that is no mapping ("accepts a mapping of keys").
+        code, lines = self.check_text(repo_text_with_capture("  capture: on\n"))
+        shown = "\n".join(lines)
+        self.assertEqual(code, 1, shown)
+        self.assertEqual(len(lines), 1, "not one finding:\n%s" % shown)
+        self.assertTrue(names(lines[0], "global.capture"), shown)
+        self.assertRegex(lines[0], r"\bmapping\b")
+
+
+class TestTheCaptureKeyIsListedAndTheWorkspaceFileWins(CheckConfigTestCase):
+    """Requirement (project-config) The key is listed and the workspace file wins."""
+
+    def test_the_key_is_in_the_list_as_optional_with_its_three_values(self):
+        # Scenario: The key is in the list
+        # Fails when: `--keys` has no line for `global.capture.proposals`, more than one, or a
+        # line that does not say optional or leaves out one of the three values
+        with tempfile.TemporaryDirectory() as tmp:
+            code, output = run_keys(tmp)
+        self.assertEqual(code, 0, output)
+        found = [line for line in output.splitlines()
+                 if line.strip() and key_of(line) == CAPTURE_KEY]
+        self.assertEqual(len(found), 1, "not one line for %s:\n%s" % (CAPTURE_KEY, output))
+        self.assertRegex(found[0], NOT_REQUIRED)
+        for value in CAPTURE_VALUES:
+            self.assertTrue(names(found[0], value), "the line does not name %s:\n%s"
+                            % (value, found[0]))
+
+    def test_the_workspace_file_states_the_key(self):
+        # Scenario: The workspace file states the key
+        # Fails when: a workspace file with `global.capture.proposals: direct` above a repo is
+        # refused, or gets no line, or not one line, that names the key, `direct`, the file and
+        # says that the workspace file wins
+        text = ("version: %d\nglobal:\n  capture:\n    proposals: direct\nworkspace: {}\n"
+                % current_version_of_script())
+        with tempfile.TemporaryDirectory() as tmp:
+            root, above = make_workspace(tmp, text, repo_text("on"))
+            code, output = run_check(root)
+        self.assertEqual(code, 0, output)
+        assert_one_line_names(self, output, CAPTURE_KEY, "direct", above)
+        line = [line for line in output.splitlines() if names(line, CAPTURE_KEY)][0]
+        self.assertRegex(line, r"\bwins\b")
 
 
 if __name__ == "__main__":

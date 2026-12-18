@@ -40,4 +40,4 @@ The branches produce very different artifacts, so getting this wrong wastes the 
 
 ## Done
 
-Done when the `README.md` in the folder of the prototype holds the question, the verdict and its evidence, and you have handed back the one-line answer and the folder path: to the step that started the prototype, else to the user. That step writes the finding into the ledger; the prototype writes no ledger entry.
+Done when the `README.md` in the folder of the prototype holds the question, the verdict and its evidence, and you have handed back the one-line answer and the folder path: to the step that started the prototype, else to the user. That step writes the finding into the log; the prototype writes no record of it.

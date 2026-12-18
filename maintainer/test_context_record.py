@@ -1064,3 +1064,229 @@ class IntegerOptionTest(S3Base):
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
         self.assertRegex(done.stderr, r"(^|\W)size(\W|$)")
         self.assertIsNone(self.log_bytes())
+
+
+# Slice S15 of context-reconcile: the `event` kinds `thread` and `part` and their refusals, and the
+# criterion of a project's test strategy on `add critical` (seam: The context commands of the
+# interface sheet of design.md). Expected values come from the delta specs context-log and
+# context-skills of the change and the interface sheet.
+#
+# Assumptions:
+# - `criterion_from` holds the path of the test strategy document as `i2c.yaml` names it
+#   (`repo.test_strategy`, a path from the root of the repo): the log holds no home path.
+# - A criterion of the four built in writes no `criterion_from`: the interface sheet gives the field
+#   only to a name of the document.
+# - The repo of a `critical` test is the current folder of the call, a scratch git repo; the run
+#   folder lies outside it.
+class PartEventTest(S3Base):
+    """Requirement: The thread and the part of a run are events."""
+
+    def seed_events(self):
+        self.add_ok("event", "--kind", "started", "--step", "idea")
+        self.add_ok("event", "--kind", "ended", "--step", "idea")
+        return self.log_bytes()
+
+    def part(self, *args):
+        return self.command("add", "event", "--kind", "part", *args)
+
+    def assertRefusedUnchanged(self, done, before):
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertEqual(self.log_bytes(), before, "a refused part changed the log")
+
+    def test_the_thread_is_recorded_guard(self):
+        """Guard, delivered early (changes 1 to 5 built the kind `thread`).
+        Scenario: The thread is recorded
+        Fails when: on a log of two events, `add event --kind thread --name "PR Rewrite" --thread
+        msg_01` does not append a third `event` of the kind `thread` with that name and thread, or
+        changes the two events before it.
+        """
+        before = self.seed_events()
+        self.add_ok("event", "--kind", "thread", "--name", "PR Rewrite", "--thread", "msg_01")
+        after = self.log_bytes()
+        self.assertTrue(after.startswith(before), "the events before the thread changed")
+        records = self.records()
+        self.assertEqual(len(records), 3)
+        self.assertEqual(records[-1]["type"], "event")
+        self.assertEqual(records[-1]["body"], {"kind": "thread", "name": "PR Rewrite", "thread": "msg_01"})
+
+    def test_the_part_is_recorded_guard(self):
+        """Guard, delivered early (S14 added the kind `part` and its fields).
+        Scenario: The part is recorded
+        Fails when: `add event --kind part --number 4 --of 6 --after context-artifacts` is refused,
+        or the `event` it writes does not hold the number 4 and the total 6 as whole numbers and
+        `after` `context-artifacts`.
+        """
+        self.seed_events()
+        done = self.part("--number", "4", "--of", "6", "--after", "context-artifacts")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        body = self.records()[-1]["body"]
+        self.assertEqual(body, {"kind": "part", "number": 4, "of": 6, "after": "context-artifacts"})
+        self.assertIs(type(body["number"]), int)
+        self.assertIs(type(body["of"]), int)
+
+    def test_a_part_out_of_range(self):
+        """Scenario: A part out of range
+        Fails when: `--number 7 --of 6 --after context-leads` exits other than 1, or writes a line to
+        the log.
+        """
+        before = self.seed_events()
+        self.assertRefusedUnchanged(self.part("--number", "7", "--of", "6", "--after", "context-leads"), before)
+
+    def test_a_part_numbered_zero_is_out_of_range(self):
+        """Scenario: A part out of range (the rule "a number out of 1 to the total", at its low edge)
+        Fails when: `--number 0 --of 6` exits other than 1, or writes a line to the log.
+        """
+        before = self.seed_events()
+        self.assertRefusedUnchanged(self.part("--number", "0", "--of", "6"), before)
+
+    def test_the_last_part_is_in_range_guard(self):
+        """Guard: the side of the range rule that passes (no rule of range is in force yet).
+        Scenario: A part out of range (the number equal to the total is in range)
+        Fails when: `--number 6 --of 6 --after context-leads` is refused.
+        """
+        self.seed_events()
+        done = self.part("--number", "6", "--of", "6", "--after", "context-leads")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.records()[-1]["body"]["number"], 6)
+
+    def test_a_later_part_with_no_part_before_it(self):
+        """Scenario: A later part with no part before it
+        Fails when: `--number 2 --of 6` with no `--after` exits other than 1, or writes a line to the
+        log.
+        """
+        before = self.seed_events()
+        self.assertRefusedUnchanged(self.part("--number", "2", "--of", "6"), before)
+
+    def test_the_first_part_needs_no_part_before_it_guard(self):
+        """Guard: the side of the rule "a number above 1 with no after" that passes.
+        Scenario: A later part with no part before it (part 1 needs no `after`)
+        Fails when: `--number 1 --of 6` with no `--after` is refused.
+        """
+        self.seed_events()
+        done = self.part("--number", "1", "--of", "6")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.records()[-1]["body"], {"kind": "part", "number": 1, "of": 6})
+
+    def test_a_total_below_two(self):
+        """Scenario: A total below two
+        Fails when: `--number 1 --of 1` exits other than 1, or writes a line to the log.
+        """
+        before = self.seed_events()
+        self.assertRefusedUnchanged(self.part("--number", "1", "--of", "1"), before)
+
+    def test_a_total_of_two_guard(self):
+        """Guard: the side of the rule "a total below 2" that passes.
+        Scenario: A total below two (a total of 2 is a cut run)
+        Fails when: `--number 1 --of 2` is refused.
+        """
+        self.seed_events()
+        done = self.part("--number", "1", "--of", "2")
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+
+STRATEGY = "docs/test-strategy.md"
+STRATEGY_TEXT = (
+    "# Test strategy of the heron counter\n\n"
+    "## Criteria of a critical behaviour\n\n"
+    "- destructive operation: a command that deletes the counts of a day.\n\n"
+    "## Seams\n\n"
+    "- availability: the counter keeps counting at night.\n"
+)
+BUILT_IN = ("money", "lost-data", "security", "public-contract")
+
+
+class StrategyCriterionTest(S3Base):
+    """Scenarios of context-skills: A critical mark by a criterion of the test strategy; A repo with
+    no test strategy."""
+
+    def setUp(self):
+        super().setUp()
+        self.repo = os.path.join(self.tmp.name, "repo")
+        os.makedirs(os.path.join(self.repo, "docs"))
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        env["HOME"] = self.tmp.name
+        done = subprocess.run(["git", "init", "-q"], capture_output=True, text=True, cwd=self.repo, env=env)
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def write(self, rel, text):
+        with open(os.path.join(self.repo, rel), "w", encoding="utf-8") as handle:
+            handle.write(text)
+
+    def with_strategy(self):
+        self.write("i2c.yaml", "version: 7\nrepo:\n  test_strategy: \"%s\"\n" % STRATEGY)
+        self.write(STRATEGY, STRATEGY_TEXT)
+
+    def critical(self, criterion):
+        full = {k: v for k, v in os.environ.items()
+                if not k.startswith("GIT_") and k not in ("CLAUDE_CODE_SESSION_ID", "CONTEXT_NOW")}
+        full["HOME"] = self.tmp.name
+        return subprocess.run([sys.executable, SCRIPT, "add", "critical", "--run", self.run_dir,
+                               "--behaviour", "A count is never deleted by a retry",
+                               "--criterion", criterion, "--why", "A deleted count cannot be counted again"],
+                              capture_output=True, text=True, env=full, cwd=self.repo)
+
+    def assertRefusedWithTheCriteria(self, done, criteria):
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertNotIn("Traceback", done.stderr)
+        for name in criteria:
+            self.assertIn(name, done.stderr)
+        self.assertIsNone(self.log_bytes(), "a refused critical wrote the log")
+
+    def test_a_criterion_of_the_test_strategy_is_accepted(self):
+        """Scenario: A critical mark by a criterion of the test strategy
+        Fails when: `add critical --criterion "destructive operation"`, a name that the document of
+        `repo.test_strategy` lists under `## Criteria of a critical behaviour`, is refused, or the
+        record does not hold that criterion and `criterion_from` with the path of the document.
+        """
+        self.with_strategy()
+        done = self.critical("destructive operation")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        body = self.records()[-1]["body"]
+        self.assertEqual(body["criterion"], "destructive operation")
+        self.assertEqual(body["criterion_from"], STRATEGY)
+
+    def test_a_criterion_that_neither_list_holds_is_refused(self):
+        """Scenario: A critical mark by a criterion of the test strategy (the refusal)
+        Fails when: a criterion that neither the four nor the document holds is written, or the
+        refusal does not exit 1 or does not list on standard error the criteria it accepts: the four
+        and `destructive operation`.
+        """
+        self.with_strategy()
+        self.assertRefusedWithTheCriteria(self.critical("weather"), BUILT_IN + ("destructive operation",))
+
+    def test_a_name_outside_the_section_of_criteria_is_refused(self):
+        """Scenario: A critical mark by a criterion of the test strategy (the edge of the section: a
+        name the document lists under another heading)
+        Fails when: `availability`, which the document lists under `## Seams` and not under
+        `## Criteria of a critical behaviour`, is written, or the refusal does not list
+        `destructive operation` among the criteria it accepts.
+        """
+        self.with_strategy()
+        done = self.critical("availability")
+        self.assertRefusedWithTheCriteria(done, BUILT_IN + ("destructive operation",))
+
+    def test_a_built_in_criterion_beside_a_test_strategy_guard(self):
+        """Guard, delivered early (change 1 built the four criteria).
+        Scenario: A critical mark by a criterion of the test strategy (a criterion of the four still
+        holds where the repo has a test strategy)
+        Fails when: `--criterion lost-data` in a repo with a test strategy is refused, or the record
+        holds `criterion_from`.
+        """
+        self.with_strategy()
+        done = self.critical("lost-data")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        body = self.records()[-1]["body"]
+        self.assertEqual(body["criterion"], "lost-data")
+        self.assertNotIn("criterion_from", body)
+
+    def test_a_repo_with_no_test_strategy_guard(self):
+        """Guard, delivered early (change 1 refuses a criterion outside the four).
+        Scenario: A repo with no test strategy
+        Fails when: in a repo whose `i2c.yaml` names no test strategy document, `--criterion
+        "destructive operation"` exits other than 1, writes the log, or the output does not list
+        the four criteria.
+        """
+        self.write("i2c.yaml", "version: 7\nrepo:\n  specs: on\n")
+        self.write(STRATEGY, STRATEGY_TEXT)
+        self.assertRefusedWithTheCriteria(self.critical("destructive operation"), BUILT_IN)

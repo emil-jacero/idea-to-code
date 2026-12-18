@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""A stub model command for the tests of context-propose and context-capture. It reaches no model and no network.
+
+The tests name it by CONTEXT_MODEL as several words, which the core splits and runs with no shell:
+
+    <python> <this file> <calls file> <reply file>
+
+Each call appends one JSON line {"argv": [...], "stdin": "..."} to the calls file before it answers: `argv` is
+the argument list of this file (this file, the calls file and the reply file), `stdin` the whole of its standard
+input. Then it prints the reply file as it stands and exits 0.
+
+The reply form (an assumption of slice S1 of context-capture, since the interface sheet hides the reply form of
+the model): one JSON object {"candidates": [...]}, each candidate an object with "type" (want, like, correction,
+decision, claim or unsure), "summary" (one sentence), "quote" (the owner's words), "tags" (a list of nouns) and
+"general" (true when it reaches past the task). A reply with no candidate is {"candidates": []}.
+"""
+import json
+import sys
+
+
+def answer(words):
+    calls, reply = words[0], words[1]
+    text = sys.stdin.read()
+    with open(calls, "a", encoding="utf-8") as f:
+        f.write(json.dumps({"argv": sys.argv, "stdin": text}) + "\n")
+    with open(reply, encoding="utf-8") as f:
+        sys.stdout.write(f.read())
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(answer(sys.argv[1:]))

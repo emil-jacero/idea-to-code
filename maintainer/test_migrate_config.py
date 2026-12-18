@@ -65,6 +65,11 @@ between the blocks; workspace_version_6 is a workspace file that names its store
 tracker, the key that version 6 added, with a comment line above `version: 6` and a comment on
 the line of `global.plannotator`.
 
+The change context-reconcile raised the current version to 8 (its delta spec of the config
+migration: The capture step changes only the line of the version). The tests here read the
+current version from `CURRENT_VERSION` of the check script, so that a later step changes no test
+that means the current version; a test of one step keeps the number of that step.
+
 The expected values come from the change config-form: its delta spec of the config migration,
 and the table "What the first step does with each key" in its design. The command line and the
 exit codes come from the design, "A program migrates the file, and a guide holds the rest".
@@ -112,15 +117,17 @@ NO_VALUE_FIXTURES = ["every_part_off", "older_keys", "many_repos", "comments",
                      "release_rules_off", "adr_folder_default", "adr_folder_below_docs",
                      "adr_folder_one_word", "workspace_agents"]
 
-# The current version: 7, since the change verify-passes-and-findings (delta spec
-# config-migration: scenarios A file from before the version, A workspace file, A file of version
-# 1, A file of version 2, A file of version 3, A repo file of version 4, A file of version 5 and A
-# file of version 6). A file from before the version goes through the seven steps and ends at it.
-CURRENT_VERSION = 7
+# The current version, as the check script holds it: 8 since the change context-reconcile (delta
+# spec config-migration: scenarios A file from before the version, A workspace file, A file of
+# version 1 to A file of version 6, and A file of the version before). A file from before the
+# version goes through every step and ends at it.
+CURRENT_VERSION = CHECK_SCRIPT.CURRENT_VERSION
+CURRENT_LINE = "version: %d" % CURRENT_VERSION
+# The words of a line of the output that names the current version.
+CURRENT_WORDS = re.compile(r"\bversion %d\b" % CURRENT_VERSION)
 
 # A file of a version above the current one.
-AHEAD_TEXT = """version: 8
-global:
+AHEAD_TEXT = "version: %d\n" % (CURRENT_VERSION + 1) + """global:
   plannotator: on
 repo:
   specs: on
@@ -316,7 +323,7 @@ class TestAProgramTakesAFileToTheCurrentVersion(MigrateTestCase):
 
     def test_a_file_from_before_the_version_gets_version_global_and_repo(self):
         # Scenario: A file from before the version
-        # Fails when: a file of the old form ends at version 6, below the current version 7,
+        # Fails when: a file of the old form ends at version 6, below the current version,
         # or misses the block `global` or `repo`
         # The blocks `parts` and `gates`, no value needed.
         root, _ = self.migrate("every_part_off")
@@ -324,7 +331,7 @@ class TestAProgramTakesAFileToTheCurrentVersion(MigrateTestCase):
         self.assertEqual(sorted(data), ["global", "repo", "version"])
         self.assertEqual(data["version"], CURRENT_VERSION)
         self.assertEqual(self.config(root).read_text(encoding="utf-8").splitlines()[0],
-                         "version: 7")
+                         CURRENT_LINE)
 
     def test_the_check_script_passes_on_a_file_from_before_the_version(self):
         # Scenario A file from before the version: the check script passes on it.
@@ -341,7 +348,7 @@ class TestAProgramTakesAFileToTheCurrentVersion(MigrateTestCase):
 
     def test_a_file_that_is_ahead_exits_1_writes_nothing_and_names_the_update(self):
         # Scenario: A file that is ahead
-        # Fails when: a file of version 8, above the current version 7, is written or migrated
+        # Fails when: a file one version above the current version is written or migrated
         # down, or the output does not name the update of the plugin
         root = Path(self.tmp.name) / "ahead"
         root.mkdir()
@@ -639,11 +646,11 @@ class TestTheFirstStepMovesEachKeyToItsHome(MigrateTestCase):
     def test_a_workspace_file_gets_global_plannotator_and_an_empty_workspace_block(self):
         # Scenario: A workspace file
         # Fails when: an old workspace file that holds only `workspace.plannotator: on` gets a
-        # first line other than `version: 7`
-        # The first line is the line of the current version, `version: 7`.
+        # first line other than the line of the current version
+        # The first line is the line of the current version, `version: <n>`.
         root, _ = self.migrate("workspace_only")
         path = self.config(root)
-        self.assertEqual(path.read_text(encoding="utf-8").splitlines()[0], "version: 7")
+        self.assertEqual(path.read_text(encoding="utf-8").splitlines()[0], CURRENT_LINE)
         self.assertEqual(read_config(path),
                          {"version": CURRENT_VERSION, "global": {"plannotator": True},
                           "workspace": {}})
@@ -1445,7 +1452,7 @@ class TestEachStepHasATestOnAnOldFile(MigrateTestCase):
 
     def test_the_step_to_version_4(self):
         # Scenario: The step to version 4
-        # Fails when: a file of version 3 stops below the current version 7, fails the check
+        # Fails when: a file of version 3 stops below the current version, fails the check
         # script, or changes again on a second run
         # Two runs on an example file of version 3. The first run takes it to the current
         # version, the check script passes, and the second run changes no byte.
@@ -1459,7 +1466,7 @@ class TestEachStepHasATestOnAnOldFile(MigrateTestCase):
 
     def test_the_step_to_version_5(self):
         # Scenario: The step to version 5
-        # Fails when: the example file of version 4 is not taken to the current version 7, fails
+        # Fails when: the example file of version 4 is not taken to the current version, fails
         # the check script after its migration, or changes again on a second run
         # Two runs on the example file of version 4. The first run takes it to the current
         # version, the check script passes, and the second run changes no byte.
@@ -1473,7 +1480,7 @@ class TestEachStepHasATestOnAnOldFile(MigrateTestCase):
 
     def test_the_step_to_version_6(self):
         # Scenario: The step to version 6
-        # Fails when: the example file of version 5 is not taken to the current version 7, fails
+        # Fails when: the example file of version 5 is not taken to the current version, fails
         # the check script after its migration, or changes again on a second run
         # Two runs on the example file of version 5. The first run takes it to the current
         # version, the check script passes, and the second run changes no byte.
@@ -1487,12 +1494,12 @@ class TestEachStepHasATestOnAnOldFile(MigrateTestCase):
 
     def test_the_step_to_version_7(self):
         # Scenario: The step to version 7
-        # Fails when: the example file of version 6 is not taken to version 7, fails the check
-        # script after its migration, or changes again on a second run
-        # Two runs on the example file of version 6. The first run takes it to version 7, the
-        # check script passes, and the second run changes no byte.
+        # Fails when: the example file of version 6 is not taken to the current version, fails
+        # the check script after its migration, or changes again on a second run
+        # Two runs on the example file of version 6. The first run takes it to the current
+        # version, the check script passes, and the second run changes no byte.
         root, _ = self.migrate("version_6")
-        self.assertEqual(read_config(self.config(root))["version"], 7)
+        self.assertEqual(read_config(self.config(root))["version"], CURRENT_VERSION)
         self.assert_check_passes(root)
         after_first = self.config(root).read_bytes()
         code, output = run_migrate(root)
@@ -1514,22 +1521,22 @@ def news_lines(output):
 class TestTheSecondStepChangesOnlyTheLineOfTheVersion(MigrateTestCase):
     """Requirement The second step changes only the line of the version."""
 
-    def test_a_file_of_version_1_holds_version_7_and_exits_0(self):
+    def test_a_file_of_version_1_holds_the_current_version_and_exits_0(self):
         # Scenario: A file of version 1
-        # Fails when: a file of version 1 ends with a line of the version other than
-        # `version: 7`, or the program does not exit 0
-        # The file holds the current version, `version: 7`, and the program exits 0.
+        # Fails when: a file of version 1 ends with a line of the version other than the line
+        # of the current version, or the program does not exit 0
+        # The file holds the current version, and the program exits 0.
         root = self.copy_fixture("version_1")
         code, output = run_migrate(root)
         self.assertEqual(code, 0, output)
         lines = self.config(root).read_text(encoding="utf-8").splitlines()
-        self.assertIn("version: 7", lines)
+        self.assertIn(CURRENT_LINE, lines)
         self.assertEqual(read_config(self.config(root))["version"], CURRENT_VERSION)
 
     def test_a_file_of_version_1_passes_the_check_script_with_no_news(self):
         # Scenario: A file of version 1
         # Fails when: the migrated file of version 1 still gets a line of news, because the
-        # program stopped below version 7
+        # program stopped below the current version
         # The check script passes on the file with no line that starts with `news:`.
         root, _ = self.migrate("version_1")
         code, output = run_check(root)
@@ -1573,20 +1580,21 @@ class TestTheSecondStepChangesOnlyTheLineOfTheVersion(MigrateTestCase):
         self.assertEqual([line for line in output.splitlines() if line.startswith("comment:")],
                          [], output)
 
-    def test_a_trial_run_on_a_file_of_version_1_says_version_7_and_writes_nothing(self):
+    def test_a_trial_run_on_a_file_of_version_1_says_the_current_version_and_writes_nothing(self):
         # Scenario: A trial run on a file of version 1
-        # Fails when: the trial run on a file of version 1 names another version than 7, or
-        # writes the file
-        # The output says that the file would be at version 7, and the bytes of the file are
-        # unchanged.
+        # Fails when: the trial run on a file of version 1 names another version than the
+        # current one, or writes the file
+        # The output says that the file would be at the current version, and the bytes of the
+        # file are unchanged.
         root = self.copy_fixture("version_1_comments")
         before = self.config(root).read_bytes()
         code, output = run_migrate(root, "--dry-run")
         self.assertEqual(code, 0, output)
         self.assert_unchanged(root, before)
         self.assertTrue([line for line in output.splitlines()
-                         if names(line, "would") and re.search(r"\bversion 7\b", line)],
-                        "no line says that the file would be at version 7:\n%s" % output)
+                         if names(line, "would") and CURRENT_WORDS.search(line)],
+                        "no line says that the file would be at version %d:\n%s"
+                        % (CURRENT_VERSION, output))
 
 
 # Requirement The third step changes only the line of the version (change wider-research-rule).
@@ -1599,22 +1607,22 @@ class TestTheSecondStepChangesOnlyTheLineOfTheVersion(MigrateTestCase):
 class TestTheThirdStepChangesOnlyTheLineOfTheVersion(MigrateTestCase):
     """Requirement The third step changes only the line of the version."""
 
-    def test_a_file_of_version_2_holds_version_7_and_exits_0(self):
+    def test_a_file_of_version_2_holds_the_current_version_and_exits_0(self):
         # Scenario: A file of version 2
-        # Fails when: a file of version 2 ends with a line of the version other than
-        # `version: 7`, or the program exits with another code than 0
-        # The file holds the current version, `version: 7`, the program exits 0.
+        # Fails when: a file of version 2 ends with a line of the version other than the line
+        # of the current version, or the program exits with another code than 0
+        # The file holds the current version, the program exits 0.
         root = self.copy_fixture("version_2")
         code, output = run_migrate(root)
         self.assertEqual(code, 0, output)
         lines = self.config(root).read_text(encoding="utf-8").splitlines()
-        self.assertIn("version: 7", lines)
+        self.assertIn(CURRENT_LINE, lines)
         self.assertEqual(read_config(self.config(root))["version"], CURRENT_VERSION)
 
     def test_a_file_of_version_2_passes_the_check_script_with_no_news(self):
         # Scenario: A file of version 2
         # Fails when: the migrated file of version 2 still gets a line of news, because the
-        # program stopped below version 7
+        # program stopped below the current version
         # The check script passes on the file with no line that starts with `news:`.
         root, _ = self.migrate("version_2")
         self.assertEqual(read_config(self.config(root))["version"], CURRENT_VERSION)
@@ -1624,7 +1632,8 @@ class TestTheThirdStepChangesOnlyTheLineOfTheVersion(MigrateTestCase):
 
     def test_a_file_of_version_2_keeps_each_key_and_value(self):
         # Scenario: A file of version 2
-        # Fails when: the steps from version 2 to 7 change a key or a value of the file
+        # Fails when: the steps from version 2 to the current version change a key or a value
+        # of the file
         # The requirement: the step changes no key and no value, and needs no value.
         root = self.copy_fixture("version_2")
         before = read_config(self.config(root))
@@ -1652,7 +1661,7 @@ class TestTheThirdStepChangesOnlyTheLineOfTheVersion(MigrateTestCase):
     def test_a_file_of_version_2_differs_only_in_the_line_of_the_version(self):
         # Scenario: A file of version 2
         # Fails when: the program changes a line of a file of version 2 other than the line of
-        # the version, or writes a number there other than 7
+        # the version, or writes a number there other than the current version
         # The Done when line of slice S2 of wider-research-rule: the program takes a file of
         # version 2 to the current version with no other byte changed.
         self.assert_only_the_line_of_the_version_differs("version_2")
@@ -1660,7 +1669,7 @@ class TestTheThirdStepChangesOnlyTheLineOfTheVersion(MigrateTestCase):
     def test_a_file_of_version_2_with_comments_differs_only_in_the_line_of_the_version(self):
         # Scenario: A file of version 2 with comments
         # Fails when: the program drops or moves a comment of a file of version 2, or writes a
-        # number on the line of the version other than 7
+        # number on the line of the version other than the current version
         # The new file differs from the old one only in the line of the version. The bytes are
         # compared line by line.
         self.assert_only_the_line_of_the_version_differs("version_2_comments")
@@ -1668,7 +1677,7 @@ class TestTheThirdStepChangesOnlyTheLineOfTheVersion(MigrateTestCase):
     def test_a_file_of_version_2_with_comments_prints_no_comment(self):
         # Scenario: A file of version 2 with comments
         # Fails when: the migration of a file of version 2 with comments prints a line that
-        # starts with `comment:`, or stops below version 7
+        # starts with `comment:`, or stops below the current version
         # The output holds no line that starts with `comment:`.
         root = self.copy_fixture("version_2_comments")
         code, output = run_migrate(root)
@@ -1677,20 +1686,21 @@ class TestTheThirdStepChangesOnlyTheLineOfTheVersion(MigrateTestCase):
         self.assertEqual([line for line in output.splitlines() if line.startswith("comment:")],
                          [], output)
 
-    def test_a_trial_run_on_a_file_of_version_2_says_version_7_and_writes_nothing(self):
+    def test_a_trial_run_on_a_file_of_version_2_says_the_current_version_and_writes_nothing(self):
         # Scenario: A trial run on a file of version 2
-        # Fails when: the trial run on a file of version 2 names another version than 7, or
-        # writes the file
-        # The output says that the file would be at version 7, and the bytes of the file are
-        # unchanged.
+        # Fails when: the trial run on a file of version 2 names another version than the
+        # current one, or writes the file
+        # The output says that the file would be at the current version, and the bytes of the
+        # file are unchanged.
         root = self.copy_fixture("version_2_comments")
         before = self.config(root).read_bytes()
         code, output = run_migrate(root, "--dry-run")
         self.assertEqual(code, 0, output)
         self.assert_unchanged(root, before)
         self.assertTrue([line for line in output.splitlines()
-                         if names(line, "would") and re.search(r"\bversion 7\b", line)],
-                        "no line says that the file would be at version 7:\n%s" % output)
+                         if names(line, "would") and CURRENT_WORDS.search(line)],
+                        "no line says that the file would be at version %d:\n%s"
+                        % (CURRENT_VERSION, output))
 
 
 # Requirement The step to version 4 (change workspace). The fixture version_3 is a repo file of
@@ -1718,16 +1728,16 @@ class TestTheStepToVersion4(MigrateTestCase):
         self.assertEqual(new[changed[0]], b"version: %d\n" % CURRENT_VERSION)
         return root, output
 
-    def test_a_file_of_version_3_holds_version_7_and_exits_0(self):
+    def test_a_file_of_version_3_holds_the_current_version_and_exits_0(self):
         # Scenario: A file of version 3
-        # Fails when: a repo file of version 3 ends with a line of the version other than
-        # `version: 7`, or the program exits with a code other than 0
-        # The repo file holds the current version, `version: 7`, and the program exits 0.
+        # Fails when: a repo file of version 3 ends with a line of the version other than the
+        # line of the current version, or the program exits with a code other than 0
+        # The repo file holds the current version, and the program exits 0.
         root = self.copy_fixture("version_3")
         code, output = run_migrate(root)
         self.assertEqual(code, 0, output)
         lines = self.config(root).read_text(encoding="utf-8").splitlines()
-        self.assertIn("version: 7", lines)
+        self.assertIn(CURRENT_LINE, lines)
         self.assertEqual(read_config(self.config(root))["version"], CURRENT_VERSION)
 
     def test_a_file_of_version_3_passes_the_check_script_with_no_news(self):
@@ -1743,7 +1753,8 @@ class TestTheStepToVersion4(MigrateTestCase):
 
     def test_a_file_of_version_3_keeps_each_key_and_value(self):
         # Scenario: A file of version 3
-        # Fails when: the steps from version 3 to 7 change a key or a value of the file
+        # Fails when: the steps from version 3 to the current version change a key or a value
+        # of the file
         # The requirement: the step changes no key and no value.
         root = self.copy_fixture("version_3")
         before = read_config(self.config(root))
@@ -1757,26 +1768,27 @@ class TestTheStepToVersion4(MigrateTestCase):
     def test_a_file_of_version_3_differs_only_in_the_line_of_the_version(self):
         # Scenario: A file of version 3
         # Fails when: the program changes a line of a file of version 3 other than the line of
-        # the version, or writes a number there other than 7
+        # the version, or writes a number there other than the current version
         # The Done when line of slice S1 of the change workspace: the program takes a file of
         # version 3 to the current version with no other byte changed.
         self.assert_only_the_line_of_the_version_differs("version_3")
 
-    def test_a_workspace_file_of_version_3_holds_version_7_and_an_empty_block(self):
+    def test_a_workspace_file_of_version_3_holds_the_current_version_and_an_empty_block(self):
         # Scenario: A workspace file of version 3
         # Fails when: a workspace file of version 3 loses `workspace: {}`, gets a line of the
-        # version other than `version: 7`, or changes another byte
+        # version other than the current one, or changes another byte
         # The program runs on a workspace file of version 3 that holds `workspace: {}`. The file
-        # holds `version: 7` and `workspace: {}`, and each other byte is unchanged.
+        # holds the line of the current version and `workspace: {}`, and each other byte is
+        # unchanged.
         root, _ = self.assert_only_the_line_of_the_version_differs("workspace_version_3")
         lines = self.config(root).read_text(encoding="utf-8").splitlines()
-        self.assertIn("version: 7", lines)
+        self.assertIn(CURRENT_LINE, lines)
         self.assertIn("workspace: {}", lines)
 
     def test_a_file_of_version_3_with_comments_differs_only_in_the_line_of_the_version(self):
         # Scenario: A file of version 3 with comments
         # Fails when: the program drops or moves a comment of a file of version 3, or writes a
-        # number on the line of the version other than 7
+        # number on the line of the version other than the current version
         # A comment on the line of a key and a comment line between two blocks. The new file
         # differs from the old one only in the line of the version.
         self.assert_only_the_line_of_the_version_differs("version_3_comments")
@@ -1784,7 +1796,7 @@ class TestTheStepToVersion4(MigrateTestCase):
     def test_a_file_of_version_3_with_comments_prints_no_comment(self):
         # Scenario: A file of version 3 with comments
         # Fails when: the migration of a file of version 3 with comments prints a line that
-        # starts with `comment:`, or stops below version 7
+        # starts with `comment:`, or stops below the current version
         # The step keeps each byte of the file, so it prints no comment as removed: the output
         # holds no line that starts with `comment:`.
         root = self.copy_fixture("version_3_comments")
@@ -1797,7 +1809,7 @@ class TestTheStepToVersion4(MigrateTestCase):
     def test_a_file_of_version_3_needs_no_value(self):
         # Scenario: A file of version 3
         # Fails when: a file of version 3 with no `--set` exits 3 for a value, or ends below
-        # version 7
+        # the current version
         # The requirement: the step needs no value. Without `--set`, the program exits 0, not
         # 3, and writes the current version.
         root = self.copy_fixture("version_3")
@@ -1805,20 +1817,22 @@ class TestTheStepToVersion4(MigrateTestCase):
         self.assertEqual(code, 0, output)
         self.assertEqual(read_config(self.config(root))["version"], CURRENT_VERSION)
 
-    def test_a_trial_run_on_a_file_of_version_3_says_version_7_and_writes_nothing(self):
+    def test_a_trial_run_on_a_file_of_version_3_says_the_current_version_and_writes_nothing(self):
         # Scenario: A trial run
-        # Fails when: the trial run on a file of version 3 names another version than 7, or
-        # writes the file
+        # Fails when: the trial run on a file of version 3 names another version than the
+        # current one, or writes the file
         # The program can show its moves without a write: on a file of version 3, `--dry-run`
-        # says that the file would be at version 7, and the bytes of the file are unchanged.
+        # says that the file would be at the current version, and the bytes of the file are
+        # unchanged.
         root = self.copy_fixture("version_3_comments")
         before = self.config(root).read_bytes()
         code, output = run_migrate(root, "--dry-run")
         self.assertEqual(code, 0, output)
         self.assert_unchanged(root, before)
         self.assertTrue([line for line in output.splitlines()
-                         if names(line, "would") and re.search(r"\bversion 7\b", line)],
-                        "no line says that the file would be at version 7:\n%s" % output)
+                         if names(line, "would") and CURRENT_WORDS.search(line)],
+                        "no line says that the file would be at version %d:\n%s"
+                        % (CURRENT_VERSION, output))
 
 
 # Requirement The fifth step changes only the line of the version (change build-stages-and-tests),
@@ -1843,7 +1857,7 @@ class TestTheFifthStepChangesOnlyTheLineOfTheVersion(MigrateTestCase):
 
     def assert_only_the_digit_of_the_version_differs(self, root):
         """Run the program on a folder whose file holds the line `version: 4`. The new bytes
-        differ from the old ones only in that digit, which is now 7, the current version. Return
+        differ from the old ones only in that digit, which is now the current version. Return
         the output."""
         path = self.config(root)
         old = path.read_bytes()
@@ -1858,18 +1872,18 @@ class TestTheFifthStepChangesOnlyTheLineOfTheVersion(MigrateTestCase):
         changed = [i for i in range(len(old)) if old[i] != new[i]]
         self.assertEqual(changed, [digit], "the bytes that differ are not only the digit of the "
                          "line of the version:\n%r" % new)
-        self.assertEqual(new[digit:digit + 1], b"7")
+        self.assertEqual(new[digit:digit + 1], str(CURRENT_VERSION).encode())
         return output
 
-    def test_a_repo_file_of_version_4_holds_version_7_and_exits_0(self):
+    def test_a_repo_file_of_version_4_holds_the_current_version_and_exits_0(self):
         # Scenario: A repo file of version 4
         # Fails when: the program leaves a repo file of version 4 as current, or writes a line
-        # of the version other than `version: 7`, or exits with a code other than 0
+        # of the version other than the current one, or exits with a code other than 0
         root = self.copy_fixture("version_4")
         code, output = run_migrate(root)
         self.assertEqual(code, 0, output)
         lines = self.config(root).read_text(encoding="utf-8").splitlines()
-        self.assertIn("version: 7", lines)
+        self.assertIn(CURRENT_LINE, lines)
         self.assertEqual(read_config(self.config(root))["version"], CURRENT_VERSION)
 
     def test_a_repo_file_of_version_4_passes_the_check_script_with_no_news(self):
@@ -1886,18 +1900,18 @@ class TestTheFifthStepChangesOnlyTheLineOfTheVersion(MigrateTestCase):
         # Scenario: none of its own; the Done when line of slice S2 and the requirement
         # Fails when: the step to version 5 rewrites the file of version 4 in place of its one
         # digit, so that a key, a value, a quote or a blank line changes
-        # The Done when line: the program takes a file of version 4 to the current version, 7,
+        # The Done when line: the program takes a file of version 4 to the current version,
         # with no other byte changed.
         self.assert_only_the_digit_of_the_version_differs(self.copy_fixture("version_4"))
 
     def test_a_workspace_file_of_version_4_keeps_its_store_and_each_other_byte(self):
         # Scenario: A workspace file of version 4
         # Fails when: a workspace file of version 4 loses or changes
-        # `workspace.openspec_store`, gets a line of the version other than `version: 7`, or
+        # `workspace.openspec_store`, gets a line of the version other than the current one, or
         # changes a byte other than the digit of the version
         root = self.copy_fixture("workspace_version_4")
         self.assert_only_the_digit_of_the_version_differs(root)
-        self.assertIn("version: 7",
+        self.assertIn(CURRENT_LINE,
                       self.config(root).read_text(encoding="utf-8").splitlines())
         self.assertEqual(read_config(self.config(root))["workspace"], STORE_OF_THE_WORKSPACE)
 
@@ -1920,8 +1934,8 @@ class TestTheFifthStepChangesOnlyTheLineOfTheVersion(MigrateTestCase):
 
     def test_a_second_run_says_that_the_file_is_current_and_changes_no_byte(self):
         # Scenario: A second run
-        # Fails when: a second run on the file that the program took to version 7 writes a
-        # byte, exits with a code other than 0, or does not say that the file is current
+        # Fails when: a second run on the file that the program took to the current version
+        # writes a byte, exits with a code other than 0, or does not say that the file is current
         root, _ = self.migrate("version_4")
         self.assertEqual(read_config(self.config(root))["version"], CURRENT_VERSION)
         after_first = self.config(root).read_bytes()
@@ -1931,18 +1945,19 @@ class TestTheFifthStepChangesOnlyTheLineOfTheVersion(MigrateTestCase):
         self.assertTrue(lines_naming(output, "current"),
                         "the output does not say that the file is current:\n%s" % output)
 
-    def test_a_trial_run_on_a_file_of_version_4_says_version_7_and_writes_nothing(self):
+    def test_a_trial_run_on_a_file_of_version_4_says_the_current_version_and_writes_nothing(self):
         # Scenario: A trial run
-        # Fails when: the trial run on a file of version 4 says nothing of version 7, or writes
-        # the file
+        # Fails when: the trial run on a file of version 4 says nothing of the current version,
+        # or writes the file
         root = self.copy_fixture("version_4")
         before = self.config(root).read_bytes()
         code, output = run_migrate(root, "--dry-run")
         self.assertEqual(code, 0, output)
         self.assert_unchanged(root, before)
         self.assertTrue([line for line in output.splitlines()
-                         if names(line, "would") and re.search(r"\bversion 7\b", line)],
-                        "no line says that the file would be at version 7:\n%s" % output)
+                         if names(line, "would") and CURRENT_WORDS.search(line)],
+                        "no line says that the file would be at version %d:\n%s"
+                        % (CURRENT_VERSION, output))
 
 
 # Requirement The step to version 6 (change tracking-item), and the block "The migration program"
@@ -1957,7 +1972,7 @@ class TestTheStepToVersion6(MigrateTestCase):
 
     def assert_only_the_digit_of_the_version_differs(self, root):
         """Run the program on a folder whose file holds the line `version: 5`. The new bytes
-        differ from the old ones only in that digit, which is now 7, the current version. Return
+        differ from the old ones only in that digit, which is now the current version. Return
         the output."""
         path = self.config(root)
         old = path.read_bytes()
@@ -1972,26 +1987,26 @@ class TestTheStepToVersion6(MigrateTestCase):
         changed = [i for i in range(len(old)) if old[i] != new[i]]
         self.assertEqual(changed, [digit], "the bytes that differ are not only the digit of the "
                          "line of the version:\n%r" % new)
-        self.assertEqual(new[digit:digit + 1], b"7")
+        self.assertEqual(new[digit:digit + 1], str(CURRENT_VERSION).encode())
         return output
 
-    def test_a_file_of_version_5_holds_version_7_and_exits_0(self):
+    def test_a_file_of_version_5_holds_the_current_version_and_exits_0(self):
         # Scenario: A file of version 5
         # Fails when: the program leaves a repo file of version 5 as current, writes a line of
-        # the version other than `version: 7`, or exits with a code other than 0, such as 3 for
+        # the version other than the current one, or exits with a code other than 0, such as 3 for
         # a value
         # The run gives no `--set`: the requirement says that the step needs no value.
         root = self.copy_fixture("version_5")
         code, output = run_migrate(root)
         self.assertEqual(code, 0, output)
         lines = self.config(root).read_text(encoding="utf-8").splitlines()
-        self.assertIn("version: 7", lines)
+        self.assertIn(CURRENT_LINE, lines)
         self.assertEqual(read_config(self.config(root))["version"], CURRENT_VERSION)
 
     def test_a_file_of_version_5_passes_the_check_script_with_no_news(self):
         # Scenario: A file of version 5
         # Fails when: the migrated repo file of version 5 fails the check script, or still gets
-        # a line that starts with `news:`, because the program stopped below version 7
+        # a line that starts with `news:`, because the program stopped below the current version
         root, _ = self.migrate("version_5")
         self.assertEqual(read_config(self.config(root))["version"], CURRENT_VERSION)
         code, output = run_check(root)
@@ -2010,10 +2025,10 @@ class TestTheStepToVersion6(MigrateTestCase):
         # Scenario: A workspace file of version 5
         # Fails when: a workspace file of version 5 loses or changes
         # `workspace.openspec_store: platform-enhancements`, gets a line of the version other
-        # than `version: 7`, or changes another byte
+        # than the line of the current version, or changes another byte
         root = self.copy_fixture("workspace_version_5")
         self.assert_only_the_digit_of_the_version_differs(root)
-        self.assertIn("version: 7",
+        self.assertIn(CURRENT_LINE,
                       self.config(root).read_text(encoding="utf-8").splitlines())
         self.assertEqual(read_config(self.config(root))["workspace"], STORE_OF_THE_WORKSPACE)
 
@@ -2035,7 +2050,8 @@ class TestTheStepToVersion7(MigrateTestCase):
 
     def assert_only_the_digit_of_the_version_differs(self, root):
         """Run the program on a folder whose file holds the line `version: 6`. The new bytes
-        differ from the old ones only in that digit, which is now 7. Return the output."""
+        differ from the old ones only in that digit, which is now the current version. Return the
+        output."""
         path = self.config(root)
         old = path.read_bytes()
         line = re.search(rb"(?m)^version: 6(?=\r?$)", old)
@@ -2049,28 +2065,28 @@ class TestTheStepToVersion7(MigrateTestCase):
         changed = [i for i in range(len(old)) if old[i] != new[i]]
         self.assertEqual(changed, [digit], "the bytes that differ are not only the digit of the "
                          "line of the version:\n%r" % new)
-        self.assertEqual(new[digit:digit + 1], b"7")
+        self.assertEqual(new[digit:digit + 1], str(CURRENT_VERSION).encode())
         return output
 
-    def test_a_file_of_version_6_holds_version_7_and_exits_0(self):
+    def test_a_file_of_version_6_holds_the_current_version_and_exits_0(self):
         # Scenario: A file of version 6
         # Fails when: the program leaves a repo file of version 6 as current, writes a line of
-        # the version other than `version: 7`, or exits with a code other than 0, such as 3 for
+        # the version other than the current one, or exits with a code other than 0, such as 3 for
         # a value
         # The run gives no `--set`: the requirement says that the step needs no value.
         root = self.copy_fixture("version_6")
         code, output = run_migrate(root)
         self.assertEqual(code, 0, output)
         lines = self.config(root).read_text(encoding="utf-8").splitlines()
-        self.assertIn("version: 7", lines)
-        self.assertEqual(read_config(self.config(root))["version"], 7)
+        self.assertIn(CURRENT_LINE, lines)
+        self.assertEqual(read_config(self.config(root))["version"], CURRENT_VERSION)
 
     def test_a_file_of_version_6_passes_the_check_script_with_no_news(self):
         # Scenario: A file of version 6
         # Fails when: the migrated repo file of version 6 fails the check script, or still gets
         # a line that starts with `news:`
         root, _ = self.migrate("version_6")
-        self.assertEqual(read_config(self.config(root))["version"], 7)
+        self.assertEqual(read_config(self.config(root))["version"], CURRENT_VERSION)
         code, output = run_check(root)
         self.assertEqual(code, 0, output)
         self.assertEqual(news_lines(output), [], output)
@@ -2088,10 +2104,10 @@ class TestTheStepToVersion7(MigrateTestCase):
         # Scenario: A workspace file of version 6
         # Fails when: a workspace file of version 6 loses or changes
         # `workspace.openspec_store: platform-enhancements` or its tracker, gets a line of the
-        # version other than `version: 7`, or changes another byte
+        # version other than the current one, or changes another byte
         root = self.copy_fixture("workspace_version_6")
         self.assert_only_the_digit_of_the_version_differs(root)
-        self.assertIn("version: 7",
+        self.assertIn(CURRENT_LINE,
                       self.config(root).read_text(encoding="utf-8").splitlines())
         self.assertEqual(read_config(self.config(root))["workspace"],
                          STORE_AND_TRACKER_OF_THE_WORKSPACE)
@@ -2163,7 +2179,7 @@ WORKSPACE_AS_REPO_MIGRATED = {
 
 # A repo file of the current version, for the scenario A repo file in a workspace: the block
 # `repo` holds gates, commands and rules.
-REPO_FILE_TEXT = """version: 7
+REPO_FILE_TEXT = CURRENT_LINE + """
 
 global:
   plannotator: on
@@ -2230,8 +2246,8 @@ workspace:
 # A folder that holds nothing of a repo: a current workspace file, and the files that setup
 # writes into a workspace.
 WORKSPACE_FOLDER = {
-    "i2c.yaml": "version: 7\n\nglobal:\n  plannotator: on\n\nworkspace:\n"
-                "  openspec_store: platform-enhancements\n",
+    "i2c.yaml": CURRENT_LINE + ("\n\nglobal:\n  plannotator: on\n\nworkspace:\n"
+                                "  openspec_store: platform-enhancements\n"),
     "AGENTS.md": "# The platform workspace\n\n## Text rules\n\n- Write each rule in one sentence.\n",
     "CLAUDE.md": "@AGENTS.md\n",
     ".claude/settings.json": '{\n  "enabledPlugins": {\n    "idea-to-code@idea-to-code": true\n'
@@ -2330,15 +2346,15 @@ class TestTheProgramTurnsAFileIntoTheKindOfItsFolder(CleanupCase):
 
     def test_a_repo_file_in_a_workspace_becomes_a_workspace_file(self):
         # Scenario: A repo file in a workspace
-        # Fails when: `--kind workspace --yes` on a repo file of version 7 gives a workspace
-        # file of another version, or one that keeps `repo` or loses the store
-        # The file holds the current version, `version: 7`, `global.plannotator: on` and the
+        # Fails when: `--kind workspace --yes` on a repo file of the current version gives a
+        # workspace file of another version, or one that keeps `repo` or loses the store
+        # The file holds the current version, `global.plannotator: on` and the
         # block `workspace`; `repo.openspec_store` becomes `workspace.openspec_store`.
         root = self.write_folder("repo_file", {"i2c.yaml": REPO_FILE_TEXT})
         self.cleanup(root)
         self.assertEqual(read_config(self.config(root)), REPO_FILE_AS_WORKSPACE)
         self.assertEqual(self.config(root).read_text(encoding="utf-8").splitlines()[0],
-                         "version: 7")
+                         CURRENT_LINE)
         self.assert_check_passes(root)
 
     def test_a_repo_file_in_a_workspace_names_each_value_of_the_block_repo_as_removed(self):

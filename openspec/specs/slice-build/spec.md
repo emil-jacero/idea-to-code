@@ -76,15 +76,15 @@ Where the change folder holds a file `decisions.md`, the brief of each writer SH
 - **THEN** the brief names no decisions file
 
 ### Requirement: The entry of a design flaw names its parent
-When the build writes the open entry of a design flaw, it SHALL name as the parent of the entry the decision of the plan that the flaw puts in question, or the idea when the flaw names no decision.
+When the build writes the question for a design flaw, it SHALL name in `opened_by` the decision of the plan that the flaw puts in question, or the record of the idea when the flaw names no decision.
 
 #### Scenario: A flaw in a decision of the plan
 - **WHEN** a writer hands back a design flaw that puts a decision of the plan in question, and the build writes its entry
-- **THEN** the entry names that decision as its parent
+- **THEN** the question names that decision in `opened_by`
 
 #### Scenario: A flaw that names no decision
-- **WHEN** a writer hands back a design flaw that no decision of the ledger covers
-- **THEN** the entry names the idea as its parent
+- **WHEN** a writer hands back a design flaw that no decision of the log covers
+- **THEN** the question names the record of the idea in `opened_by`
 
 ### Requirement: The test writer gets the tests that a slice may affect
 Where the slice block holds a field `May affect`, the brief of the test writer SHALL hold that field with the other fields of the block. The report of the test writer MAY name more tests that the slice may affect, as the requirement on a test that the test writer adds says.
@@ -164,7 +164,7 @@ When the test writer finds an existing test that the slice may break and that th
 - **THEN** each run of the test list of S3 passes `--add tests/test_store.py`, and the record of the build names it under S3
 
 ### Requirement: The owner's answers bind the writers
-A decision of `decisions.md` that the owner answered SHALL bind the writers. A writer that cannot keep such an answer SHALL stop and hand it back as an owner decision, and the session SHALL ask the owner. An answer that changes the decision SHALL replace the entry of the ledger, by the owner. A choice of the agent SHALL be a default that a writer may depart from.
+A decision of `decisions.md` that the owner answered SHALL bind the writers. A writer that cannot keep such an answer SHALL stop and hand it back as an owner decision, and the session SHALL ask the owner. An answer that changes the decision SHALL be a `question` record of the log, with the owner's answer, that replaces the earlier record. A choice of the agent SHALL be a default that a writer may depart from.
 
 #### Scenario: An answer that the code cannot keep
 - **WHEN** a code writer finds that it cannot keep an answer of the owner in `decisions.md`
@@ -175,15 +175,15 @@ A decision of `decisions.md` that the owner answered SHALL bind the writers. A w
 - **THEN** each says that the owner's answers bind and that a choice of the agent is a default
 
 ### Requirement: A departure from a choice of the agent is recorded
-The report of a writer SHALL hold a section `Departures`: for each choice of the agent that it departed from, the decision in the words of `decisions.md`, the new choice and why. For each departure, the session SHALL run `ledger.py replace` on the entry, with `--phase build` and `--by agent`, SHALL print `decisions.md` again, and the code commit of the slice SHALL carry both files.
+The report of a writer SHALL hold a section `Departures`: for each choice of the agent that it departed from, the decision in the words of `decisions.md`, the new choice and why. For each departure, the session SHALL write a `decision` record with `context-record add decision`, with `--phase build`, `--by agent` and `--replaces` the id of that choice, SHALL print `decisions.md` again with `context-print decisions`, and the code commit of the slice SHALL carry `decisions.md`.
 
 #### Scenario: A writer keeps the runner in another file
 - **WHEN** the report of a code writer holds a departure from the choice of the agent on the file of a function
-- **THEN** the ledger in the change folder holds a new entry that replaces that choice with `phase: build`, `decisions.md` names it under its section of what changed in the build, and the code commit of the slice holds both files
+- **THEN** the log of the run holds a new `decision` record of the phase `build` that replaces that choice, `decisions.md` names it under its section of what changed in the build, and the code commit of the slice holds `decisions.md`
 
 #### Scenario: A report with no departure
 - **WHEN** the report of a writer holds no departure
-- **THEN** the session writes no entry for a departure, and its section `Departures` says none
+- **THEN** the session writes no record for a departure, and its section `Departures` says none
 
 ### Requirement: The build adds no library
 A writer SHALL add no library, and change the version of none, that the Libraries section of the design does not name; a writer that needs one SHALL hand it back. The session SHALL run the library check on it and ask the owner one question with its sheet, and on a yes SHALL add it to the Libraries section before a fresh writer goes on. Verify SHALL report a library that the change adds and that the Libraries section does not name.

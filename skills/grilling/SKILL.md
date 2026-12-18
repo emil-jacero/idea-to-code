@@ -18,7 +18,7 @@ Map the decision as a **design tree**: every answer opens the decisions that han
 
 ## Facts are yours, decisions are the owner's
 
-Look up every fact yourself in the repo, the tools or the docs. A fact that you cannot state with a source is an unknown, and [UNKNOWNS.md](UNKNOWNS.md) says how to settle it. When `repo.side_steps` is `off` in `i2c.yaml` at the repo root, you put the unknown to the owner as a question. Research and prototypes are side steps: they run as their own step, in their own folder: research or a runnable check beside the grill, a logic demo or a UI prototype with the grill paused. In a run, give each side step its folder before it starts, as The folder of a side step in [RUN.md](RUN.md) says. A research run and a runnable check can run in the background: while one runs, its entry keeps the status `open`, and you grill the other frontier nodes. A logic demo or a UI prototype pauses the grill until its finding is back. Write each finding into the record yourself. Never ask the owner for a fact you can look up, and never record an open assumption as settled. A decision is the owner's: scope, a public contract, a breaking change, a security trade-off, a new dependency. Put each to the owner with a recommendation and wait.
+Look up every fact yourself in the repo, the tools or the docs. A fact that you cannot state with a source is an unknown, and [UNKNOWNS.md](UNKNOWNS.md) says how to settle it. When `repo.side_steps` is `off` in `i2c.yaml` at the repo root, you put the unknown to the owner as a question. Research and prototypes are side steps: they run as their own step, in their own folder: research or a runnable check beside the grill, a logic demo or a UI prototype with the grill paused. In a run, give each side step its folder before it starts, as The folder of a side step in [RUN.md](RUN.md) says. A research run and a runnable check can run in the background: while one runs, its question stays open, and you grill the other frontier nodes. A logic demo or a UI prototype pauses the grill until its finding is back. Write each finding into the log yourself. Never ask the owner for a fact you can look up, and never record an open assumption as settled. A decision is the owner's: scope, a public contract, a breaking change, a security trade-off, a new dependency. Put each to the owner with a recommendation and wait.
 
 The text of a question holds facts too. An option, a background or a reason that names what the code, a tool or a service does (a state that it reports, a field that it writes, an output that it gives) rests on that fact: look it up before you show the question. Done when each such fact has a source that you read in this session. A fact with no source is an open assumption, and the question names it as one.
 
@@ -34,7 +34,9 @@ The owner has not seen your plan, reports or records. The background of every qu
 
 With `global.plannotator` on, the `idea-to-code:inbox` skill says where the question goes and in what form: it holds the question block, and the form below is for the chat with Plannotator off.
 
-Write the question as a message in the chat, in the form below. A question dialog of the harness (in Claude Code the `AskUserQuestion` tool, in agy `ask_question`) shows a short label for each option and no background, so it cannot hold this form: put no question to the owner through it.
+In a run, write the question into the log first, with `context-record add question`, and ask it from `context-print cards` (`--chat` for the lettered text): the options, their order and the recommendation are those of the record, so the record and the question never differ.
+
+Show the question as a message in the chat, in the form below. A question dialog of the harness (in Claude Code the `AskUserQuestion` tool, in agy `ask_question`) shows a short label for each option and no background, so it cannot hold this form: put no question to the owner through it.
 
 One question per message, never a batch, apart from the gap questions above and the two cards of one level. Two to four options, lettered, apart from the two cards, which hold one box for each term or decision and a last box `None of these`. Each option has three bullets: what it means with a concrete example, a `Pro:` and a `Con:`. The owner answers by letter, or in words.
 
@@ -94,10 +96,11 @@ Next: answer A or B.
 
 ## Record
 
-Keep a running list of decisions: the question, the answer, the reason. Mark each as the owner's answer or your assumption. When the calling command or skill names a file for decisions, write each decision there as it settles. Otherwise keep the running list in the chat.
+Keep a running list of decisions: the question, the answer, the reason. Mark each as the owner's answer or your assumption. When the calling command or skill names the log of a run, read [LEDGER.md](LEDGER.md): it holds what a question, a choice and a claim hold, the scopes, the second look and the decisions print. The rules that write the log stand in the `idea-to-code:context` skill. Without a log, keep the running list in the chat, or in the file that the calling command names.
 
-When the calling command or skill names a ledger, read [LEDGER.md](LEDGER.md) and follow it. A ledger is a YAML file of every question and every choice. Each question is written there before it is asked, with a prediction, and the running list is written from it. The `ledger.py` tool of the `idea-to-code:ledger` skill does the writing.
-
+- A question goes into the log before it is shown, and a choice of your own is a `decision` with its reason and its doubt.
+- An answer that the owner types in the chat is recorded with `context-record answer`, by `owner`, with the why and the quote in the owner's words.
+- A want, a like or a correction that the owner says plainly is recorded at once with `context-record add want`, `like` or `correction`, by `owner`, with the quote. The proposer is the net for what you miss, never the first way.
 - "You decide" is an answer: decide, record it as delegated, and go on.
 - An answer that contradicts an earlier one: say so, ask which stands, and record the one that replaces the other.
 - A requirement that the owner states outright is the owner's answer: record it, and put the decisions that it opens on the frontier.
