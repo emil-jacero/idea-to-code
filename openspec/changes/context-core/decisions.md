@@ -505,6 +505,8 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | Where should the converter put the old doubt of a question the agent answered itself? | Add an optional doubt field to the answer type, as on a decision | owner |
 | Does a doubt on an agent's answer count for the decisions print's no-doubt refusal? | Keep it, and write it into the spec | owner |
 | Should Least confident list a card that the agent answered with a doubt? | Keep it, and change the design line | owner |
+| Fix the converter bug that drops criterion_from of a critical mark? | Fix it, test first | owner |
+| Should the converter keep folding a choice's extra fields into the decision's reason? | Keep it, and write it into the spec | owner |
 
 ### What is the system called in the plugin: the name of its skill and the prefix of its commands?
 
@@ -1002,6 +1004,30 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 **Not chosen:**
 
 - Fix it: leave cards out: A code change and a test
+
+---
+
+### Fix the converter bug that drops criterion_from of a critical mark?
+
+> Fix it, test first
+
+**Why:** recommendation: a run that cannot convert is a real bug
+
+**Not chosen:**
+
+- Keep it: debt log: Such runs cannot convert
+
+---
+
+### Should the converter keep folding a choice's extra fields into the decision's reason?
+
+> Keep it, and write it into the spec
+
+**Why:** recommendation: dropping them loses history
+
+**Not chosen:**
+
+- Drop those fields: Loses history
 
 ## Slices and tests
 

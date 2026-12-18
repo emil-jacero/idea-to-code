@@ -4436,3 +4436,218 @@ entries:
       via: "chat"
       message: null
       key: null
+  - id: "q121"
+    type: "decision"
+    phase: "verify"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q120"
+    replaces: null
+    asked: "2026-12-18T10:57:01Z"
+    question: "Fix the three lines that still call a kept finding a lead?"
+    background: "Round 4 left two lines in the context skill and the intro of change 5's leads spec calling a kept finding a lead."
+    options:
+      a: "Fix the three lines"
+      b: "Keep them: debt log"
+    pros:
+      a: "Text matches q120"
+      b: "No round"
+    cons:
+      a: "A short round"
+      b: "Three lines contradict q120"
+    recommended: "a"
+    reason: "q120 already settled the wording"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "docs fix"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: q120 already settled the wording"
+      by: "owner"
+      rule: null
+      at: "2026-12-18T10:57:05Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q122"
+    type: "decision"
+    phase: "verify"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q117"
+    replaces: null
+    asked: "2026-12-18T10:57:02Z"
+    question: "Fix the stale reference and the main specs at version 7?"
+    background: "The reference lists the converter as not built and has no section on it; two main specs would say version 7 after the archive."
+    options:
+      a: "Fix all four: a converter section in the reference, and delta specs that raise version 7 to 8"
+      b: "Keep them: debt log"
+    pros:
+      a: "Docs and specs true after the archive"
+      b: "No round"
+    cons:
+      a: "More text to write"
+      b: "Wrong specs after the archive"
+    recommended: "a"
+    reason: "the archive would carry wrong specs"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "docs and spec deltas"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: the archive would carry wrong specs"
+      by: "owner"
+      rule: null
+      at: "2026-12-18T10:57:06Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q123"
+    type: "decision"
+    phase: "verify"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q113"
+    replaces: null
+    asked: "2026-12-18T10:57:03Z"
+    question: "Fix the converter bug that drops criterion_from of a critical mark?"
+    background: "A mark whose criterion comes from a project's test strategy loses its source and the run is refused with a misleading error."
+    options:
+      a: "Fix it, test first"
+      b: "Keep it: debt log"
+    pros:
+      a: "Old runs with such marks convert"
+      b: "No round"
+    cons:
+      a: "A test and a fix"
+      b: "Such runs cannot convert"
+    recommended: "a"
+    reason: "a run that cannot convert is a real bug"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "test-first fix"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: a run that cannot convert is a real bug"
+      by: "owner"
+      rule: null
+      at: "2026-12-18T10:57:07Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q124"
+    type: "decision"
+    phase: "verify"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q113"
+    replaces: null
+    asked: "2026-12-18T10:57:04Z"
+    question: "Should the converter keep folding a choice's extra fields into the decision's reason?"
+    background: "The converter folds pros, the recommended option, background and others into the reason; the spec does not ask for it."
+    options:
+      a: "Keep it, and write it into the spec"
+      b: "Drop those fields"
+    pros:
+      a: "Nothing a reader used is lost"
+      b: "Simpler records"
+    cons:
+      a: "A spec edit"
+      b: "Loses history"
+    recommended: "a"
+    reason: "dropping them loses history"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "spec edit"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: dropping them loses history"
+      by: "owner"
+      rule: null
+      at: "2026-12-18T10:57:08Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q125"
+    type: "decision"
+    phase: "verify"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q117"
+    replaces: null
+    asked: "2026-12-18T10:57:05Z"
+    question: "Should the next verify pass read only the fix commits?"
+    background: "Each full pass reads all 315 files again and fresh readers keep finding older text."
+    options:
+      a: "Yes: read only the fix commits"
+      b: "No: another full pass"
+    pros:
+      a: "Ends the loop of new old findings"
+      b: "Reads everything again"
+    cons:
+      a: "Older text is not read again"
+      b: "More rounds"
+    recommended: "a"
+    reason: "the change was read in full five times"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "a scoped pass 6"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: the change was read in full five times"
+      by: "owner"
+      rule: null
+      at: "2026-12-18T10:57:09Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null

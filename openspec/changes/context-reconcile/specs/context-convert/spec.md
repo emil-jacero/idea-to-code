@@ -76,7 +76,7 @@ The converter SHALL write each entry of the kind `question` as a `question` reco
 - **THEN** the `question` record holds the words of `thoughts` in `background` and no field for the other three
 
 ### Requirement: An old choice becomes a decision
-The converter SHALL write each entry of the kind `choice` as a `decision` record: the old question as `ask`, the options as the choices with a `con` for each option that was not picked, the pick as `pick`, the reason as `reason`, `doubt`, `scope`, `opened_by` and `evidence`. A choice by a rule SHALL hold the file of the rule as `rule` and be by `rule`.
+The converter SHALL write each entry of the kind `choice` as a `decision` record: the old question as `ask`, the options as the choices with a `con` for each option that was not picked, the pick as `pick`, the reason as `reason`, `doubt`, `scope`, `opened_by` and `evidence`. A choice by a rule SHALL hold the file of the rule as `rule` and be by `rule`. The fields of an old choice that a decision has no field for SHALL stay as paragraphs of the reason, after the old reason and the why of the answer: each pro as `Pro of <label>: <text>`, the con of the pick as `Con of the pick: <text>`, the recommended and the predicted option by their labels, the other words of the entry that a reader used, and the Inbox question it was asked in as `Asked in the Inbox: <message>/<key>.`
 
 #### Scenario: A choice of the agent
 - **WHEN** the converter runs on an entry of the kind `choice` by the agent with a doubt
@@ -85,6 +85,10 @@ The converter SHALL write each entry of the kind `choice` as a `decision` record
 #### Scenario: A choice by a rule
 - **WHEN** the converter runs on an entry of the kind `choice` by a rule
 - **THEN** the log holds a `decision` record by `rule` that holds the file of the rule as `rule`
+
+#### Scenario: The fields of a choice with no field in a decision
+- **WHEN** the converter runs on an entry of the kind `choice` with a pro for each option, a recommended and a predicted letter and a background
+- **THEN** the `decision` record holds each of them as a paragraph of its reason, after the old reason, and no field outside the decision type
 
 ### Requirement: The links of an old entry stay links
 The converter SHALL write `asked_in` of an entry as a `status` `sent` on its record, `replaces` as `replaces` of the new record, `opened_by` as `opened_by`, a dropped entry as a `status` `dropped`, and each keep of an entry as a `status` `kept` that holds the why of that keep. The second look SHALL be written as no mark: the replay finds it from the links.
@@ -117,7 +121,7 @@ The converter SHALL write each claim of the ledger as a `claim` record with its 
 - **THEN** the log holds three `claim` records with those three marks, each with its source and its commit
 
 ### Requirement: A critical mark becomes a critical record
-The converter SHALL write each mark of the list `critical` as a `critical` record with its behaviour, criterion and why, by the party that marked it. For a mark that was dropped it SHALL also write a `status` `dropped` that names the mark and holds the why of the drop.
+The converter SHALL write each mark of the list `critical` as a `critical` record with its behaviour, criterion and why, and the `criterion_from` of a mark whose criterion comes from the project's test strategy, by the party that marked it. For a mark that was dropped it SHALL also write a `status` `dropped` that names the mark and holds the why of the drop.
 
 #### Scenario: A mark that stands
 - **WHEN** the converter runs on a ledger whose list `critical` holds one mark by `agent`
@@ -126,6 +130,10 @@ The converter SHALL write each mark of the list `critical` as a `critical` recor
 #### Scenario: A mark that the owner dropped
 - **WHEN** a mark holds `dropped_by: owner` and a `dropped_why`
 - **THEN** the log holds the `critical` record and a `status` `dropped` by `owner` that names it and holds the why
+
+#### Scenario: A mark by a criterion of the project
+- **WHEN** the converter runs on a mark whose criterion is none of the four built-in ones and that holds `criterion_from`
+- **THEN** the log holds one `critical` record with that criterion and that `criterion_from`, and the converter exits 0
 
 ### Requirement: An event of the run file becomes an event
 The converter SHALL write each event of `run.yaml` as an `event` record with its kind, its step, its note and its session, and SHALL keep the old time of the event in `at`.
