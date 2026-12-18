@@ -109,7 +109,7 @@ The text of `skills/inbox/SKILL.md` SHALL send the body that `context-print card
 - **THEN** it writes `context-record add event --kind thread` with the thread id and the name
 
 ### Requirement: Verify notes each lead of the debt log in the run's log
-The text of the verify skill SHALL keep `findings.py`, `findings.yaml` and the debt log as the Verify change built them: a record of the kind lead or outside gets its debt entry from `findings.py`. For each debt entry that the report of a pass names under `## Leads` or `## Outside the change`, the text SHALL tell the agent to write one `lead` record in the run's log with `context-record add lead`, holding the why of the record as its text, its place as its file, its check as its `found_by` and the id of the debt entry in `debt`. The same SHALL hold for a finding that the owner keeps after the third fix round, which gets its debt entry from `findings.py set --outcome kept`: every debt entry that Verify makes gets one note. A lead note SHALL take no status: the debt log holds the state of the lead.
+The text of the verify skill SHALL keep `findings.py`, `findings.yaml` and the debt log as the Verify change built them: a record of the kind lead or outside gets its debt entry from `findings.py`. For each debt entry that the report of a pass names under `## Leads` or `## Outside the change`, the text SHALL tell the agent to write one `lead` record in the run's log with `context-record add lead`, holding the why of the record as its text, its place as its file, its check as its `found_by`, the id of the debt entry in `debt`, and, when its place names a line, the commit of the pass as `read_at`. The same SHALL hold for a finding that the owner keeps after the third fix round, which gets its debt entry from `findings.py set --outcome kept`: every debt entry that Verify makes gets one note. A lead note SHALL take no status: the debt log holds the state of the lead.
 
 #### Scenario: A lead with a debt entry
 - **WHEN** the text of `skills/verify/SKILL.md` is read
@@ -121,7 +121,7 @@ The text of the verify skill SHALL keep `findings.py`, `findings.yaml` and the d
 
 #### Scenario: A lead names its file and its finder
 - **WHEN** a lead is written
-- **THEN** the call holds `--file`, `--found-by` and `--debt`, and `context-record add lead` exits 1 when `--file` or `--found-by` is missing
+- **THEN** the call holds `--file`, `--found-by`, `--debt` and, when the file names a line, `--read-at`, and `context-record add lead` exits 1 when `--file` or `--found-by` is missing, or when the file names a line and `--read-at` is missing
 
 #### Scenario: A note is written once
 - **WHEN** the same text is read for a debt id that a `Leads:` line of `context-print resume` names already

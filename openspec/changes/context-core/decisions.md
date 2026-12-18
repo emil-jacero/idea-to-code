@@ -503,6 +503,8 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | How should the converter write an old question that the agent answered itself? | Follow the spec: a question plus an answer by the agent | owner |
 | A lead's commit field: must every lead that names a file line also name the commit? | Required when the file names a line: refuse it without a commit, and change the spec example | owner |
 | Where should the converter put the old doubt of a question the agent answered itself? | Add an optional doubt field to the answer type, as on a decision | owner |
+| Does a doubt on an agent's answer count for the decisions print's no-doubt refusal? | Keep it, and write it into the spec | owner |
+| Should Least confident list a card that the agent answered with a doubt? | Keep it, and change the design line | owner |
 
 ### What is the system called in the plugin: the name of its skill and the prefix of its commands?
 
@@ -977,6 +979,30 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 - Add it to the answer's why: Mixes the reason and the doubt
 - Drop it: Loses what a reader used
 
+---
+
+### Does a doubt on an agent's answer count for the decisions print's no-doubt refusal?
+
+> Keep it, and write it into the spec
+
+**Why:** recommendation: a doubt of the agent is the same thing on an answer as on a decision
+
+**Not chosen:**
+
+- Undo it: only a decision's doubt counts: A code change and a test
+
+---
+
+### Should Least confident list a card that the agent answered with a doubt?
+
+> Keep it, and change the design line
+
+**Why:** recommendation: it costs no code
+
+**Not chosen:**
+
+- Fix it: leave cards out: A code change and a test
+
 ## Slices and tests
 
 | Decision | Decided | By |
@@ -990,6 +1016,7 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | The tests that count real seconds still fail about 1 run in 3 when the machine is busy. What should they check? | Behaviour only: a slow read is cut short and goes on at the next hook; no test counts seconds | owner |
 | When should the runs at work on this machine be converted to the new log? | Skip the conversion; run only the live trial in a scratch repo | owner |
 | The trial did not show two of the hook events that task 11.2 names. What should I do? | Record the two as not shown, and add the log check | owner |
+| Fix the six stale places in a fourth round? | Fix it: a fourth round corrects the six places | owner |
 
 ### How is the design cut into changes, and in what order?
 
@@ -1100,3 +1127,15 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 **Not chosen:**
 
 - Run a longer interactive trial for the two missing events: Hours of interactive work
+
+---
+
+### Fix the six stale places in a fourth round?
+
+> Fix it: a fourth round corrects the six places
+
+**Why:** recommendation: the code is right and the text is cheap to fix
+
+**Not chosen:**
+
+- Keep it: each goes to the debt log: Six false sentences ship

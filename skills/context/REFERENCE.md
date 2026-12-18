@@ -294,7 +294,7 @@ About: a `question` (for a late answer). States a status may set: none.
 
 ### lead
 
-The note, in the log of a run, of a lead that a verify pass put in the debt log: a smell, a suggestion, or a finding or bug that the owner chose to leave. The debt log holds the lead and its state (`debt.py list`, `debt.py close`); the note lets the run's log, `context-print resume` and `context-search find` see it. Written by `context-record add lead`.
+The note, in the log of a run, of a lead that a verify pass put in the debt log: a debt entry: a lead (a smell or a suggestion that cites no written rule), or a finding that the owner kept. The debt log holds the entry and its state (`debt.py list`, `debt.py close`); the note lets the run's log, `context-print resume` and `context-search find` see it. Written by `context-record add lead`.
 
 About: no record (`about: []`). `states: []`: a lead takes no status, and `context-record add status` on a lead exits 1 and says that a lead lists no state. The type has no replay rule.
 
@@ -307,7 +307,7 @@ About: no record (`about: []`). `states: []`: a lead takes no status, and `conte
 | `why_left` | string | no | any | Why the verify pass did not act on it, or why the owner chose to leave it. Searched. |
 | `debt` | string | no | any | The id of its entry in the debt log, such as `D12`. |
 
-`context-record add lead` refuses a lead with no `text`, `file` or `found_by`, and a lead whose `file` ends in `:<digits>` with no `read_at` (exit 1, the message names `read_at` and says a file with a line needs it, the log is unchanged). The type is at `version: 1`: no merged log holds a lead of an older form.
+`context-record add lead` refuses a lead with no `text`, `file` or `found_by`, and a lead whose `file` names a line (it ends in `:<line>`, `:<first>-<last>`, `#L<line>` or `#L<first>-L<last>`) with no `read_at` (exit 1, the message names `read_at` and says a file with a line needs it, the log is unchanged). The type is at `version: 1`: no merged log holds a lead of an older form.
 
 ### like
 
@@ -706,7 +706,7 @@ context-print decisions --run <run folder> [--out <file>]
 
 The print is Markdown: the title `# Decisions` and a line that says the context tool printed it; `## Least confident` (a `### <ask>` block with the decided label and `**Doubt:**` for each decision of the agent that holds a doubt, and for each question settled by an answer of the agent that holds a `doubt` (the doubt shows here and never as a `**Note:**`), or `The agent made no decision of its own.`); `## Changed in the build` (only when an item that replaces another was made in phase `build` or `verify`: for each, `- **Before:**` with the newest answer of the replaced record, or the `pick` of a replaced `decision`, printed only when that record has one, then `- **Now:**` and `- **Decided by:**`); then one section for each level `Product design`, `Architecture design`, `Program design`, `Slices and tests` (scopes `product`, `architecture`, `program-design`, `slices`; the scope `flow` has no section), each a table `Decision | Decided | By` and, for each item, a block: `### <ask>`, the decided label, `**Why:**`, `**Kept:**` (the `why` of a status `kept`, only when it has one) and `**Not chosen:**` with a line `- <label>[: <con>]` for each option that was not picked. A `---` line stands between two blocks of a level. A level with none prints `This level holds no decision.` Product design ends with `### Critical behaviours`, a table `Behaviour | Criterion | Why | Marked by` or `No behaviour of this change is marked as critical.`
 
-An item is a `question` with an answer or a `decision`, with a `scope` of a level, that no later record replaced. A question shows its newest answer. A settled card stands with its picks in Decided and in the quoted line (`; ` between two, `None of these`, or the words of `other`), a `**Note:**` line with the note of the answer or `The owner gave no note.`, a `**Why:**` line only when the answer holds a why, and `**Not picked:**` with each box not picked, no con. Any other item whose answer holds a note has a `**Note:**` line after its `**Why:**` line. A card is never a decision of the agent. The decisions of the agent are the items that are a `decision` by `agent` (a delegated answer is no decision of the agent); `Least confident` lists those with a doubt, and also each question whose newest answer is by `agent` and holds a `doubt`; such a doubt counts for the refusal below.
+An item is a `question` with an answer or a `decision`, with a `scope` of a level, that no later record replaced. A question shows its newest answer. A settled card stands with its picks in Decided and in the quoted line (`; ` between two, `None of these`, or the words of `other`), a `**Note:**` line with the note of the answer or `The owner gave no note.`, a `**Why:**` line only when the answer holds a why, and `**Not picked:**` with each box not picked, no con. Any other item whose answer holds a note has a `**Note:**` line after its `**Why:**` line. A card shows under `Least confident` only when its newest answer is by the agent and holds a doubt (only a converted old run holds one). The decisions of the agent are the items that are a `decision` by `agent` (a delegated answer is no decision of the agent); `Least confident` lists those with a doubt, and also each question whose newest answer is by `agent` and holds a `doubt`; such a doubt counts for the refusal below.
 
 | Exit | Cause |
 | --- | --- |
@@ -1043,7 +1043,7 @@ The input fields it reads: `session_id` (the session), `prompt` (a string, for `
 
 Always exit 0. A hook that exits 2 blocks the prompt, so every fault is swallowed: input that is no JSON object, a name that is no event, a missing field and an exception write and print nothing. A hook never runs the text of a message: the text goes to a subprocess on standard input, in an argument list that the code fixes, with no shell.
 
-The run of the session. The command finds the primary checkout of the repo that holds `cwd`, takes the run folders in `<home>/.i2c/runs/<the checkout path with each `/` written `-`>/`, and the run is the one whose newest `event` names `session_id` in its `session` field (`context_core.run_of_session`, section 4). With no run, no checkout or no `session_id`, every event writes and prints nothing. Until the skills write an `event` that names the session (change 6), no run holds one in real use, so the hooks find no run; the tests make one on a scratch folder.
+The run of the session. The command finds the primary checkout of the repo that holds `cwd`, takes the run folders in `<home>/.i2c/runs/<the checkout path with each `/` written `-`>/`, and the run is the one whose newest `event` names `session_id` in its `session` field (`context_core.run_of_session`, section 4). With no run, no checkout or no `session_id`, every event writes and prints nothing. The step commands write that `event` with `--session "$CLAUDE_CODE_SESSION_ID"`, so the hooks find the run through it; a session that no event names finds no run.
 
 The events:
 

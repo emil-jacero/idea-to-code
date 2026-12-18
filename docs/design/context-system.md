@@ -189,7 +189,7 @@ command line.
 | `want` | What a change must do | The earlier want it rewords | **`text`**, `quote`, `idea` (true for the idea of the run) | none |
 | `like` | Taste about how the work is done | none | **`text`**, `quote`, `applies_to` (paths, parts, roles or phases) | none |
 | `correction` | The owner or a reviewer rejects what an agent made | The record it rejects, when it is one | **`text`**, `quote`, `of` (a path, a commit or a review), `applies_to` | none |
-| `lead` | Anything a verify pass saw and did not act on: a smell, a suggestion, or a finding or bug that the owner chose to leave | none | **`text`**, **`file`** (a repo path, with `:<line>`, `:<first>-<last>` or `#L<line>` when known), `read_at` (the commit at which the line of `file` was read), **`found_by`** (the check, the review or the pass), `why_left` (why it was not acted on), `debt` (the id of its entry in the debt log) | none |
+| `lead` | Anything a verify pass saw and did not act on: a debt entry: a lead (a smell or a suggestion that cites no written rule), or a finding that the owner kept | none | **`text`**, **`file`** (a repo path, with `:<line>`, `:<first>-<last>` or `#L<line>` when known), `read_at` (the commit at which the line of `file` was read), **`found_by`** (the check, the review or the pass), `why_left` (why it was not acted on), `debt` (the id of its entry in the debt log) | none |
 | `artifact` | One mention of an artifact, by its place | The artifact record whose state it stamps | **`kind`** (`attachment`, `url`, `path`, `commit`, `pr_or_issue`, `claude_artifact` or `other`), **`location`** (as written), **`normalized`**, `subkind`, `author` (`owner`, `agent`, `tool` or `session`), `in_fence`, `maybe_example`, `ambiguous`, `candidates`, `repo_assumed`, `exists`, `mtime`, `is_dir`, `repo` (`owner/repo`; left out for a `PR #N` or a hex word with no GitHub remote), `state` (of a pull request or issue: `pending`, `open`, `closed`, `merged` or `unknown`), `name`, `size`, `media_type`, `sha256` | none |
 | `interaction` | What the owner did in the Inbox besides an answer | The question, for a late answer | **`kind`** (`reaction`, `comment`, `annotation`, `verdict` or `late-answer`), **`of`** (the Plannotator message, attachment or file with lines it is on, or the card of a late answer), `text` (the owner's comment or note), `words` (the words it is anchored on), `reaction` (the emoji or label), `verdict` (`approved` or `changes_requested`), `pick` (the label or the owner's words of a late answer) | none |
 | `event` | A step of the run | none | **`kind`** (`started`, `ended`, `stopped`, `autonomy`, `rename` or `thread`), `step` (`idea`, `build`, `verify` or `ship`), `note` (required for `stopped`: what the run waits for), `session`, `value` (for `autonomy`: `step`, `run` or `chief`), `name` (for `rename` and `thread`), `thread` (the Plannotator thread id) | none |
@@ -1224,8 +1224,8 @@ with `context-record add confirm`.
 
 ### Verify records leads
 
-1. During verify, each smell, suggestion, or finding or bug that the owner chose to leave goes into the
-   debt log of the project, with its entry id (`debt.py`). The debt log is the one list of leads.
+1. During verify, each lead (a smell or a suggestion that cites no written rule) and each finding that the owner kept goes into the
+   debt log of the project, with its entry id (`debt.py`). The debt log is the one list of them.
 2. After the report of the pass is shown, the agent writes one note for each lead of the report and each
    item outside the change that got a debt entry: `context-record add lead --text "..." --file
    skills/build/SKILL.md:40 --read-at <commit> --found-by "code review" --debt D12`. It runs `context-print resume` first,
@@ -1267,8 +1267,8 @@ Each change brings the type files it is the first to write, so change 1 builds a
 not fifteen. All fifteen are in the first release.
 
 Until change 4, nothing writes the log in a real run. In change 4 and 5 the new hooks are in the hook
-config, but they find no run whose newest event in a log names the session, so they write nothing
-until change 6 moves the skills.
+config, and they find the run through the newest event in a log that names the session; the step
+commands write that event with `--session`.
 
 ### Beside the old ledger
 

@@ -85,11 +85,11 @@ When a record that replaces another is settled with another answer than the old 
 
 The sections stand in this order: `## Least confident`, `## Changed in the build`, `## Product design`, `## Architecture design`, `## Program design`, `## Slices and tests`.
 
-- `## Least confident`: each decision of the agent that holds a doubt, with its question, what was decided and the doubt, or a line that says the agent made no decision of its own.
+- `## Least confident`: each decision of the agent that holds a doubt, and each question whose newest answer is by the agent and holds a doubt, with its question, what was decided and the doubt, or a line that says the agent made no decision of its own.
 - `## Changed in the build`: stands only when a record of the phase `build` or `verify` replaces another. It names the decision before, the decision now and who decided.
 - A level section opens with the table `| Decision | Decided | By |` and holds a line that says so when the level has no decision. Below the table each decision stands under a `###` title with its decided label, a `**Why:**` line, a `**Kept:**` line after a second look, and the options that were not chosen with their cons.
 - A decision whose answer holds the owner's note carries a `**Note:**` line after its `**Why:**` line.
-- A settled card stands as a decision too. The cell Decided and the quoted line hold the picked labels with `; ` between two, or `None of these`, or the owner's words. The `**Note:**` line holds the note of the owner, or says that the owner gave no note, and a `**Why:**` line stands only when the answer holds a why. A `**Not picked:**` list takes the place of `**Not chosen:**` and holds each box that was not picked, with no con. A card is never a decision of the agent, so `## Least confident` never lists one.
+- A settled card stands as a decision too. The cell Decided and the quoted line hold the picked labels with `; ` between two, or `None of these`, or the owner's words. The `**Note:**` line holds the note of the owner, or says that the owner gave no note, and a `**Why:**` line stands only when the answer holds a why. A `**Not picked:**` list takes the place of `**Not chosen:**` and holds each box that was not picked, with no con. A card stands under `## Least confident` only when its newest answer is by the agent and holds a doubt, which only a converted old run holds.
 - `## Product design` ends with `### Critical behaviours`: the table `| Behaviour | Criterion | Why | Marked by |`, or the line that says no behaviour is marked as critical. A critical mark is `context-record add critical` with `behaviour` (a requirement name of the change), `criterion` and `why`; an owner correction of a mark is a `status` `dropped` on it.
 
 ## After the plan

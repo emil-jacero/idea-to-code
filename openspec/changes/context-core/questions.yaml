@@ -4264,3 +4264,175 @@ entries:
       via: "chat"
       message: null
       key: null
+  - id: "q117"
+    type: "decision"
+    phase: "verify"
+    scope: "slices"
+    kind: "question"
+    status: "settled"
+    opened_by: "q115"
+    replaces: null
+    asked: "2026-12-18T10:40:49Z"
+    question: "Fix the six stale places in a fourth round?"
+    background: "After round 3, six places still state the old lead line rule, an old Least confident rule or that the hooks find no run; the code is right."
+    options:
+      a: "Fix it: a fourth round corrects the six places"
+      b: "Keep it: each goes to the debt log"
+    pros:
+      a: "Docs match the code"
+      b: "No more rounds"
+    cons:
+      a: "One more round"
+      b: "Six false sentences ship"
+    recommended: "a"
+    reason: "the code is right and the text is cheap to fix"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "a docs-only round 4"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: the code is right and the text is cheap to fix"
+      by: "owner"
+      rule: null
+      at: "2026-12-18T10:40:56Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q118"
+    type: "decision"
+    phase: "verify"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q116"
+    replaces: null
+    asked: "2026-12-18T10:40:50Z"
+    question: "Does a doubt on an agent's answer count for the decisions print's no-doubt refusal?"
+    background: "Round 3 made it count, so a log whose only agent doubt sits on an answer no longer exits 1; no spec asked for it."
+    options:
+      a: "Keep it, and write it into the spec"
+      b: "Undo it: only a decision's doubt counts"
+    pros:
+      a: "One idea of an agent doubt"
+      b: "Spec as written"
+    cons:
+      a: "A spec edit"
+      b: "A code change and a test"
+    recommended: "a"
+    reason: "a doubt of the agent is the same thing on an answer as on a decision"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "F73 closes with a spec edit"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: a doubt of the agent is the same thing on an answer as on a decision"
+      by: "owner"
+      rule: null
+      at: "2026-12-18T10:40:57Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q119"
+    type: "decision"
+    phase: "verify"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q116"
+    replaces: null
+    asked: "2026-12-18T10:40:51Z"
+    question: "Should Least confident list a card that the agent answered with a doubt?"
+    background: "The print now lists such a card; the design says a card never shows there; only a converted old run can hold one."
+    options:
+      a: "Keep it, and change the design line"
+      b: "Fix it: leave cards out"
+    pros:
+      a: "No code; an agent doubt is worth a look"
+      b: "Design as written"
+    cons:
+      a: "A design edit"
+      b: "A code change and a test"
+    recommended: "a"
+    reason: "it costs no code"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "F72 closes with a design edit"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: it costs no code"
+      by: "owner"
+      rule: null
+      at: "2026-12-18T10:40:58Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q120"
+    type: "decision"
+    phase: "verify"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q115"
+    replaces: null
+    asked: "2026-12-18T10:40:51Z"
+    question: "How should the texts word what a lead note records?"
+    background: "The glossary says a lead is a smell or suggestion with no cited rule; four texts call a kept finding a lead too; the note covers every debt entry."
+    options:
+      a: "Fix the four texts: a lead stays the glossary's word, and the note records a debt entry: a lead, or a finding the owner kept"
+      b: "Widen the glossary entry to match the four texts"
+    pros:
+      a: "The glossary word stays narrow"
+      b: "One edit"
+    cons:
+      a: "Four edits"
+      b: "A wider word for lead"
+    recommended: "a"
+    reason: "the note says plainly what it holds"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "four docs edits"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: the note says plainly what it holds"
+      by: "owner"
+      rule: null
+      at: "2026-12-18T10:40:58Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
