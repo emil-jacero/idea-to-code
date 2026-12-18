@@ -44,7 +44,7 @@ To list the runs that hold a log, in the new place and in the old place, run the
 P=$(printf '%s' "$M" | tr / -); for D in "$HOME/.i2c/runs/$P" "$M/.i2c/runs"; do for F in "$D"/*/log.jsonl; do [ -f "$F" ] && basename "${F%/*}"; done; done | sort -u
 ```
 
-A run waits for the write stage when its `Last event:` line, from `context-print resume`, names the step `idea` and a kind other than `ended`. With one such run and no name in the input, the write stage takes it. With several, it asks the owner one question that lists them.
+A run waits for the write stage when its `Last event:` line, from `context-print resume`, names the step `idea` and a kind other than `ended`. With one such run and no name in the input, the write stage takes it. With several, it asks the owner one question that lists them, with `context-send ask`.
 
 ## A run with an old ledger
 
@@ -129,7 +129,7 @@ The change takes the kebab form of the run name, and the run folder keeps its na
 2. With the new path as `--run`, write `context-record add event --kind rename --name <change>`.
 3. With the same path, write the part: `context-record add event --kind part --number <n> --of <total> [--after <change before it>]`.
 
-The earlier events stay as they are. When a folder of the change name exists already, rename nothing, and put it to the owner as one question in the form of The question. Done when the run folder is named `<change>` in the same parent, no folder of the first name is left, and the log holds the `rename` event. The thread and the Board card keep the run name, as the `idea-to-code:inbox` skill says.
+The earlier events stay as they are. When a folder of the change name exists already, rename nothing, and put it to the owner as one question in the form of The question, with `context-send ask`. Done when the run folder is named `<change>` in the same parent, no folder of the first name is left, and the log holds the `rename` event. The thread and the Board card keep the run name, as the `idea-to-code:inbox` skill says.
 
 ## The run folder stays
 

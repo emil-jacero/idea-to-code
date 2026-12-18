@@ -2,7 +2,8 @@
 """context-send: build, send and record each message of a run to its owner.
 
     context-send ask --run <run folder> [--file <JSON file> | --file -]
-                     [--reply-to <message id>] [--attach <file>]... [--pull <ref>]...
+                     [--intro-file <text file>] [--print] [--reply-to <message id>] [--attach <file>]...
+                     [--pull <ref>]...
 
 ask writes one `question` record for each item of the file (a JSON list of objects with the fields of a
 `question` record), then sends every open question of the run that has no status `sent` as one message to
@@ -10,6 +11,15 @@ the thread of the newest `event` of the kind `thread`: one block each, in the fo
 under the idempotency key that `context-print cards` gives for the same questions. For each question sent it
 writes one `status` `sent` with `<message id>/<key>` in `ref`. `--file -` reads standard input; with no
 `--file` it writes no question and sends what waits, and with nothing waiting it prints nothing.
+
+With `--intro-file` the text of that file stands in the body before the first block. A round is not sent, and
+no `status` `sent` is written, in three cases that exit 0: `global.plannotator` is off (the round is printed
+in the lettered chat form of `context-print cards --chat`, and a run with no thread is no refusal), the shell
+names no session (no CLAUDE_CODE_SESSION_ID), and `--print`. In the last two the body of the Inbox message
+is printed on standard output and `idempotency_key: <key>` on standard error. A send that Plannotator refused
+or that could not run prints the round in the chat form on standard output and exits 1; the questions stay,
+so that `ask` with no `--file` sends the same round under the same key. A send that Plannotator names as a
+replay writes no second `status` for a question that holds one.
 
 For each message sent it prints one line: the word, the message id, then the id of each question written
 and of each status written. The program that sends is the value of CONTEXT_PLANNOTATOR, split as a shell
@@ -30,6 +40,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import context_cards  # noqa: E402
 import context_core  # noqa: E402
+import context_key  # noqa: E402
 
 wrong = context_core.wrong
 SOURCE = "tool:context-send"
@@ -45,6 +56,8 @@ def _parser(word):
     parser = Parser(prog="context-send %s" % word, add_help=False)
     parser.add_argument("--run", required=True)
     parser.add_argument("--file")
+    parser.add_argument("--intro-file")
+    parser.add_argument("--print", action="store_true")
     parser.add_argument("--reply-to")
     parser.add_argument("--attach", action="append", default=[])
     parser.add_argument("--pull", action="append", default=[])
@@ -89,6 +102,41 @@ def _items(path):
     return items, None
 
 
+def _open_keys(records):
+    """The first-line keys of the open questions of the log, with the id of each."""
+    open_ids = set(context_core.replay(records).open_questions)
+    found = {}
+    for record in records:
+        if record.get("id") in open_ids:
+            key = context_core.first_line_key(context_core.body_of(record).get("ask", ""))
+            found.setdefault(key, record["id"])
+    return found
+
+
+def _problems(run, items):
+    """The checks of `context-record add question` on every item, before a write: the problems, each naming
+    its item, or an empty list."""
+    spec = context_core.types()["question"]
+    phase = context_core._newest_started_step(run)
+    taken = _open_keys(context_core.read(run)[0])
+    found = []
+    for number, item in enumerate(items, 1):
+        body = dict(item)
+        refusal = context_core.widen_allowed(spec, body)
+        if refusal:
+            found.append("item %d: %s" % (number, refusal))
+            continue
+        problems = context_core._check(spec, run, body, "agent", phase, SOURCE, [])
+        found += ["item %d: %s" % (number, p) for p in problems]
+        if isinstance(body.get("ask"), str):
+            key = context_core.first_line_key(body["ask"])
+            if key in taken:
+                found.append("item %d: an open question of this run has the same first line: %s"
+                             % (number, taken[key]))
+            taken.setdefault(key, "item %d" % number)
+    return found
+
+
 def _write_question(run, item):
     """Write one item as a `question` record, as `context-record add question` writes it. Returns its id, or
     raises Refused."""
@@ -101,13 +149,8 @@ def _write_question(run, item):
     session = os.environ.get("CLAUDE_CODE_SESSION_ID")
 
     def guard(records):
-        if key is None:
-            return None
-        open_ids = set(context_core.replay(records).open_questions)
-        for record in records:
-            if record.get("id") in open_ids and context_core.first_line_key(
-                    context_core.body_of(record).get("ask", "")) == key:
-                return "an open question of this run has the same first line: %s" % record["id"]
+        if key is not None and key in _open_keys(records):
+            return "an open question of this run has the same first line: %s" % _open_keys(records)[key]
         return None
 
     record = context_core.append(run, "question", body, by="agent",
@@ -148,6 +191,15 @@ def _card_ids(result, waiting):
     return found
 
 
+def _intro(path):
+    """The text of the file of `--intro-file`, `(text, None)`, or `(None, why)` for a file that cannot be read."""
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return handle.read().strip(), None
+    except (OSError, UnicodeDecodeError) as error:
+        return None, "cannot read %s: %s" % (path, getattr(error, "strerror", None) or error)
+
+
 def ask(args):
     run = args.run
     if not os.path.isdir(run):
@@ -157,9 +209,20 @@ def ask(args):
         items, why = _items(args.file)
         if why:
             return wrong(why)
+    intro = ""
+    if args.intro_file is not None:
+        intro, why = _intro(args.intro_file)
+        if why:
+            return wrong(why)
+    problems = _problems(run, items)
+    if problems:
+        print("\n".join(problems), file=sys.stderr)
+        return 1
     records = context_core.read(run)[0]
     thread = _thread_of(records)
-    if thread is None:
+    switch_on = context_key.plannotator_on(os.getcwd())
+    prints = args.print or not os.environ.get("CLAUDE_CODE_SESSION_ID")
+    if thread is None and switch_on and not prints:
         print("the run has no thread: link one with `context-record add event --kind thread` first",
               file=sys.stderr)
         return 1
@@ -174,22 +237,35 @@ def ask(args):
     waiting = context_cards.unsent_questions(records)
     if not waiting:
         return 0
-    message = {"body": "\n".join(context_cards.render_card(q) for q in waiting),
-               "reply_to": args.reply_to or thread,
-               "idempotency_key": context_cards.round_key(waiting)}
+    cards = "\n".join(context_cards.render_card(q) for q in waiting)
+    chat = "\n".join(context_cards.render_chat_card(q) for q in waiting)
+    body = "%s\n\n%s" % (intro, cards) if intro else cards
+    key = context_cards.round_key(waiting)
+    if context_core.holds_home_path(body) or context_core.holds_home_path(chat):
+        print("the message would hold a home path", file=sys.stderr)
+        return 1
+    if not switch_on:
+        sys.stdout.write("%s\n\n%s" % (intro, chat) if intro else chat)
+        return 0
+    if prints:
+        sys.stdout.write(body)
+        print("idempotency_key: %s" % key, file=sys.stderr)
+        return 0
+    message = {"body": body, "reply_to": args.reply_to or thread, "idempotency_key": key}
     if args.attach:
         message["attachments"] = list(args.attach)
     if args.pull:
         message["pulls"] = list(args.pull)
-    if context_core.holds_home_path(message["body"]):
-        print("the round holds a path under the home folder", file=sys.stderr)
-        return 1
     result, why = _send(_program(), message)
     if why:
         print(why, file=sys.stderr)
+        sys.stdout.write("%s\n\n%s" % (intro, chat) if intro else chat)
         return 1
+    held = context_core.read(run)[0]
     statuses, unnamed = [], 0
     for question, card in zip(waiting, _card_ids(result, waiting)):
+        if context_cards.sent_ref(held, question["id"]) is not None:
+            continue
         if card is None:
             unnamed += 1
             continue

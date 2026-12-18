@@ -10,12 +10,12 @@
 
 ## 2. Every kind of question, and a round that cannot be sent
 
-- [ ] 2.1 Add tests in `maintainer/test_context_send.py` for the scenarios A round of three questions, A card of several picks, A text question, The words before the cards, An item that the checks refuse, A round that holds a home path, A file that does not parse, Plannotator refuses the send, The round is sent again, A replayed send is recorded once, A round with Plannotator off, and The shell names no session
-- [ ] 2.2 Add one test for the scenario A round through the real plannotator: it sends into a scratch Inbox, reads it back with `context-inbox read`, and is skipped where `plannotator` is not installed
-- [ ] 2.3 Extend `ask`: several items, the kinds `multi` and `text`, `--file -`, `--intro-file`, the checks of every item before a write, the refusal of a home path, and `ask` with no `--file`
-- [ ] 2.4 Add the paths with no send: a failed send that prints the chat form and exits 1, a replayed send, the chat form with `global.plannotator` off, and the print of the Inbox body with its key where the shell names no session
-- [ ] 2.5 Load the `writing-for-agents` skill, then name `context-send ask` at each place that asks the owner in `skills/grilling/SKILL.md`, `skills/grilling/LEDGER.md`, `skills/grilling/RUN.md`, `skills/idea/SKILL.md` and `skills/idea/LEVELS.md`, so that no text tells a session to send the output of `context-print cards`
-- [ ] 2.6 In `skills/inbox/SKILL.md`, say how a round is sent again after a failed send, what a session does with a body that the command printed, and that a card has the form that the send command and the cards print give; extend the section of `ask` in `skills/context/REFERENCE.md`
+- [x] 2.1 Add tests in `maintainer/test_context_send.py` for the scenarios A round of three questions, A card of several picks, A text question, The words before the cards, An item that the checks refuse, A round that holds a home path, A file that does not parse, Plannotator refuses the send, The round is sent again, A replayed send is recorded once, A round with Plannotator off, and The shell names no session
+- [x] 2.2 Add one test for the scenario A round through the real plannotator: it sends into a scratch Inbox, reads it back with `context-inbox read`, and is skipped where `plannotator` is not installed
+- [x] 2.3 Extend `ask`: several items, the kinds `multi` and `text`, `--file -`, `--intro-file`, the checks of every item before a write, the refusal of a home path, and `ask` with no `--file`
+- [x] 2.4 Add the paths with no send: a failed send that prints the chat form and exits 1, a replayed send, the chat form with `global.plannotator` off, and the print of the Inbox body with its key where the shell names no session
+- [x] 2.5 Load the `writing-for-agents` skill, then name `context-send ask` at each place that asks the owner in `skills/grilling/SKILL.md`, `skills/grilling/LEDGER.md`, `skills/grilling/RUN.md`, `skills/idea/SKILL.md` and `skills/idea/LEVELS.md`, so that no text tells a session to send the output of `context-print cards`
+- [x] 2.6 In `skills/inbox/SKILL.md`, say how a round is sent again after a failed send, what a session does with a body that the command printed, and that a card has the form that the send command and the cards print give; extend the section of `ask` in `skills/context/REFERENCE.md`
 
 ## 3. A free message, and where a run talks
 

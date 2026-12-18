@@ -1246,12 +1246,16 @@ Exit codes. 0 done. 1 a refusal above. 2 a wrong call (an unknown option, a miss
 ### 5.11 context-send
 
 ```
-context-send ask --run <run folder> [--file <JSON file> | --file -] [--reply-to <message id>] [--attach <file>]... [--pull <ref>]...
+context-send ask --run <run folder> [--file <JSON file> | --file -] [--intro-file <text file>] [--print] [--reply-to <message id>] [--attach <file>]... [--pull <ref>]...
 ```
 
 Builds, sends and records a message of a run. The word is `ask`; any other word, in any case, exits 2 with nothing written and nothing sent.
 
 `ask` writes one `question` record for each item of the file, as `context-record add question` does. The file is a JSON list of objects with the fields of a `question` record (`ask`, `background`, `kind`, `choice`, `recommended`, `why`, and the rest). `--file -` reads standard input. It then sends every open question of the run that has no `status` `sent` as one message to the thread that the newest `event` of the kind `thread` names, one block each, in the form of `context-print cards`, with the idempotency key that `context-print cards` gives for the same questions. For each question sent it writes one `status` `sent` by `tool`, with the source `tool:context-send` and `<message id>/<key>` in `ref`; `context-inbox read` writes no second one for that card. With no `--file` it writes no question and sends what waits; with nothing waiting it prints nothing. `--reply-to`, `--attach` and `--pull` are passed on to Plannotator, each as often as it is given.
+
+The items are checked as `context-record add question` checks them, every one before a write: when one fails, the command writes no question, sends nothing and names the item (`item <n>`) and the field on standard error. An item of the kind `multi` or `text` goes out as its own block, as `context-print cards` gives it. `--intro-file` puts the text of a file in the body before the first block, also with no `--file`.
+
+The command sends nothing, writes no `status` `sent` and exits 0 in three cases, and writes the questions of the call in each. With `global.plannotator` off (read as the other commands read `i2c.yaml`: the workspace file first, then the repo file of the working folder; unset counts as on) it prints the round in the lettered chat form of `context-print cards --chat`, and a run with no thread is no refusal. With no `CLAUDE_CODE_SESSION_ID` in the environment, or with `--print`, it prints the body of the Inbox message on standard output and `idempotency_key: <key>` on standard error, the key that `context-print cards` gives for the same questions. A round whose blocks, or whose chat form, hold a path under the home folder is refused in every case. When Plannotator refuses the send or cannot run, the command writes its code and message on standard error, prints the round in the chat form on standard output, writes no `status` and exits 1; `ask` with no `--file` then sends the same round under the same key. When Plannotator answers `replayed` true, a question that holds a `status` `sent` already (written by `context-inbox read` while the send was under way) gets no second one, and the exit code is 0.
 
 The message goes to the program that `CONTEXT_PLANNOTATOR` names (6), else `plannotator`, run as a list of arguments with no shell: `inbox call send_message -`, with the message as one JSON object on standard input (`body`, `reply_to`, `idempotency_key`, and when given `attachments` and `pulls`). The text of a question never stands on a command line.
 

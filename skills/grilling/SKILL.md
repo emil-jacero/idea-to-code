@@ -34,11 +34,11 @@ The owner has not seen your plan, reports or records. The background of every qu
 
 With `global.plannotator` on, the `idea-to-code:inbox` skill says where the question goes and in what form: it holds the question block, and the form below is for the chat with Plannotator off.
 
-In a run, write the question into the log first, with `context-record add question`, and ask it from `context-print cards` (`--chat` for the lettered text): the options, their order and the recommendation are those of the record, so the record and the question never differ.
+In a run, write the question into the log first, with `context-record add question`, and ask the round with `context-send ask` (it prints the lettered text when Plannotator is off or the send fails): the options, their order and the recommendation are those of the record, so the record and the question never differ.
 
 Show the question as a message in the chat, in the form below. A question dialog of the harness (in Claude Code the `AskUserQuestion` tool, in agy `ask_question`) shows a short label for each option and no background, so it cannot hold this form: put no question to the owner through it.
 
-In the chat, one question per message, never a batch, apart from the gap questions above and the two cards of one level. With Plannotator on, the questions of a round that can be asked now go in one Inbox message, as The question block of the `idea-to-code:inbox` skill says. Two to four options, lettered, apart from the two cards, which hold one box for each term or decision and a last box `None of these`. Each option has three bullets: what it means with a concrete example, a `Pro:` and a `Con:`. The owner answers by letter, or in words.
+In the chat, one question per message, never a batch, apart from the gap questions above and the two cards of one level. With Plannotator on, the questions of a round that can be asked now go in one Inbox message with `context-send ask`, as The question block of the `idea-to-code:inbox` skill says. Two to four options, lettered, apart from the two cards, which hold one box for each term or decision and a last box `None of these`. Each option has three bullets: what it means with a concrete example, a `Pro:` and a `Con:`. The owner answers by letter, or in words.
 
 In the Idea phase the offer to write a term or a decision record is a card. Elsewhere an offer to write files (a "capture" offer) and a pick among review findings are grill questions too, with lettered options. Offer review findings as classes of fixes, each described in words, never by an id.
 
