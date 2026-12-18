@@ -1,0 +1,44 @@
+idea: "A heron counts the fish of the pond once a day"
+idea_history: []
+claims: []
+critical: []
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-11-02T09:10:00Z"
+    question: "When does the heron count the fish?"
+    background: "The pond is quiet at dawn and busy at noon."
+    options:
+      a: "At dawn"
+      b: "At noon"
+    pros:
+      a: "The fish lie still"
+      b: "The light is good"
+    cons:
+      a: "The light is weak"
+      b: "The fish move about"
+    recommended: "a"
+    reason: "A fish that lies still is counted once."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "One requirement on the hour of the count"
+    answer:
+      choice: "a"
+      text: null
+      why: "The rule of the pond sets the count at dawn."
+      by: "rule"
+      rule: "docs/rules/counting.md"
+      at: "2026-11-02T09:20:00Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null

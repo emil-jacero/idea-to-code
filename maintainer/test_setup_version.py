@@ -62,10 +62,6 @@ RECORDS = REPO_ROOT / "maintainer" / "fixtures" / "setup-version"
 WORKSPACE_GUIDE_REL = "examples/workspace-guide.md"
 COPIED = ["examples/openspec-config.yaml", "examples/verify.md", WORKSPACE_GUIDE_REL]
 
-# The current version of the kit: version 7, because the change verify-passes-and-findings gave
-# the block `repo` of i2c.yaml four optional keys of verify (delta spec config-migration: The step
-# to version 7).
-CURRENT_VERSION = 7
 
 # The one key that version 4 adds to the keys of version 3.
 KEY_OF_VERSION_4 = "workspace.openspec_store"
@@ -101,6 +97,10 @@ KEYS_OF_VERSION_7 = [
     "repo.commands.doc_examples",
     "repo.verify.full_pass_at",
 ]
+
+# The one key that version 8 adds to the keys of version 7, as `check_config.py --keys` prints it:
+# the key of the block "The config key" of the interface sheet of the change context-reconcile.
+KEY_OF_VERSION_8 = "global.capture.proposals"
 
 VERSION_IN_CHECK = re.compile(r"^CURRENT_VERSION = (\d+)\s*$", re.M)
 VERSION_HEADING = re.compile(r"^## Version (\d+)\s*$", re.M)
@@ -174,10 +174,11 @@ class TestTheFourPlaces(ScratchCase):
     def test_the_current_version_stands_in_the_four_places(self):
         # Scenario: none of its own; requirement The version stands in four places that agree,
         # and the Done when line of slice S5 of the change verify-passes-and-findings
-        # Fails when: `CURRENT_VERSION` of the check script, the last step of the program, the
-        # last heading `## Version <n>` of the migration guide or the first line of
-        # examples/i2c.yaml is not 7
-        # Done when: the current version stands in its four places.
+        # Fails when: the check script holds no `CURRENT_VERSION`, or the last step of the
+        # program, the last heading `## Version <n>` of the migration guide or the first line of
+        # examples/i2c.yaml is not that version
+        # Done when: the current version stands in its four places. The version itself, 8 since
+        # the change context-reconcile, is held by maintainer/test_context_config_version.py.
         guide = REPO_ROOT / GUIDE_REL
         self.assertTrue(guide.is_file(),
                         "%s does not exist: the kit holds no migration guide" % GUIDE_REL)
@@ -187,7 +188,9 @@ class TestTheFourPlaces(ScratchCase):
             GUIDE_REL: version_of_guide(read(guide)),
             EXAMPLE_REL: version_of_example(read(REPO_ROOT / EXAMPLE_REL)),
         }
-        self.assertEqual(places, dict.fromkeys(places, CURRENT_VERSION))
+        current = places[CHECK_REL]
+        self.assertIsNotNone(current, "%s holds no line `CURRENT_VERSION = <n>`" % CHECK_REL)
+        self.assertEqual(places, dict.fromkeys(places, current))
 
     def version_of_tree(self, tree):
         version = version_of_check(read(tree / CHECK_REL))
@@ -331,20 +334,20 @@ class TestTheRecordOfTheVersion(unittest.TestCase):
         keys_2, _ = read_record(2)
         self.assertEqual(sorted(keys_2), sorted(keys_1))
 
-    def test_the_check_script_accepts_the_keys_of_version_6_and_the_four_keys_of_version_7(self):
-        # Scenario: none of its own; requirement The step to version 7
-        # Fails when: the check script lists a key that version 7 does not add, leaves out one of
-        # the four keys of verify, or drops a key of version 6
-        # Version 7 exists because the block `repo` gained four optional keys:
-        # `commands.coverage`, `commands.planted_bugs`, `commands.doc_examples` and
-        # `verify.full_pass_at`. The check script accepts each key of the record of version 6 and
-        # the four keys of version 7, and no other new key. This test replaces the one of version
-        # 6, which compared the check script with the record of version 5; the record test of
-        # version 6 below keeps that comparison.
-        keys_6, _ = read_record(6)
+    def test_the_check_script_accepts_the_keys_of_version_7_and_the_key_of_version_8(self):
+        # Scenario: none of its own; requirement The capture step changes only the line of the
+        # version (change context-reconcile)
+        # Fails when: the check script lists a key that version 8 does not add, leaves out
+        # `global.capture.proposals`, or drops a key of version 7
+        # Version 8 exists because the block `global` gained one optional key,
+        # `capture.proposals`. The check script accepts each key of the record of version 7 and
+        # the key of version 8, and no other new key. This test replaces the one of version 7,
+        # which compared the check script with the record of version 6; the record test of
+        # version 7 below keeps that comparison.
+        keys_7, _ = read_record(7)
         accepted = accepted_keys()
-        self.assertEqual(sorted(set(accepted) - set(keys_6)), sorted(KEYS_OF_VERSION_7))
-        self.assertEqual(sorted(set(keys_6) - set(accepted)), [])
+        self.assertEqual(sorted(set(accepted) - set(keys_7)), [KEY_OF_VERSION_8])
+        self.assertEqual(sorted(set(keys_7) - set(accepted)), [])
 
     def test_the_record_of_version_7_holds_the_keys_of_version_6_and_the_keys_of_verify(self):
         # Scenario: none of its own; requirement The step to version 7, task 5.3 and the Done

@@ -1,0 +1,39 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "autonomy",
+    "criteria": [],
+    "reason": "The refine after the build stopped at S4 on a design flaw (word tests forbidden by plugin-release; the four commands of the PR rewrite unported) was shown at run autonomy and approved. The first plan gate of 2026-12-12 covered the six changes with the criteria assumption and contract and was approved with the changes below.",
+    "result": "approve",
+    "comments": [
+      {
+        "comment": "Recording everything is the prerequisite for a later skill that analyses and learns, so future runs improve; that is the why.",
+        "change": "docs/design/context-system.md: the Why section names the Analyse and Learn skill; context-core/proposal.md: the Why says so."
+      },
+      {
+        "comment": "Store the whole Plannotator thread raw in the run folder, for the future Analyse and Learn system.",
+        "change": "docs/design/context-system.md: the run folder holds inbox/<thread id>.jsonl, written by the Inbox reader; context-inbox: a requirement, a scenario and a task for the raw copy."
+      },
+      {
+        "comment": "This thread continues for all six changes, done in sequence; each change has its own Board card.",
+        "change": "Recorded in the ledger; one Board card per change, all worked in this thread."
+      }
+    ],
+    "datetime": "2026-12-17T16:15:27Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "fix-round",
+      "report",
+      "open-finding",
+      "changed-decision"
+    ],
+    "reason": "Verify took seven passes and six fix rounds; the build report names disputed tests, bugs and stops; leads D194 to D233 stay in the debt log; q99, q100 and q105 replace entries of the scope architecture. A second review, approved, covered the two archive fixes after q128 and q129.",
+    "result": "approve",
+    "comments": [],
+    "commit": "34b18f9f9fda58e3e6a46115f09d7b14390c1c7b",
+    "datetime": "2026-12-18T12:33:27Z"
+  }
+}

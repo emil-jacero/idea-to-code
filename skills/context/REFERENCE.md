@@ -8,7 +8,7 @@ How the parts fit:
 
 - The core library `skills/context/context_core/__init__.py` is the only code that writes `log.jsonl`. It checks each record, then appends it under a lock.
 - The type files in `skills/context/context_core/types/` say what a record of each type may hold. The core reads them at each call, so a new type is a new file.
-- The commands call the core. `context-record` writes records by hand and checks the log. `context-print` prints views of the log and writes none. `context-inbox` copies the Plannotator Inbox into the log. `context-artifacts` finds artifacts in text and transcripts. `context-propose` asks a model for the records that no one wrote and writes them as proposals. `context-search` finds the earlier records that may say the same thing as a text and writes nothing. `context-output` turns the owner's answers into drafts and a lead into the text of an issue. `context-capture` is the entry of the plugin hooks: it runs the others when an event of the session fires.
+- The commands call the core. `context-record` writes records by hand and checks the log. `context-print` prints views of the log and writes none. `context-inbox` copies the Plannotator Inbox into the log. `context-artifacts` finds artifacts in text and transcripts. `context-propose` asks a model for the records that no one wrote and writes them as proposals. `context-search` finds the earlier records that may say the same thing as a text and writes nothing. `context-output` turns the owner's answers into drafts. `context-capture` is the entry of the plugin hooks: it runs the others when an event of the session fires.
 - A command is run as `python3 skills/context/<command>.py <subcommand> ...`.
 
 Contents:
@@ -20,7 +20,6 @@ Contents:
 5. Commands
 6. Environment variables
 7. Files of the run folder
-8. Not built yet
 
 ## 1. The record
 
@@ -68,7 +67,7 @@ The ref names the place, never the text.
 | --- | --- |
 | `owner` | The owner said it. `context-record` refuses a record by `owner` of a type with a `quote` field and no `quote`. The core does not check it, and `context-inbox` writes an `answer` by `owner` with no `quote` when the card has no note. |
 | `agent` | An agent session wrote it. The default of `context-record add`. |
-| `model` | A model call wrote it (reserved for the proposer of a later change). |
+| `model` | A model call wrote it (`context-propose`, 5.5). |
 | `rule` | A rule answered or decided, with the rule's name in `rule`. |
 | `tool` | A command wrote it from data it read. |
 
@@ -108,7 +107,7 @@ A field that a type file marks `names: about` is added to `about` by the core wh
 | `replaced_by` | For each id, the newest record of the same type whose `replace_field` names it. |
 | each `list` or `map` of a `replay` rule | The rule of its kind. See the type-file format. |
 
-The lists and maps the built types add: `open_questions`, `needs_why` (question), `second_looks` (decision), `critical` (critical), `artifact_states` (artifact), `marks` (claim) and `open_leads` (lead).
+The lists and maps the built types add: `open_questions`, `needs_why` (question), `second_looks` (decision), `critical` (critical), `artifact_states` (artifact), and `marks` (claim).
 
 Reading the log (`read`, `scan`) skips each line that is not UTF-8 or not a JSON object, and reports it with its line number. A blank line is skipped with no report. A torn last line (no newline) is read like any other line: a whole JSON object is kept as a record, and anything else is skipped and reported. The next append starts on a new line. With `read`, a line whose `type_v` is newer than the type file is kept whole in the records and reported; `scan` does not compare versions.
 
@@ -127,13 +126,16 @@ About: exactly a `question` (`about: [question]`). States a status may set: none
 | Field | Type | Required | Allowed values | Meaning |
 | --- | --- | --- | --- | --- |
 | `choice` | string | no | a label of the question (`context-record` checks it) | The picked label. `context-inbox` joins several picks with a comma and a space, and does not check them. |
+| `picks` | list of strings | no | labels of a card, or `None of these` alone | The ticked boxes of a card (a question of the kind `multi`), in the order of the boxes. `context-record answer --pick` writes it and checks it against the card; `context-inbox` writes it from the ticks of the Inbox. |
 | `other` | string | no | any | The answerer's own words, when no label fits. |
-| `why` | string | no | any | The reason. Needed when the owner picks a label other than the recommended one (see question). |
+| `why` | string | no | any | The reason: of a chat answer, of a delegated answer or of a rule. Needed when the owner picks a label other than the recommended one and gives no `note` (see question). A card needs none. |
+| `doubt` | string | no | any | The agent's doubt about an answer that the agent gave (`by` agent). `note` holds only the owner's words. `context-record add answer --doubt` writes it. |
+| `note` | string | no | any | The owner's note from the Inbox, verbatim, on an answer of any kind of question. `context-inbox` writes it, with the same words as `quote`. A note meets the need of a why. `context-record answer` takes no `--note`. |
 | `quote` | string | no | any | The owner's words as said. Required by `context-record` when `by` is `owner`. `context-inbox` leaves it out when the card has no note. |
 | `rule` | string | no | any | Name of the rule, with `by` `rule`. |
 | `delegated` | boolean | no | true or false | True when an agent answered for the owner under the autonomy rule. |
 
-Exactly one of `choice` and `other` is set by `context-record answer`; the type file does not require either.
+Exactly one of `choice` (`picks` on a card) and `other` is set by `context-record answer`; the type file does not require either.
 
 ### artifact
 
@@ -219,8 +221,11 @@ About: no record (`about: []`). States a status may set: `dropped`.
 | Field | Type | Required | Allowed values | Meaning |
 | --- | --- | --- | --- | --- |
 | `behaviour` | string | yes | any | The behaviour. `check --change` expects it to equal a requirement name of a spec of the change. |
-| `criterion` | string | yes | `money`, `lost-data`, `security`, `public-contract` | Why it is critical. |
+| `criterion` | string | yes | `money`, `lost-data`, `security`, `public-contract`, or a criterion of the project's test strategy (below) | Why it is critical. |
+| `criterion_from` | string | no | any | The path of the test strategy document, as `repo.test_strategy` of `i2c.yaml` writes it. `context-record add` writes it when `criterion` is a name of that document and none of the four; a mark by one of the four holds none. |
 | `why` | string | yes | any | The reason. |
+
+A criterion of the project's test strategy: `context-record add critical` accepts, beside the four, a name that the document of `repo.test_strategy` lists under `## Criteria of a critical behaviour` (one line `- <name>: <text>` for each criterion). The repo is the git repo of the current folder, else that folder; its `i2c.yaml` names the document. A repo with no `i2c.yaml`, no key or no such document accepts the four only. Any other criterion exits 1, writes nothing, and names on standard error each criterion that the call accepts. The type file holds this as the `allowed_also` key of the field `criterion` (3, Field specs); the core names no type.
 
 Replay: `open` rule, list `critical`, `until: []`, `states: [dropped]`. A critical mark is in `critical` until a status `dropped` names it.
 
@@ -245,7 +250,7 @@ About: any record. States a status may set: `kept`.
 | `evidence` | list of strings | no | any | Paths of evidence folders. |
 | `rule` | string | no | any | Name of the rule, with `by` `rule`. |
 
-Replay: `replace_field: replaces`. The `second_look` rule fills `second_looks`: a decision whose `opened_by` record was replaced, and whose newest replacement was settled by an `answer`, waits for a second look when that answer's label (`choice`, else `other`) differs from the label of the newest answer of the replaced record, or when the replaced record has no answer. It waits until a status `kept` names it or a later decision replaces it.
+Replay: `replace_field: replaces`. The `second_look` rule fills `second_looks`: a decision whose `opened_by` record was replaced, and whose newest replacement was settled by an `answer`, waits for a second look when that answer's label (`choice`, else `other`, else the set of `picks`) differs from the label of the newest answer of the replaced record, or when the replaced record has no answer. It waits until a status `kept` names it or a later decision replaces it.
 
 ### event
 
@@ -255,13 +260,18 @@ About: no record. States a status may set: none.
 
 | Field | Type | Required | Allowed values | Meaning |
 | --- | --- | --- | --- | --- |
-| `kind` | string | yes | `started`, `ended`, `stopped`, `autonomy`, `rename`, `thread` | What happened. |
+| `kind` | string | yes | `started`, `ended`, `stopped`, `autonomy`, `rename`, `thread`, `part` | What happened. |
 | `step` | string | no | `idea`, `build`, `verify`, `ship` | The step, for `started` and `ended`. |
 | `note` | string | when `kind` is `stopped` | any | What the run waits for. |
 | `session` | string | no | any | The session id that wrote the event. |
 | `value` | string | no | `step`, `run`, `chief` | The autonomy, for `autonomy`. |
 | `name` | string | no | any | The new name (`rename`) or the thread's name (`thread`). |
 | `thread` | string | no | any | The Plannotator thread id, for `thread`. |
+| `number` | integer | when `kind` is `part` | 1 to `of` | The place of this change in a run cut into several changes. |
+| `of` | integer | when `kind` is `part` | 2 or more | The number of changes of the run. |
+| `after` | string | when `number` is above 1 | any | The change before this one. |
+
+The thread of a run is the newest `thread` event that holds a name, and its part is the newest `part` event; `context-print block` reads both. `name` and `thread` of a `thread` event are each optional, so a thread can be linked by its id alone. `context-record add event --kind part` with a total below 2, a number outside 1 to the total, or a number above 1 with no `after` exits 1 and writes nothing; the type file holds these rules as `min`, `at_most` and `required_when_above`.
 
 The type file's `run` key says: the newest `event` with `kind` `started` gives the phase (`step` field), and the `session` field is the session id that `run_of_session` matches.
 
@@ -283,30 +293,20 @@ About: a `question` (for a late answer). States a status may set: none.
 
 ### lead
 
-Anything a verify pass saw and did not act on: a smell, a suggestion, or a finding or bug that the owner chose to leave. Written by `context-record add lead`.
+The note, in the log of a run, of a debt entry that a verify pass put in the debt log: a lead (a smell or a suggestion that cites no written rule), or a finding that the owner kept. The debt log holds the entry and its state (`debt.py list`, `debt.py close`); the note lets the run's log, `context-print resume` and `context-search find` see it. Written by `context-record add lead`.
 
-About: no record (`about: []`). States a status may set: `planned`, `fixed`, `sent`, `kept`, `dropped`.
-- `open` rule, list `open_leads`, `until: [status]`, `states: []`: a lead is open until a `status` names it, whatever its state. A lead with no status counts as `open` in the leads print; `open` is no state that a status may set.
-- A status names the lead by its id, also from a later run (the bare id).
+About: no record (`about: []`). `states: []`: a lead takes no status, and `context-record add status` on a lead exits 1 and says that a lead lists no state. The type has no replay rule.
 
 | Field | Type | Required | Allowed values | Meaning |
 | --- | --- | --- | --- | --- |
-| `text` | string | yes | any | What the pass saw and did not act on: the smell, the suggestion, or the finding or bug that the owner chose to leave. Searched. The first line of its card, and the title of its issue. |
-| `file` | string | yes | any | A repo path, with `:line` when known. Named in its card. |
+| `text` | string | yes | any | What the pass saw and did not act on. Searched. |
+| `file` | string | yes | any | A repo path, with `:line` when known. |
 | `found_by` | string | yes | any | The check, the review or the pass that found it. |
+| `read_at` | string | when `file` names a line (ends in `:<line>`, `:<first>-<last>` or `#L<line>`, also `#L<first>-L<last>`) | a git revision | The commit it was read at: the commit at which the line of `file` was read. A file with no line needs none. |
 | `why_left` | string | no | any | Why the verify pass did not act on it, or why the owner chose to leave it. Searched. |
+| `debt` | string | no | any | The id of its entry in the debt log, such as `D12`. |
 
-The states of a status on a lead:
-
-| State | Meaning | Written by |
-| --- | --- | --- |
-| `planned` | To be fixed in a later change. | `context-inbox read`, from the pick `fix it later`. |
-| `fixed` | Fixed. | The run that fixes the lead, by `context-record add status`, naming it. |
-| `sent` | Sent to the tracker as an issue. | `context-inbox read`, from the pick `send as an issue`; the agent writes a second one with the issue in `ref` when it has created the issue. |
-| `kept` | Accepted as it is. | `context-inbox read`, from the pick `keep as it is`. |
-| `dropped` | Not a lead any more. | `context-inbox read`, from the pick `drop`. |
-
-The newest status that names the lead sets its state. `context-record add lead` refuses a lead with no `text`, `file` or `found_by`, and `context-record add status` refuses, with exit 1, a state that the lead does not list.
+`context-record add lead` refuses a lead with no `text`, `file` or `found_by`, and a lead whose `file` names a line (it ends in `:<line>`, `:<first>-<last>`, `#L<line>` or `#L<first>-L<last>`) with no `read_at` (exit 1, the message names `read_at` and says a file with a line needs it, the log is unchanged). The type is at `version: 1`: no merged log holds a lead of an older form.
 
 ### like
 
@@ -348,9 +348,12 @@ About: any record. States a status may set: `sent`, `dropped`.
 | `background` | string | yes | any | What the owner needs to know to answer. |
 | `choice` | group | unless `kind` is `text` | list of groups; sub-fields below | The options. |
 | `choice.label` | string | yes | any | The label of an option. |
-| `choice.pro` | string | no | any | What speaks for it. |
-| `choice.con` | string | no | any | What speaks against it. |
-| `recommended` | string | no | a `label` of `choice` | The label the asker recommends. |
+| `choice.detail` | string | no | any, one line | The detail of a box. A card only (`kind` `multi`); any other kind refuses it. |
+| `choice.pro` | string | no | any | What speaks for it. Not on a card. |
+| `choice.con` | string | no | any | What speaks against it. Not on a card. |
+| `recommended` | string | no | a `label` of `choice` | The label the asker recommends. Not on a card. |
+| `recommended_picks` | list of strings | on a card | labels of `choice`, or `None of these` alone | The labels the asker recommends on a card. A card needs it; another kind refuses it. |
+| `predicted_picks` | list of strings | no | the same | The labels the agent expects on a card. Another kind refuses it. |
 | `why` | string | no | any | The reason for the recommendation. |
 | `kind` | string | no | `single`, `multi`, `text` | The form of the answer. |
 | `stakes` | string | no | any | What is at stake. |
@@ -360,15 +363,17 @@ About: any record. States a status may set: `sent`, `dropped`.
 | `opened_by` | string | no | a record id | The record that opened it. Added to `about`. |
 | `replaces` | string | no | a record id | The question it replaces. Added to `about`. |
 | `evidence` | list of strings | no | any | Paths of evidence folders. |
-| `predicted` | string | no | any | The label the agent expects. |
+| `predicted` | string | no | any | The label the agent expects. Not on a card. |
 
 Replay:
 
 - `replace_field: replaces`.
 - `open` rule, list `open_questions`: a question is open until an `answer` names it, a status `dropped` names it, or a later question replaces it.
-- `lacks` rule, list `needs_why`: a question needs a why when the newest `answer` that names it is by `owner`, has a `choice` that differs from the question's `recommended`, and has no `why`.
+- `lacks` rule, list `needs_why`: a question needs a why when the newest `answer` that names it is by `owner`, has a `choice` that differs from the question's `recommended`, and has neither a `why` nor a `note`.
 
 `context-record add question` refuses a question whose first line (see `first_line_key`) equals that of an open question of the run.
+
+A **card** is a question of the kind `multi`: the owner ticks none, one or several boxes. `add question --kind multi` takes a `--detail` after each `--choice` and `--recommended-picks` (and `--predicted-picks`) once for each label. The type file refuses, with exit 1, nothing written, each cause on a line of standard error: on a card a `pro`, a `con`, a `recommended`, a `predicted`, or no `recommended_picks`; a box labelled `None of these` in any case (the label stands once, in the type file: the prints add that box last); a label that holds a dash with a space on each side, which the Inbox reads as the start of the detail; two boxes with one label; a pick that is no label; `None of these` beside another label; and a `detail`, `recommended_picks` or `predicted_picks` on a question of another kind. A question that replaces a card is written as a card again.
 
 ### status
 
@@ -434,8 +439,17 @@ A type file is `skills/context/context_core/types/<name>.yaml`. `types()` loads 
 | `required_when` | Map of body field to value: the field is required when any named field has its value. |
 | `required_unless` | Map of body field to value: the field is required unless every named field has its value (a missing field counts as another value). |
 | `allowed` | List of allowed values of a string field. Compared as strings. |
+| `allowed_also` | For a string field with `allowed`: a map `config`, `section`, `note`. `config` is a dotted key of `i2c.yaml` that names a document, `section` is a heading of that document, and `note` is a field of the record. `context-record add` accepts a value that the document lists under the heading (each line `- <name>: <text>`) and writes the path of the document in the field `note`; a stored record whose `note` is set is not checked against `allowed`. Any other value is refused with the values that the field accepts. |
+| `min` | For an integer field: the lowest value. |
+| `at_most` | For an integer field: the name of another integer field of the body that the value may not exceed. |
+| `required_when_matches` | Map of body field to a regular expression: the field is required when a named string field matches it (`read_at` of `lead` holds `{file: '(:[0-9]+(-[0-9]+)?|#L[0-9]+(-L[0-9]+)?)$'}` and the reason text in `required_reason`). |
+| `required_when_above` | Map of body field to a whole number: the field is required when a named field holds a whole number above it. |
+| `only_when` | Map of body field to value: the field may be set only when every named field has its value (`detail`, `recommended_picks` and `predicted_picks` of `question` hold `{kind: multi}`). Also a sub-field of a group. |
+| `not_when` | Map of body field to value: the field is refused when any named field has its value (`pro`, `con`, `recommended` and `predicted` hold `{kind: multi}`). Also a sub-field of a group. |
+| `labels_of` | For a list field: the name of a group field. Each item must be a label of the group, or the group's reserved label alone; no item stands twice. |
 | `label_of` | Name of a group field: the value must be one of its labels. Checked only when the group itself passes its checks. |
 | `names` | The value `about`: the value of the field is a record id and is added to `about`. |
+| `label_rules` | For a group: `when` (a map of body field to value; the rules apply only then), `reserved` (a label that no item may take, in any case, and that a `labels_of` list may hold alone), `distinct` (no label twice) and `avoid` (strings that no label may hold). |
 | `fields` | For a group: the sub-fields (name to spec, with `required` and string values only). The first sub-field is the label of an item. A key of an item that is no sub-field is kept and not checked. |
 
 ### Replay rules
@@ -445,15 +459,15 @@ Each rule has a `rule` kind and the name of the list (`list`) or map (`map`) of 
 | Kind | Keys | What it does |
 | --- | --- | --- |
 | `open` | `list`, `until` (types), `states`, `replaced` | A record of the type goes in `list` until a record of a type in `until` names it, a status sets a state in `states`, or (with `replaced`) a later record replaces it. |
-| `lacks` | `list`, `of`, `by`, `field`, `differs_from`, `lacks` | A record goes in `list` when the newest record of type `of` that names it is by `by`, has a `field` value that differs from the record's `differs_from` field (both set and non-empty), and leaves the field `lacks` empty. |
-| `second_look` | `list`, `link`, `settled_by`, `label` (fields), `states`, `replaced` | A record goes in `list` when the record its `link` field names was replaced, and the newest replacement was settled by a record of type `settled_by` whose label (the first set field of `label`) differs from the label of the newest such record of the replaced record, or the replaced record has no such record. Left out when a state in `states` was set on it or (with `replaced`) it was replaced. |
+| `lacks` | `list`, `of`, `by`, `field`, `differs_from`, `lacks` | A record goes in `list` when the newest record of type `of` that names it is by `by`, has a `field` value that differs from the record's `differs_from` field (both set and non-empty), and leaves the field `lacks` empty. `lacks` is one field or a list of fields, any one of which meets the need (`[why, note]` for `question`). |
+| `second_look` | `list`, `link`, `settled_by`, `label` (fields), `states`, `replaced` | A record goes in `list` when the record its `link` field names was replaced, and the newest replacement was settled by a record of type `settled_by` whose label (the first set field of `label`; a list is the set of its items, so the same picks in another order are no difference) differs from the label of the newest such record of the replaced record, or the replaced record has no such record. Left out when a state in `states` was set on it or (with `replaced`) it was replaced. |
 | `chain` | `map`, `field` | The map holds, for the first record of each chain of records of the type, the newest value of `field`. |
 
 ### Checks the core applies to a body
 
 - `by`, `phase` and `source` must be valid.
 - The body must be an object.
-- A required field must be present. A field that is present must fit its type and `allowed`.
+- A required field must be present. A field that is present must fit its type and `allowed`, and an integer its `min` and `at_most`.
 - A field with `label_of` must name a label of the group.
 - Each id in `about` must name a record of the project, and its type must be one the type file's `about` allows. A type with `about_required` must name at least one.
 - A type with `state_field` checks the state as the status rules above say, only when the record has no other cause.
@@ -497,12 +511,13 @@ Each rule has a `rule` kind and the name of the list (`list`) or map (`map`) of 
 | `types()` | dict, name to spec | `TypeFileError`; a YAML or OS error, a `KeyError` for a file with no `name`, or an `AttributeError` for an empty or non-mapping file | Loads each type file, checks its replay rules. |
 | `source_problem(source)` | string or `None` | none | Why a source is not `<kind>:<ref>` with a known kind. |
 | `holds_home_path(value)` | bool | none | True when a string, a list or an object (keys included) holds a path under the home folder. |
+| `widen_allowed(spec, body)` | refusal text or `None` | none | Settles a field with `allowed_also` before a write: a value outside `allowed` that the named document lists is kept and the path of the document is set in the body; any other value gives the refusal text, which names each value the field accepts. `context-record add` calls it. |
 | `record_problems(run, record)` | list of strings | none | Every cause that a stored record does not fit its type file, one string each. An `about` id that names no record of the project is left out (the caller reports it). |
 | `group_labels(field, value)` | list | none | The labels (the first sub-field) of a group value, in order. `[]` when the value is no list. |
 | `append(run, type, body, *, by, phase=None, source=None, about=(), at=None, guard=None)` | the record (dict) | `Refused` | Checks and appends one record. See below. |
 | `scan(run)` | `(lines, ends_in_newline)` | none | The non-blank lines of the log as `(number, record, why)`; `record` is `None` and `why` says why when the line is not UTF-8 or not a JSON object. `([], True)` when no log exists. |
 | `read(run)` | `(records, problems)` | none | Every whole record, and `(number, cause)` for each skipped line and each line with a newer `type_v`. A newer line is still in `records`. |
-| `project_records(run)` | list of records | none | Every record of every run folder next to the run folder (the project), the one reader of them all: the records are ordered by when they were written (the `at` of each record, then the name of its run folder, then its place in its log). A record with no `run` field gets the name of its folder. A folder with no log adds none. `context-search find --all`, `context-print batch` (its `May repeat` line), `context-print leads --all`, and the core's `about` check (`append` and `context-record check`, through `_project_records`) read the project through it. |
+| `project_records(run)` | list of records | none | Every record of every run folder next to the run folder (the project), the one reader of them all: the records are ordered by when they were written (the `at` of each record, then the name of its run folder, then its place in its log). A record with no `run` field gets the name of its folder. A folder with no log adds none. `context-search find --all`, `context-print batch` (its `May repeat` line), and the core's `about` check (`append` and `context-record check`, through `_project_records`) read the project through it. |
 | `load_command(name)` | module | an error of the file when it fails to load | The module of the command file `context-<name>.py` beside the package, loaded once (`context-print` and `context-propose` load `context-search`, `context-propose` also loads `context-artifacts`, and `context-record` loads `context-print`, through it). |
 | `first_line_key(ask)` | string | none | The first line of a question, lower case, without `*`, `_` and backticks, spacing normalized, closing `? ! . : ; ,` removed. |
 | `replay(records)` | `State` | `KeyError` if a loaded rule lacks a key | The state of a run from its records. |
@@ -526,6 +541,16 @@ All four are Python files in `skills/context/`. Exit codes common to all: 0 done
 ### 5.1 context-record
 
 Writes records and checks a log.
+
+#### answer
+
+```
+context-record answer <question id> --run <run folder> (--by owner | --delegated | --by agent | --by rule)
+    (--choice <label or letter> | --pick <label or letter or none> ... | --other <text>)
+    [--why <text>] [--quote <text>] [--rule <name>] [--phase <phase>] [--source <kind>:<ref>]
+```
+
+On a question of one pick, `--choice` or `--other`. On a card, `--pick` once for each ticked box (a label as written wins over a letter), or `--pick none` alone, or `--other`; the answer holds `picks` in the order of the boxes, or `None of these` alone. A card needs no why. Exit 1, nothing written, for: `--choice` on a card (standard error names `--pick`), `--pick` on another kind (names `--choice`), `--by agent` with no `--delegated` or `--by rule` on a card (names the owner and the delegated answer: only those settle a card), `none` beside a box (names `None of these`), and a pick that names no box (lists the labels). The answer takes no `--note`: the note of the owner comes from the Inbox, and the reader writes it.
 
 #### add
 
@@ -624,7 +649,7 @@ A record whose `type_v` is newer than its type file is no finding: the check rea
 
 Prints views of the log. Writes nothing to the log. Each print checks its standard output for a home path before it writes; a print that finds one writes nothing and exits 1 with `the print would hold a home path: nothing is written` on standard error.
 
-Arguments are fixed in order and count: `--run <folder>` comes first, then the optional flag. `cards` and `batch` take `--chat` anywhere, and `leads` takes `--all` and `--cards` anywhere.
+Arguments are fixed in order and count: `--run <folder>` comes first, then the optional flag. `name` takes `--title`, `--new` and `--root` in any order. `cards` and `batch` take `--chat` anywhere.
 
 #### resume
 
@@ -643,7 +668,7 @@ Prints these lines, each only when it has content:
 | `Threads:` and `- <thread id> <name>` | Each `event` of kind `thread`. |
 | `Open questions:` and `- <first line of ask> (<ref>)` | Each open question. `<ref>` is the `ref` of the newest status `sent` on it (`sent` when it has no ref), else `not sent`. |
 | `Proposals that wait:` and `- <type>: <summary>` | Each proposal that no `confirm` names, of any phase, in log order. |
-| `Open leads:` and `- <text> (<file>)` | Each open lead of the run, in log order. |
+| `Leads:` and `- <debt>: <text> (<file>)` | Each lead note of the run, in log order; `- <text> (<file>)` for a lead with no `debt`; `(<file> at <read_at>)` in place of `(<file>)` for a lead that holds a `read_at`. No line when the run holds no lead. |
 | `Decisions:` and `- <first line of ask>: <pick>, because <reason>[ [second look]]` | Each decision that no later decision replaced. |
 | `The Inbox was not read.` | No `inbox-cursor.json` in the run folder. Otherwise: |
 | `Inbox brought:` and one line each | The records with source kind `inbox` that stand after the newest `event` in the log: `- answer to <first line of ask>: <given>` (`(unknown question)` when the log holds no record of the question it names; `<given>` is `choice`, else `other`, else `text`), or `- <type> <kind, else state, else type>[: <detail>]` (`<detail>` is `reaction`, else `text`, else `note`, else `why`); `- nothing after the last event` when there is none. |
@@ -678,15 +703,43 @@ context-print decisions --run <run folder> [--out <file>]
 | `--run` | none, required | The run folder. |
 | `--out` | standard output | A file to write. The folder of the file must exist (exit 2). With it the print writes the file and prints nothing. |
 
-The print is Markdown: the title `# Decisions` and a line that says the context tool printed it; `## Least confident` (a `### <ask>` block with the decided label and `**Doubt:**` for each decision of the agent that holds a doubt, or `The agent made no decision of its own.`); `## Changed in the build` (only when an item that replaces another was made in phase `build` or `verify`: for each, `- **Before:**` with the newest answer of the replaced record, printed only when that record has an answer, then `- **Now:**` and `- **Decided by:**`); then one section for each level `Product design`, `Architecture design`, `Program design`, `Slices and tests` (scopes `product`, `architecture`, `program-design`, `slices`; the scope `flow` has no section), each a table `Decision | Decided | By` and, for each item, a block: `### <ask>`, the decided label, `**Why:**`, `**Kept:**` (the `why` of a status `kept`, only when it has one) and `**Not chosen:**` with a line `- <label>[: <con>]` for each option that was not picked. A `---` line stands between two blocks of a level. A level with none prints `This level holds no decision.` Product design ends with `### Critical behaviours`, a table `Behaviour | Criterion | Why | Marked by` or `No behaviour of this change is marked as critical.`
+The print is Markdown: the title `# Decisions` and a line that says the context tool printed it; `## Least confident` (a `### <ask>` block with the decided label and `**Doubt:**` for each decision of the agent that holds a doubt, and for each question settled by an answer of the agent that holds a `doubt` (the doubt shows here and never as a `**Note:**`), or `The agent made no decision of its own.`); `## Changed in the build` (only when an item that replaces another was made in phase `build` or `verify`: for each, `- **Before:**` with the newest answer of the replaced record, or the `pick` of a replaced `decision`, printed only when that record has one, then `- **Now:**` and `- **Decided by:**`); then one section for each level `Product design`, `Architecture design`, `Program design`, `Slices and tests` (scopes `product`, `architecture`, `program-design`, `slices`; the scope `flow` has no section), each a table `Decision | Decided | By` and, for each item, a block: `### <ask>`, the decided label, `**Why:**`, `**Kept:**` (the `why` of a status `kept`, only when it has one) and `**Not chosen:**` with a line `- <label>[: <con>]` for each option that was not picked. A `---` line stands between two blocks of a level. A level with none prints `This level holds no decision.` Product design ends with `### Critical behaviours`, a table `Behaviour | Criterion | Why | Marked by` or `No behaviour of this change is marked as critical.`
 
-An item is a `question` with an answer or a `decision`, with a `scope` of a level, that no later record replaced. A question shows its newest answer. The decisions of the agent are the items that are a `decision` by `agent` (a delegated answer is no decision of the agent); `Least confident` lists those with a doubt.
+An item is a `question` with an answer or a `decision`, with a `scope` of a level, that no later record replaced. A question shows its newest answer. A settled card stands with its picks in Decided and in the quoted line (`; ` between two, `None of these`, or the words of `other`), a `**Note:**` line with the note of the answer or `The owner gave no note.`, a `**Why:**` line only when the answer holds a why, and `**Not picked:**` with each box not picked, no con. Any other item whose answer holds a note has a `**Note:**` line after its `**Why:**` line. A card shows under `Least confident` only when its newest answer is by the agent and holds a doubt (only a converted old run holds one). The decisions of the agent are the items that are a `decision` by `agent` (a delegated answer is no decision of the agent); `Least confident` lists those with a doubt, and also each question whose newest answer is by `agent` and holds a `doubt`; such a doubt counts for the refusal below.
 
 | Exit | Cause |
 | --- | --- |
 | 0 | Printed or written. |
 | 1 | The agent has decisions and none holds a doubt: `no decision of the agent holds a doubt: record a doubt on the decisions that are least sure`. Or the text holds a home path. Nothing is written. |
 | 2 | A wrong call, no run folder, no folder for `--out`. |
+
+#### name
+
+```
+context-print name --title <title> [--new] [--root <checkout>]
+```
+
+Checks a title as the name of a run and prints its kebab form. It reads no log. The title is trimmed; it may hold at most 3 words (split on white space) and 24 characters. The kebab form is the title folded to ASCII, in lower case, each run of other characters one dash, no dash at either end. With `--new` the print also refuses a form that is taken: a local or remote branch of the checkout, an active change folder `openspec/changes/<form>` (a folder under `openspec/changes/archive/` does not count), or a run folder `<form>` of the project, written from `<home>/`. `--root` is the checkout, by default the current folder. The start script of the chief of staff checks the name of a worker with this print, without `--new`.
+
+| Exit | Cause |
+| --- | --- |
+| 0 | The kebab form is printed. |
+| 1 | More than 3 words, more than 24 characters, a title that gives no name (no letter or digit), or with `--new` a taken name. One line on standard error names the limit or the place; nothing goes to standard output. |
+| 2 | A wrong call, or with `--new` no checkout folder. |
+
+#### block
+
+```
+context-print block --run <run folder> [--after-pr <number>]
+```
+
+Prints the note box of the pull request of the run, two lines: `> [!NOTE]`, then `> **Thread:** <name>` from the newest `thread` event that holds a name, else `> **Run:** <name of the run folder>`. The newest `part` event adds ` · **Part:** <number> of <total>`, and for a number above 1 also `, after #<number>` from `--after-pr`. A part of 1 takes no `after`, with or without `--after-pr`.
+
+| Exit | Cause |
+| --- | --- |
+| 0 | Printed. |
+| 1 | A part above 1 with no `--after-pr`, or a home path in the box. Nothing is printed. |
+| 2 | A wrong call, or no run folder. |
 
 #### cards
 
@@ -697,9 +750,11 @@ context-print cards --run <run folder> [--chat]
 | Flag | Meaning |
 | --- | --- |
 | `--run` | The run folder. Required. |
-| `--chat` | Prints the chat form: the ask, the background, and the choices lettered `a.`, `b.`, ... with `Pros:` and `Cons:`, then `Recommended:` and `Why:`. Prints no key. |
+| `--chat` | Prints the chat form: the ask, the background, and the choices lettered `a.`, `b.`, ... with `Pros:` and `Cons:`, then `Recommended:` and `Why:`. Prints no key. A card has its own chat form (below). |
 
 Without `--chat`, prints one Inbox question block (`:::question` to `:::`, a blank line between two blocks) for each open question that has no status `sent`: the ask on one line, the background, a `- [ ] <label>` line for each choice with `Pros:` and `Cons:`, `Recommended:` and `Why:` (only with choices and a recommended label), then `Stakes:`, `Stopped:`, `Holds up:`. A line whose field is empty is left out. After the blocks it writes `idempotency_key: <16 hex characters>` on standard error: the first 16 characters of the SHA-256 of the question ids, joined by newlines. A question of `kind` text has no choice lines. With no waiting question, nothing is printed and the exit is 0.
+
+A card (a question of the kind `multi`) is printed as a `:::question-multi` block: the ask, the background, a `- [ ] <label>` line for each box (`- [ ] <label> — <detail>` with a detail), `- [ ] None of these`, a blank line, `Recommended: <labels>` (`A`, `A and B`, `A, B and C`; `None of these` for a card that recommends no box), `Why:`, `Stakes:`, `Stopped:`, `Holds up:` and `:::`. It holds no `Pros:` or `Cons:` line. The chat form of a card letters the boxes `a.`, `b.`, ..., puts the detail on the line under its box, puts `None of these` last with no letter, then `Recommended:` and `Why:`, and ends with the line `Answer with the letters of the boxes to tick, or with none.` The key covers cards and questions alike.
 
 Exit: 0 done; 1 the text holds a home path; 2 a wrong call or no run folder.
 
@@ -754,46 +809,6 @@ Inbox form, standard error: one line `idempotency_key: <16 hex characters>`, the
 | 1 | The text holds a home path (the quote, or the earlier record that the `May repeat` line names, may hold one): nothing is written. |
 | 2 | A wrong call, or no run folder. |
 
-#### leads
-
-```
-context-print leads --run <run folder> [--all] [--cards] [--out <file>]
-```
-
-| Flag | Default | Meaning |
-| --- | --- | --- |
-| `--run` | none, required | The run folder. Must exist (exit 2). It comes first. |
-| `--all` | off | The leads of every run of the project, in place of this run. May stand anywhere. |
-| `--cards` | off | One Inbox question block for each open lead, in place of the table. May stand anywhere. |
-| `--out` | standard output | A file to write. The folder of the file must exist, and the path must be one that can be written, no folder (exit 2, one line on standard error that names the path, nothing written). With it the print writes the file and prints nothing. It follows `--run <folder>` and the flags it takes. |
-
-Other arguments, or `--out` before `--run`, exit 2 with `leads needs --run <run folder> [--all] [--cards] [--out <file>]`.
-
-Table (no `--cards`): Markdown, the header `| Run | Phase | File | Status | Lead |` and its rule line, then one row for each lead: the open leads first, then the others, each group in the order of its records. A lead is open when no status names it. `Status` is `open` for an open lead, else the newest state that a status set on it (`planned`, `fixed`, `sent`, `kept` or `dropped`). `Run` and `Phase` are the envelope fields of the lead, `File` and `Lead` its `file` and `text`. A cell holds one line (spacing made single), with `|` written `\|`. A run with no lead prints the header, the rule line, a blank line and `No lead is recorded.` The print is deterministic: the same logs give the same table, so a verify run with no new lead changes nothing.
-
-Without `--all`, only the log of the run counts. With `--all`, every folder next to the run folder counts (a folder with no log adds no record), read by `context_core.project_records`: the records in the order they were written, and a status of any run counts for a lead of another. The open leads still come first, then the others in that order.
-
-Card form (`--cards`): one block for each open lead, in log order, a blank line between two blocks, and nothing else. The first line holds the lead text and its file, `<text> (<file>)`, spacing made single; the card holds no record id and no state.
-
-```
-:::question
-<text> (<file>)
-
-- [ ] fix it later
-- [ ] send as an issue
-- [ ] keep as it is
-- [ ] drop
-:::
-```
-
-The first line of the card, `<text> (<file>)`, and the four choices and their order stand in `skills/context/context_core/__init__.py` (`lead_first_line`, `LEAD_CHOICES`); `context-print leads` prints the card from it and `context-inbox read` matches the answer by it. They give, one to one, the states `planned`, `sent`, `kept` and `dropped` (see 5.3); `fixed` is written by the run that fixes the lead. With no open lead the print is empty (nothing on standard output; with `--out`, an empty file), with exit 0, and no key goes to standard error.
-
-| Exit | Cause |
-| --- | --- |
-| 0 | Printed or written, also an empty `--cards` print. |
-| 1 | A lead that the print shows holds a home path in its text or file: `the lead <id> (<file>) holds a home path: nothing is written` on standard error, nothing written. The table holds every lead, so any lead counts; `--cards` holds the open leads only. Any other home path in the text gives `the print would hold a home path: nothing is written`. |
-| 2 | A wrong call, no run folder, a folder of `--out` that does not exist, or an `--out` path that cannot be written (a folder, say). |
-
 ### 5.3 context-inbox
 
 ```
@@ -828,17 +843,17 @@ A read starts from the first line again when a file is smaller than at the last 
 | --- | --- | --- |
 | A message whose reaction was settled and delivered | `interaction` `reaction`, `of` the message id, `reaction` the label; source `inbox:<message id>#<seq>` | `owner` |
 | A card (question line) whose first line matches an open question, answered or not | `status` `sent` on the question, `ref` the card id `<message id>/<key>`; source `inbox:<message id>/<key>#<seq>` | `tool` |
-| That card, with its answer sent (`sent_reply_id` set, not skipped, a pick or own words given) | `answer`: `choice` (picks joined) or `other`, `why` and `quote` from the note (both left out with no note); source `inbox:<message id>/<key>#<seq>` | `owner` |
-| A card answered after its question was settled | `interaction` `late-answer`, `of` the card, `pick`, `text` the note; names the newest question of that first line. When its pick differs from the settled answer, or the question has no answer, also a `status` `fault` (part `inbox`, `card`, `why`) that names the question and the settled answer | `owner`, `tool` |
+| That card, with its answer sent (`sent_reply_id` set, not skipped, a pick or own words given) | `answer`: `choice` (picks joined) or `other`, `note` and `quote` from the owner's note (both left out with no note; never `why`); on a card (a question of the kind `multi`) `picks` in place of `choice`: the ticked labels in the order of the boxes, or `None of these` alone; source `inbox:<message id>/<key>#<seq>` | `owner` |
+| A card of boxes whose ticks are no clear set (a ticked label that is no box, or `None of these` beside a box), answer sent | `status` `fault`, part `inbox`, `card`, `why` the cause, `about` the card; no answer, and the card stays open; exit 1 | `tool` |
+| A card answered after its question was settled | `interaction` `late-answer`, `of` the card, `pick` (the picks of a card with `; ` between two), `text` the owner's note; names the newest question of that first line. When its pick differs from the settled answer (the picks of a card as a set), or the question has no answer, also a `status` `fault` (part `inbox`, `card`, `why`) that names the question and the settled answer | `owner`, `tool` |
 | A card answered whose first line is the batch card of a proposal of the run (`Keep this as a <type>: <summary>?`, as `context-print batch` prints it) | `confirm` by `owner`, `about` the newest proposal of that first line, only while it still waits (a later card of the same proposal in the same or a later read writes nothing). A pick gives `keep` true and `output`: `keep as it is` gives `none`, `keep, and make it a rule` `rule`, `... a check` `check`, `... a decision record` `decision-record`, `... a glossary term` `glossary-term`; `drop` gives `keep` false and no `output`. The note is the `why`. Own words (a card answered with words and no pick) give `keep` true, the words as `why`, and `type` when the words hold exactly one of the whole words `want`, `like`, `correction`, `decision`, `claim`, in any case. A card with no sent answer writes nothing and no `status` `sent`. A batch card is never a fault, and a card of an open question with the same first line is matched as that question | `owner` |
-| A card answered whose first line is the lead card of a lead of the run (`<text> (<file>)`, as `context-print leads --cards` prints it) | `status` on the lead, `about` the lead: `state` `planned` for `fix it later`, `sent` for `send as an issue`, `kept` for `keep as it is`, `dropped` for `drop`; the note is the `why`; no `ref`. A card with a pick writes its status once, and a second card of the same lead, in the same read or a later one, writes one more `status`, so the newest answer sets the state (`sent`, then `dropped`). Own words (a card answered with words and no pick) and a card with no sent answer write nothing, and the lead stays as it is. A lead card is never a fault, and a card of an open question with the same first line is matched as that question first. The `sent` status that this writes holds no `ref`, so `context-output issue` prints the issue of the lead; the agent writes a second `sent` with the issue in `ref` once it has created it. A card of a lead that a status settled already matches that lead too (a card goes to an open lead of its first line, else to the newest lead of it) | `owner` |
 | A card answered with no matching question, open or settled | `status` `fault`, part `inbox`, `card` | `tool` |
 | A sent, not removed annotation | `interaction` `comment` (on message text, `words` the selected words) or `annotation` (on a file of a guided review or of an attachment; `of` the file and lines or `<attachment id>:<path>`), `text` the note; source `inbox:<annotation id>#<seq>`. Not written when the newest line of the annotation in the read is removed | `owner` |
 | A reply of a person with a review or attachment verdict | `interaction` `verdict`, `of` the target, `verdict`; source `inbox:<message id>#<seq>` | `owner` |
 | An attachment of a message of a person or an agent (a message of another author gives none) | `artifact` `attachment`: `author` (`owner` or `agent`), `location` and `normalized` the path (home written `<home>/`), `name`, `subkind`, `size`, `media_type`, `sha256`; no content; source `inbox:<message id>/<attachment id>#<seq>` | `tool` |
 | A malformed line (ends in a newline, not a JSON object with a whole-number `seq`), in any project file read | `status` `fault`, part `inbox`, `why` naming the file and the line's SHA-256; source `inbox:<file>/<sha256>` | `tool` |
 
-A card is matched to the open question of its first line first (`first_line_key`), else to the batch card of a waiting proposal, else to the lead card of a lead of the run, open or settled, else to the newest question of that line. A card answered earlier in the same read settles its question for the later cards of that read. A card that matches an open question writes its `status` `sent` whether or not its answer was sent: a saved pick and a skipped card write that status and no `answer`. A draft, a removed comment, a saved pick or skipped card that matches no open question, and a reaction that was undone or never settled write nothing. A last line with no line break is read once it is whole and is skipped before with no fault.
+A card is matched to the open question of its first line first (`first_line_key`), else to the batch card of a waiting proposal, else to the newest question of that line. A card answered earlier in the same read settles its question for the later cards of that read. A card that matches an open question writes its `status` `sent` whether or not its answer was sent: a saved pick and a skipped card write that status and no `answer`. A draft, a removed comment, a saved pick or skipped card that matches no open question, and a reaction that was undone or never settled write nothing. A last line with no line break is read once it is whole and is skipped before with no fault.
 
 A format break is a line whose `v` is not 1, whose `kind` is not the kind of its file, or that lacks a field the reader relies on (`id`, `record.thread_id` for a message or annotation; `id`, `record.message_id`, `record.key`, `record.prompt` for a question). A field the reader does not know is ignored.
 
@@ -847,7 +862,7 @@ Output on standard output, one line each: `<id> <type> <kind or state>` (an `ans
 | Exit | Cause |
 | --- | --- |
 | 0 | Done, including no linked thread, no data folder, a failed scan and a kept message whose line is gone. |
-| 1 | A format break (no record written, nothing on standard output, cursor left, the lines up to it still copied raw); a malformed line; an answered card that matches no question, no waiting proposal and no open lead; a late answer that differs from the settled answer or finds none. The records before the fault stay and the cursor moves past it. Also the core refused a record: its causes go to standard error, the records before it stay, nothing goes to standard output and the cursor file is not written, so the next read reads the same lines again (the keys of the log keep each record of the table above to one). |
+| 1 | A format break (no record written, nothing on standard output, cursor left, the lines up to it still copied raw); a malformed line; an answered card that matches no question, and no waiting proposal; a late answer that differs from the settled answer or finds none. The records before the fault stay and the cursor moves past it. Also the core refused a record: its causes go to standard error, the records before it stay, nothing goes to standard output and the cursor file is not written, so the next read reads the same lines again (the keys of the log keep each record of the table above to one). |
 | 2 | No run folder; an explicit `--data-dir` that does not exist; a parser error. |
 
 ### 5.4 context-artifacts
@@ -1027,7 +1042,7 @@ The input fields it reads: `session_id` (the session), `prompt` (a string, for `
 
 Always exit 0. A hook that exits 2 blocks the prompt, so every fault is swallowed: input that is no JSON object, a name that is no event, a missing field and an exception write and print nothing. A hook never runs the text of a message: the text goes to a subprocess on standard input, in an argument list that the code fixes, with no shell.
 
-The run of the session. The command finds the primary checkout of the repo that holds `cwd`, takes the run folders in `<home>/.i2c/runs/<the checkout path with each `/` written `-`>/`, and the run is the one whose newest `event` names `session_id` in its `session` field (`context_core.run_of_session`, section 4). With no run, no checkout or no `session_id`, every event writes and prints nothing. Until the skills write an `event` that names the session (change 6), no run holds one in real use, so the hooks find no run; the tests make one on a scratch folder.
+The run of the session. The command finds the primary checkout of the repo that holds `cwd`, takes the run folders in `<home>/.i2c/runs/<the checkout path with each `/` written `-`>/`, and the run is the one whose newest `event` names `session_id` in its `session` field (`context_core.run_of_session`, section 4). With no run, no checkout or no `session_id`, every event writes and prints nothing. The step commands write that `event` with `--session "$CLAUDE_CODE_SESSION_ID"`, so the hooks find the run through it; a session that no event names finds no run.
 
 The events:
 
@@ -1039,7 +1054,7 @@ The events:
 | `compact` | `PreCompact` | waits | 10 s | 8 s | Runs `context-inbox read`, so nothing waits unread across a compaction, then prints one line on standard output that names `context-print resume --run <run folder>` with its path, for the session after the compaction. |
 | `end` | `SessionEnd` | waits | 2 s | 1.5 s | Runs only `context-inbox read`, the cheapest read. Prints nothing. |
 
-A budget is below its timeout and is counted from the start of the process of the event, so the git calls that find the run spend it too. An event hands what is left of it to each call that takes a budget (`context-inbox read --budget`, and in `stop` `context-artifacts stamp --budget`) and starts no call past it. The stamp cuts the limit of each `gh` call to the time left, so a slow `gh` cannot carry `stop` past its timeout. So the harness never stops an event in the middle of an append: a record is appended whole or not at all, a read cut short goes on at the next event, and a mention that the stamp did not reach stays `pending` for the next stamp.
+A budget is below its timeout and is counted from the start of the process of the event, so the git calls that find the run spend it too. An event hands what is left of it to each call that takes a budget (`context-inbox read --budget`, and in `stop` `context-artifacts stamp --budget`) and starts no call past it. The stamp cuts the limit of each `gh` call to the time left, so a slow `gh` cannot carry `stop` past its timeout. So the harness never stops an event in the middle of an append: a record is appended whole or not at all, a read cut short goes on at the next event, and a mention that the stamp did not reach stays `pending` for the next stamp. `CONTEXT_BUDGET_FACTOR`, a number above 1, multiplies each budget (a test setting for a busy machine); the timeouts stay.
 
 The line of `prompt`: when the reader or the scan wrote a record, or the reader exited 1 (a format break, a card fault), it prints one JSON object on standard output, `{"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "context-capture: <parts>"}}`. The parts, joined by `; `: `recorded <id> <type>, ...` for the first two words of each record line the reader and the scan printed (the `cursor` line is not one), and each line the reader printed on standard error when it exited 1, spacing made single. With no part, it prints nothing.
 
@@ -1069,7 +1084,7 @@ What a proposal does. The default is `confirm`.
 
 How it is read. `context-propose` reads it from the current folder, and `context-capture propose` from the `cwd` of the hook input, with `capture_proposals(folder)` of `skills/context/context_key.py`. The workspace file comes first: the `i2c.yaml` in the folder above the primary checkout of the repo, counted only when it holds a `workspace` block. Then the `i2c.yaml` of the checkout that holds the folder. A file that does not hold the key, holds another value, or cannot be read passes to the next; the answer with none is `confirm`, also outside a git checkout. An unquoted `off` is read as `off`, though YAML makes it false. The key is read at each call, in the order in which `context-print autonomy` reads `global.autonomy`.
 
-The check script does not accept the key yet: `skills/setup/check_config.py` fails a file that sets `global.capture`. Change 6 adds the key to the check script, its config version, the migration and `skills/setup/CONFIG.md`, `examples/i2c.yaml` and the optional parts doc. Until then no skill sets it, and a test or a scratch file sets it by hand.
+The check script accepts the key: `skills/setup/check_config.py` takes `global.capture` as an optional block with the one key `proposals`, and fails any other key of the block and any value outside `confirm`, `direct` and `off` (write `off` in quotes). The key came with config version 8: the step of `skills/setup/migrate_config.py` to version 8 changes only the line of the version, a file of an older version still works, and `skills/setup/CONFIG.md` and `examples/i2c.yaml` name the key.
 
 ### 5.8 context-search
 
@@ -1130,10 +1145,9 @@ For the net of `context-propose transcript`, the lookup that decides whether a c
 
 ```
 context-output draft --run <run folder>
-context-output issue --run <run folder> --lead <id>
 ```
 
-Turns the owner's answers into drafts, and a lead into the text of a tracker issue. It creates no issue and calls no `gh`.
+Turns the owner's answers into drafts.
 
 #### draft
 
@@ -1174,29 +1188,58 @@ The file is named after the summary: lower case, each run of characters that are
 
 All drafts are checked before the first is written. A draft that would hold a home path (in its summary or quote) gives `the draft of proposal <id> would hold a home path: nothing is written` on standard error and exit 1, with no file and no status written. The core's refusal of a status also exits 1, with its cause on standard error.
 
-#### issue
-
-Prints, for `gh issue create`: a title line, a blank line and the body.
-
-- Title: the `text` of the lead, spacing made single, cut to 72 characters with `...` at the end (the first 69 characters, trailing spaces removed) when longer.
-- Body: the `text` as written, a blank line, `File: <file>`, `Found by: <found_by>`, and `Why it was left: <why_left>` when the lead has one.
-
-The state of the lead is the state of the newest status that names it. A lead with no status counts as open.
-
-| State of the lead | Result |
-| --- | --- |
-| open (no status), `planned`, `kept` | The text is printed. |
-| `sent` with no `ref` on the status | The text is printed: the owner chose to send it and the issue does not exist yet. |
-| `fixed`, `dropped` | `the lead is not open, it is <state>: no issue is printed` on standard error, exit 1. |
-| `sent` with a `ref` | `the lead is not open, it was sent already: <ref>` on standard error, exit 1. |
-
-A text that would hold a home path gives `the issue text would hold a home path: nothing is printed` on standard error and exit 1. The command writes nothing to the log: the agent creates the issue with `gh` and records a `status` `sent` with the issue in `ref`.
-
 | Exit | Cause |
 | --- | --- |
-| 0 | A draft or an issue text printed, or nothing to draft. |
-| 1 | `draft`: a draft would hold a home path, or the core refused a status. `issue`: the lead is `fixed`, `dropped` or `sent` with an issue in `ref`, or the text would hold a home path. |
-| 2 | A wrong call (no subcommand `draft` or `issue`, an unknown option, an option with no value, a missing `--run` or `--lead`), no run folder, or `--lead` names no lead (an id of another type counts as no lead). |
+| 0 | A draft printed, or nothing to draft. |
+| 1 | A draft would hold a home path, or the core refused a status. |
+| 2 | A wrong call (no subcommand `draft`, an unknown option, an option with no value, a missing `--run`), or no run folder. |
+
+### 5.10 context-convert
+
+```
+context-convert --run <run folder> [--ledger <old ledger>] [--dry-run]
+```
+
+Turns the old ledger and the old run file of a run at work into the log of the context system, once. The old ledger is the YAML file of questions of the old tool; the old run file is the YAML file of the events and the autonomy of a run, in the run folder.
+
+| Flag | Meaning |
+| --- | --- |
+| `--run <run folder>` | Required. The run folder: it holds the old run file, and the old ledger unless `--ledger` names it. The log is written here. |
+| `--ledger <file>` | The old ledger when it does not stand in the run folder, as for a run whose write stage moved it into the change folder. Default: the old ledger in the run folder. |
+| `--dry-run` | Builds and checks every record as a conversion would, prints the counts and writes no file. |
+
+Reads. The old ledger: the idea and `idea_history`, the entries (kinds `question`, `multi` and `choice`), the claims and the `critical` marks; and the old run file of the run folder: its events and its `thread`, `autonomy` and `part` blocks. It changes none of these files, and reads no Inbox save under `inbox/` and no archived ledger.
+
+Writes. `<run folder>/log.jsonl`, through `context_core.append`. Every record is built before any is written, so a run that is refused leaves no log. Each record holds the old time as `at` and the old id in `source` (`tool:<file name of the old ledger>#<id>`, `tool:<file name of the old run file>#event-<n>`, `#thread`, `#autonomy`, `#part`; an item with no id is named `idea`, `idea-history-<n>`, `claim-<n>` or `critical-<n>`). It prints one line for each record type, `<type>: <count>`, in type order.
+
+| Old form | Record |
+| --- | --- |
+| `idea` | A `want` with `idea` true, at the oldest time of the run; each older wording of `idea_history` a later `want`. |
+| Entry of the kind `question` | A `question` (`thoughts` go to `background`; `predicted_outcome`, `observed` and `leads_to` are dropped). A settled or replaced entry also gets an `answer` that names it: by `owner`; by `agent` with `delegated` true for a delegated answer; by `rule` with `rule` for a rule; by `agent` with no mark for an answer of the agent, whose old `doubt` is the `doubt` of the answer, never its `note`. |
+| Entry of the kind `multi` | A `question` of the kind `multi`: options to boxes, `details` to the `detail` of a box, `recommended` and `predicted_answer` to `recommended_picks` and `predicted_picks`, an empty list to `None of these`. A settled or replaced card also gets an `answer` by `owner` (or by `agent` with `delegated`) whose `picks` are the labels of its letters in the order of the boxes. |
+| Entry of the kind `choice` | A `decision`, by `agent` or by `rule`, with a `con` for each option not picked. The fields that a decision has no field for follow its reason as paragraphs, after the old reason and the why of the answer: each pro as `Pro of <label>: <text>`, the con of the pick as `Con of the pick: <text>`, the recommended and the predicted option by their labels, the other words the entry held (`background`, `stakes`, `stopped`, `holds_up`, `thoughts`), and the Inbox question it was asked in as `Asked in the Inbox: <message>/<key>.` |
+| `asked_in` | A `status` `sent` with `ref` `<message id>/<key>`; a send in the chat has no ref. |
+| `replaces`, `opened_by` | The same fields of the new record, as the new ids. |
+| Status `dropped` | A `status` `dropped`. |
+| `kept` | A `status` `kept` for each keep, with its why. |
+| `second_look` | No record: the replay finds the second look from the links. |
+| Claim | A `claim` with its mark, source and `read_at`, at the oldest time of the run. |
+| `critical` mark | A `critical`; a dropped one also a `status` `dropped` by who dropped it. |
+| Event of the old run file | An `event` with its kind, step, note and session. The steps `explore` and `propose` become `idea`. |
+| `thread` of the old run file | An `event` of the kind `thread` with `name` and the old id as `thread`. |
+| `autonomy` of the old run file | An `event` of the kind `autonomy` with its value. |
+| `part` of the old run file | An `event` of the kind `part` with `number`, `of` and `after`, at the oldest time of the run. |
+
+Refusals. Each exits 1, prints each cause on a line of its own to standard error as `context-convert: <cause>`, and leaves no log (a half-written conversion is cleaned up):
+
+- The run folder already holds a `log.jsonl`: a run is converted once.
+- The old ledger or the old run file does not parse, or is no mapping.
+- An old record maps to no type: an entry of another kind or status, an answer by an author with no record, a card that holds a pro or a con, a card answered by a rule, a letter that names no option, a choice with no answer, a choice by a rule with no file of the rule, an `opened_by` or `replaces` that names no earlier entry, an old time not in the form `YYYY-MM-DDTHH:MM:SSZ`.
+- A key of the old files that no record type holds (a block of the old run file of a made-up name, a field of an entry that the map does not know) is refused by its name, never dropped in silence.
+- An old event names a step it cannot map: standard error lists the steps found.
+- The core refused a record.
+
+Exit codes. 0 done. 1 a refusal above. 2 a wrong call (an unknown option, a missing `--run`), no run folder, or no ledger (the message names the file).
 
 ## 6. Environment variables
 
@@ -1206,6 +1249,7 @@ A text that would hold a home path gives `the issue text would hold a home path:
 | `CONTEXT_MODEL` | core (`model`), so `context-propose` and the rerank of `context-search` | The model command, split like a shell would, no shell run. `context-propose` calls it once for a message, once for each pass of the net and once for the lookup of each candidate of the net that has a keyword hit; `context-search find --rerank` calls it once; a test names a stub. Unset or empty: `DEFAULT_MODEL`, which needs `claude` on the PATH. A value of only spaces raises `ModelOff`, which `context-propose` answers with the `off` status and exit 0 and the rerank answers with its fallback line. `context-capture` passes its environment on to the proposer. |
 | `CLAUDE_CODE_SESSION_ID` | `context-record` (default source `chat:<id>`), `context-artifacts transcript` and `context-propose transcript` (default `--session`) | The id of the current session. Empty counts as unset. |
 | `PLANNOTATOR_DATA_DIR` | `context-inbox` | Default of `--data-dir`. Empty counts as unset. A folder that does not exist counts as no data folder (the `off` status), not as a wrong call. |
+| `CONTEXT_BUDGET_FACTOR` | `context-capture` | A test setting that widens the budgets of the events: a number above 1 multiplies each budget, the budget of `stop` after the proposer included. Unset, empty, not a number or not above 1 leaves the real budgets. The hook config sets none. |
 | `CONTEXT_GH` | `context-artifacts` | The `gh` command for the state of a pull request or issue, split like a shell would. Default `gh`; empty counts as unset. |
 | `CLAUDE_CONFIG_DIR` | `context-artifacts transcript` | The Claude Code folder. Default (also when empty): the `.claude` folder of the home folder. |
 | `GIT_*` | not read | Every variable that starts with `GIT_` is removed from the environment of the git calls of `context-artifacts`. |
@@ -1224,12 +1268,4 @@ The run folder is the folder that `--run` names; no command checks its path. The
 | `inbox/<thread id>.jsonl` | `context-inbox` | The raw Plannotator lines of one linked thread, one per line, in `seq` order, append only, each line once. `context-inbox` reads it back when a read kept messages for the extractor: it takes each kept message from its newest line here. |
 | `captures/<name>.md` | `context-output draft` | The draft of a confirmed output, made new and never overwritten (5.9). The folder is made by the first draft. |
 
-The prints write to standard output, and `context-print decisions --out <file>` writes the file you name (the change's `decisions.md`). `context-print leads --out <file>` writes the file you name too; Verify names `docs/leads.md`. `context-search` writes nothing.
-
-## 8. Not built yet
-
-A later change adds each part below, with its own section in this file.
-
-| Part | Change |
-| --- | --- |
-| `context-convert`; every skill moved to the new commands; the compaction hook and the chief of staff moved to the log; the old ledger removed; the config version raised; the key `global.capture.proposals` accepted by the check script and named in its docs | Change 6 |
+The prints write to standard output, and `context-print decisions --out <file>` writes the file you name (the change's `decisions.md`). `context-search` writes nothing.

@@ -1,0 +1,13 @@
+idea: "A heron counts the fish of the pond once a day"
+idea_history: []
+claims: []
+critical:
+  - behaviour: "The count of the fish"
+    criterion: "lost-data"
+    why: "A lost count cannot be made again."
+    by: "agent"
+    at: "2026-11-02T09:05:00Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+entries: []

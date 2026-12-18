@@ -7,7 +7,7 @@ Defines how a pull request of a run shows where it belongs: the box at the top o
 ## Requirements
 
 ### Requirement: A pull request of a run names its thread at the top
-The body of each pull request of a run SHALL start with a GitHub note box: a quote whose first line is `[!NOTE]`. Nothing SHALL stand above the box. The box SHALL name the thread of the run as `**Thread:** <thread name>`. With Plannotator off, the run has no thread, and the box SHALL name the run as `**Run:** <run name>` instead. The session SHALL take the box from the ledger tool, and SHALL NOT write it by hand.
+The body of each pull request of a run SHALL start with a GitHub note box: a quote whose first line is `[!NOTE]`. Nothing SHALL stand above the box. The box SHALL name the thread of the run as `**Thread:** <thread name>`. With Plannotator off, the run has no thread, and the box SHALL name the run as `**Run:** <run name>` instead. The session SHALL take the box from `context-print block`, and SHALL NOT write it by hand.
 
 #### Scenario: The draft of a run with a thread
 - **WHEN** the session opens the draft pull request of a run whose thread is `PR Rewrite`

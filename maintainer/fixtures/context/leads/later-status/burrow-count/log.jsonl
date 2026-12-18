@@ -1,1 +1,0 @@
-{"v": 1, "id": "r-6sq3k2adenld", "at": "2026-12-01T10:00:00Z", "run": "burrow-count", "phase": "verify", "type": "lead", "type_v": 1, "by": "agent", "source": "tool:context-record", "about": [], "body": {"text": "The den list counts each wombat twice", "file": "skills/build/SKILL.md:31", "found_by": "code review"}}

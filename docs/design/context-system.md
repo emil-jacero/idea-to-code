@@ -1,24 +1,24 @@
 # The context system
 
-**Status:** design settled with the owner in the run `ledger-system`, 2026-12-12. Six changes build
-it, and none of them merges before the Ship change is released. Change 1, `context-core`, is built on
-its branch: the core library `skills/context/context_core/`, the ten type files of its row in
-[The six changes](#the-six-changes), `context-record` (`add`, `answer`, `check`) and
-`context-print` (`resume`, `decisions`, `cards`, `autonomy`). Change 2, `context-inbox`, is built on
-its branch, stacked on change 1: `context-inbox read`, the type files `interaction` and `artifact`,
-and the part of the resume print that the Inbox brought. Change 3, `context-artifacts`, is built on
-its branch, stacked on change 2: `context-artifacts` (`scan`, `transcript`, `stamp`) and the reader's
-handoff of each new message body to `scan`. No skill calls these commands yet. Changes 4 to 6 are not
-built, so every other part, type, print and the skill text below are still design.
+**Status:** design settled with the owner in the run `ledger-system`, 2026-12-12. The system is built
+and converted: six changes built it, and the sixth, `context-reconcile`, moved every skill and hook
+from the question ledger to the commands below, built `context-convert` (proven on copies and in a live
+trial in a scratch repo; a run at work is converted later, when it resumes on the released plugin),
+removed the old ledger and tried a whole run live. The commands are in
+`skills/context/`, and [`skills/context/REFERENCE.md`](../../skills/context/REFERENCE.md) is the
+reference of every record, field and command. The parts below describe the design; where a part says
+that a later change adds something, the six changes of [The six changes](#the-six-changes) have
+added it. The leads of Verify have one list, the debt log of the project, and a note in the log of
+the run for each ([Verify records leads](#verify-records-leads)).
 
 The context system keeps everything a run must not lose: every question, answer and decision of the
 owner or an agent, every interaction of the owner in the Plannotator Inbox, every finding that Verify
 leaves open, and the place of every artifact that a message or a session names. It records each of
 these as one line in an append-only log per run, outside the repo. Small commands write the lines,
 read the Inbox, run as hooks and print what a reader needs: a resume of the run, the decisions of a
-change, the cards of a question round and the list of open leads. The owner's own name for it is
-External Context. It replaces the question ledger (`skills/ledger/ledger.py`, `questions.yaml`,
-`run.yaml` and the `decisions.md` that the ledger prints), and it builds on the ideal design in
+change, the cards of a question round and the leads that Verify noted. The owner's own name for it is
+External Context. It replaced the old question ledger (a tool, a ledger file and a run file, all removed by change 6),
+and it prints the `decisions.md` of a change from the log. It builds on the ideal design in
 [The capture system](capture-system.md).
 
 ## Why
@@ -33,19 +33,19 @@ changes.
 Five requirements follow, each in the owner's words or from the owner's answers.
 
 - **Resume after a week.** A session can stop halfway through the Idea phase for a week. The new
-  session must find everything important recorded. Today a resumed session reads `run.yaml`, the
-  ledger and its memory, and much of what the owner said outside a question card is gone.
+  session must find everything important recorded. Before the system, a resumed session read a run file, the
+  old ledger and its memory, and much of what the owner said outside a question card is gone.
 - **Every question, answer and decision.** All decisions made by the owner or an agent must be
-  recorded, and all questions with their answers. Today the ledger holds the Idea phase well, but
-  the agent's choices in Build and Verify are not written: in three changes the prototype read, no
+  recorded, and all questions with their answers. The old ledger held the Idea phase well, but
+  the agent's choices in Build and Verify were not written: in three changes the prototype read, no
   ledger held a single choice by an agent.
 - **The Inbox, captured.** The owner works in the Plannotator Inbox: answers, notes, reactions,
-  comments on message text, annotations of files, review verdicts. Today only answers to question
-  cards reach the ledger, and only when an agent pastes message ids into it by hand. The owner wants
+  comments on message text, annotations of files, review verdicts. Before the system, only answers to question
+  cards reached the ledger, and only when an agent pastes message ids into it by hand. The owner wants
   the log read from Plannotator directly, with no wrapper to write or maintain.
 - **Leads.** Verify must have a way to report every finding that it did not act on. The owner calls
-  these leads, or tech debt. The Verify end report lists them all, so the owner chooses what to do
-  with each.
+  these leads, or tech debt. The debt log is the one list of them, so the owner chooses what to do
+  with each there; the log of the run holds a note of each, so a later session of the run sees it.
 - **Artifacts, metadata only.** When a message names an artifact (an attachment, a URL, a path, a
   commit, a pull request, a claude.ai artifact), the system records where it is and where it was
   named. It never records the content.
@@ -71,10 +71,10 @@ once Ship is released.
  DELIVERY                                       PRINTS AND OUTPUTS
  ---------------------------------------        ----------------------------------------------
  a resumed session reads the resume print  <--  context-print   resume, decisions, cards,
- the change folder gets decisions.md       <--                  batch, leads, autonomy
+ the change folder gets decisions.md       <--                  batch, autonomy
  the owner answers the phase-end batch     <--  context-search  finds earlier records
- docs/leads.md and the Verify end report   <--  context-output  drafts of rules, checks,
-                                                                decision records, terms; issues
+ the drafts in captures/                   <--  context-output  drafts of rules, checks,
+                                                                decision records, terms
 ```
 
 The agent writes what it asks and decides. The reader and the hooks write what the owner does
@@ -161,8 +161,8 @@ with the type files of the later changes:
   for). A kept proposal counts as a record of the confirmed
   type, by `model`, confirmed by the owner. A proposal with no confirm counts for nothing.
 - A record by `model` written with `global.capture.proposals` set to `direct` counts at once.
-- A lead is open until a status names it; the status sets `planned` (to be fixed in a later change),
-  `fixed`, `sent` (sent to the tracker as an issue), `kept` (accepted as it is, no fix) or `dropped`.
+- A lead takes no status. The debt log holds its state (open, picked, fixed or dropped); the note in the
+  log names its entry in the debt log.
 - A critical mark holds until a status `dropped` names it.
 - An artifact record that names an earlier artifact record of the same place updates its state:
   the later stamp of a pull request or issue.
@@ -183,13 +183,13 @@ command line.
 | Type | What it is | About | Body | States a status sets |
 | --- | --- | --- | --- | --- |
 | `question` | A question put to the owner, in the chat or the Inbox | The record that opened it; the question it replaces | **`ask`** (the first line of the card), **`background`**, **`choice`** (a group, each with **`label`**, `pro`, `con`; needed unless `kind` is `text`), `recommended` (a label), `why` (the reason for the recommendation, shown on the card), `kind` (`single`, `multi` or `text`), `stakes`, `stopped`, `holds_up`, `scope` (`product`, `architecture`, `program-design`, `flow` or `slices`), `opened_by`, `replaces`, `evidence` (paths of evidence folders), `predicted` (the label the agent expects) | `sent`, `dropped` |
-| `answer` | The answer to a question | The question | **`choice`** (a label of the question) or **`other`** (the owner's own words), `why`, `quote` (the owner's words as said), `rule` (when by `rule`), `delegated` (true when the agent answered for the owner under the autonomy rule) | none |
+| `answer` | The answer to a question | The question | **`choice`** (a label of the question) or **`other`** (the owner's own words), `why`, `quote` (the owner's words as said), `note` (the owner's note from the Inbox), `doubt` (the agent's doubt about an answer it gave), `rule` (when by `rule`), `delegated` (true when the agent answered for the owner under the autonomy rule) | none |
 | `decision` | A choice that an agent or a rule made without asking | The record that opened it; the decision it replaces | **`ask`**, **`choice`** (a group, each with **`label`** and `con`), **`pick`** (a label), **`reason`**, `doubt` (what could make it wrong), `scope`, `opened_by`, `replaces`, `evidence`, `rule` (when by `rule`) | `kept` |
 | `claim` | A fact that was checked | The claim it updates | **`claim`**, **`mark`** (`true`, `false` or `open`), **`source`** (a path with a line, a URL or a command), `read_at` (the commit it was read at) | none |
 | `want` | What a change must do | The earlier want it rewords | **`text`**, `quote`, `idea` (true for the idea of the run) | none |
 | `like` | Taste about how the work is done | none | **`text`**, `quote`, `applies_to` (paths, parts, roles or phases) | none |
 | `correction` | The owner or a reviewer rejects what an agent made | The record it rejects, when it is one | **`text`**, `quote`, `of` (a path, a commit or a review), `applies_to` | none |
-| `lead` | Anything a verify pass saw and did not act on: a smell, a suggestion, or a finding or bug that the owner chose to leave | none | **`text`**, **`file`** (a repo path, with `:line` when known), **`found_by`** (the check, the review or the pass), `why_left` (why it was not acted on) | `planned`, `fixed`, `sent`, `kept`, `dropped` |
+| `lead` | The note of a debt entry that a verify pass put in the debt log: a lead (a smell or a suggestion that cites no written rule), or a finding that the owner kept | none | **`text`**, **`file`** (a repo path, with `:<line>`, `:<first>-<last>` or `#L<line>` when known), `read_at` (the commit at which the line of `file` was read), **`found_by`** (the check, the review or the pass), `why_left` (why it was not acted on), `debt` (the id of its entry in the debt log) | none |
 | `artifact` | One mention of an artifact, by its place | The artifact record whose state it stamps | **`kind`** (`attachment`, `url`, `path`, `commit`, `pr_or_issue`, `claude_artifact` or `other`), **`location`** (as written), **`normalized`**, `subkind`, `author` (`owner`, `agent`, `tool` or `session`), `in_fence`, `maybe_example`, `ambiguous`, `candidates`, `repo_assumed`, `exists`, `mtime`, `is_dir`, `repo` (`owner/repo`; left out for a `PR #N` or a hex word with no GitHub remote), `state` (of a pull request or issue: `pending`, `open`, `closed`, `merged` or `unknown`), `name`, `size`, `media_type`, `sha256` | none |
 | `interaction` | What the owner did in the Inbox besides an answer | The question, for a late answer | **`kind`** (`reaction`, `comment`, `annotation`, `verdict` or `late-answer`), **`of`** (the Plannotator message, attachment or file with lines it is on, or the card of a late answer), `text` (the owner's comment or note), `words` (the words it is anchored on), `reaction` (the emoji or label), `verdict` (`approved` or `changes_requested`), `pick` (the label or the owner's words of a late answer) | none |
 | `event` | A step of the run | none | **`kind`** (`started`, `ended`, `stopped`, `autonomy`, `rename` or `thread`), `step` (`idea`, `build`, `verify` or `ship`), `note` (required for `stopped`: what the run waits for), `session`, `value` (for `autonomy`: `step`, `run` or `chief`), `name` (for `rename` and `thread`), `thread` (the Plannotator thread id) | none |
@@ -199,7 +199,7 @@ command line.
 | `critical` | A behaviour marked critical | none | **`behaviour`**, **`criterion`** (`money`, `lost-data`, `security` or `public-contract`, and after the reconcile pass the criteria of the project's test strategy), **`why`** | `dropped` |
 
 An interaction and an attachment keep what Plannotator's own record keeps, field by field, minus any
-content. The ledger's fields that no reader used
+content. The old ledger's fields that no reader used
 (`predicted_outcome`, `observed`, `thoughts`, `leads_to`) are gone; `thoughts` fold into
 `background`, and the `output` of a confirm takes the place of `leads_to`.
 
@@ -231,10 +231,10 @@ Each run has one folder, as today: `<home>/.i2c/runs/<project>/<run>/`, found by
 The other folders and files of a run folder stay as they are: `evidence/` (which the write stage
 still moves into the change folder), `scratch/`, `captures/`,
 `compactions/`, and the files that Build adds (`build-record.md`, `commands.jsonl`). A new run has no
-`questions.yaml`, no hash file and no `run.yaml`.
+ledger file, no hash file and no run file: its `log.jsonl` holds all of it.
 
-The log never moves. Today the ledger moves from the run folder to the change folder at the write
-stage, so `--run` names two different folders over the life of a run. Now the run folder holds the
+The log never moves. The old ledger moved from the run folder to the change folder at the write
+stage, so `--run` named two different folders over the life of a run. Now the run folder holds the
 log from the first record to the last, and the change folder gets only a print. When the write stage
 renames the run folder to the name of the change, the log goes with it, and an `event` of kind
 `rename` records the old and the new name.
@@ -246,10 +246,8 @@ Only prints are committed:
 - `openspec/changes/<change>/decisions.md`: the decisions print of the run, written by the write
   stage of the Idea phase, and again whenever Build changes a decision. It is archived with the
   change.
-- `docs/leads.md`: the leads print of every run of the project.
-
-Nothing else of a run reaches the repo. A lead becomes a tracker issue only when the owner chooses
-it.
+Nothing else of a run reaches the repo. The leads stay in the debt log of the project, outside the
+repo, and a lead becomes a tracker issue only when the owner chooses it (`debt.py issue`).
 
 ### Privacy
 
@@ -261,17 +259,15 @@ The repo is public. Owner messages, transcripts and attachments hold private tex
 - An artifact record holds the place and the metadata of an artifact, never its content and never
   the text around the mention.
 - A committed print shows no message text except the owner quotes it is meant to show: the why of an
-  owner answer and the quote of a confirmed record in `decisions.md`. `docs/leads.md` shows the
-  agent's words of each lead and no owner text.
+  owner answer and the quote of a confirmed record in `decisions.md`.
 - Each print checks its own output for a home path before it writes. A print that finds one writes
   nothing and exits 1.
 
 ## The parts
 
 Each part is one command file in `skills/context/`, beside the core package `context_core/` and the
-skill text `SKILL.md` (which change 6 adds; until then the folder holds no `SKILL.md`, and the tree
-check counts it among the folders of `skills/` as neither a skill nor a step command). All commands share the core, so the record form cannot drift between them.
-The old `skills/ledger/` stays untouched until change 6 removes it.
+skill text `SKILL.md` (which change 6 added). All commands share the core, so the record form cannot drift between them.
+Change 6 removed the old ledger folder.
 
 The parts, by the names that the seam map of each change uses in its first cell and on each `Seam:`
 line, word for word:
@@ -287,7 +283,7 @@ line, word for word:
 | The search | Its command line on a fixture corpus with known repeat groups |
 | The prints | Their command line on fixture logs, compared with expected files |
 | The outputs | Their command line on confirmed records of a phase-end batch |
-| The converter | Its command line on copies of the old ledgers of the runs at work |
+| The converter | Its command line on copies of old ledgers, and in a live trial in a scratch repo |
 | The compaction hook | The hook script fed a fixture of a compaction event, finding its run by the log |
 | The config key | The command line of `check_config.py` and `migrate_config.py` on fixture `i2c.yaml` files |
 | The skill text | Unit tests that read the skills, plus one live trial of a whole run |
@@ -317,7 +313,7 @@ checks. Every command writes and reads through it.
   shell; the text goes on standard input, never on the command line. With no `CONTEXT_MODEL`, the
   command is `claude -p` with a small model and JSON output; with no `claude` on the `PATH`, the
   model is off.
-- **The clock.** `CONTEXT_NOW` sets the time of a write in tests, as `LEDGER_NOW` does today. A value
+- **The clock.** `CONTEXT_NOW` sets the time of a write in tests, as the old ledger's clock did. A value
   that is not in the form `YYYY-MM-DDTHH:MM:SSZ` is refused, with a line that names it, and nothing
   is written.
 
@@ -337,10 +333,10 @@ record of any type: the options of the type come from its type file, so a new ty
 code here, as long as its fields use the field types the core knows (`artifact` brought `integer`). `answer` settles a question with the checks an answer needs. `check` checks the log, and
 the change folder against the log.
 
-`check` takes over three commands of the ledger: `settled` (no open question, no second look and no
-waiting proposal), `claims check` (no claim whose cited source changed since its commit) and `lint`
+`check` took over three commands of the old ledger: `--settled` (no open question, no second look and no
+waiting proposal), `--claims` (no claim whose cited source changed since its commit) and `--change`
 (no record id in the change files, the names of critical marks in the requirements, the section
-order and seam names of `design.md`, read as the old `lint` read them, and `decisions.md` equal to its
+order and seam names of `design.md`, read as the old lint read them, and `decisions.md` equal to its
 print).
 
 **Reads and writes.** Reads the log; `add` and `answer` append one record each. `check` writes
@@ -387,7 +383,6 @@ The reader:
 | An answer sent on such a question (`sent_reply_id` set) | `answer`, by `owner`, with the note as `why` and `quote`; source `inbox` |
 | An answer sent on a card whose question the run settled already (in the chat, or by a drop or a replace) | `interaction` `late-answer` that names the question; and, when its pick differs from the answer that settled it, a `status` fault that names both |
 | An answer sent on a card of the phase-end batch | `confirm` on its proposal (change 4) |
-| An answer sent on a card of the leads list | `status` on its lead, by `owner`, one to one: `planned`, `sent`, `kept` or `dropped`; the owner's own words in place of a pick write none (change 5; the rule is in `skills/context/REFERENCE.md` 5.3) |
 | A reaction settled and delivered (`ack.settled_seq` set, `not_sent` unset) | `interaction` `reaction`, with the message that holds it in `of` |
 | A comment on message text, sent and not removed | `interaction` `comment`, with the selected words in `words` |
 | A comment on a file of an attachment or a guided review, sent and not removed | `interaction` `annotation` |
@@ -404,7 +399,7 @@ question stays open.
 **How a card is matched.** Plannotator keys each question by its kind and its first line, with case,
 emphasis marks, spacing and closing punctuation set aside. The reader compares that normalized first
 line of each question in a linked thread with the first line that the card print wrote for every
-question of the run, open or settled, for a proposal or for a lead of the run, and takes
+question of the run, open or settled, and for each proposal of the run, and takes
 Plannotator's `key` from the match. So the agent never pastes a message id or a key into a command.
 `context-record add question` refuses a second open question of a run with the same normalized first
 line, and the match prefers the open question, so a match is never ambiguous.
@@ -413,8 +408,8 @@ A card answered after its question was settled (the owner answered it in the cha
 dropped or replaced it) is a late answer: the reader records it as an `interaction` of kind
 `late-answer` that names the question. When its pick differs from the answer that settled the
 question, or the question has no answer, the reader also writes a `status` fault with `part: inbox`
-that names both, and exits 1, so the owner is told. Only an answered card that matches no question,
-no proposal and no lead of the run at all is the fault of a card that matches nothing. After either
+that names both, and exits 1, so the owner is told. Only an answered card that matches no question
+and no proposal of the run at all is the fault of a card that matches nothing. After either
 fault the cursor moves past the faulting line, so each fault is recorded once, also when Plannotator
 writes a later line of the same card.
 
@@ -501,8 +496,8 @@ no prompt hook; the turn-end reader still records its answers, and the proposer 
 hook adds about 2 seconds when it waits on a model, so the model call runs only in the `async` hook.
 agy has no tested hook path: in agy the context system runs only by skill text.
 
-`hooks/compaction.py` stays a separate hook. It finds its run by `run.yaml` today, and change 6
-rewires it to find the run by the log.
+`hooks/compaction.py` stays a separate hook. It used to find its run by the run file of the old ledger; change 6
+rewired it to find the run by the log.
 
 **Tested through.** Each hook script fed the stdin JSON fixtures recorded in the hooks prototype,
 including message text with shell characters; plus one live headless trial at verify.
@@ -648,17 +643,17 @@ the log.
 
 | Print | Holds | Reader |
 | --- | --- | --- |
-| `resume` | The idea; the last event, with its note; the autonomy; the linked threads; the open questions, with where each was sent; the decisions that wait for a second look; the decisions with their why; the proposals that wait; the open leads; what the Inbox brought after the run's newest event (the answers, with their question, the interactions by kind, and the statuses by their state, a fault with its why), the last Inbox `seq` read, or the line `The Inbox was not read.` when the run has no `inbox-cursor.json` | A session that starts or resumes a step |
+| `resume` | The idea; the last event, with its note; the autonomy; the linked threads; the open questions, with where each was sent; the decisions that wait for a second look; the decisions with their why; the proposals that wait; the leads that Verify noted; what the Inbox brought after the run's newest event (the answers, with their question, the interactions by kind, and the statuses by their state, a fault with its why), the last Inbox `seq` read, or the line `The Inbox was not read.` when the run has no `inbox-cursor.json` | A session that starts or resumes a step |
 | `decisions` | `decisions.md`, in the sections of today: Least confident, Changed in the build, Product design, Architecture design, Program design, Slices and tests, with the block `### Critical behaviours` at the end of Product design; with the table columns Decision, Decided and By, and a `**Kept:**` line on a decision that a status `kept` names | The write stage, the plan gate, the writer briefs, Verify's decisions check and Ship's final review |
 | `cards` | One Inbox message body with a question block for each open question not yet sent, in the form of the `idea-to-code:inbox` skill; or the lettered chat form with `--chat` | The session, to ask |
 | `batch` | One card per waiting proposal of the phase, for the phase-end batch | The owner |
-| `leads` | The leads of a run, or of every run of the project: open leads first, each with its run, phase, file and status; with `--cards`, one card per open lead for the Verify end report | The owner; `docs/leads.md` |
 | `autonomy` | The autonomy of the run and where it came from: the run's newest `autonomy` event, then the workspace `i2c.yaml` (when it holds the block `workspace`), then the repo `i2c.yaml` (whatever blocks it holds), then `step` | Every step that decides whether to stop for the owner |
 
 The `decisions` print keeps today's headings and columns, because Build, Verify and Ship read them.
-Least confident says `The agent made no decision of its own.` when no decision of the agent stands (a
-delegated answer is no decision of the agent). It refuses, as today, when the run holds decisions of the
-agent and none of them holds a doubt. It is
+Least confident lists each decision of the agent that holds a doubt, and also each question whose newest
+answer is by the agent and holds a doubt. It says `The agent made no decision of its own.` when no decision
+of the agent stands (a delegated answer is no decision of the agent). It refuses, as today, when the run
+holds decisions of the agent and none of them holds a doubt. It is
 printed when asked, and no longer again by every write; `context-record check --change` finds a
 `decisions.md` that is not equal to its print.
 
@@ -666,22 +661,18 @@ The card prints write the first line of each card from the record, so that the r
 card later. A batch card reads "Keep this as a <type>: <summary>?" with the owner's quote as its
 background and a "May repeat" line when the search finds an earlier record. Its choices are: keep as
 it is; keep, and make it a rule; keep, and make it a check; keep, and make it a decision record; keep,
-and make it a glossary term; drop. The owner may answer with another type in their own words. A lead
-card names the lead and its file, and its choices are: fix it later; send as an issue; keep as it
-is; drop. They map one to one to the states `planned`, `sent`, `kept` and `dropped`; `fixed` is
-written by the run that fixes the lead, naming it.
+and make it a glossary term; drop. The owner may answer with another type in their own words.
 
 Every print checks its output for a home path before it writes, as Privacy says.
 
-**Reads and writes.** The log of the run, or of every run of the project for `leads` and for the
+**Reads and writes.** The log of the run, or of every run of the project for the
 `May repeat` line of `batch`; `i2c.yaml` files
 for `autonomy`. Writes only to standard output, or to the file of `--out`.
 
 **When it runs.** `resume` at the start of each step; `cards` in each question round; `batch` at the
-end of each phase; `decisions` at the write stage and after a change of a decision in Build; `leads` at
-the end of Verify.
+end of each phase; `decisions` at the write stage and after a change of a decision in Build.
 
-**Tested through.** Its command line on fixture logs, compared with expected files: decisions, leads,
+**Tested through.** Its command line on fixture logs, compared with expected files: decisions,
 resume, batch cards; each print checked for no home path and no message text beyond the owner quotes
 it is meant to show.
 
@@ -694,14 +685,9 @@ glossary term into the run folder's `captures/`, in the form that the domain-mod
 repo, so a draft reaches the repo only through a reviewed change. Each draft gets a `status`
 `drafted` on its confirm.
 
-It also prints the title and the body of a tracker issue for a lead that the owner chose to send. The
-agent creates the issue with `gh` and records a `status` `sent` with the issue in `ref`.
+**Reads and writes.** The log; writes files in `captures/` and appends `status` records.
 
-**Reads and writes.** The log; writes files in `captures/` and appends `status` records; the issue
-print writes only to standard output.
-
-**When it runs.** After the owner's answers of the batch are in the log; for an issue, after the owner
-chose to send a lead.
+**When it runs.** After the owner's answers of the batch are in the log.
 
 **Limits.** The drafts are text for the owner and the write stage to finish. Delivering a rule at the
 moment it applies (by path, by role, by phase) is part of the ideal design, not of this system; the
@@ -714,8 +700,8 @@ confirmed records and writes the drafts into the run folder.
 ### The compaction hook
 
 **What it does.** `hooks/compaction.py` saves the summary of a compaction in the run folder and tells
-the session after it what to read again. It stays a separate hook beside the capture hooks. Today it
-finds its run by `run.yaml`; change 6 rewires it to find the run whose log holds the newest `event`
+the session after it what to read again. It stays a separate hook beside the capture hooks. It used to
+find its run by the run file of the old ledger; change 6 rewired it to find the run whose log holds the newest `event`
 that names the session, and its text after a compaction names `context-print resume`.
 
 **When it runs.** On `PreCompact`, `PostCompact` and a `SessionStart` after a compaction, as today.
@@ -725,7 +711,7 @@ scratch home whose run folders hold a log, finding its run by the log.
 
 ### The converter: context-convert
 
-**What it does.** It turns the old ledger of a run at work into a log, once, at the reconcile pass:
+**What it does.** It turns the old ledger of a run at work into a log, once, when that run resumes on the released plugin:
 
 | Old | New |
 | --- | --- |
@@ -754,10 +740,10 @@ converted.
 **Reads and writes.** `questions.yaml` (of the run folder or of the change folder) and `run.yaml`;
 writes `log.jsonl`.
 
-**When it runs.** Once per run at work, in change 6.
+**When it runs.** Once per run at work, when the run resumes on the released plugin. Change 6 converts no run at work (q111).
 
-**Tested through.** Its command line on copies of the old ledgers of the runs at work at the time of
-the reconcile pass.
+**Tested through.** Its command line on copies of old ledgers, with made-up text, and in a live trial
+in a scratch repo at the reconcile pass.
 
 ### The config key: global.capture.proposals
 
@@ -791,19 +777,19 @@ It says:
   and the quote in the owner's words.
 - Record a want, a like or a correction that the owner says plainly, by `owner`, with the quote. The
   proposer is the net for what the agent misses, not the first way.
-- In Verify, write a `lead` for everything that verify saw and did not act on: a smell, a suggestion, or a finding or bug that the owner chose to leave.
+- In Verify, write one `lead` note for each lead that a pass put in the debt log, with the id of its debt entry (`--debt`).
 - Start a step with `context-print resume` and an `event` `started`; end it with the net, the batch
   and an `event` `ended`; stop with an `event` `stopped` and its note.
 - Link the run's thread with an `event` of kind `thread` on the first Inbox send of a run.
 - Run `context-inbox read` before acting on an Inbox reply. With the hooks it has already run, and it
   finds nothing new.
 
-Change 6 moves every skill from the ledger to these commands. The rules move into this one skill, so
-the three prose files that restate the ledger today (8,098 words, all loaded for a grill) shrink to
+Change 6 moved every skill from the old ledger to these commands. The rules moved into this one skill, so
+the three prose files that restated the ledger (8,098 words, all loaded for a grill) shrank to
 the skill and the pages it names.
 
-**Tested through.** Unit tests that read the skills for the new commands and for no call of the old
-`ledger.py`, plus one live trial of a whole run at the reconcile pass.
+**Tested through.** The tree check refuses a call of the old tool in a skill at every commit, and one live
+trial of a whole run ran at the reconcile pass (`openspec/changes/context-reconcile/evidence/trial.md`).
 
 ## Interface sheet
 
@@ -1110,7 +1096,6 @@ context-print resume    --run <run folder>
 context-print decisions --run <run folder> [--out <file>]
 context-print cards     --run <run folder> [--chat]
 context-print batch     --run <run folder> [--phase <phase>] [--chat]
-context-print leads     --run <run folder> [--all] [--cards] [--out <file>]
 context-print autonomy  --run <run folder> [--repo <folder>]
 ```
 
@@ -1118,13 +1103,11 @@ context-print autonomy  --run <run folder> [--repo <folder>]
 - `--chat`: the lettered chat form, for the switch `global.plannotator` off.
 - `cards` and `batch`, Inbox form: standard output holds the message body; standard error holds one
   line `idempotency_key: <key>`, to pass to the send, so a repeated send is one message.
-- `--all`: the leads of every run of the project.
-- `--cards`: one card per open lead, for the Verify end report.
 - `autonomy`: prints `<value> (<source>)`, where the source is `run`, `workspace`, `repo` or
   `default`. `--repo` names the repo folder; with none, it is the current folder. The workspace file
   is the `i2c.yaml` in the folder above the repo's primary checkout, and counts only when it holds the
   block `workspace`; the repo file counts whatever blocks it holds.
-- Exit 0: done; `cards`, `batch` and `leads --cards` print nothing when nothing waits. Exit 1: the
+- Exit 0: done; `cards` and `batch` print nothing when nothing waits. Exit 1: the
   print would hold a home path; `decisions` with agent decisions and no doubt. Nothing is written. Exit 2: a wrong call;
   no run folder; no folder of `--repo`; a folder of `--out` that does not exist.
 
@@ -1134,7 +1117,6 @@ It hides the replay, the layout of each print and the first line of each card.
 
 ```text
 context-output draft --run <run folder>
-context-output issue --run <run folder> --lead <id>
 ```
 
 - `draft`: writes one file per confirm with `keep` true, an output and no draft yet, into
@@ -1143,11 +1125,8 @@ context-output issue --run <run folder> --lead <id>
   guide (`AGENTS.md`, else `CLAUDE.md`) for a rule or a check, the file of `repo.glossary` (else
   `GLOSSARY.md`) for a glossary term, and `ADR folder` for a decision record. It appends a `status`
   `drafted` on the confirm, with the path in `ref`, and prints each path.
-- `issue`: prints a title line, a blank line and the body, for `gh issue create`. It creates nothing.
-- Exit 0: done. It prints a lead that is open, `planned` or `kept`, and a `sent` lead whose status
-  holds no issue in `ref` yet (the owner's pick, before the issue exists). Exit 1: the lead is
-  `fixed` or `dropped`, or `sent` with an issue in `ref`; a draft or the issue text would hold a home
-  path (nothing is written). Exit 2: a wrong call; no run folder; no such id.
+- Exit 0: done. Exit 1: a draft would hold a home path (nothing is written). Exit 2: a wrong call; no
+  run folder.
 
 It hides the draft templates and the map from a confirm to an output.
 
@@ -1183,8 +1162,8 @@ It hides the map from the old entry forms to records.
    `/idea-to-code:idea <name>`.
 2. The session finds the run folder with the lines of `RUN.md`.
 3. It runs `context-print resume` and reads it: the idea, where the run stopped and why, the open
-   questions and where they wait, the decisions with their why, the second looks, the proposals and
-   leads that wait, and what the Inbox brought.
+   questions and where they wait, the decisions with their why, the second looks, the proposals that
+   wait, the leads that Verify noted, and what the Inbox brought.
 4. With the switch on, it runs `context-inbox read`, so the answers and comments the owner gave in
    the week are in the log before it acts.
 5. It writes an `event` `started`, with the session.
@@ -1243,21 +1222,16 @@ one with a later record. With `off`, there is no proposer and no batch. With the
 `global.plannotator` off, the batch goes to the chat with `--chat`, and the agent writes each confirm
 with `context-record add confirm`.
 
-### Verify records leads and lists them
+### Verify records leads
 
-1. During verify, everything that verify saw and did not act on becomes a lead (a smell, a suggestion, or a finding or bug that the owner chose to leave): `context-record add lead
-   --text "..." --file skills/build/SKILL.md:40 --found-by "code review" --why-left "Outside the
-   scope of this change."`.
-2. At the end of verify, the agent runs `context-print leads --run <run folder> --cards`, and puts the
-   cards in the Verify end report: one card per open lead of the run.
-3. The owner chooses for each: fix it later, send as an issue, keep as it is, or drop. The reader
-   writes one `status` per answer, one to one: `planned`, `sent`, `kept` or `dropped`, with the note
-   as `why`.
-4. For a lead to send, the agent runs `context-output issue --lead <id>`, creates the issue with `gh`,
-   and writes a `status` `sent` with the issue in `ref`. A `planned` lead gets a `status` `fixed`,
-   naming it, from the run that fixes it, with the commit in `ref`.
-5. The agent runs `context-print leads --run <run folder> --all --out docs/leads.md` and commits the
-   file with the report.
+1. During verify, each lead (a smell or a suggestion that cites no written rule) and each finding that the owner kept goes into the
+   debt log of the project, with its entry id (`debt.py`). The debt log is the one list of them.
+2. After the report of the pass is shown, the agent writes one note for each lead of the report and each
+   item outside the change that got a debt entry: `context-record add lead --text "..." --file
+   skills/build/SKILL.md:40 --read-at <commit> --found-by "code review" --debt D12`. It runs `context-print resume` first,
+   and writes no second note for an id that a `Leads:` line already names.
+3. A lead takes no status. The owner picks, fixes, closes or sends a lead through the debt log
+   (`debt.py pick`, `close`, `issue`), and the note in the run's log stays as written.
 
 ### The write stage prints the decisions
 
@@ -1286,48 +1260,51 @@ run moves into the folder of change 1, and the others name it.
 | 2. Inbox reader, interactions and attachment artifacts | `context-inbox read`; the type files of `interaction` and `artifact`; the card match of questions, with late answers; attachments as artifacts; what the Inbox brought, in the resume print | 1 |
 | 3. Artifact extractor | `context-artifacts` (`scan`, `transcript`, `stamp`) for message bodies and transcripts; the reader hands each new message body to it | 1, 2 |
 | 4. Hooks, proposer, net, batch and the config key | `context-capture` and its hook config; `context-propose` (`message`, `transcript`); the type files of `proposal` and `confirm`; `context-print batch`; the card match of batch cards; the waiting proposals in the resume print; `global.capture.proposals` read by the proposer and the hooks | 1, 2, 3 |
-| 5. Leads, search and outputs | The type file of `lead`; `context-print leads`; `context-search`; `context-output` (`draft`, `issue`); the card match of lead cards; the open leads in the resume print; the search plugged into the net's lookup and the batch's "may repeat" line | 1 to 4 |
+| 5. Leads, search and outputs | The type file of `lead`; `context-print leads`; `context-search`; `context-output` (`draft`, `issue`); the card match of lead cards; the leads in the resume print (change 6 removed the leads print, the lead cards and `context-output issue`: the debt log lists the leads, and the log holds one note for each); the search plugged into the net's lookup and the batch's "may repeat" line | 1 to 4 |
 | 6. The reconcile change | `context-convert`; every skill moved to the new commands; `hooks/compaction.py` and the chief of staff moved to the log; the features of the Build, Verify and Ship changes ported; the old ledger, its tests and its specs removed; the key `global.capture.proposals` in `check_config.py` and the config version raised | 1 to 5, and the release of the Ship change |
 
 Each change brings the type files it is the first to write, so change 1 builds and tests ten types,
 not fifteen. All fifteen are in the first release.
 
 Until change 4, nothing writes the log in a real run. In change 4 and 5 the new hooks are in the hook
-config, but they find no run whose newest event in a log names the session, so they write nothing
-until change 6 moves the skills.
+config, and they find the run through the newest event in a log that names the session; the step
+commands write that event with `--session`.
 
 ### Beside the old ledger
 
-Changes 1 to 5 live beside the old ledger and change nothing it does:
+This section and the next tell the plan of the build as it ran; change 6 has since done what the
+next section lists, and the old ledger is gone.
 
-- The new code sits in `skills/context/`; `skills/ledger/` is untouched.
-- The tests sit under `maintainer/` beside today's ledger tests.
+Changes 1 to 5 lived beside the old ledger and changed nothing it did:
+
+- The new code sits in `skills/context/`; the old ledger folder is untouched.
+- The tests sit under `maintainer/` beside the tests of the old ledger.
 - No skill calls a new command before change 6.
-- The Build change goes ahead as planned on the old `ledger.py`: it adds the criteria of the project's
+- The Build change goes ahead as planned on the old ledger tool: it adds the criteria of the project's
   test strategy to the critical marks, and links a departure of a writer to the decision it replaces.
   The Verify and Ship changes may add readers of `decisions.md` and a form of finding records. This
   design takes those features in; change 6 ports them.
 
 ### Change 6, after Ship
 
-Change 6 runs after the Ship change is released. It:
+Change 6 ran after the Ship change was released. It:
 
-1. rebases the stack on `main`;
-2. converts each run at work with `context-convert`; archived ledgers stay as they are;
-3. moves every skill to the new commands: the ledger skill becomes `idea-to-code:context`;
+1. rebased the stack on `main`;
+2. converted no run at work (the owner's answer, q111: the live runs stay on the old tool until each resumes after the release); archived ledgers stay as they are;
+3. moved every skill to the new commands: the ledger skill becomes `idea-to-code:context`;
    `skills/grilling/LEDGER.md` and `RUN.md`; the Idea skill, `WRITE.md`, `LEVELS.md` and `SECTIONS.md`;
    `SEAM.md` and `AUTONOMY.md`; Build, slice-build and its briefs, failures and fix rounds; Verify, with
    the rule that it records every lead; the owner gates; the Inbox skill, where `cards`, `place` and
    `pull` give way to `context-print cards` and the reader; the chief of staff; research and
    prototype; and the reference docs;
-4. ports the features of the changes that landed meanwhile: the Build change's criteria and
+4. ported the features of the changes that landed meanwhile: the Build change's criteria and
    departures, Verify's finding records (to the `lead` type, or to a new type file), and the readers of
    `decisions.md` that Verify and Ship added;
-5. moves `hooks/compaction.py` from `run.yaml` to the log;
-6. removes `skills/ledger/`, its tests and fixtures, and replaces the specs `ledger-tool`,
+5. moved `hooks/compaction.py` from the run file of the old ledger to the log;
+6. removed the old ledger folder, its tests and fixtures, and replaced the specs `ledger-tool`,
    `question-ledger` and the ledger parts of `run-folder` with the specs of the context system;
-7. raises the config version for `global.capture.proposals`, to the next free one;
-8. runs one live trial of a whole run on the new commands.
+7. raised the config version for `global.capture.proposals`, to the next free one;
+8. ran one live trial of a whole run on the new commands.
 
 ### The merge rule
 
@@ -1347,8 +1324,6 @@ The owner settled each decision below; these are the points the design is least 
   thread, is not captured.
 - **The config key.** The config session may reshape the global keys before the reconcile pass, so the
   key's name and version may move.
-- **The leads list.** A list in `docs/` that changes with every verify run makes noisy diffs, and
-  `docs/` may be the wrong home for a working list.
 - **Six changes from one run.** The write stage and the plan gate are made for one change. Six folders
   and a stacked branch chain may strain both, and a refine of change 1 ripples through five branches.
 - **Plannotator's log is not a promised interface.** It is documented in source comments only. A new
@@ -1378,7 +1353,7 @@ No decision settles these points. The design takes each as written; the plan gat
    `context-record` in text is short for that call.
 2. **The id form.** `r-` and 12 lowercase base32 characters, time first, unique in the project without
    the lock; a record names a record of another run by the bare id.
-3. **`--run`.** Every command takes the full path of the run folder, as `ledger.py` does, and the lines
+3. **`--run`.** Every command takes the full path of the run folder, as the old ledger tool did, and the lines
    of `RUN.md` stay the way to find it.
 4. **Home paths.** The core rewrites every absolute path under the home folder to `<home>/` at write,
    and tools expand it on read.
@@ -1417,18 +1392,19 @@ No decision settles these points. The design takes each as written; the plan gat
     and `CONTEXT_NOW` the clock.
 17. **Where drafts go.** `context-output draft` writes into the run folder's `captures/`, in the form
     the domain-modeling skill writes there, so the write stage takes them into the repo.
-18. **Who commits the leads print.** Verify prints and commits `docs/leads.md` at its end, with its
-    report.
+18. **Where the leads are listed.** The debt log of the project is the one list of leads, outside the
+    repo; the log of the run holds a note of each. No leads print and no file `docs/leads.md` exist, and
+    nothing about a lead is committed.
 19. **Type files by change.** Each change brings the type files it first writes; change 1 holds ten.
 20. **The decisions print.** It keeps today's sections and columns, and today's refusal when no agent
     decision holds a doubt. It is no longer printed again by every write.
-21. **One check command.** The ledger's `settled`, `claims check` and `lint` fold into
+21. **One check command.** The old ledger's `settled`, claims check and lint folded into
     `context-record check`.
 22. **Converted runs.** The old files stay in place, untouched; the converter refuses a run that already
     has a log; the Inbox saves are not converted.
 23. **The merge after the reconcile pass.** The six merge in their order; whether one release carries
     all six is left to the release.
-24. **The cards of a batch and of the leads.** Their choices are those in The prints.
+24. **The cards of a batch.** Their choices are those in The prints.
 25. **No sweep.** The full scan of every summary, which found three more repeat groups at four times the
     cost, is left out of the first release.
 26. **The append.** It syncs the line to disk after the flush, and the lock file is `log.lock`.
@@ -1442,7 +1418,7 @@ The evidence of the run `ledger-system`. The write stage moved the folders into 
 1, so they sit in `openspec/changes/context-core/evidence/`. Each has a `README.md`.
 
 - `01-ledger-today`: the ledger's data model, commands, readers, tests and specs on `main`.
-- `02-ledger-in-use`: 19 ledgers, 13 `run.yaml` files and the transcripts that call `ledger.py`: which
+- `02-ledger-in-use`: 19 ledgers, 13 run files and the transcripts that call the old tool: which
   fields and commands are used, and the errors.
 - `03-parallel-work`: the changes that touch the ledger in parallel (workspace, Build, Verify, Ship,
   reporting) and the config versions they claim.

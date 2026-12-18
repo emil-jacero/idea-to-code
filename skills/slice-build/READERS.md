@@ -50,7 +50,7 @@ Your check is `adr`, and you start only when the diff adds or changes a file in 
 
 ## Decisions
 
-Your check is `decisions`. Read `decisions.md` of the change and the diff of the pass, and hold the code to each decision there. The column `By` of the table row of a decision, and the line `Decided by` of an entry under `## Changed in the build`, say who decided it: `owner` and `delegated` mark an answer of the owner, `agent` and `rule` a choice of the agent.
+Your check is `decisions`. Read `decisions.md` of the change (the file that `context-print decisions` prints, which the write stage and each departure of the build put into the change folder) and the diff of the pass, and hold the code to each decision there. The column `By` of the table row of a decision, and the line `Decided by` of an entry under `## Changed in the build`, say who decided it: `owner` and `delegated` mark an answer of the owner, `agent` and `rule` a choice of the agent.
 
 - Code that breaks an answer of the owner is a finding that cites that answer.
 - Code that departs from a choice of the agent is a finding that cites that choice, unless an entry of the phase `build` or `verify` replaces it. Such an entry stands under `## Changed in the build`, with the decision before and the decision now: the code follows the decision now, and a code that follows it is no finding. Code that departs from the decision now is a finding that cites it.

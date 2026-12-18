@@ -22,7 +22,9 @@ A prompt that starts with `<task-notification>` is skipped by `prompt` and `prop
 below its hook timeout (`prompt` 1 s, `stop` 8 s, `compact` 8 s, `end` 1.5 s), counted from the start of its
 process, hands the rest of it to `context-inbox read --budget` and, in `stop`, to `context-artifacts stamp
 --budget`, and starts no call past it; a read cut short goes on at the next event. `propose` has no timeout: the
-stamp after its proposer has the budget of `stop`, counted from the end of the proposer.
+stamp after its proposer has the budget of `stop`, counted from the end of the proposer. The test setting
+`CONTEXT_BUDGET_FACTOR`, a number above 1, multiplies each of these budgets, the one of that stamp included; any
+other value leaves the real budgets. The hook config sets no such variable.
 """
 import json
 import os
@@ -41,8 +43,19 @@ HARNESS_PROMPT = "<task-notification>"
 WAKE_PREFIX = "Plannotator Inbox:"
 WAKE_ID = re.compile(r"\((msg_[A-Za-z0-9]+)\)\s*$")
 WAKE_THREAD = re.compile(r"^\[thread [^\]\n]*\]$")
-# The budget of each event in seconds, below its timeout in `.claude-plugin/hooks.json`.
-BUDGETS = {"prompt": 1.0, "stop": 8.0, "compact": 8.0, "end": 1.5}
+def _budget_factor():
+    """The number in `CONTEXT_BUDGET_FACTOR` when it is above 1, else 1: a test setting that widens each budget."""
+    try:
+        factor = float(os.environ.get("CONTEXT_BUDGET_FACTOR", ""))
+    except ValueError:
+        return 1.0
+    return factor if factor > 1 and factor != float("inf") else 1.0
+
+
+# The budget of each event in seconds, below its timeout in `.claude-plugin/hooks.json`, times the factor of the
+# test setting `CONTEXT_BUDGET_FACTOR` (1 when it is unset, empty, no number or not above 1).
+BUDGETS = {name: seconds * _budget_factor()
+           for name, seconds in {"prompt": 1.0, "stop": 8.0, "compact": 8.0, "end": 1.5}.items()}
 # What is kept back from the budget for the start of the reader and the end of a scan that has begun.
 RESERVE = 0.3
 # The time limit in seconds of the proposer call of the event `propose`, which runs a model command.

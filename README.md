@@ -276,15 +276,11 @@ The step commands keep the working files of each run in your home folder, under
 turned into `-`. The folder stands outside the repo, so a repo adds no line for it, and no step
 command removes a run's folder ([The run folder](docs/reference/README.md#the-run-folder)). A run
 folder that an earlier version of the plugin kept at `.i2c/runs/<name>/` under the main checkout
-is brought over by the next step command of that run, which names both paths. A ledger that an
-earlier version of the plugin left at `openspec/explore/<name>/` moves into its run folder with
-one line, run at the root of the main checkout (replace `<project>` as above):
-
-```sh
-mkdir -p "$HOME/.i2c/runs/<project>/<name>" && mv openspec/explore/<name>/questions.yaml "$HOME/.i2c/runs/<project>/<name>/"
-```
-
-The next step command then writes `run.yaml`.
+is brought over by the next step command of that run, which names both paths. A run that an
+earlier version of the plugin left with its question file at `openspec/explore/<name>/` turns into a
+log with `context-convert`: name that file with `--ledger <file>` and the run folder with `--run`
+([`skills/context/SKILL.md`](skills/context/SKILL.md)). The run folder holds the log, `log.jsonl`, from
+the first record of a run to the last.
 
 <details>
 <summary>The seventeen method skills</summary>
@@ -310,7 +306,7 @@ on Claude Code 2.1.331), so those short names load Claude Code's skill in the sa
 | `idea-to-code:code-review` | Reviews the diff against written standards and smells. |
 | `idea-to-code:pr` | Writes the pull request body and the breaking footer. |
 | `idea-to-code:owner-gate` | Applies the two owner gates, and records the outcome. |
-| `idea-to-code:ledger` | Writes and checks the question ledger and the events of a run. |
+| `idea-to-code:context` | Records the questions, decisions, answers and events of a run in its log, and converts the old ledger of a run at work. |
 | `idea-to-code:inbox` | Holds every rule of Plannotator: the thread, the question block, the cards and the messages of a run. |
 | `idea-to-code:library-check` | Fetches the public facts of a library and writes its library sheet. |
 | `idea-to-code:tracking` | Finds the open tracking items and picks the next step of one; holds the form of an item. |
@@ -379,8 +375,8 @@ the flow from the first question to verify, end to end, on 2026-11-24. No real c
 | `docs/reference/` | The flow, in full, in eight documents: the overview (`README.md`), one document per phase and one per other topic. Every rule lives there. |
 | `workflow.html` | The page: a walkthrough of one change through the four phases, written by hand. |
 | `diagrams/` | The figures of the flow, one hand-written SVG file each. |
-| `skills/` | The skills, the four step commands and the setup command that run the flow, with their credits and licence. `skills/context/` holds the commands of the context system, which will replace the question ledger (its design is `docs/design/context-system.md`); no skill calls them yet, and the capture hooks of the plugin call them but find no run until the skills write the event that names a session. |
-| `examples/` | Example files for a new repo. `i2c.yaml` is a project config that shows every key with its default. `openspec-config.yaml` is an OpenSpec config with the flow's lines marked. `project-rules.md` is the template of the `## Text rules` section of a repo guide. `verify.md` is an example of a repo's verify rules file. `questions.yaml` is an example of a question ledger, the file that the agent writes in the Idea phase: a repo copies nothing from it. |
+| `skills/` | The skills, the four step commands and the setup command that run the flow, with their credits and licence. `skills/context/` holds the commands of the context system, which keep the log of each run (its design is `docs/design/context-system.md`, its reference `skills/context/REFERENCE.md`); the skills call them, and the capture hooks of the plugin call them in a run whose log names the session. |
+| `examples/` | Example files for a new repo. `i2c.yaml` is a project config that shows every key with its default. `openspec-config.yaml` is an OpenSpec config with the flow's lines marked. `project-rules.md` is the template of the `## Text rules` section of a repo guide. `verify.md` is an example of a repo's verify rules file.  |
 | `profiles/TEMPLATE.md` | The questions that a project answers to adopt the flow. |
 | `.claude-plugin/` | The Claude Code plugin manifest and the marketplace file. |
 | `.antigravity-plugin/` | The `agy` plugin manifest. Its shared fields equal those of the Claude Code manifest. |

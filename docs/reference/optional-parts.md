@@ -204,7 +204,8 @@ issues of the workspace ([A tracker issue for several repos](#a-tracker-issue-fo
 empty block is valid, and a workspace that names no store and no tracker offers none. Each key of `global` that the workspace file
 states wins over the same key of the repo file: a key that it leaves out leaves the value of the
 repo file. For example, `global.plannotator` and `global.autonomy` of the workspace file win at an
-owner gate and for the autonomy of a run. The `i2c.yaml` of each repo stays complete, so a lone
+owner gate and for the autonomy of a run, and `global.capture.proposals` of the workspace file sets
+what the capture hooks do with a proposal in each repo below it. The `i2c.yaml` of each repo stays complete, so a lone
 clone runs the same flow.
 
 A workspace stores no code, no term and no decision. A decision that binds several repos goes to

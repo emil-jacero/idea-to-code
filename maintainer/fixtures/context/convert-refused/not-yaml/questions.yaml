@@ -1,0 +1,6 @@
+idea: "A heron counts the fish of the pond once a day"
+entries:
+  - id: "q1"
+    question: "When does the heron count the fish?"
+   kind: "question"
+    status: [open

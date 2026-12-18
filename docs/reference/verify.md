@@ -243,49 +243,29 @@ adds, and skips a check that it names and that another reader runs.
 
 ### Leads in the context log
 
-A `lead` record in the run's context log holds each lead of the report and each finding or bug that the owner chose to leave (see [Lead](../../GLOSSARY.md)). Three commands of
-`skills/context/` print and search the leads, and a fourth turns one into issue text; each option, field and
-exit code is in [`REFERENCE.md`](../../skills/context/REFERENCE.md).
+The debt log is the one list of leads ([Passes, finding records and the debt log](#passes-finding-records-and-the-debt-log)). The
+run's context log holds a note of each: a `lead` record that names its debt entry (see [Lead](../../GLOSSARY.md)).
+The note lets `context-print resume` and `context-search find` see the lead in the run; the debt log holds
+the lead and its state, which `debt.py list` and `debt.py close` read and write.
 
-> [!NOTE]
-> No skill runs these commands yet. A later release moves the skills to them; until then a person or an
-> agent runs the commands by hand, and the report of this stage stays the list of leads.
+After the report of a pass is shown, the session writes one note for each lead of the report and each item
+outside the change that got a debt entry, once, with `context-record add lead --run <run folder> --text
+"<text>" --file "<place>" --read-at <commit> --found-by "<check>" --debt D<n>`. `--read-at` is the commit at which the line of `file` was read (`git rev-parse HEAD` of the pass); `--debt` is the id of the entry in the debt log.
+The call exits 1 when `--text`, `--file` or `--found-by` is missing, or when `--file` names a line and `--read-at` is missing. Before it writes, the session runs
+`context-print resume --run <run folder>`: when a `Leads:` line names the id, the note exists and the
+session writes no second one. A lead takes no status, so no `status` is written on a note, and a finding
+that a fix round fixes is no lead and gets no note. A finding that the owner keeps after the third round gets
+its debt entry from `findings.py set --outcome kept` and its note in the same way, with that id.
 
-- **The leads print:** `context-print leads --run <run folder>` prints a Markdown table of the leads of
-  the run (Run, Phase, File, Status, Lead), the open ones first. A lead with no status is `open`; a
-  status sets `planned`, `fixed`, `sent`, `kept` or `dropped`, and the newest one counts. `--all` lists
-  the leads of every run of the project, and `--out <file>` writes the table to a file. A lead whose
-  text or file holds a home path makes the print exit 1 and write nothing. The print is deterministic,
-  so a run with no new lead changes nothing.
-- **The lead cards:** `context-print leads --run <run folder> --cards` prints one Inbox question for each
-  open lead, and nothing when none is open. The first line holds the lead text and its file, and the four
-  choices are `fix it later`, `send as an issue`, `keep as it is` and `drop`. When `context-inbox read`
-  reads the owner's pick, it writes a `status` of the lead by the owner: `planned`, `sent`, `kept` or
-  `dropped`, with the note as the reason. What a card sets, and what the owner's own
-  words change, is the rule in the lead cards of `skills/context/REFERENCE.md` 5.3.
+- **The note in the resume print:** `context-print resume --run <run folder>` lists each lead of the
+  run under `Leads:` with its debt id, its text and its file.
 - **The search:** `context-search find --run <run folder> <text>` ranks the earlier records that may say
   the same thing as a text, leads included, by keywords; `--all` reads every run of the project and
   `--rerank` asks a model to pick among the top 20. A hit is a suggestion and enforces nothing.
-- **The issue text:** `context-output issue --run <run folder> --lead <id>` prints a title line, a blank
-  line and the body of a tracker issue for `gh issue create`: the lead text, its file, what found it and,
-  when it has one, why it was left. It prints a lead that is open, `planned` or `kept`, and a `sent`
-  lead with no issue in `ref`. It creates no issue and writes nothing. It exits 1 for a lead that is
-  `fixed` or `dropped`, for a `sent` lead with an issue in `ref`, and when the text would hold a home
-  path. It exits 2 for a wrong call, a missing run folder or an id that names no lead.
 
-#### The file docs/leads.md
-
-The leads of every run of the project can be printed into `docs/leads.md`. No skill runs the print yet: a
-person or an agent runs the command by hand, and commits the file, until a later release moves the Verify
-skill to it:
-
-```bash
-python3 skills/context/context-print.py leads --run <run folder> --all --out docs/leads.md
-```
-
-The file is the list the owner reads to see what is still open. The folder `docs/` must exist, or the
-print exits 2. A run with no new lead and no new status prints the same table, so the commit holds no
-change then.
+The owner reads the leads in the debt log, which the debt skill works through
+([`skills/debt/SKILL.md`](../../skills/debt/SKILL.md)); a lead becomes an issue of the tracker with
+`debt.py issue`. No file of the repo lists the leads.
 
 ## Stage 5: Fix round
 
@@ -442,7 +422,7 @@ session starts no fourth round before the answers, and verify has not passed. Ea
 
 This section is no stage. Verify applies no owner gate, pushes nothing and marks no pull request ready.
 
-1. When verify has passed, with the report of the pass that passed shown, the session appends `ended` to `run.yaml`
+1. When verify has passed, with the report of the pass that passed shown, the session appends the `event` of the kind `ended` to the log
    and names `/idea-to-code:ship <change>`. At `run`, the session then starts Ship itself, in the same session, with no
    word of the owner. At `step`, it starts no Ship: the owner starts it in a fresh session.
 2. When a finding of the change is still open after the third round and waits for the owner's answer, the session

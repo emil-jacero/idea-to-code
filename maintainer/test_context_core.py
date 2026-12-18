@@ -778,7 +778,7 @@ class TreeCheckAcceptsTheContextFolderTest(unittest.TestCase):
     def test_the_tree_check_accepts_the_context_folder_guard(self):
         # guard: check 9 already counts `context`; this keeps it so.
         self.assertIn("context", self.names)
-        self.assertEqual(len(self.names), 25, self.names)
+        self.assertEqual(len(self.names), 24, self.names)
         fails, out = self.check_9()
         self.assertEqual(fails, [], out)
         os.remove(os.path.join(self.tree, "skills", "context", "keep.txt"))
@@ -879,6 +879,104 @@ class IntegerFieldTest(S3Base):
                 message = self.refused("artifact", dict(ATTACHMENT, size=value))
                 self.assertRegex(message, r"(^|\W)size(\W|$)")
                 self.assertEqual(self.log_bytes(), before)
+
+
+# Slice S17 of context-reconcile: the owner's note of an answer (requirement "An answer keeps the
+# owner's note" of the delta spec context-log). Assumption: "a log holds an owner answer with a note"
+# is written by `context-record add answer --note`, since `note` is a field of the type `answer`;
+# `context-record answer` takes no `--note` (spec context-record).
+RECORD = os.path.join(ROOT, "skills", "context", "context-record.py")
+PRINT = os.path.join(ROOT, "skills", "context", "context-print.py")
+
+
+class AnswerNoteTest(S5Base):
+    def record(self, *args):
+        env = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_CODE_SESSION_ID", "CONTEXT_NOW")}
+        env["HOME"] = self.tmp.name
+        return subprocess.run([sys.executable, RECORD, *args, "--run", self.run_dir], capture_output=True,
+                              text=True, env=env, cwd=self.tmp.name)
+
+    def test_a_note_on_an_answer(self):
+        """Scenario: A note on an answer
+        Fails when: the type `answer` holds no field `note`, so `context-record add answer --note`
+        is refused, or `context-record check` finds the answer with a note and no why, or the
+        replayed answer does not hold the note.
+        """
+        q = self.question(recommended="A")
+        note = "Keep A, the wombats like it."
+        done = self.record("add", "answer", "--by", "owner", "--about", q, "--choice", "A", "--note", note,
+                           "--quote", note)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        check = self.record("check")
+        self.assertEqual((check.returncode, check.stdout), (0, ""), check.stderr)
+        answers = self.state().named[q]["answer"]
+        self.assertEqual(len(answers), 1, answers)
+        self.assertEqual(answers[0]["body"].get("note"), note)
+        self.assertNotIn("why", answers[0]["body"])
+
+    def test_a_note_meets_the_need_of_a_why(self):
+        """Scenario: A note meets the need of a why
+        Fails when: an owner answer that picks a label other than the recommended one and holds a
+        note and no why is listed as needing a why, or the question stays open.
+        """
+        q = self.question(recommended="A")
+        self.add("answer", {"choice": "B", "note": "B reads better.", "quote": "B reads better."},
+                 by="owner", about=[q])
+        state = self.state()
+        self.assertEqual(state.open_questions, [])
+        self.assertEqual(state.needs_why, [])
+
+
+# Fix round 2 of context-reconcile (verify findings F40 and F46; the owner's answer q116: an optional
+# `doubt` field on the answer type, as on a decision): requirement "An answer of the agent keeps its
+# doubt apart from the owner's note" of the delta spec context-log. Assumption: "a log holds an answer
+# by `agent` with a `doubt`" is written by `context-record add answer --doubt`, since the requirement
+# makes `doubt` a field of the type `answer`, as `note` is written by `--note` above. (`check` reads a
+# field the type does not list without a finding, so a line written by hand would not show the missing
+# field.)
+class AgentAnswerDoubtTest(S5Base):
+    DOUBT = "A flood may cover the stone."
+    record = AnswerNoteTest.record
+
+    def test_a_doubt_on_an_answer_of_the_agent(self):
+        """Scenario: A doubt on an answer of the agent
+        Fails when: the type `answer` holds no field `doubt`, so `context-record add answer --doubt`
+        is refused, or `context-record check` on the log with that answer by `agent` and no `note`
+        does not exit 0 with nothing printed, or the replayed answer does not hold the doubt, or holds
+        it as a `note`, or `context-print decisions` on that log does not exit 0, does not show the
+        question with `A` as its decision, or shows a `**Note:**` line in its block (the doubt as a
+        note of the owner).
+        """
+        # Fix round 3 (verify finding F59): the test runs the whole THEN, the print included; the
+        # question takes the scope `product` so that the print shows it under Product design.
+        ask = "Which mark keeps the tally?"
+        q = self.question(ask=ask, recommended="A", scope="product")
+        done = self.record("add", "answer", "--by", "agent", "--about", q, "--choice", "A", "--doubt", self.DOUBT)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        check = self.record("check")
+        self.assertEqual((check.returncode, check.stdout), (0, ""), check.stderr)
+        answers = self.state().named[q]["answer"]
+        self.assertEqual(len(answers), 1, answers)
+        self.assertEqual(answers[0]["body"].get("doubt"), self.DOUBT)
+        self.assertNotIn("note", answers[0]["body"])
+        printed = self.print_decisions()
+        self.assertEqual(printed.returncode, 0, printed.stderr)
+        lines = printed.stdout.splitlines()
+        start = lines.index("## Product design") + 1
+        end = next((i for i in range(start, len(lines)) if lines[i].startswith("## ")), len(lines))
+        section = lines[start:end]
+        self.assertIn("### " + ask, section, printed.stdout)
+        begin = section.index("### " + ask) + 1
+        block = section[begin:next((i for i in range(begin, len(section)) if section[i].startswith("#")),
+                                   len(section))]
+        self.assertIn("> A", block, printed.stdout)
+        self.assertEqual([ln for ln in block if ln.startswith("**Note:**")], [], printed.stdout)
+
+    def print_decisions(self):
+        env = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_CODE_SESSION_ID", "CONTEXT_NOW")}
+        env["HOME"] = self.tmp.name
+        return subprocess.run([sys.executable, PRINT, "decisions", "--run", self.run_dir], capture_output=True,
+                              text=True, env=env, cwd=self.tmp.name)
 
 
 if __name__ == "__main__":
