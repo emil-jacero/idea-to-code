@@ -1,0 +1,21 @@
+Keep this as a like: The owner likes the wombat notes in the margin?
+
+I like the wombat notes in the margin, they read well.
+
+a. keep as it is
+b. keep, and make it a rule
+c. keep, and make it a check
+d. keep, and make it a decision record
+e. keep, and make it a glossary term
+f. drop
+
+Keep this as a correction: The burrow count is per night and not per week?
+
+No, count the burrows per night, not per week.
+
+a. keep as it is
+b. keep, and make it a rule
+c. keep, and make it a check
+d. keep, and make it a decision record
+e. keep, and make it a glossary term
+f. drop

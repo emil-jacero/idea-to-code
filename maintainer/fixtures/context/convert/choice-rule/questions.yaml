@@ -1,0 +1,39 @@
+idea: "A heron counts the fish of the pond once a day"
+idea_history: []
+claims: []
+critical: []
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-11-02T09:10:00Z"
+    question: "Which mark does the heron use to keep the count?"
+    background: null
+    options:
+      a: "A tally on a stone"
+    pros: null
+    cons: null
+    recommended: "a"
+    reason: "The rule of the pond says each count is cut in stone."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "docs/rules/tally.md"
+      at: "2026-11-02T09:10:00Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null

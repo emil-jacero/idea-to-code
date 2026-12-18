@@ -17,7 +17,7 @@ The seam map is the result of the level Architecture design. Write it as one tab
 
 The columns are Part, Its tests go through, Catches, Misses and Outside systems. The first cell of a row is the name of the part, and the `Seam:` line of a slice names it word for word.
 
-A behaviour that no test proves is a row that says so: write `Not proven by a test` in the cell Its tests go through, and give in Misses the reason why no test proves it, as its ledger entry gives it.
+A behaviour that no test proves is a row that says so: write `Not proven by a test` in the cell Its tests go through, and give in Misses the reason why no test proves it, as its record in the log gives it.
 
 A row that says `Not proven by a test` also marks a slice of text only: the `Seam:` line of a slice that changes only text, and whose behaviour no test proves, names only such rows, and the slice has no other field and no kind line for it. The `Seam:` line of a slice that changes code, or that a test proves, names the row that its tests go through.
 

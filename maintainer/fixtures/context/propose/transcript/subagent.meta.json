@@ -1,0 +1,7 @@
+{
+  "agentType": "general-purpose",
+  "description": "Add the time column",
+  "isBuiltIn": true,
+  "spawnDepth": 1,
+  "toolUseId": "toolu_stub_net_00"
+}

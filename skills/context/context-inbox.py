@@ -13,8 +13,12 @@ reaction that was settled and delivered. It also matches each card of a linked t
 an open question of the run by the normalized first line (`context_core.first_line_key`), and writes
 a `status` `sent` that names the question, with `<message id>/<key>` in `ref`, once for each card.
 When the card's answer was sent (`sent_reply_id` set, not skipped), it also writes one `answer` by
-`owner` for the question: the pick in `choice` or the owner's own words in `other`, the note as `why`
-and `quote`, and `inbox:<message id>/<key>#<seq>` as source. A saved pick or a skipped card writes none.
+`owner` for the question: the pick in `choice` or the owner's own words in `other`, the owner's note as `note`
+and `quote` (never as `why`, the reason, on any kind of question), and `inbox:<message id>/<key>#<seq>` as
+source. A ticked `:::question-multi` card is matched in the same way, by its first line, and its answer holds
+`picks`: the ticked labels in the order of the boxes, or `None of these` alone. A ticked label that is no box,
+or `None of these` beside a box, is an unclear card: the reader writes a `status` `fault` with part `inbox`
+that names the card, writes no answer, leaves the card open and exits 1. A saved pick or a skipped card writes none.
 For a thread it links, it also writes an `interaction` for each annotation line that was sent and not
 removed (a `comment` on message text with the selected words in `words`, or an `annotation` of a file of an
 attachment or of a guided review, with the file and lines in `of`), once for each annotation id, and a
@@ -26,16 +30,38 @@ For each attachment of a message of a linked thread it writes one `artifact` of 
 `<home>/`), and `name`, `subkind` (the attachment's own kind), `size`, `media_type` and `sha256` (Plannotator's
 `sent_sha256`) of the attachment, and no content of the file. A later snapshot of the same message writes no second artifact for an
 attachment that the log already names (`inbox:<message id>/<attachment id>#<seq>` as source).
-It prints one line `<id> <type> <kind>` for each record it writes, then
+For each new message of a linked thread it also hands the subject and the body to
+`context-artifacts scan --no-stamp`, with the source `inbox:<message id>` and the author `owner` for a person
+and `agent` otherwise, so the artifacts that the message names reach the log once (the extractor keeps one
+record for each location and source, also over a later snapshot or a read from the start).
+A scan that exits other than 0 writes one `status` `fault` with part `inbox`, the message id in `ref` and the
+exit in `why`, once for each message (source `inbox:<message id>`); it does not change the exit of the read.
+The record lines that the failed scan printed before it failed are printed beside the fault.
+With `--budget` a scan starts only while the budget is not spent, and a scan that has started runs to its end.
+The ids of the messages not handed over are kept as `unscanned` in `inbox-cursor.json`; the next read hands them
+over first, from their newest line in the run folder's `inbox/<thread id>.jsonl`, then the new messages of its
+own read; with nothing kept no file of `inbox/` is read. A kept id with no line there is a fault: one `status`
+`fault` with part `inbox`, the message id in `ref` and a `why` that says the line is gone, source
+`inbox:<message id>`, once for each message, since the id leaves the kept list; it does not change the exit of
+the read.
+It prints one line for each record it writes, `<id> <type> <kind>` and, from the extractor,
+`<id> artifact <kind> <normalized>`, then
 `cursor <seq>`, and writes `inbox-cursor.json` (the last `seq`, the floor of `seq.json`, the size
-of each file read and the Plannotator version). It only reads Plannotator's files. A run with no
+of each file read, the Plannotator version and `unscanned`, the ids kept for the next read). It only reads Plannotator's files. A run with no
 linked thread gets no write at all, so a thread linked later is read from the start.
+
+A card whose first line is the batch card of a proposal of the run (`Keep this as a <type>: <summary>?`, as
+`context-print batch` prints it) is matched to that proposal, never a fault: its sent answer writes one `confirm`
+by `owner` that names a proposal that still waits, once for each card. A pick gives `keep` true and `output`
+`none` (keep as it is), `rule`, `check`, `decision-record` or `glossary-term`, or `keep` false (drop), with the
+note as `why`; the owner's own words give `keep` true, the words as `why` and `type` when they name exactly one
+of `want`, `like`, `correction`, `decision`, `claim`.
 
 A card is matched to the open question of its first line first, else to the newest question of that line
 that the run settled (an answer in the chat, a drop or a replace). A card whose answer was sent after its
 question was settled writes one `interaction` of kind `late-answer` that names the question, with the card in
-`of`, the pick in `pick` and the note in `text`, and no `answer`. When the pick differs from the answer that
-settled the question, or the question holds no answer, it also writes a `status` `fault` with part `inbox`
+`of`, the pick in `pick` and the owner's note in `text`, and no `answer`. When the pick differs from the answer that
+settled the question (the picks of a card are compared as a set), or the question holds no answer, it also writes a `status` `fault` with part `inbox`
 that names the settled answer (when there is one) and the late answer, lists both on standard error and
 exits 1; the cursor moves past the line, so the fault is written once. A card whose answer the reader
 wrote from the Inbox is no late answer, also on a later line of that card.
@@ -65,11 +91,13 @@ status, answer, late answer or fault, a verdict on the review or on one attachme
 malformed line) is checked against the sources of the log, so a later line of the same record, and a
 read that stopped before it wrote the cursor, write nothing twice.
 `--budget <seconds>`: once it is spent the reader reads no further line, writes the cursor for the
-lines consumed and exits 0; each record it wrote is whole. The lines of every project that names the
+lines consumed and exits like any read; each record it wrote is whole. The reader reads every file whole,
+so a malformed line past the stop counts too. The lines of every project that names the
 root are read in one `seq` order, so the stop leaves no unread line below the cursor.
 
 `--data-dir` defaults to `PLANNOTATOR_DATA_DIR`, else `<home>/.plannotator`.
-Exit 0 done, 1 a format break, a malformed line, an unmatched answered card or a late answer that differs, 2 a wrong call: no run folder, or a `--data-dir` that does not exist.
+Exit 0 done, 1 a format break, a malformed line, an unmatched answered card, a late answer that differs or a
+record that the core refused, 2 a wrong call: no run folder, or a `--data-dir` that does not exist.
 No data folder by default (no `--data-dir`) is not a wrong call: with a linked thread the reader writes one
 `status` `off` with part `inbox` per run, prints `cursor <seq>` (the `seq` of `inbox-cursor.json`, or 0) and
 exits 0; with no linked thread it writes nothing.
@@ -78,6 +106,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -90,7 +119,7 @@ FILES = ("messages.jsonl", "questions.jsonl", "annotations.jsonl")
 KIND_OF_FILE = {"messages.jsonl": "message", "questions.jsonl": "question",
                 "annotations.jsonl": "annotation"}
 # Who writes each type of record the reader makes.
-BY = {"interaction": "owner", "answer": "owner", "artifact": "tool", "status": "tool"}
+BY = {"interaction": "owner", "answer": "owner", "confirm": "owner", "artifact": "tool", "status": "tool"}
 # The fields of the line and of its record that the reader relies on, by kind.
 RELIES_ON = {"message": (("id",), ("record", "thread_id")),
              "question": (("id",), ("record", "message_id"), ("record", "key"), ("record", "prompt")),
@@ -211,17 +240,48 @@ def settled(record):
     return label if isinstance(label, str) and label else None
 
 
-def sent_answer(record):
+class UnclearCard(Exception):
+    """A ticked card whose ticks name no clear set of boxes: the cause, in one line."""
+
+
+def card_labels(question):
+    """The labels of the boxes of a card (a question of the kind `multi`), or None for any other question."""
+    body = context_core.body_of(question)
+    if body.get("kind") != "multi":
+        return None
+    return context_core.group_labels(context_core.types()["question"]["fields"]["choice"], body.get("choice"))
+
+
+def card_picks(selected, labels):
+    """The `picks` of a ticked card: the ticked labels in the order of the boxes, or `None of these` alone.
+
+    Raises UnclearCard for a ticked label that is no box, and for `None of these` beside a box."""
+    none = context_core.types()["question"]["fields"]["choice"]["label_rules"]["reserved"]
+    stray = [label for label in selected if label != none and label not in labels]
+    if stray:
+        raise UnclearCard("the ticks of the card name %s, which no box of the card holds; its boxes are: %s" % (
+            ", ".join(repr(label) for label in stray), "; ".join(repr(label) for label in labels)))
+    if none in selected and len(selected) > 1:
+        raise UnclearCard("the ticks of the card hold %r beside a box" % none)
+    return [none] if none in selected else [label for label in labels if label in selected]
+
+
+def sent_answer(record, labels=None):
     """The body of the answer record of a question line whose answer was sent, else None.
 
-    A pick that is saved and not sent (`sent_reply_id` null) and a skipped question give None."""
+    A pick that is saved and not sent (`sent_reply_id` null) and a skipped question give None. The ticks
+    of a card (`labels` are its boxes) are its `picks`, in the order of the boxes (UnclearCard when they
+    are not a clear set); any other ticks are the `choice`. The owner's own words are `other`, and the
+    owner's note is `note` and `quote`, never `why`."""
     answer = record.get("answer")
     if not isinstance(answer, dict) or not record.get("sent_reply_id") or answer.get("skipped"):
         return None
     body = {}
     picked = [label for label in answer.get("selected") or [] if isinstance(label, str) and label]
     words = answer.get("other") or answer.get("text")
-    if picked:
+    if picked and labels is not None:
+        body["picks"] = card_picks(picked, labels)
+    elif picked:
         body["choice"] = ", ".join(picked)
     elif isinstance(words, str) and words:
         body["other"] = words
@@ -229,8 +289,55 @@ def sent_answer(record):
         return None
     note = answer.get("note")
     if isinstance(note, str) and note:
-        body["why"] = note
+        body["note"] = note
         body["quote"] = note
+    return body
+
+
+def pick_of(body):
+    """What an answer body picked, to compare two answers: the set of the picks of a card, else the label or words."""
+    if body.get("picks"):
+        return frozenset(body["picks"])
+    return body.get("choice") or body.get("other")
+
+
+def shown(pick):
+    """A pick as text: the picks of a card with `; ` between two."""
+    return "; ".join(sorted(pick)) if isinstance(pick, frozenset) else str(pick)
+
+
+PROPOSAL_TYPES = ("want", "like", "correction", "decision", "claim")
+
+
+def batch_first_line(proposal):
+    """The normalized first line of the batch card of a proposal, as `context-print batch` prints it."""
+    body = proposal.get("body") or {}
+    return context_core.first_line_key(context_core.batch_first_line(body.get("type", ""), body.get("summary")))
+
+
+def named_type(words):
+    """The one proposal type that the owner's words name, else None (no type, or more than one)."""
+    found = {t for t in PROPOSAL_TYPES if re.search(r"\b%s\b" % t, words.lower())}
+    return found.pop() if len(found) == 1 else None
+
+
+def batch_confirm(answer):
+    """The body of the `confirm` that the sent answer body of a batch card gives: the pick gives `keep` and
+    `output`; the owner's own words give `keep` true, the words as `why` and the type they name."""
+    pick = answer.get("choice")
+    if pick in context_core.BATCH_PICKS:
+        output = context_core.BATCH_PICKS[pick]
+        body = {"keep": output is not None}
+        if output is not None:
+            body["output"] = output
+        if answer.get("note"):
+            body["why"] = answer["note"]
+        return body
+    words = answer.get("other") or pick
+    body = {"keep": True, "why": words}
+    kind = named_type(words)
+    if kind:
+        body["type"] = kind
     return body
 
 
@@ -279,6 +386,53 @@ def verdict_bodies(record):
             and attached.get("attachment_id"):
         found.append({"kind": "verdict", "of": attached["attachment_id"], "verdict": attached["verdict"]})
     return found
+
+
+def message_hand_over(record, ident):
+    """The `(source, author, text)` of a message record for the artifact extractor, or None when it has no text.
+
+    The text is the subject and the body; the author is `owner` for a message of a person and `agent` otherwise."""
+    text = "\n".join(part for part in (record.get("subject"), record.get("body"))
+                     if isinstance(part, str) and part)
+    if not text:
+        return None
+    kind = (record.get("author") or {}).get("kind") if isinstance(record.get("author"), dict) else None
+    return ("inbox:%s" % ident, "owner" if kind == "person" else "agent", text)
+
+
+def kept_hand_overs(run, kept):
+    """The `(hand-overs, gone)` of the message ids `kept` from the earlier read: the hand-overs from the newest
+    line of each in the files of the run folder's `inbox/`, and `gone`, the kept ids with no line there. A line
+    with no text gives no hand-over. With nothing kept no file is read."""
+    if not kept:
+        return [], []
+    newest = {}
+    folder = os.path.join(run, "inbox")
+    for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+        try:
+            with open(os.path.join(folder, name), "rb") as f:
+                data = f.read()
+        except OSError:
+            continue
+        for raw in data.split(b"\n"):
+            try:
+                parsed = json.loads(raw)
+            except ValueError:
+                continue
+            if isinstance(parsed, dict) and parsed.get("kind") == "message" and parsed.get("id") in kept \
+                    and isinstance(parsed.get("seq"), int) and isinstance(parsed.get("record"), dict) \
+                    and parsed["seq"] >= newest.get(parsed["id"], (-1, None))[0]:
+                newest[parsed["id"]] = (parsed["seq"], parsed["record"])
+    found = []
+    gone = []
+    for ident in kept:
+        if ident not in newest:
+            gone.append(ident)
+            continue
+        item = message_hand_over(newest[ident][1], ident)
+        if item is not None:
+            found.append(item)
+    return found, gone
 
 
 def write_atomic(path, text):
@@ -375,6 +529,12 @@ def read(args):
         ask = (r.get("body") or {}).get("ask") if r.get("type") == "question" else None
         if isinstance(ask, str):
             known_lines[context_core.first_line_key(ask)] = r["id"]
+    # The batch cards of the run: first line -> its newest proposal, and the proposals that still wait.
+    proposal_lines = {}
+    for r in records:
+        if r.get("type") == "proposal":
+            proposal_lines[batch_first_line(r)] = r["id"]
+    still_waiting = set(context_core.replay(records).waiting)
     chat_answers = {}  # question id -> its newest answer record, or the answer this read queued
     for r in records:
         if r.get("type") == "answer":
@@ -386,16 +546,17 @@ def read(args):
             if isinstance(r.get("source"), str) and r["source"].startswith("inbox:")
             and isinstance(r.get("type"), str)}
 
-    def queue(type_, source, body, about=(), annotation=None, late=None, settles=None):
+    def queue(type_, source, body, about=(), annotation=None, late=None, settles=None, by=None):
         key = dedupe_key(type_, source, body)
         if key not in done:
             done.add(key)
             pending.append({"type": type_, "source": source, "body": body, "about": list(about),
-                            "annotation": annotation, "late": late, "settles": settles})
+                            "annotation": annotation, "late": late, "settles": settles, "by": by})
 
     removed = {}
     thread_of = {}
     raw_by_thread = {}
+    handed = []  # (source, author, text) of each new message of a linked thread, for the artifact extractor
     for _, found, _ in loaded:
         sizes.update(found)
     for seq, raw, parsed, name in every_line:
@@ -421,24 +582,45 @@ def read(args):
         if parsed.get("kind") == "question" and writable and thread in threads:
             match = open_by_line.get(context_core.first_line_key(record.get("prompt", "")))
             line = context_core.first_line_key(record.get("prompt", ""))
-            body = sent_answer(record)
+            # The card is read as the question it names reads it (the open question, else the newest one of its
+            # first line that the run settled): a card of boxes gives `picks`, compared as a set. Ticks that are
+            # no clear set leave an open card open with a fault; on a settled question they stay as ticked and
+            # differ from its answer.
+            target = match if match is not None else known_lines.get(line)
+            labels = card_labels(by_id[target]) if target in by_id else None
+            try:
+                body = sent_answer(record, labels)
+                unclear = None
+            except UnclearCard as error:
+                unclear = str(error)
+                body = sent_answer(record, None) if match is None else None
             if match is not None:
                 queue("status", source, {"state": "sent", "ref": ident}, about=[match])
-                if body is not None:
+                if unclear is not None:
+                    # An unclear card stays open: a fault names it, and no answer is written.
+                    queue("status", source, {"state": "fault", "part": "inbox", "card": ident,
+                                             "why": "card %s: %s" % (ident, unclear)}, about=[match])
+                elif body is not None:
                     # This card's answer settles the question for the rest of the read: a later card
                     # of the same first line is a late answer, as it is over two reads.
                     queued = {"id": None, "body": body}
                     queue("answer", source, body, about=[match], settles=queued)
                     chat_answers[match] = queued
                     del open_by_line[line]
+            elif line in proposal_lines:
+                # A batch card is matched, never a fault: its answer is the owner's word on a proposal.
+                target = proposal_lines[line]
+                if body is not None and target in still_waiting:
+                    still_waiting.discard(target)
+                    queue("confirm", source, batch_confirm(body), about=[target])
             elif body is not None and line not in known_lines:
                 queue("status", source, {"state": "fault", "part": "inbox", "card": ident})
             elif body is not None and ("answer", None, "inbox:" + ident, None) not in done:
                 # The card's question was settled, and not by this card's own answer: a late answer.
-                pick = body.get("choice") or body.get("other")
-                late = {"kind": "late-answer", "of": ident, "pick": pick}
-                if body.get("why"):
-                    late["text"] = body["why"]
+                pick = pick_of(body)
+                late = {"kind": "late-answer", "of": ident, "pick": shown(pick)}
+                if body.get("note"):
+                    late["text"] = body["note"]
                 queue("interaction", source, late, about=[known_lines[line]],
                       late=(known_lines[line], ident, pick))
         if thread in threads:
@@ -448,6 +630,9 @@ def read(args):
             if writable and label is not None:
                 queue("interaction", source, {"kind": "reaction", "of": ident, "reaction": label})
             if parsed.get("kind") == "message" and writable:
+                item = message_hand_over(record, ident)
+                if item is not None:
+                    handed.append(item)
                 for attached, _, body in attachment_bodies(record):
                     queue("artifact", "inbox:%s/%s#%d" % (ident, attached, seq), body)
                 for body in verdict_bodies(record):
@@ -483,7 +668,7 @@ def read(args):
     for item in pending:
         if item["annotation"] is not None and removed.get(item["annotation"]):
             continue
-        made = context_core.append(run, item["type"], item["body"], by=BY[item["type"]],
+        made = context_core.append(run, item["type"], item["body"], by=item["by"] or BY[item["type"]],
                                    source=item["source"], about=item["about"])
         written.append(" ".join(part for part in (made["id"], item["type"],
                                                   item["body"].get("kind") or item["body"].get("state")) if part))
@@ -495,14 +680,14 @@ def read(args):
         if item["late"] is not None:
             question, card, pick = item["late"]
             settled_answer = chat_answers.get(question)
-            settled_pick = ((settled_answer or {}).get("body") or {}).get("choice") \
-                or ((settled_answer or {}).get("body") or {}).get("other")
+            settled_pick = pick_of((settled_answer or {}).get("body") or {})
             if settled_answer is None or settled_pick != pick:
                 if settled_answer is None:
-                    why = "late answer %s on card %s (%s); the question holds no answer" % (made["id"], card, pick)
+                    why = "late answer %s on card %s (%s); the question holds no answer" % (
+                        made["id"], card, shown(pick))
                 else:
                     why = "late answer %s on card %s (%s) differs from answer %s (%s)" % (
-                        made["id"], card, pick, settled_answer["id"], settled_pick)
+                        made["id"], card, shown(pick), settled_answer["id"], shown(settled_pick))
                 fault = context_core.append(
                     run, "status", {"state": "fault", "part": "inbox", "card": card, "why": why},
                     by="tool", source=item["source"],
@@ -510,9 +695,55 @@ def read(args):
                 written.append("%s status fault" % fault["id"])
                 faulted.append(why)
 
+    # The messages kept by an earlier read go to the artifact extractor first, then each new message. The extractor
+    # writes one record for each location and source, so a later snapshot of a message or a read from the start
+    # writes nothing twice. A scan starts only while the budget is not spent; the ids not handed over are kept.
+    kept = previous.get("unscanned") if isinstance(previous.get("unscanned"), list) else []
+    waiting = []
+    kept_items, gone = kept_hand_overs(run, [ident for ident in kept if isinstance(ident, str)])
+    for ident in gone:
+        # A kept message whose line is gone from the run folder is a fault, once: its id leaves the kept list, and
+        # the one dedupe stops a second fault when a read starts again from the same cursor.
+        key = dedupe_key("status", "inbox:%s" % ident, {"state": "fault"})
+        if key in done:
+            continue
+        done.add(key)
+        fault = context_core.append(
+            run, "status", {"state": "fault", "part": "inbox", "ref": ident,
+                            "why": "the line of kept message %s is gone from the run folder's inbox" % ident},
+            by="tool", source="inbox:%s" % ident)
+        written.append("%s status fault" % fault["id"])
+    for item in kept_items + handed:
+        if item[0] not in (other[0] for other in waiting):
+            waiting.append(item)
+    unscanned = []
+    for source, author, text in waiting:
+        if args.budget is not None and time.monotonic() - started >= args.budget:
+            unscanned.append(source[len("inbox:"):])
+            continue
+        done_scan = subprocess.run(
+            [sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "context-artifacts.py"),
+             "scan", "--run", run, "--source", source, "--author", author, "--no-stamp"],
+            input=text, capture_output=True, text=True)
+        written.extend(line for line in done_scan.stdout.splitlines() if line)
+        if done_scan.returncode == 0:
+            continue
+        # A failed scan is a fault, once for each message, and it does not fail the read; the record lines that it
+        # printed before it failed are printed beside the fault.
+        key = dedupe_key("status", source, {"state": "fault"})
+        if key not in done:
+            done.add(key)
+            fault = context_core.append(
+                run, "status", {"state": "fault", "part": "inbox", "ref": source[len("inbox:"):],
+                                "why": "the artifact scan of message %s exited %d"
+                                % (source[len("inbox:"):], done_scan.returncode)},
+                by="tool", source=source)
+            written.append("%s status fault" % fault["id"])
+
     version = load_json(os.path.join(data, "inbox", "inbox.json"), {}).get("version")
     write_atomic(cursor_path, json.dumps(
-        {"seq": newest, "seq_floor": seq_file.get("seq"), "sizes": sizes, "version": version},
+        {"seq": newest, "seq_floor": seq_file.get("seq"), "sizes": sizes, "version": version,
+         "unscanned": unscanned},
         indent=2) + "\n")
     for line in written:
         print(line)
