@@ -94,13 +94,13 @@ It runs in every phase (owner).
 
 | Phase | What comes up | How it is captured |
 | --- | --- | --- |
-| Idea | Answers to the grill, terms, checked facts, comments at the plan gate | The question ledger and the gate record, as today |
+| Idea | Answers to the grill, terms, checked facts, comments at the plan gate | The context log of the run (it replaced the question ledger) and the gate record |
 | Build | The owner's words between slices, a stop for trouble, the reason of a fix round | New: a record per message |
 | Verify | Findings, an accepted risk | New: a record per finding |
 | Ship | The owner's comments at the result gate, the owner's last changes | New: a record per change asked for |
 
 - **Asked inputs** are captured by skill text: the skill writes the record before it shows the
-  question, as the ledger does today.
+  question, as the context log does today.
 - **Unasked inputs** are captured by a hook on every message of the owner (agent). A small model
   reads the message and answers one question: does it hold a decision, a like or a correction
   that reaches past this one task? On yes, the hook writes the record.
@@ -271,7 +271,7 @@ compared with the rules near it. A rule is retired, never deleted.
 
 | Part | State |
 | --- | --- |
-| The question ledger, in the Idea phase | Built |
+| The context log (it replaced the question ledger), in every phase | Built |
 | Captures of terms and decision records, written by the write stage of the Idea phase | Built |
 | The tests for what a decision record is | Built |
 | Rules of a repo in its guide, read by the code review | Built, prose only |

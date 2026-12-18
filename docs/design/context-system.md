@@ -265,9 +265,8 @@ The repo is public. Owner messages, transcripts and attachments hold private tex
 ## The parts
 
 Each part is one command file in `skills/context/`, beside the core package `context_core/` and the
-skill text `SKILL.md` (which change 6 adds; until then the folder holds no `SKILL.md`, and the tree
-check counts it among the folders of `skills/` as neither a skill nor a step command). All commands share the core, so the record form cannot drift between them.
-The old `skills/ledger/` stays untouched until change 6 removes it.
+skill text `SKILL.md` (which change 6 added). All commands share the core, so the record form cannot drift between them.
+Change 6 removed the old `skills/ledger/`.
 
 The parts, by the names that the seam map of each change uses in its first cell and on each `Seam:`
 line, word for word:
@@ -496,8 +495,8 @@ no prompt hook; the turn-end reader still records its answers, and the proposer 
 hook adds about 2 seconds when it waits on a model, so the model call runs only in the `async` hook.
 agy has no tested hook path: in agy the context system runs only by skill text.
 
-`hooks/compaction.py` stays a separate hook. It finds its run by `run.yaml` today, and change 6
-rewires it to find the run by the log.
+`hooks/compaction.py` stays a separate hook. It used to find its run by `run.yaml`; change 6
+rewired it to find the run by the log.
 
 **Tested through.** Each hook script fed the stdin JSON fixtures recorded in the hooks prototype,
 including message text with shell characters; plus one live headless trial at verify.
@@ -699,8 +698,8 @@ confirmed records and writes the drafts into the run folder.
 ### The compaction hook
 
 **What it does.** `hooks/compaction.py` saves the summary of a compaction in the run folder and tells
-the session after it what to read again. It stays a separate hook beside the capture hooks. Today it
-finds its run by `run.yaml`; change 6 rewires it to find the run whose log holds the newest `event`
+the session after it what to read again. It stays a separate hook beside the capture hooks. It used to
+find its run by `run.yaml`; change 6 rewired it to find the run whose log holds the newest `event`
 that names the session, and its text after a compaction names `context-print resume`.
 
 **When it runs.** On `PreCompact`, `PostCompact` and a `SessionStart` after a compaction, as today.
