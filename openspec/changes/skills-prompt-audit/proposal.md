@@ -47,6 +47,7 @@ Out of scope:
 
 ### Modified Capabilities
 
+- `context-skills`: two requirements that say which file holds a rule now name the new files: the plan gate reads the decisions print in `PLAN-GATE.md`, and the build checks the claims in `BEFORE-FIRST-SLICE.md`.
 - `tree-check`: the tree check prints the size of each large `SKILL.md` and fails nothing for it, takes `REFINE.md` as a file of the folder of the idea command, and takes `FAILURES.md` as a file of the folder of the ship command, which until now held `SKILL.md` and no other file.
 
 ## Impact

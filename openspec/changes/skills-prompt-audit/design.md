@@ -15,6 +15,7 @@ The ship command runs four stages in every run. In the stages Push and checks an
 The tree check, `maintainer/check_tree.py`, is the check command of this repo. It prints one line for each check and one summary line, and it exits 1 only when a check fails. Two rules of the repo shape this change:
 
 - The suite holds no test that searches the prose of a Markdown file, and the tree check fails on no wording, except the four names of the old ledger tool (check j). So no test proves where a sentence of a skill stands, and no moved text may name `ledger.py`, `questions.yaml`, `run.yaml` or `idea-to-code:ledger`.
+- Two requirements of the `context-skills` spec name the file that holds a rule: the plan gate reads the decisions print in `skills/owner-gate/SKILL.md`, and the build checks the claims in `skills/slice-build/SKILL.md`. This change modifies both to name the new files, `PLAN-GATE.md` and `BEFORE-FIRST-SLICE.md`.
 - The folder of a step command may hold only the files that a list of the tree check names. For the idea command these are `SKILL.md`, `LEVELS.md`, `WRITE.md` and `SECTIONS.md`. The ship command may hold `SKILL.md` alone, and a requirement of the `tree-check` spec says so; this change modifies that requirement.
 
 One hard limit exists already: the Antigravity validator warns when the body of a `SKILL.md` is over 24,000 bytes, because the harness loads only the first 24,000, and the tree check fails on that warning. The size line of this change is an early note below that limit. The body of `slice-build` stands 75 bytes under it. Every skill file of this change holds one byte for each character.
@@ -187,7 +188,7 @@ Done when: `skills/idea/REFINE.md` holds the rules of a refine, `skills/idea/SKI
 Evidence: none
 
 ### S4: The owner-gate skill gets a file for each gate
-Delivers: A session at the plan gate; A session at the result gate; A session at the build check or the push check; No rule of a gate is lost; A pointer to a moved section of the owner-gate skill
+Delivers: A session at the plan gate; A session at the result gate; The plan gate reads the decisions print; The owner corrects a critical mark; A session at the build check or the push check; No rule of a gate is lost; A pointer to a moved section of the owner-gate skill
 Seam: The text of the owner-gate skill
 May affect: none
 Depends on: S1
@@ -195,7 +196,7 @@ Done when: `skills/owner-gate/` holds `SKILL.md`, `PLAN-GATE.md` and `RESULT-GAT
 Evidence: evidence/01-skill-size-guidance/README.md (outside tool: Anthropic's documentation says to link each reference file directly from `SKILL.md`)
 
 ### S5: The slice-build skill gets a file for the start and one for the end of a build
-Delivers: A build reads the start and the end of a build; A fix round reads neither; No rule of the start or the end of a build is lost; A pointer to a moved section of the slice-build skill
+Delivers: A build reads the start and the end of a build; A fix round reads neither; The first slice waits for the check; A claim that changed; No rule of the start or the end of a build is lost; A pointer to a moved section of the slice-build skill
 Seam: The text of the slice-build skill
 May affect: none
 Depends on: S1

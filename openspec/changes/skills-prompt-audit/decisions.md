@@ -201,6 +201,7 @@ No behaviour of this change is marked as critical.
 | Which part of the setup skill does a run not always need? | The path of a workspace, in a file of its own | agent |
 | Which part of the ship command does a run not always need? | What follows a tool answer other than clean, green or none: the conflict, red, running and exit 2 roads, and After the archive commit | agent |
 | How is the owner-gate skill divided into files? | SKILL.md keeps what every load needs, and one file for each gate holds the whole procedure of that gate, from the check of its criteria to the owner's answer | agent |
+| How do the two context-skills requirements follow the move? | Modify the two requirements to read the new files | owner |
 
 ### Where do the rules of a refine go?
 
@@ -306,6 +307,18 @@ No behaviour of this change is marked as critical.
 
 - SKILL.md keeps the numbered steps, and each step points into a file of the gate for its own sentences: A session would jump between two files inside one numbered procedure, and could miss a step
 - One reference file holds the details of both gates: A session at one gate would still read the rules of the other gate, which is what the split is to save
+
+---
+
+### How do the two context-skills requirements follow the move?
+
+> Modify the two requirements to read the new files
+
+**Why:** 
+
+**Not chosen:**
+
+- Keep those rules in SKILL.md: Splits the procedure of the plan gate and the start of a build between two files, against the decisions of the plan
 
 ## Program design
 
