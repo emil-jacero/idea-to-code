@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""A stand-in for the script command of Plannotator, for the tests of context-send. It reaches no Inbox.
+
+The tests name it by CONTEXT_PLANNOTATOR as several words, which the command splits and runs with no shell:
+
+    <python> <this file> <state folder>
+
+and the command adds the words of its own call, `inbox call send_message -`. Each call appends one JSON line
+{"argv": [...], "stdin": "..."} to `<state folder>/calls.jsonl` before it answers: `argv` holds the words
+after the state folder, `stdin` the whole of its standard input. Then it answers from
+`<state folder>/answer.json`, which the test writes, in the form of
+openspec/changes/message-tool/evidence/plannotator-script-command/help.md:
+
+    {"result": {...}}                                  prints the result as one JSON value and exits 0
+    {"exit": 1, "code": "<code>", "message": "<text>"}  prints nothing on standard output, `<code>: <text>`
+                                                        on standard error, and exits with that code (1 or 2)
+
+With no answer file it says so on standard error and exits 2, so a test that forgot to set the answer fails.
+"""
+import json
+import os
+import sys
+
+
+def answer(words):
+    if not words:
+        print("usage_error: the stand-in needs its state folder first", file=sys.stderr)
+        return 2
+    state, argv = words[0], words[1:]
+    text = sys.stdin.read()
+    with open(os.path.join(state, "calls.jsonl"), "a", encoding="utf-8") as f:
+        f.write(json.dumps({"argv": argv, "stdin": text}) + "\n")
+    try:
+        with open(os.path.join(state, "answer.json"), encoding="utf-8") as f:
+            given = json.load(f)
+    except OSError:
+        print("usage_error: the stand-in has no answer file in %s" % state, file=sys.stderr)
+        return 2
+    code = given.get("exit", 0)
+    if code != 0:
+        print("%s: %s" % (given.get("code", "refused"), given.get("message", "")), file=sys.stderr)
+        return code
+    print(json.dumps(given["result"]))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(answer(sys.argv[1:]))
