@@ -462,3 +462,43 @@ Check command: python3 -I -B maintainer/check_tree.py, passed at each code commi
 | Code | 292.7 |
 | Whole suite and docs | 268.4 |
 | Whole suite and docs | 274.5 |
+
+## Fix round
+
+Round 1 of the verify run, after pass 1 (full, 5aa7603..ac9f66f). Base: origin/context-leads.
+
+| Finding | Check | Route | Outcome |
+|---|---|---|---|
+| F14 | code_review | test-first | fixed in d03fd82: verify's lead note passes `--read-at` |
+| F15 | code_review | test-first | fixed in d03fd82: the lead type has `read_at`, printed by `context-print resume` |
+| F17 | decisions | docs | fixed in f1ea733: task 11.1 and the Done when of S11 follow the owner's answer |
+| F19 | docs | docs | fixed in f1ea733 |
+| F20 | docs | docs | fixed in f1ea733 |
+| F24 | unasked | owner, then test-first | fixed in d03fd82: a question answered by the agent becomes a question and an answer |
+| F25 | openspec | docs | fixed in f1ea733 |
+| F26 | openspec | owner, then docs | fixed in f1ea733: the two events not shown are recorded, with the log check |
+| F29 | test_lock | owner | answered: keep the deletion |
+| F30 to F33 | scenario_line | test-first | fixed in a84fc8f: each test names its scenario |
+| F34 | retired_name | docs | fixed in f1ea733 |
+| F35 | retired_name | docs | fixed in f1ea733 |
+
+Commits of the round:
+
+- a84fc8f test(context): cover the agent answer and the commit of a lead (Tests-For: verify)
+- d03fd82 fix(context): convert an agent answer and name the commit of a lead
+- f1ea733 docs(context): correct the stale ledger text and record the trial log
+
+Questions to the owner, all three answered with the recommended option: keep the deletion of the old ledger's tests (q112), follow the spec for a question answered by the agent (q113), record the two hook events not shown and add the log check (q114).
+
+Assumptions of the writers: the commit field of a lead is named `read_at`, as on a claim; a lead with a line and no `read_at` is still accepted, as the scenario "A lead is added" gives; the old `doubt` of a question answered by the agent goes into the answer's note.
+
+Leads: the checks step of Ship reads checks only through `gh`, so with a remote that is not on GitHub it stops on a question (seen in the trial); an open question that carries a `doubt` still drops it at the conversion.
+
+The whole suite passed after the fix commit and after the docs commit: 62 passed, 0 failed. The check passed before each commit: 11 checks, 0 failed.
+
+Project rules: i2c.yaml repo.rules.commit, AGENTS.md ## Text rules
+Check command: runner.py run check, passed
+
+### Answers
+
+- Answer: lock | 54fa41f46b7707936c3e7171feaeeb10123c85c9 | keep | maintainer/test_ledger.py, maintainer/test_ledger_card.py, maintainer/test_ledger_inbox.py, maintainer/test_ledger_skill.py | 2026-12-18T09:17Z
