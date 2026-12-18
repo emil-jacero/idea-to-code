@@ -1527,10 +1527,13 @@ class StageBase(SayBase):
         self.assertEqual(labels, list(stages), diagram)
         before = stages[:stages.index(current)]
         after = stages[stages.index(current) + 1:]
-        done_marks = {marks[s] for s in before}
-        self.assertEqual(len(done_marks), 1, "the stages before %s are not marked alike:\n%s" % (current, diagram))
-        done_mark = done_marks.pop()
-        self.assertTrue(done_mark, "the stages before %s hold no mark:\n%s" % (current, diagram))
+        done_mark = frozenset()  # the first stage of a phase has no stage before it to mark as done
+        if before:
+            done_marks = {marks[s] for s in before}
+            self.assertEqual(len(done_marks), 1,
+                             "the stages before %s are not marked alike:\n%s" % (current, diagram))
+            done_mark = done_marks.pop()
+            self.assertTrue(done_mark, "the stages before %s hold no mark:\n%s" % (current, diagram))
         self.assertTrue(marks[current], "%s holds no mark:\n%s" % (current, diagram))
         self.assertNotEqual(marks[current], done_mark, "%s is marked as a stage done:\n%s" % (current, diagram))
         for stage in after:
@@ -2212,6 +2215,250 @@ class AllThreeFoldsTest(FoldBase):
         # slices of fifty tasks, ten done with twenty boxes and one more box ticked in the slice in work.
         done = self.build_of(self.TWENTY, "S11")
         self.assertIn("S10 of 20 done · 21/50 tasks", self.note_of(done, "Build: S1 to S10"))
+
+
+
+# Slice S6 of message-tool: the openers of build, verify and Ship. Expected values come from the delta spec
+# context-send of the change (A stage opener goes out where the phase has one: Intake of the build,
+# Mechanical checks of verify and Final review of Ship; The command builds the checklist of the thread), from
+# the delta specs slice-build, verify-passes and ship-phase (the scenarios that the command can show), and
+# from the block The send command of the interface sheet. The stages of each phase are those of
+# docs/reference/README.md, The phases and their stages, in the order of the type file of the stage record.
+#
+# Assumptions:
+# - The marks of a diagram are read as the tests of S4 read them. Intake of the build and Final review of
+#   Ship are the first stage of their phase, so no stage is marked as done: the test asks that the current
+#   stage holds a mark and that no later stage shares it.
+# - The runs of these tests hold the events of a run that went through the phases before: `ended` of each
+#   phase before the newest `started` one, as the step commands write them.
+# - A second pass of verify is a second `stage "Mechanical checks"` after the stages of the first pass and a
+#   `stage "Fix round"`, which the setup writes with `context-record add`.
+# - "Ship opens before the review" is shown by the command as far as a seam reaches: the opener of Final
+#   review goes to the thread of a run whose verify ended, and the command exits at once. That the session
+#   sends it before it submits the guided review is a rule of skill text (seam map).
+VERIFY_STAGES = ("Intake", "Mechanical checks", "Reading checks", "Report and verdict", "Fix round")
+SHIP_STAGES = ("Final review", "Push and checks", "Archive", "Ready and merge")
+SECOND_PASS_MESSAGE = "msg_01HXSTAGESECONDPASS00000"
+REVIEW_WORDS = ("The final review of the camera trap follows in this thread: six slices, one chapter each.\n")
+
+
+class OpenerOfAPhaseBase(ChecklistBase):
+    def phase_started(self, step):
+        """A run with a thread whose phases before `step` ended and whose `step` started, the stand-in set
+        to take one message as STAGE_MESSAGE."""
+        self.stage_ready()
+        for before, after in (("idea", "build"), ("build", "verify"), ("verify", "ship")):
+            self.event("ended", before)
+            self.event("started", after)
+            if after == step:
+                return
+        raise AssertionError("no phase %r" % step)
+
+    def assert_sends_nothing(self, name):
+        """`stage <name>` writes its record in the phase of the run, calls no Plannotator, and prints the
+        word `stage` and the id of the record alone."""
+        done = self.stage(name)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        record = self.one_stage_record()
+        self.assertEqual(record["body"].get("name"), name)
+        self.assert_not_called()
+        self.assertEqual(done.stdout.splitlines(), ["stage %s" % record["id"]])
+
+
+class BuildOpensTest(OpenerOfAPhaseBase):
+    def test_plannotator_received_one_opener_with_the_six_stages_of_the_build_and_intake_current(self):
+        # Scenario: The build opens
+        # Fails when: `stage Intake` in a run whose newest `started` event has the step `build` sends no
+        # opener, more than one message, or an opener whose diagram does not hold the six stages of the build
+        # in order with Intake marked as current.
+        self.phase_started("build")
+        done = self.stage("Intake")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assert_marked(self.opener_body(done), BUILD_STAGES, "Intake")
+
+    def test_one_line_names_stage_the_message_and_the_record_of_the_build(self):
+        # Scenario: The build opens
+        # Fails when: the record of `stage Intake` does not stand in the phase `build`, or standard output
+        # is not one line of the word `stage`, the message id of the opener and the id of the record.
+        self.phase_started("build")
+        done = self.stage("Intake")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        record = self.one_stage_record()
+        self.assertEqual((record["body"].get("name"), record["phase"]), ("Intake", "build"))
+        self.assertEqual([ln.split() for ln in done.stdout.splitlines()],
+                         [["stage", STAGE_MESSAGE, record["id"]]])
+
+    def test_the_opener_of_the_build_goes_to_the_thread_of_the_run(self):
+        # Scenario: The build opens
+        # Fails when: the opener of the build with no `--reply-to` names another thread than that of the
+        # newest `thread` event of the run, or is not sent at all.
+        self.phase_started("build")
+        done = self.stage("Intake")
+        self.opener_body(done)
+        self.assertEqual(self.sent_json(self.calls()[0]).get("reply_to"), THREAD)
+
+    def test_the_opener_of_a_build_of_four_slices_carries_seven_steps(self):
+        # Scenario: The first stage of a build
+        # Fails when: the opener that `stage Intake` sends in the build of a change with four slices is not
+        # sent, or its checklist is not `Idea` done, `Build: S1` to `Build: S4` to do, and `Verify` and
+        # `Ship` to do, in that order.
+        self.phase_started("build")
+        self.change_folder([(0, 3)] * 4)
+        self.assert_steps(self.stage("Intake"), [("Idea", "done"), ("Build: S1", "todo"), ("Build: S2", "todo"),
+                                                 ("Build: S3", "todo"), ("Build: S4", "todo"),
+                                                 ("Verify", "todo"), ("Ship", "todo")])
+
+    def test_set_up_after_intake_of_the_build_sends_nothing(self):
+        # Scenario: The build opens (guard: the edge after Intake, the one stage of the build with an
+        # opener; the code before S6 sends nothing at any stage of the build and must keep that here)
+        # Fails when: `stage Set-up` in the build sends a message, writes no record, or prints more than
+        # the word `stage` and the id of the record.
+        self.phase_started("build")
+        self.assert_sends_nothing("Set-up")
+
+    def test_intake_of_the_idea_phase_sends_nothing(self):
+        # Scenario: The build opens (guard: the opener is Intake of the build, not every stage named Intake;
+        # the code before S6 sends nothing at Intake of the Idea phase and must keep that)
+        # Fails when: `stage Intake` in a run whose newest `started` event has the step `idea` sends an
+        # opener.
+        self.stage_ready()
+        self.assert_sends_nothing("Intake")
+
+
+class PassOfVerifyOpensTest(OpenerOfAPhaseBase):
+    def two_passes(self):
+        """Two passes of verify: `stage "Mechanical checks"`, the other stages of the first pass and a fix
+        round, then `stage "Mechanical checks"` again, with SECOND_PASS_MESSAGE as the second message id.
+        Returns the two results."""
+        self.phase_started("verify")
+        self.stage_record("Intake")
+        first = self.stage("Mechanical checks")
+        for name in ("Reading checks", "Report and verdict", "Fix round"):
+            self.stage_record(name)
+        self.answer({"result": result([], message=SECOND_PASS_MESSAGE)})
+        return first, self.stage("Mechanical checks")
+
+    def test_two_passes_send_two_openers_with_the_five_stages_and_mechanical_checks_current(self):
+        # Scenario: A pass of verify opens
+        # Fails when: two runs of `stage "Mechanical checks"` in one verify run do not send two messages, or
+        # either opener lacks the five stages of verify in order with Intake marked as done and Mechanical
+        # checks as current.
+        first, second = self.two_passes()
+        self.assertEqual((first.returncode, second.returncode), (0, 0), first.stderr + second.stderr)
+        calls = self.calls()
+        self.assertEqual(len(calls), 2, first.stdout + second.stdout)
+        for call in calls:
+            self.assert_marked(self.sent_json(call)["body"], VERIFY_STAGES, "Mechanical checks")
+
+    def test_each_pass_prints_its_line_with_its_message_and_its_record(self):
+        # Scenario: A pass of verify opens
+        # Fails when: either run of `stage "Mechanical checks"` does not print one line of the word `stage`,
+        # the message id of its opener and the id of its own record in the phase `verify`.
+        first, second = self.two_passes()
+        records = [r for r in self.records("stage") if r["body"].get("name") == "Mechanical checks"]
+        self.assertEqual([r["phase"] for r in records], ["verify", "verify"], records)
+        self.assertEqual([ln.split() for ln in first.stdout.splitlines()],
+                         [["stage", STAGE_MESSAGE, records[0]["id"]]])
+        self.assertEqual([ln.split() for ln in second.stdout.splitlines()],
+                         [["stage", SECOND_PASS_MESSAGE, records[1]["id"]]])
+
+    def test_the_second_pass_after_a_fix_round_sends_a_second_opener_to_the_thread(self):
+        # Scenario: A second pass opens
+        # Fails when: `stage "Mechanical checks"` after a `stage "Fix round"` sends no second opener, or
+        # sends it to another thread than that of the run.
+        self.two_passes()
+        calls = self.calls()
+        self.assertEqual(len(calls), 2, calls)
+        self.assertEqual([self.sent_json(c).get("reply_to") for c in calls], [THREAD, THREAD])
+
+    def test_intake_of_verify_sends_nothing(self):
+        # Scenario: A pass of verify opens (guard: the edge before Mechanical checks; the code before S6
+        # sends nothing at any stage of verify and must keep that here)
+        # Fails when: `stage Intake` in verify sends a message, writes no record, or prints more than the
+        # word `stage` and the id of the record.
+        self.phase_started("verify")
+        self.assert_sends_nothing("Intake")
+
+    def test_reading_checks_after_mechanical_checks_sends_nothing(self):
+        # Scenario: A pass of verify opens (guard: the edge after Mechanical checks; the code before S6
+        # sends nothing at any stage of verify and must keep that here)
+        # Fails when: `stage "Reading checks"` in verify sends a message.
+        self.phase_started("verify")
+        self.assert_sends_nothing("Reading checks")
+
+
+class ShipOpensTest(OpenerOfAPhaseBase):
+    def test_plannotator_received_one_opener_with_the_four_stages_of_ship_and_final_review_current(self):
+        # Scenario: Ship opens
+        # Fails when: `stage "Final review"` in a run whose newest `started` event has the step `ship` sends
+        # no opener, more than one message, or an opener whose diagram does not hold the four stages of Ship
+        # in order with Final review marked as current.
+        self.phase_started("ship")
+        done = self.stage("Final review")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assert_marked(self.opener_body(done), SHIP_STAGES, "Final review")
+
+    def test_one_line_names_stage_the_message_and_the_record_of_ship(self):
+        # Scenario: Ship opens
+        # Fails when: the record of `stage "Final review"` does not stand in the phase `ship`, or standard
+        # output is not one line of the word `stage`, the message id of the opener and the id of the record.
+        self.phase_started("ship")
+        done = self.stage("Final review")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        record = self.one_stage_record()
+        self.assertEqual((record["body"].get("name"), record["phase"]), ("Final review", "ship"))
+        self.assertEqual([ln.split() for ln in done.stdout.splitlines()],
+                         [["stage", STAGE_MESSAGE, record["id"]]])
+
+    def test_the_words_of_the_file_follow_the_diagram_of_ship(self):
+        # Scenario: Ship opens (the requirement: the diagram, then the text of `--file` when given)
+        # Fails when: the opener of `stage "Final review" --file words.md` lacks the diagram of Ship or the
+        # text of words.md, or holds the text before the diagram.
+        self.phase_started("ship")
+        done = self.stage("Final review", "--file", self.note_file(REVIEW_WORDS, name="words.md"))
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        body = self.opener_body(done)
+        self.assert_marked(body, SHIP_STAGES, "Final review")
+        words = REVIEW_WORDS.strip()
+        self.assertIn(words, body)
+        fence = re.search(r"(?ms)^```mermaid[ \t]*\n.*?^```[ \t]*$", body)
+        self.assertLess(fence.end(), body.index(words), body)
+
+    def test_the_opener_of_ship_goes_to_the_thread_of_a_run_that_verify_passed(self):
+        # Scenario: Ship opens before the review (the part that the command shows: the opener reaches the
+        # thread of the run, and stops nothing)
+        # Fails when: in a run whose verify ended and whose Ship started, `stage "Final review"` sends no
+        # opener, sends it to another thread than that of the run, exits other than 0, or its checklist does
+        # not show `Verify` done and `Ship` doing.
+        self.phase_started("ship")
+        done = self.stage("Final review")
+        self.assert_steps(done, [("Idea", "done"), ("Build", "done"), ("Verify", "done"), ("Ship", "doing")])
+        self.assertEqual(self.sent_json(self.calls()[0]).get("reply_to"), THREAD)
+
+    def test_push_and_checks_after_final_review_sends_nothing(self):
+        # Scenario: Ship opens (guard: the edge after Final review, the one stage of Ship with an opener;
+        # the code before S6 sends nothing at any stage of Ship and must keep that here)
+        # Fails when: `stage "Push and checks"` in Ship sends a message.
+        self.phase_started("ship")
+        self.assert_sends_nothing("Push and checks")
+
+
+class ChecklistFollowsTheSliceTest(OpenerOfAPhaseBase):
+    def test_the_message_after_tests_first_of_s3_shows_build_s3_doing(self):
+        # Scenario: The checklist follows the slice (guard: S5 built the step of the slice from the newest
+        # `stage` record; S6 delivers the scenario for the call that the slice-build skill names, and the
+        # command must keep it)
+        # Fails when: after `context-send stage "Tests first" --slice S3` the next message of the run does
+        # not show `Build: S3` as `doing`, or the stage Tests first sends a message of its own.
+        self.phase_started("build")
+        self.change_folder([(3, 3), (2, 2), (0, 4), (0, 2)])
+        self.stage_record("Code", "S2")
+        staged = self.stage("Tests first", "--slice", "S3")
+        self.assertEqual(staged.returncode, 0, staged.stdout + staged.stderr)
+        self.answer({"result": result([], message=SAY_MESSAGE)})
+        done = self.say()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn(("Build: S3", "doing"), self.steps_of(done))
 
 
 if __name__ == "__main__":
