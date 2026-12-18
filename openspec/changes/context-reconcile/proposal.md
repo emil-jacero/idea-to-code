@@ -5,7 +5,7 @@ The context system is built beside the old question ledger, and nothing calls it
 ## What Changes
 
 - **BREAKING** The old tool `skills/ledger/` and its tests are removed. `ledger.py`, `questions.yaml` and `run.yaml` are no longer written; a run keeps `log.jsonl` in its run folder.
-- A converter, `context-convert`, turns the old ledger of each run at work into a log, once. Archived ledgers and the Inbox saves are not converted, and the old files stay as they were.
+- A converter, `context-convert`, turns an old ledger into a log, once; it is proven on copies and in a live trial in a scratch repo, and no run at work is converted in this change. Archived ledgers and the Inbox saves are not converted, and the old files stay as they were.
 - Every skill, command text, hook and doc moves to the new commands: the grilling and Idea files, the build and slice build, the owner gates, the Inbox skill, the chief of staff, research, prototype and domain modeling, and the reference docs. The ledger skill gives way to `idea-to-code:context`.
 - Verify keeps its finding records and the debt log as the Verify change built them: the debt log is the one list of leads. For each lead and each item outside the change that gets a debt entry, the session writes a note in the run's log, a `lead` record that names the entry, so that a resumed session and a later Analyse-and-Learn skill see it. The note has no state.
 - The lead list of change 5 goes: `context-print leads` with its cards and `docs/leads.md`, the states of a lead, the match of a lead card in the Inbox reader, and `context-output issue`. The resume print lists the notes.
@@ -57,4 +57,4 @@ Out of scope: any new record type or hook, and any command beyond what the old t
 
 - Files: `skills/ledger/` removed; `skills/context/` gains the converter and loses the lead list, the lead cards, their match in the Inbox reader and the issue text (`context-print.py`, `context-inbox.py`, `context-output.py`, the core and the type file `lead`); the files under `skills/grilling/`, `skills/idea/`, `skills/build/`, `skills/slice-build/`, `skills/verify/`, `skills/owner-gate/`, `skills/inbox/`, `skills/chief-of-staff/`, `skills/research/`, `skills/prototype/` and `skills/domain-modeling/`; the files under `skills/pr/`, `skills/debt/` and `skills/ship/`, and `skills/chief-of-staff/start_worker.py`; `hooks/compaction.py`; `skills/setup/` (step, guide section); `maintainer/check_tree.py` (the check of the old ledger tool); the tests under `maintainer/`; the docs under `docs/reference/`, `GLOSSARY.md` and `README.md`.
 - Config: a new config version and a record under `maintainer/fixtures/setup-version/`, as `AGENTS.md` asks.
-- Systems: the runs at work on the owner's machine get a `log.jsonl` in their run folders.
+- Systems: no run at work on the owner's machine is converted now; a run gets its `log.jsonl` later, when it resumes on the released plugin.

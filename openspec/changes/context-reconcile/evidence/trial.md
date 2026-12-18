@@ -7,7 +7,7 @@ Date: 2026-12-18. Two scratch repos (a tiny Python greeter, each with a local ba
 
 ## Verdicts
 
-A grill round: holds in part
+A grill round: holds in part (superseded below)
 An answer typed in the chat: holds
 A resumed session: holds
 The write stage prints the decisions: holds

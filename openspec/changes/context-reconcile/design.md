@@ -1,6 +1,6 @@
 ## Context
 
-The context system replaces the question ledger. Changes 1 to 5 built it beside the old ledger: the core, the record command, the prints, the Inbox reader, the hooks, the proposer, the search and the outputs. Nothing calls them yet. This change is the reconcile pass of the stack, built only after the Ship change is released: it moves every skill from the old tool to the new commands, converts the runs at work, ports the features that the Build, Verify and Ship changes added to the old tool in the meantime, removes the old tool, its tests and its specs, raises the config version for the capture key, and tries a whole run live.
+The context system replaces the question ledger. Changes 1 to 5 built it beside the old ledger: the core, the record command, the prints, the Inbox reader, the hooks, the proposer, the search and the outputs. Nothing calls them yet. This change is the reconcile pass of the stack, built only after the Ship change is released: it moves every skill from the old tool to the new commands, builds the converter and proves it on copies and in a live trial in a scratch repo (a run at work is converted later, when it resumes on the released plugin), ports the features that the Build, Verify and Ship changes added to the old tool in the meantime, removes the old tool, its tests and its specs, raises the config version for the capture key, and tries a whole run live.
 
 The old ledger is `skills/ledger/ledger.py` with `questions.yaml`, `run.yaml` and the `decisions.md` that it prints. About 26 files outside the tests name it (the consumer matrix in the evidence). The design of the whole system is `docs/design/context-system.md`; this change is its change 6.
 
@@ -12,7 +12,7 @@ The build stopped at S4 on a design flaw, and this plan is its refine. The plan 
 
 Goals:
 
-- Every run at work has a log, converted once from its old ledger; archived ledgers stay frozen.
+- The converter turns an old ledger into a log, once, proven on copies and in a live trial in a scratch repo; no run at work is converted in this change, a run is converted later when it resumes on the released plugin; archived ledgers stay frozen.
 - Every skill, hook and doc calls the new commands, and none calls `ledger.py`; a rule of the tree check keeps it so at every commit.
 - The name check, the thread, the part and the box of a pull request, which the PR rewrite added to the old tool, run on the context commands.
 - Verify keeps its finding records and the debt log, and writes a note in the run's log for each lead that gets a debt entry.
@@ -49,7 +49,7 @@ Settled at Architecture design.
 
 | Part | Its tests go through | Catches | Misses | Outside systems |
 | --- | --- | --- | --- | --- |
-| The converter | Its command line on copies of the old ledgers of the runs at work at the time of the reconcile pass, with made-up text | Each old entry form becoming records; the refusals with exit 1 and 2; the old files left as they were | Forms of ledgers that are not at work: the owner froze those | none |
+| The converter | Its command line on copies of old ledgers, with made-up text, and in the live trial in a scratch repo; no run at work is converted | Each old entry form becoming records; the refusals with exit 1 and 2; the old files left as they were | Forms of ledgers that are not at work: the owner froze those | none |
 | The skill text | Not proven by a test | None by a test: verify's reader checks each scenario against the text, the rule of the tree check on the old tool fails a stale name of the old tool or its files at every commit, and the live trial of S11 shows a whole run | The suite holds no word test (plugin-release, the owner's answer in the testing-optimization change), so no test reads the prose of a skill or a doc; a missing rule or a rule in wrong words is caught by review only | A session of Claude Code or agy, in the live trial only |
 | The tree-check rule | The command line of the tree check, `maintainer/check_tree.py --tree`, on a scratch copy of the kit with one planted name | A name of the old tool or its files in a skill, a hook, a reference doc or `README.md`, with the file and the line; the converter and the migration files left out | A stale call written in other words, such as "the ledger tool", which verify's reader catches | none |
 | The context commands | The command lines of `context-print`, `context-record` and the start script of the chief of staff, run on a scratch run folder in a scratch git repo | The kebab form and the limits of a run name, a taken name, the box of a pull request with its thread and its part, the `thread` and `part` events and their refusals, a criterion of the project's test strategy, a departure in the decisions print | Whether a session calls them where the text says, which the live trial shows | git, in the scratch repo |
@@ -120,12 +120,12 @@ context-record add critical --run <run folder> --behaviour <name> --criterion <c
 ### The lead note
 
 ```text
-context-record add lead --run <run folder> --phase verify --text <why> --file <path>:<line> --found-by <check> --debt <D<n>>
+context-record add lead --run <run folder> --phase verify --text <why> --file <path>:<line> --read-at <commit> --found-by <check> --debt <D<n>>
 ```
 
-- The type `lead` keeps `text`, `file` and `found_by` (required) and `why_left` (optional), and gains the optional field `debt`: the id of its entry in the debt log. The type file stays at version 1, because no merged log holds a lead.
+- The type `lead` keeps `text`, `file` and `found_by` (required) and `why_left` (optional), and gains the optional field `debt`: the id of its entry in the debt log. `read_at` (the commit at which the line of `file` was read) is required when `file` names a line (ends in `:<digits>`); `context-record add lead` refuses such a file with no `--read-at`, exit 1, nothing written (q115). The type file stays at version 1, because no merged log holds a lead.
 - A lead takes no status: its type file lists no state and no replay rule, so `context-record add status` on a lead exits 1, as on any type with no states. The debt log holds the state of a lead.
-- `context-print resume` prints `Leads:` and one line for each lead of the run, in log order: `- <debt>: <text> (<file>)`, or `- <text> (<file>)` for a lead with no debt id. It replaces `Open leads:`.
+- `context-print resume` prints `Leads:` and one line for each lead of the run, in log order: `- <debt>: <text> (<file> at <read_at>)`, or `- <text> (<file> at <read_at>)` for a lead with no debt id; `(<file>)` alone for a lead with no `read_at`. It replaces `Open leads:`.
 - Gone: the print `leads` (`--all`, `--cards`, `--out`), `context-output issue`, the match of a lead card in `context-inbox read`, and `lead_first_line` and `LEAD_CHOICES` of the core. A call of `context-print leads` or `context-output issue` exits 2 as a wrong call.
 - Stays: `context-search find` reads a lead as any other type (its `text` and `why_left` are searched); `context-output draft`; `CONTEXT_GH`, which `context-artifacts` uses.
 - It hides nothing new.
@@ -164,7 +164,7 @@ context-print decisions --run <run folder> [--out <file>]
 context-inbox read --run <run folder> [--data-dir <folder>] [--budget <seconds>]
 ```
 
-- A card is a `question` of the kind `multi`. The type `question` gains the sub-field `choice.detail` (one line, a card only) and two list fields, `recommended_picks` (required on a card) and `predicted_picks`: each holds labels of `choice`, or `None of these` alone. The type `answer` gains the list field `picks`, in the same form, and the field `note`: the owner's note from the Inbox, verbatim, on an answer of any kind of question (single, multi or text), the name that Plannotator gives it (the owner's answer of 2026-12-17). `why` stays the reason: the reason of a chat answer, of a delegated answer or of a rule. Both type files stay at version 1, because no merged log holds a record of them.
+- A card is a `question` of the kind `multi`. The type `question` gains the sub-field `choice.detail` (one line, a card only) and two list fields, `recommended_picks` (required on a card) and `predicted_picks`: each holds labels of `choice`, or `None of these` alone. The type `answer` gains the list field `picks`, in the same form, the field `note` and the optional field `doubt` (the agent's doubt about an answer that the agent gave; `note` holds only the owner's words; `context-record add answer --doubt` writes it; q116): the owner's note from the Inbox, verbatim, on an answer of any kind of question (single, multi or text), the name that Plannotator gives it (the owner's answer of 2026-12-17). `why` stays the reason: the reason of a chat answer, of a delegated answer or of a rule. Both type files stay at version 1, because no merged log holds a record of them.
 - The label `None of these` stands in one place, the type file of `question`, and no box holds it: the prints add it as the last box.
 - `add question` refuses, with exit 1 and nothing written: on a card a `pro`, a `con`, a `recommended`, a `predicted`, or no `recommended_picks`; a box labelled `None of these` in any case; a label that holds ` — `, the dash with a space on each side that the Inbox reads as the start of the detail; two boxes with one label; a pick that is no label; `None of these` beside another label; and a `detail` or a picks field on a question of another kind. A question that replaces a card is a card.
 - `answer` on a card takes `--pick` once for each ticked box (a label as written wins over a letter), or `--pick none` alone, or `--other`. It writes `picks` in the order of the boxes. It refuses with exit 1: `--choice` on a card, `--pick` on another kind, `--by agent` with no `--delegated`, `--by rule`, `none` beside a box, a pick that names no box (the labels listed). The quote of an owner answer is needed as for any answer; a why is not: the `lacks` rule reads `choice`, which an answer of a card does not hold. `answer` takes no `--note`: the note comes only from the Inbox.
