@@ -47,9 +47,9 @@ A writer that edits a skill loads the `writing-for-agents` skill first.
 
 A writer that edits a skill loads the `writing-for-agents` skill first.
 
-- [ ] 6.1 Create `skills/setup/WORKSPACE.md` with every rule of the section The path of a workspace of `skills/setup/SKILL.md`, as it stands at the build. Change a sentence only where it names its own place, such as "above" or "step 1 above", which now names `SKILL.md`; read the old section and the new file side by side, and find each rule of the section in the file.
-- [ ] 6.2 Remove the section from `skills/setup/SKILL.md`. Let each sentence of The kind of the folder that sends a workspace on, and each other sentence that named the section, name `WORKSPACE.md` with a link; `python3 -I -B maintainer/check_tree.py` prints no size line for `skills/setup/SKILL.md`.
-- [ ] 6.3 Search `skills/`, `docs/reference/` and `openspec/specs/` for `The path of a workspace`, let each pointer name `WORKSPACE.md` of the setup skill, and in `docs/reference/setup.md`, where it describes a workspace, name the file with a link; the check command of the repo exits 0.
+- [x] 6.1 Create `skills/setup/WORKSPACE.md` with every rule of the section The path of a workspace of `skills/setup/SKILL.md`, as it stands at the build. Change a sentence only where it names its own place, such as "above" or "step 1 above", which now names `SKILL.md`; read the old section and the new file side by side, and find each rule of the section in the file.
+- [x] 6.2 Remove the section from `skills/setup/SKILL.md`. Let each sentence of The kind of the folder that sends a workspace on, and each other sentence that named the section, name `WORKSPACE.md` with a link; `python3 -I -B maintainer/check_tree.py` prints no size line for `skills/setup/SKILL.md`.
+- [x] 6.3 Search `skills/`, `docs/reference/` and `openspec/specs/` for `The path of a workspace`, let each pointer name `WORKSPACE.md` of the setup skill, and in `docs/reference/setup.md`, where it describes a workspace, name the file with a link; the check command of the repo exits 0.
 
 ## 7. The ship command gets a file for the roads of a failed answer
 

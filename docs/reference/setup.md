@@ -65,7 +65,8 @@ A *workspace* is a folder that holds the checkouts of several repos, each with i
 and no product code of its own. It may be a git repo or a plain folder. A git repo with no child repo
 whose `i2c.yaml` holds the block `workspace` stays a workspace when the owner answers workspace to
 the question on its kind. Setup names the kind of a folder first, before any question and any write;
-a *child repo* is an immediate child folder that is a git repo:
+a *child repo* is an immediate child folder that is a git repo. The rules of the setup of a workspace
+stand in [`WORKSPACE.md`](../../skills/setup/WORKSPACE.md) of the setup skill:
 
 - A folder whose `i2c.yaml` holds the block `workspace` is a workspace, with no question, except a
   git repo with no child repo: that folder gets one question, workspace or repo, before any write,
