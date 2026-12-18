@@ -160,6 +160,8 @@ Ship marks nothing ready, appends `stopped` and tells the owner, who goes on by 
 | Comes out | The pushed working branch, whose pull request has green checks or none, or a finding and a way back to verify. |
 | Stops for the owner | Checks that still run after four waits; a push that did not arrive (`ship.py checks` exits 2 with `not pushed`: the session appends `stopped` and stops); a host that the tool cannot ask and an owner who does not say the checks are green. |
 
+The roads of an answer of `ship.py merge` and of `ship.py checks` other than `merge: clean`, `checks: green` and `checks: none` are in [`FAILURES.md`](../../skills/ship/FAILURES.md) of the ship command; the items below name them.
+
 1. The session tests the merge with the default branch before any push, with `ship.py merge --base <Base>`.
    The tool writes nothing to the working tree, the index or a branch. On `merge: clean` the stage goes on,
    also when the branch is only behind the default branch, and the session merges nothing. On
@@ -234,6 +236,8 @@ Ship marks nothing ready, appends `stopped` and tells the owner, who goes on by 
 | Checks | `ship.py merge`, once more. `ship.py unseen`, once more. `ship.py checks` for the push of the archive commit. |
 | Comes out | The change folder in the archive, its delta specs folded into the repo's main specs, in one archive commit on the change's own branch, pushed. The body of the pull request links the archived folder. The checks of the push are green or none. |
 | Stops for the owner | A commit that the owner has not seen; a push of the archive commit that did not arrive (`not pushed`); no archived folder to link, or a failed edit of the body; red checks of the archive push, a conflict that the host reports after the archive, or checks of that push that still run after four waits, which verify cannot take back. |
+
+The roads of a failed answer of this stage, and the paragraph After the archive commit, are in [`FAILURES.md`](../../skills/ship/FAILURES.md) of the ship command.
 
 1. The session tests the merge again with `ship.py merge --base <Base>`. On `merge: conflict` it archives
    nothing and takes the road of the stage Push and checks for a conflict, which ends at item 1 of the stage
