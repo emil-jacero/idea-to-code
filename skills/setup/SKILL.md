@@ -10,7 +10,7 @@ The input of this command is the text that the owner typed after the command, if
 
 The input may name a choice, such as `plannotator` or `word cap`. Then go to that choice: in a repo that is set up, ask that choice alone; in a repo that is not set up, make steps 1 to 4, and ask that choice first in step 5. With no input, make every step.
 
-The folder of the setup skill is the folder of this file. Four files there hold the detail: `CONFIG.md` lists every key of `i2c.yaml`, its kind of value and the skill that reads it, `CONVERT.md` holds the conversion of the old places, `MIGRATE.md` is the migration guide, and `STRATEGY.md` is the draft of the test strategy document. `migrate_config.py` is the migration program. A file named `examples/...` is in the `examples` folder of the plugin, beside the `skills` folder. The repo guide is `AGENTS.md`, else `CLAUDE.md`.
+The folder of the setup skill is the folder of this file. Five files there hold the detail: `CONFIG.md` lists every key of `i2c.yaml`, its kind of value and the skill that reads it, `CONVERT.md` holds the conversion of the old places, `MIGRATE.md` is the migration guide, `STRATEGY.md` is the draft of the test strategy document, and `WORKSPACE.md` holds the path of a workspace. `migrate_config.py` is the migration program. A file named `examples/...` is in the `examples` folder of the plugin, beside the `skills` folder. The repo guide is `AGENTS.md`, else `CLAUDE.md`.
 
 ## The kind of the folder
 

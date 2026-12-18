@@ -754,7 +754,7 @@ nothing else. The slice's code commit ticks its boxes
 6. When the plan gate has its outcome, at every outcome and every autonomy, the session pushes the
    branch and opens a *draft pull request* that holds only the change folder and the files
    written from captures
-   ([`skills/owner-gate/SKILL.md`](../../skills/owner-gate/SKILL.md)). The push is the exception
+   ([Push and draft](../../skills/owner-gate/PLAN-GATE.md#push-and-draft) in `skills/owner-gate/PLAN-GATE.md`). The push is the exception
    to the rule that nothing is pushed before the result gate has its outcome. For the plan gate of a
    part-built refine, see [Push and draft](../../skills/owner-gate/PLAN-GATE.md#push-and-draft) in
    `PLAN-GATE.md` of the `idea-to-code:owner-gate` skill.
