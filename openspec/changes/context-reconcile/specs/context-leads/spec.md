@@ -24,6 +24,10 @@ The record command SHALL accept the type `lead`, the note in the run's log of a 
 - **WHEN** the agent runs `context-record add lead` with a text and a `found_by` but no file
 - **THEN** the command exits 1, says that `file` is required, and the log is unchanged
 
+#### Scenario: A status with a state a lead does not have
+- **WHEN** the agent runs `context-record add status` on a lead with the state `drafted`
+- **THEN** the command exits 1, and the log is unchanged
+
 #### Scenario: A status on a lead is refused
 - **WHEN** the agent runs `context-record add status` on a lead with the state `fixed`
 - **THEN** the command exits 1, says that a lead lists no state, and the log is unchanged

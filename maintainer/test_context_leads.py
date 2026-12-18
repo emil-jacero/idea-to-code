@@ -337,6 +337,12 @@ class StatusOnALeadIsRefusedTest(LeadCase):
         changes a byte of the log."""
         self.assert_refused("fixed")
 
+    def test_the_state_drafted_on_a_lead_is_refused_and_leaves_the_log(self):
+        """Scenario: A status with a state a lead does not have
+        Fails when: `context-record add status` on a lead with the state `drafted` does not exit 1, does not say
+        on standard error that a lead lists no state, or changes a byte of the log."""
+        self.assert_refused("drafted")
+
     def test_each_state_a_lead_had_is_refused(self):
         """Scenario: A status on a lead is refused (the rule at each edge: every state the lead type listed)
         Fails when: a status with any of planned, fixed, sent, kept or dropped on a lead is written, or is
