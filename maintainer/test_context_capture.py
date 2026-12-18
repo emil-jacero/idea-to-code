@@ -994,7 +994,8 @@ class WidenedEveryBudgetTest(BudgetFactorCase):
         return env
 
     def test_the_prompt_event_reads_every_message(self):
-        """Done when: CONTEXT_BUDGET_FACTOR widens every budget of context-capture (the budget of `prompt`).
+        """Scenario: A widened budget reads every message (the budget of `prompt`)
+        Done when: CONTEXT_BUDGET_FACTOR widens every budget of context-capture (the budget of `prompt`).
         Fails when: the prompt event keeps its real budget of 1 s under a factor of 10, so the read stops before
         the 30th message."""
         # A factor of 100: on a loaded machine the 30 extractor calls took up to 12 s, past 10 times 1 s.
@@ -1007,7 +1008,8 @@ class WidenedEveryBudgetTest(BudgetFactorCase):
         self.assertEqual(self.herd_paths(), EVERY_HERD_PATH)
 
     def test_the_stop_event_stamps_every_pending_mention(self):
-        """Done when: CONTEXT_BUDGET_FACTOR widens every budget of context-capture (the budget of `stop`).
+        """Scenario: A slow gh at the stop event (with the budget of `stop` widened, every mention is stamped)
+        Done when: CONTEXT_BUDGET_FACTOR widens every budget of context-capture (the budget of `stop`).
         Fails when: the stop event keeps its real budget of 8 s under a factor of 10, so the stamp leaves a mention
         pending after three gh calls of 4.5 s."""
         self.slow_gh = True
@@ -1018,7 +1020,8 @@ class WidenedEveryBudgetTest(BudgetFactorCase):
         self.assertEqual(self.newest_states(), {place: "merged" for place in SLOW_PLACES})
 
     def test_the_stamp_after_the_proposer_stamps_every_pending_mention(self):
-        """Done when: CONTEXT_BUDGET_FACTOR widens every budget of context-capture (the budget of `stop` that the
+        """Scenario: A slow gh at the stop event (the stamp after the proposer, with its budget widened)
+        Done when: CONTEXT_BUDGET_FACTOR widens every budget of context-capture (the budget of `stop` that the
         stamp after the proposer of `propose` gets).
         Fails when: the stamp after the proposer keeps the real budget of 8 s under a factor of 10, so it leaves a
         mention pending after three gh calls of 4.5 s."""
@@ -1120,7 +1123,9 @@ class FactorOfEachTestDoneWhenTest(unittest.TestCase):
         return test.env()
 
     def test_each_test_but_the_budget_tests_widens_the_budgets(self):
-        """Done when: every test of maintainer/test_context_capture.py but the budget tests runs with the budgets
+        """Scenario: With no factor the budget is the real one (the budget tests run with the factor unset, every
+        other test with it widened)
+        Done when: every test of maintainer/test_context_capture.py but the budget tests runs with the budgets
         widened, and the budget tests run with the variable unset.
         Fails when: a test that is not about the budget runs with no factor of 10, or a budget test runs with the
         factor set, as when the factor of the person who runs the suite reaches it."""

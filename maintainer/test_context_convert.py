@@ -47,6 +47,14 @@ assumptions:
   <text>`, `Recommended: <label>`, `Predicted: <label>` (the session's wider ruling 1); a closing
   period of such a paragraph does not count, and the order of the middle paragraphs is free.
 - A `thread` event of a block with a null id holds no `thread` field at all.
+
+Verify finding F24 (the owner's answer q113: follow the spec) turns the map of an entry of the kind
+`question` answered `by: agent` from a `decision` into a `question` and an `answer` by `agent`, as the
+requirement "An old question becomes a question, and an answer when it was settled" says. Its
+assumptions:
+- The answer of the agent holds no `delegated` mark: only an old `by: delegated` sets it.
+- The old `doubt` is a field a reader used; neither the question nor the answer type has a field for
+  it, so the test asks only that its words stand in a record of the entry, not where.
 """
 import json
 import os
@@ -694,24 +702,20 @@ class EveryRealFormTest(FixtureCase):
     copies of the ledgers of the runs at work found (task 2.3), with the session's ruling on each map.
     One fixture folder for each form; the text is made up."""
 
-    def test_a_question_settled_by_the_agent_becomes_a_decision(self):
-        """Scenario: Every old entry has its record (a question settled with `answer.by: agent`)
-        Guard (delivered early by S2).
-        Fails when: an entry of the kind `question` settled with `by: agent` is refused, becomes a
-        `question` or an `answer`, or its `decision` is not by `agent` or lacks the old question as
-        `ask`, the label of the picked letter as `pick`, the doubt, the scope, each option as a
-        choice, or a `con` for each option not picked (and none on the pick).
+    def test_a_question_settled_by_the_agent_becomes_a_question_and_an_answer(self):
+        """Scenario: A settled question (an entry of the kind `question` answered `by: agent`)
+        Fails when: an entry of the kind `question` settled with `by: agent` is refused or becomes a
+        `decision`, or gives no `question` that holds the old question as `ask`, or no single
+        `answer` by `agent` that names that question with the label of the picked letter as
+        `choice` and no `delegated` mark.
         """
         records = self.converted(self.fixture("question-by-agent"))
-        self.assertEqual(from_old(records, "q1", "question"), [])
-        self.assertEqual(from_old(records, "q1", "answer"), [])
-        decision = self.single(records, "q1", "decision")
-        body = decision["body"]
-        self.assertEqual((decision.get("by"), body.get("ask"), body.get("pick"), body.get("doubt"), body.get("scope")),
-                         ("agent", MARK_ASK, STONE, STONE_DOUBT, "program-design"))
-        self.assertEqual([(c.get("label"), c.get("con")) for c in body.get("choice") or []],
-                         [(STONE, None), ("A notch in a reed", "A reed breaks in the wind"),
-                          ("A song of numbers", "A song is forgotten by noon")])
+        self.assertEqual(from_old(records, "q1", "decision"), [])
+        question = self.single(records, "q1", "question")
+        self.assertEqual(question["body"].get("ask"), MARK_ASK)
+        answers = naming(records, question, "answer")
+        self.assertEqual([(a.get("by"), a["body"].get("choice"), a["body"].get("delegated")) for a in answers],
+                         [("agent", STONE, None)])
 
     def assertFolded(self, reason, expected):
         """The reason starts with the old reason and holds each expected line as a paragraph of its
@@ -722,24 +726,24 @@ class EveryRealFormTest(FixtureCase):
             with self.subTest(paragraph=line):
                 self.assertIn(line.rstrip("."), parts[1:], "no paragraph %r in the reason:\n%s" % (line, reason))
 
-    def test_a_question_settled_by_the_agent_keeps_its_folded_fields(self):
-        """Scenario: Every old entry has its record (the pros, the con of the pick, the recommended
-        and the predicted option of a question settled with `answer.by: agent`)
-        Fails when: a field of the old question that the decision type has no field for is dropped:
-        the reason does not start with the old reason, or lacks a paragraph of its own `Pro of
-        <label>: <text>` for each pro (the pick's included), `Con of the pick: <text>`,
-        `Recommended: <label>` or `Predicted: <label>`; or the con of the pick stands on its choice.
+    def test_a_question_settled_by_the_agent_keeps_its_fields_on_the_question(self):
+        """Scenario: A settled question (the fields a reader used, on an entry answered `by: agent`)
+        Fails when: the `question` of an entry answered `by: agent` loses a field a reader used:
+        a choice lacks its `pro` or `con`, the recommended or the predicted option is not the
+        label of its letter, the background or the scope is not kept, or the words of the old
+        doubt are in no record of the entry.
         """
         records = self.converted(self.fixture("question-by-agent"))
-        body = self.single(records, "q1", "decision")["body"]
-        self.assertFolded(body.get("reason"), [
-            "Pro of A tally on a stone: A stone lasts through the rain.",
-            "Pro of A notch in a reed: A reed is easy to carry.",
-            "Con of the pick: A stone is heavy to lift.",
-            "Recommended: A song of numbers",
-            "Predicted: A notch in a reed",
-        ])
-        self.assertEqual([c.get("con") for c in body.get("choice") or [] if c.get("label") == STONE], [None])
+        body = self.single(records, "q1", "question")["body"]
+        self.assertEqual([(c.get("label"), c.get("pro"), c.get("con")) for c in body.get("choice") or []],
+                         [(STONE, "A stone lasts through the rain.", "A stone is heavy to lift."),
+                          ("A notch in a reed", "A reed is easy to carry.", "A reed breaks in the wind"),
+                          ("A song of numbers", None, "A song is forgotten by noon")])
+        self.assertEqual((body.get("recommended"), body.get("predicted"), body.get("scope")),
+                         ("A song of numbers", "A notch in a reed", "program-design"))
+        self.assertIn("The heron keeps the count from one dawn to the next.", body.get("background") or "")
+        words = json.dumps(from_old(records, "q1"))
+        self.assertIn(STONE_DOUBT, words, "the doubt of the entry is in no record")
 
     def test_a_choice_of_the_agent_keeps_its_folded_fields(self):
         """Scenario: Every old entry has its record (the pros, the con of the pick, the recommended

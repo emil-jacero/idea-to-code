@@ -17,6 +17,11 @@ openspec/changes/context-reconcile/design.md):
 - Gone: the print `leads` (`--all`, `--cards`, `--out`) and `context-output issue`; a call of either exits 2 as a
   wrong call.
 - Stays: `context-search find` reads a lead as any other type.
+- Verify findings F14 and F15 (CODING_STANDARDS.md, Interfaces: a record that names a file and a line also names
+  the commit at which it was written) add the optional field `read_at`, the commit at which the line of `file` was
+  read, named as the field of the claim with the same meaning; `context-print resume` prints a lead that holds it
+  as `- <debt>: <text> (<file> at <read_at>)`. A lead with a line and no `read_at` is still added: the scenario
+  "A lead is added" gives no commit, so the verify skill, the writer of the note, names it.
 
 Each test runs the commands on a scratch run folder `my-run` inside a scratch project folder (`runs/acme`), in a
 temporary folder, with HOME set to a scratch home, the GIT_* and CLAUDE_* variables removed, PLANNOTATOR_DATA_DIR
@@ -61,6 +66,8 @@ FOUND_BY = "code review"
 WHY_LEFT = "Outside the scope of this change."
 DEBT = "D12"
 WORD = "tally"
+# The commit at which the line of FILE was read (CODING_STANDARDS.md, Interfaces), a made-up short hash.
+READ_AT = "3f2a9c1"
 # The same lead, with no debt id, as one line of a log, as the core writes it; its id is FIXTURE_ID.
 ONE_OPEN_LEAD = os.path.join(LEADS, "one-open-lead.jsonl")
 FIXTURE_ID = "r-6sq3k2ab7wmz"
@@ -162,6 +169,35 @@ class LeadIsAddedTest(LeadCase):
         leads = self.leads_in_log()
         self.assertEqual(len(leads), 1, self.records())
         self.assertNotIn("debt", leads[0]["body"])
+
+
+class LeadNamesTheCommitOfItsLineTest(LeadCase):
+    """Verify findings F14 and F15: CODING_STANDARDS.md, Interfaces, says a record that names a file and a line also
+    names the commit at which it was written. The lead takes the commit in the optional field `read_at`, as the claim
+    does, and the resume print shows it after the file."""
+
+    def test_a_lead_with_the_commit_of_its_line_holds_it(self):
+        """Scenario: A lead is added (with the commit at which the line of its file was read)
+        Fails when: `context-record add lead` with `--read-at <commit>` beside a file with a line does not exit 0
+        (such as exit 2 for an unknown field), or the one `lead` record it writes does not hold that commit as
+        `read_at` beside the file with its line."""
+        done = self.add_lead("--debt", DEBT, "--read-at", READ_AT)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        leads = self.leads_in_log()
+        self.assertEqual(len(leads), 1, self.records())
+        self.assertEqual((leads[0]["body"].get("file"), leads[0]["body"].get("read_at")), (FILE, READ_AT))
+
+    def test_resume_prints_the_commit_beside_the_file_of_a_lead(self):
+        """Scenario: The resume print lists the lead notes (a lead with the commit of its line)
+        Fails when: `context-print resume` on a run whose lead holds `read_at` does not print its line as
+        `- D12: <text> (<file> at <commit>)`, so the reader cannot find the same lines again."""
+        self.use_log("no-lead.jsonl")
+        added = self.add_lead("--debt", DEBT, "--read-at", READ_AT)
+        self.assertEqual(added.returncode, 0, added.stdout + added.stderr)
+        done = self.command(PRINT, "resume", "--run", self.run_dir)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(leads_section(done.stdout), ["- %s: %s (%s at %s)" % (DEBT, TEXT, FILE, READ_AT)],
+                         done.stdout)
 
 
 class LeadWithNoFileIsRefusedTest(LeadCase):
