@@ -1,6 +1,6 @@
 # Failed answers of Ship
 
-The roads of an answer of `ship.py merge` or of `ship.py checks` other than `merge: clean`, `checks: green` and `checks: none`, and the stops after the archive commit. `SKILL.md` links the heading of a road at each call whose answer is another. Each road below starts at that answer and ends in a stop or in a return to the stage Final review at item 1.
+The roads of an answer of `ship.py merge` or of `ship.py checks` other than `merge: clean`, `checks: green` and `checks: none`, and the stops after the archive commit. `SKILL.md` links the heading of a road at each call whose answer is another.
 
 ## Push and checks, item 1: the merge test
 
