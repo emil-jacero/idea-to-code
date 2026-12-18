@@ -191,7 +191,7 @@ Ship marks nothing ready, appends `stopped` and tells the owner, who goes on by 
    pushed while the result gate has no outcome, so a finding still open after the pass that follows the third
    fix round ([The rounds](verify.md#the-rounds)) blocks the push, and the draft stays a draft. For the plan
    gate of a part-built refine, see
-   [Push and draft](../../skills/owner-gate/SKILL.md#push-and-draft) of the `idea-to-code:owner-gate` skill.
+   [Push and draft](../../skills/owner-gate/PLAN-GATE.md#push-and-draft) in `PLAN-GATE.md` of the `idea-to-code:owner-gate` skill.
 6. The agent asks the host for the checks of the pushed branch, with `ship.py checks`, which waits for them
    itself. While it exits 3 (a check has not finished), the session runs it again, up to four times in all.
    What follows each answer:

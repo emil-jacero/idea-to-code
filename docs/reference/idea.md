@@ -756,8 +756,8 @@ nothing else. The slice's code commit ticks its boxes
    written from captures
    ([`skills/owner-gate/SKILL.md`](../../skills/owner-gate/SKILL.md)). The push is the exception
    to the rule that nothing is pushed before the result gate has its outcome. For the plan gate of a
-   part-built refine, see [Push and draft](../../skills/owner-gate/SKILL.md#push-and-draft) of the
-   `idea-to-code:owner-gate` skill.
+   part-built refine, see [Push and draft](../../skills/owner-gate/PLAN-GATE.md#push-and-draft) in
+   `PLAN-GATE.md` of the `idea-to-code:owner-gate` skill.
 7. At `run`, the gate carries one question beside its review: build now, or park. An unanswered
    question counts as build now, and the agent withdraws it when the verdict arrives. A *parked change* stays on its pushed branch with its draft pull
    request, starts no build, and waits for any session to pick it up
