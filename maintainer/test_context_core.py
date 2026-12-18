@@ -886,6 +886,7 @@ class IntegerFieldTest(S3Base):
 # is written by `context-record add answer --note`, since `note` is a field of the type `answer`;
 # `context-record answer` takes no `--note` (spec context-record).
 RECORD = os.path.join(ROOT, "skills", "context", "context-record.py")
+PRINT = os.path.join(ROOT, "skills", "context", "context-print.py")
 
 
 class AnswerNoteTest(S5Base):
@@ -942,9 +943,14 @@ class AgentAnswerDoubtTest(S5Base):
         Fails when: the type `answer` holds no field `doubt`, so `context-record add answer --doubt`
         is refused, or `context-record check` on the log with that answer by `agent` and no `note`
         does not exit 0 with nothing printed, or the replayed answer does not hold the doubt, or holds
-        it as a `note`.
+        it as a `note`, or `context-print decisions` on that log does not exit 0, does not show the
+        question with `A` as its decision, or shows a `**Note:**` line in its block (the doubt as a
+        note of the owner).
         """
-        q = self.question(recommended="A")
+        # Fix round 3 (verify finding F59): the test runs the whole THEN, the print included; the
+        # question takes the scope `product` so that the print shows it under Product design.
+        ask = "Which mark keeps the tally?"
+        q = self.question(ask=ask, recommended="A", scope="product")
         done = self.record("add", "answer", "--by", "agent", "--about", q, "--choice", "A", "--doubt", self.DOUBT)
         self.assertEqual(done.returncode, 0, done.stderr)
         check = self.record("check")
@@ -953,6 +959,24 @@ class AgentAnswerDoubtTest(S5Base):
         self.assertEqual(len(answers), 1, answers)
         self.assertEqual(answers[0]["body"].get("doubt"), self.DOUBT)
         self.assertNotIn("note", answers[0]["body"])
+        printed = self.print_decisions()
+        self.assertEqual(printed.returncode, 0, printed.stderr)
+        lines = printed.stdout.splitlines()
+        start = lines.index("## Product design") + 1
+        end = next((i for i in range(start, len(lines)) if lines[i].startswith("## ")), len(lines))
+        section = lines[start:end]
+        self.assertIn("### " + ask, section, printed.stdout)
+        begin = section.index("### " + ask) + 1
+        block = section[begin:next((i for i in range(begin, len(section)) if section[i].startswith("#")),
+                                   len(section))]
+        self.assertIn("> A", block, printed.stdout)
+        self.assertEqual([ln for ln in block if ln.startswith("**Note:**")], [], printed.stdout)
+
+    def print_decisions(self):
+        env = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_CODE_SESSION_ID", "CONTEXT_NOW")}
+        env["HOME"] = self.tmp.name
+        return subprocess.run([sys.executable, PRINT, "decisions", "--run", self.run_dir], capture_output=True,
+                              text=True, env=env, cwd=self.tmp.name)
 
 
 if __name__ == "__main__":

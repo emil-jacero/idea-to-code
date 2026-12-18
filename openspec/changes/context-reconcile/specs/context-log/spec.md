@@ -46,9 +46,12 @@ The type `answer` SHALL hold the field `note`: the owner's note from the Inbox, 
 - **THEN** the question is settled and is not listed as needing a why
 
 ### Requirement: An answer of the agent keeps its doubt apart from the owner's note
-The type `answer` SHALL hold the optional field `doubt`: the agent's doubt about an answer that the agent gave, as on a `decision`. The field `note` SHALL hold only the owner's words.
+The type `answer` SHALL hold the optional field `doubt`: the agent's doubt about an answer that the agent gave, as on a `decision`. The field `note` SHALL hold only the owner's words. The decisions print SHALL list a question that an answer of the agent with a doubt settled under Least confident, with that doubt, as it lists a decision of the agent with a doubt.
 
 #### Scenario: A doubt on an answer of the agent
 - **WHEN** a log holds an answer by `agent` with a `doubt` and no `note`
 - **THEN** `context-record check` passes, the replayed answer holds the doubt, and `context-print decisions` shows it as no note of the owner
 
+#### Scenario: Least confident lists the doubt of an answer of the agent
+- **WHEN** a log holds a question settled by an answer by `agent` with a `doubt`
+- **THEN** `context-print decisions` lists that question with its doubt under Least confident

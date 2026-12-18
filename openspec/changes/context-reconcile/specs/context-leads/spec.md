@@ -2,7 +2,7 @@
 
 ### Requirement: A lead is recorded with its file and the check that found it
 
-The record command SHALL accept the type `lead`, the note in the run's log of a lead that a verify pass put in the debt log, with the required fields `text`, `file` and `found_by`, and the optional fields `why_left`, `debt` (the id of its entry in the debt log, such as `D12`) and `read_at` (the commit at which the line of `file` was read). It MUST refuse a lead that lacks a required field, and a lead whose `file` names a line (`<path>:<line>`) with no `read_at`. A lead SHALL take no status: the debt log holds its state, and the record command MUST refuse a `status` that names a lead.
+The record command SHALL accept the type `lead`, the note in the run's log of a lead that a verify pass put in the debt log, with the required fields `text`, `file` and `found_by`, and the optional fields `why_left`, `debt` (the id of its entry in the debt log, such as `D12`) and `read_at` (the commit at which the line of `file` was read). It MUST refuse a lead that lacks a required field, and a lead whose `file` names a line or a range of lines (`<path>:<line>`, `<path>:<first>-<last>` or `<path>#L<line>`) with no `read_at`. A lead SHALL take no status: the debt log holds its state, and the record command MUST refuse a `status` that names a lead.
 
 #### Scenario: A lead is added
 - **WHEN** the agent runs `context-record add lead` with a text, a file with a line, the `read_at` of that line, a `found_by` and the `debt` `D12`
@@ -10,6 +10,10 @@ The record command SHALL accept the type `lead`, the note in the run's log of a 
 
 #### Scenario: A lead with a line and no commit is refused
 - **WHEN** the agent runs `context-record add lead` with a text, a file with a line and a `found_by`, but no `read_at`
+- **THEN** the command exits 1, says that a file with a line needs `read_at`, and the log is unchanged
+
+#### Scenario: A lead with a range of lines and no commit is refused
+- **WHEN** the agent runs `context-record add lead` with a text, the file `a.py:3-9` and a `found_by`, but no `read_at`
 - **THEN** the command exits 1, says that a file with a line needs `read_at`, and the log is unchanged
 
 #### Scenario: A lead with a file and no line needs no commit

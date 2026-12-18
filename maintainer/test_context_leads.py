@@ -26,6 +26,10 @@ openspec/changes/context-reconcile/design.md):
   unchanged); a lead whose file names no line needs no commit. The scenario "A lead is added" now gives the
   `read_at`, so `add_lead` gives it unless a test passes `read_at=None`. Assumption: a file "names a line" when it
   ends in `:<digits>`; the spec gives the form `<path>:<line>` and no other.
+- Fix round 3 (verify finding F61): the requirement now names a range of lines too: a file of the form
+  `<path>:<first>-<last>` (`a.py:3-9`) or `<path>#L<line>` (`a.py#L3`) needs `read_at` as `<path>:<line>` does.
+  Assumption: the refusal of a range says on standard error what the refusal of one line says (the scenario: "says
+  that a file with a line needs `read_at`"), so the tests check for `read_at` and the word `line`.
 
 Each test runs the commands on a scratch run folder `my-run` inside a scratch project folder (`runs/acme`), in a
 temporary folder, with HOME set to a scratch home, the GIT_* and CLAUDE_* variables removed, PLANNOTATOR_DATA_DIR
@@ -237,6 +241,34 @@ class LeadWithALineNeedsItsCommitTest(LeadCase):
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
         self.assertIn("read_at", done.stderr)
         self.assertEqual(self.log_bytes(), before, "the log changed")
+
+    def refused_for_its_line(self, file):
+        self.fixture_lead()
+        before = self.log_bytes()
+        done = self.command(RECORD, "add", "lead", "--run", self.run_dir, "--phase", "verify", "--text", TEXT,
+                            "--file", file, "--found-by", FOUND_BY)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("read_at", done.stderr)
+        self.assertRegex(done.stderr, r"\bline\b", "standard error does not say that the file names a line:\n%s"
+                         % done.stderr)
+        self.assertEqual(self.log_bytes(), before, "the log changed")
+
+    def test_a_lead_with_a_range_of_lines_and_no_commit_is_refused(self):
+        """Scenario: A lead with a range of lines and no commit is refused
+        Fails when: `context-record add lead` with the file `a.py:3-9`, a text and a found_by but no `--read-at`
+        does not exit 1 (such as exit 0 because only a file that ends in `:<digits>` counts as one with a line),
+        does not say on standard error that a file with a line needs `read_at`, or changes a byte of the log."""
+        # Fix round 3, verify finding F61.
+        self.refused_for_its_line("a.py:3-9")
+
+    def test_a_lead_with_an_anchor_line_and_no_commit_is_refused(self):
+        """Scenario: A lead with a range of lines and no commit is refused (the form `<path>#L<line>` of the
+        requirement, `a.py#L3`)
+        Fails when: `context-record add lead` with the file `a.py#L3`, a text and a found_by but no `--read-at`
+        does not exit 1, does not say on standard error that a file with a line needs `read_at`, or changes a byte
+        of the log, such as when only the colon form counts as a file with a line."""
+        # Fix round 3, verify finding F61.
+        self.refused_for_its_line("a.py#L3")
 
     def test_a_lead_with_a_file_and_no_line_needs_no_commit(self):
         """Scenario: A lead with a file and no line needs no commit (guard: `read_at` is optional before this

@@ -638,6 +638,50 @@ class DecisionsPrintTest(LogCase):
         self.assertIn("> A stone", block, "\n".join(block))
         self.assertEqual([ln for ln in block if ln.startswith("**Note:**")], [], "\n".join(block))
 
+    # Fix round 3 of context-reconcile, verify findings F56 and F59: requirement "An answer of the agent
+    # keeps its doubt apart from the owner's note" of the delta spec context-log now has the decisions
+    # print list a question that an answer of the agent with a doubt settled under Least confident, with
+    # that doubt, as it lists a decision of the agent with a doubt.
+
+    AGENT_ASK = "Which mark keeps the tally?"
+    AGENT_DOUBT = "A flood may cover the stone."
+
+    def settled_by_the_agent_with_a_doubt(self):
+        self.add(SINGLE_ID, "question", {"ask": self.AGENT_ASK, "background": BACKGROUND, "kind": "single",
+                                         "choice": [{"label": "A stone"}, {"label": "A reed"}],
+                                         "recommended": "A stone", "scope": "product"})
+        self.add("r-ansaaaaaaaaa", "answer", {"choice": "A stone", "doubt": self.AGENT_DOUBT},
+                 about=[SINGLE_ID], by="agent")
+
+    def assert_least_confident_lists_the_answer(self, out):
+        section = self.section(out, "Least confident")
+        self.assertIn("### " + self.AGENT_ASK, section, out)
+        self.assertEqual(len([ln for ln in section if self.AGENT_DOUBT in ln]), 1, out)
+
+    def test_least_confident_lists_the_doubt_of_an_answer_of_the_agent(self):
+        """Scenario: Least confident lists the doubt of an answer of the agent
+        Fails when: `context-print decisions` on a log with a question of one pick settled by an answer
+        by `agent` with a `doubt` does not exit 0, or its section Least confident does not hold the
+        question (its `### ` heading) and the doubt once, such as when Least confident reads the doubt
+        of a `decision` record only.
+        """
+        self.settled_by_the_agent_with_a_doubt()
+        self.assert_least_confident_lists_the_answer(self.decisions())
+
+    def test_the_doubt_of_an_answer_of_the_agent_meets_the_refusal_of_no_doubt(self):
+        """Scenario: Least confident lists the doubt of an answer of the agent (with a decision of the
+        agent that holds no doubt beside it)
+        Fails when: `context-print decisions` exits 1 on a log whose only doubt of the agent stands on an
+        answer by `agent`, beside a decision of the agent with no doubt, such as when the refusal "agent
+        decisions hold no doubt" counts the doubts of `decision` records only; or Least confident does
+        not list the question of the answer with its doubt.
+        """
+        self.settled_by_the_agent_with_a_doubt()
+        self.add("r-decaaaaaaaaa", "decision", {"ask": "Which pen writes the tally?",
+                                                "choice": [{"label": "Ink"}, {"label": "Chalk"}],
+                                                "pick": "Ink", "reason": "Ink stays", "scope": "program-design"})
+        self.assert_least_confident_lists_the_answer(self.decisions())
+
 
 # ---------------------------------------------------------------------------------------------
 # The second look on a card (context-log)
