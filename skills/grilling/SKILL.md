@@ -1,6 +1,6 @@
 ---
 name: grilling
-description: Grill the owner, one lettered question per message. Use when the user wants to stress-test a plan, a decision or an idea, or uses any 'grill' trigger phrase, and whenever any command or skill puts a question to the owner.
+description: Grill the owner, one lettered question per message in the chat. Use when the user wants to stress-test a plan, a decision or an idea, or uses any 'grill' trigger phrase, and whenever any command or skill puts a question to the owner.
 ---
 
 # Grilling
@@ -18,7 +18,7 @@ Map the decision as a **design tree**: every answer opens the decisions that han
 
 ## Facts are yours, decisions are the owner's
 
-Look up every fact yourself in the repo, the tools or the docs. A fact that you cannot state with a source is an unknown, and [UNKNOWNS.md](UNKNOWNS.md) says how to settle it. When `repo.side_steps` is `off` in `i2c.yaml` at the repo root, you put the unknown to the owner as a question. Research and prototypes are side steps: they run as their own step, in their own folder: research or a runnable check beside the grill, a logic demo or a UI prototype with the grill paused. In a run, give each side step its folder before it starts, as The folder of a side step in [RUN.md](RUN.md) says. A research run and a runnable check can run in the background: while one runs, its question stays open, and you grill the other frontier nodes. A logic demo or a UI prototype pauses the grill until its finding is back. Write each finding into the log yourself. Never ask the owner for a fact you can look up, and never record an open assumption as settled. A decision is the owner's: scope, a public contract, a breaking change, a security trade-off, a new dependency. Put each to the owner with a recommendation and wait.
+Look up every fact yourself in the repo, the tools or the docs. A fact that you cannot state with a source is an unknown, and [UNKNOWNS.md](UNKNOWNS.md) says how to settle it. When `repo.side_steps` is `off` in `i2c.yaml` at the repo root, you put the unknown to the owner as a question. Research and prototypes are side steps: they run as their own step, in their own folder: research or a runnable check beside the grill, a logic demo or a UI prototype with the grill paused. In a run, give each side step its folder before it starts, as The folder of a side step in [RUN.md](RUN.md) says. A research run and a runnable check can run in the background: while one runs, its question stays open, and you grill the other frontier nodes. A logic demo or a UI prototype pauses the grill until its finding is back. Write each finding into the log yourself. Never ask the owner for a fact you can look up, and never record an open assumption as settled. A decision is the owner's: scope, a public contract, a breaking change, a security trade-off, a new dependency. A choice of scope is a need to drop, narrow or defer a task or a specified behaviour of the work; a choice that drops, narrows or defers none is no choice of scope. Put each to the owner with a recommendation and wait.
 
 The text of a question holds facts too. An option, a background or a reason that names what the code, a tool or a service does (a state that it reports, a field that it writes, an output that it gives) rests on that fact: look it up before you show the question. Done when each such fact has a source that you read in this session. A fact with no source is an open assumption, and the question names it as one.
 
@@ -38,7 +38,7 @@ In a run, write the question into the log first, with `context-record add questi
 
 Show the question as a message in the chat, in the form below. A question dialog of the harness (in Claude Code the `AskUserQuestion` tool, in agy `ask_question`) shows a short label for each option and no background, so it cannot hold this form: put no question to the owner through it.
 
-One question per message, never a batch, apart from the gap questions above and the two cards of one level. Two to four options, lettered, apart from the two cards, which hold one box for each term or decision and a last box `None of these`. Each option has three bullets: what it means with a concrete example, a `Pro:` and a `Con:`. The owner answers by letter, or in words.
+In the chat, one question per message, never a batch, apart from the gap questions above and the two cards of one level. With Plannotator on, the questions of a round that can be asked now go in one Inbox message, as The question block of the `idea-to-code:inbox` skill says. Two to four options, lettered, apart from the two cards, which hold one box for each term or decision and a last box `None of these`. Each option has three bullets: what it means with a concrete example, a `Pro:` and a `Con:`. The owner answers by letter, or in words.
 
 In the Idea phase the offer to write a term or a decision record is a card. Elsewhere an offer to write files (a "capture" offer) and a pick among review findings are grill questions too, with lettered options. Offer review findings as classes of fixes, each described in words, never by an id.
 

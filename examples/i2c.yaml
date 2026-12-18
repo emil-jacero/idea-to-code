@@ -94,7 +94,7 @@ repo:
       form: "Conventional Commits, `type(scope): description`."
       types: ["feat", "fix", "refactor", "docs", "chore", "test", "style", "ci", "build", "perf"]
       scope: "A scope always, except for a repo-wide change."
-      subject: "Lowercase, imperative, no period, under 72 characters."
+      subject: "Lowercase, imperative, no period."
       body: "No body, except in an unusual case (a trailer line is not a body)."
       tests_commit: "`test(<scope>): <what the tests cover>`."
       added: []

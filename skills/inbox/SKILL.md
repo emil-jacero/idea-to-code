@@ -43,7 +43,7 @@ The one home of the rules on Plannotator. Every other skill points here where it
 - A `Stakes:` line follows, with one `Stopped:` line and one `Holds up:` line.
 - No label holds "(recommended)", and the recommended choice keeps its place in the natural order of the choices.
 - A question of several picks in a run is one `:::question-multi` block, the block that `context-print cards` prints for a question of the kind `multi`: the question, a background, each box as a plain label with its detail, a last box `None of these`, one `Recommended:` line that names each recommended label, a `Why:` line and a `Stakes:` line. It holds no `Pros:` or `Cons:` line and no mark of the recommendation in a label. Send the block as the tool printed it.
-- The cards that one level of the design ends with (The cards in `skills/idea/LEVELS.md`) go in one message, one block each.
+- The cards that one level of the design ends with (The cards in the `LEVELS.md` of the `idea-to-code:idea` skill) go in one message, one block each.
 - The tidy question of the `idea-to-code:debt` skill is the exception: one `:::question-multi` block with one box for each proposed close and several picks, as the `idea-to-code:grilling` skill names it, so it needs no `Pros:`, `Cons:` or `Recommended:` line.
 
 ## A gate that waits

@@ -134,7 +134,7 @@ The agent works as one session and many sub-agents. The *session* is the convers
 owner talks to. In the checks of a verify pass it runs no check itself: it starts the sub-agents that run them. Elsewhere, the fix round of verify included, it runs the checks. It makes every commit and asks the owner each question. A
 *sub-agent* is a fresh agent that the session starts for one job. It gets its whole task in one
 brief.
-Sub-agent sizes: `small`, `medium`, `large` ([`MODELS.md`](../../skills/grilling/MODELS.md)).
+Sub-agent sizes: `small`, `medium`, `large` ([`MODELS.md`](../../skills/grilling/MODELS.md)). The table of sizes sorts the roles by five types of task, and each type has one size: gather facts and run and compare run at `small`, write to a plan at `medium`, design and judge at `large`. The reader of a library check is the one exception: it stands under judge and runs at `medium`, because it judges facts about a library and not the work of a writer.
 
 A sub-agent, or a run with nobody to answer, never asks the owner. For an owner decision, it hands
 the question back, drafted in the question form

@@ -12,7 +12,7 @@ pull request ready. The result gate is the first stage of Ship
 The agent runs verify. The session that runs the command runs no check of a pass itself, in a fresh session and in one that built
 alike, a worker included: it starts the sub-agents of a *pass*, one *mechanical sub-agent* and one *reader* for each
 reading check, and each records what it finds. Their briefs name the change, the working branch, the pass and its
-commits, and nothing of the build. The mechanical sub-agent runs at the size `medium` and each reader at the size
+commits, and nothing of the build. The mechanical sub-agent runs at the size `small` and each reader at the size
 `large` ([`MODELS.md`](../../skills/grilling/MODELS.md)). In the fix round the session runs the red check, the test-file check, the whole suite and the test and check commands itself, and the round adds fresh writers. The owner acts
 only on a condition: starts verify in a fresh session at `step`, and answers any fix-round question or stop of a stage below.
 Verify has five stages and no gate of the owner: the result gate waits at Ship
@@ -118,7 +118,7 @@ into the entry, and `debt.py picked` prints each picked entry with the state of 
 | --- | --- |
 | Runs | Always, on every pass |
 | Goes in | The working branch and the repo's OpenSpec config. |
-| Who acts | The mechanical sub-agent, at the size `medium`, started by the session. |
+| Who acts | The mechanical sub-agent, at the size `small`, started by the session. |
 | Checks | The test command; the check command; the slice check script, if configured; the whole-branch test-lock check, in a repo with specs; the examples of the docs (`repo.commands.doc_examples`), if configured; the docs checks by machine; the `Scenario:` and `Fails when:` lines of the added tests; the libraries of the change; the owner's answers on past commits. |
 | Comes out | A finding record for each failure, and each check marked as run. |
 | Stops for the owner | A failure of the checkout, which the sub-agent reports and the session puts to the owner; the sub-agent starts again after the answer. |
@@ -321,7 +321,8 @@ The session sorts each *finding* into one of six routes, and writes the route in
   failure, or is a verify test-lock offence (restoring a test adds a `Tests-For: verify` tests
   commit; keeping records the answer in `build-report.md`).
 - **Past commit:** a commit-message rule breach in history (never amended; owner chooses keep,
-  recorded in `build-report.md`, or stop, leaving it open).
+  recorded in `build-report.md`, or stop, leaving it open). The length of a commit title is a
+  guideline of the commit skill and no such breach: verify reports no title for its length.
 - **Merge:** a finding of the check `merge`: the working branch conflicts with the default branch. It takes the merge
   round ([The rounds](#the-rounds)), which the other routes do not join. The session writes the route with
   `findings.py set --route merge` before the round starts.
