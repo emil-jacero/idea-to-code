@@ -55,6 +55,12 @@ keep as a `status` `kept` (requirement "The links of an old entry stay links"), 
 Its assumption: the decisions print shows the why of that status on a `**Kept:**` line of the
 question, as it does for a decision.
 
+That run held a second form: an old entry of the kind `choice` that an entry of the kind
+`question`, settled by the agent, replaced (fixture `choice-replaced-by-question`). The converter
+writes the `replaces` of that `question`, and the replay counts a replacement between a `question`
+and a `decision` (spec context-log, scenario "A question replaces a decision"); before, the replaced
+`decision` still stood in the decisions print.
+
 Verify finding F24 (the owner's answer q113: follow the spec) turns the map of an entry of the kind
 `question` answered `by: agent` from a `decision` into a `question` and an `answer` by `agent`, as the
 requirement "An old question becomes a question, and an answer when it was settled" says. Its
@@ -773,6 +779,24 @@ class EveryRealFormTest(FixtureCase):
         block = lines[begin:next((i for i in range(begin, len(lines)) if lines[i].startswith("#")), len(lines))]
         self.assertEqual([ln for ln in block if ln.startswith("**Kept:**")], ["**Kept:** " + KEPT_WHY],
                          printed.stdout)
+
+    def test_a_choice_that_a_question_of_the_agent_replaced_no_longer_stands(self):
+        """Scenario: A choice that an entry in question form replaced
+        Fails when: the `decision` of an old choice still stands after the entry of the kind `question`
+        that replaced it was converted: the replay does not count the `replaces` of that `question`,
+        or `context-print decisions` shows the old pick beside the new one.
+        """
+        run_dir = self.fixture("choice-replaced-by-question")
+        records = self.converted(run_dir)
+        old = self.single(records, "q1", "decision")
+        new = self.single(records, "q2", "question")
+        self.assertEqual(new["body"].get("replaces"), old["id"])
+        printed = self.command(PRINT, "decisions", run_dir=run_dir)
+        self.assertEqual(printed.returncode, 0, message(printed))
+        lines = printed.stdout.splitlines()
+        self.assertEqual(lines.count("### " + MARK_ASK), 2, printed.stdout)  # Least confident, Program design
+        self.assertNotIn("> A notch in a reed", lines, printed.stdout)
+        self.assertIn("> " + STONE, lines, printed.stdout)
 
     def assertFolded(self, reason, expected):
         """The reason starts with the old reason and holds each expected line as a paragraph of its

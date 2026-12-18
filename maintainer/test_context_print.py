@@ -680,6 +680,25 @@ class DecisionsFromRecordsTest(unittest.TestCase):
         end = next((i for i in range(start, len(lines)) if lines[i].startswith("## ")), len(lines))
         self.assertIn("The agent made no decision of its own.", lines[start:end], done.stdout)
 
+    def test_a_question_that_replaces_a_decision_stands_alone(self):
+        """Scenario: A question that replaces a decision
+        Fails when: the decisions print shows a decision of the agent beside the question that
+        replaced it, so two decided labels stand for one choice."""
+        self.add("dmarkaaaaaaa", "decision", {"ask": "Which mark keeps the tally?",
+                                             "choice": [{"label": "A stone"}, {"label": "A reed"}],
+                                             "pick": "A stone", "reason": "A stone lasts",
+                                             "doubt": "A flood may cover it", "scope": "product"})
+        self.question("qmarkaaaaaaa", "Which mark keeps the tally, in your view?", scope="product",
+                      replaces="r-dmarkaaaaaaa", about=["dmarkaaaaaaa"])
+        self.add("amarkaaaaaaa", "answer", {"choice": "Beta", "why": "Light to carry", "quote": "q"},
+                 about=["qmarkaaaaaaa"], by="owner")
+        done = self.decisions()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertNotIn("### Which mark keeps the tally?", done.stdout.splitlines(), done.stdout)
+        self.assertNotIn("A stone lasts", done.stdout)
+        block = self.block_of(done.stdout, "Which mark keeps the tally, in your view?")
+        self.assertIn("> Beta", block, done.stdout)
+
     def test_the_kept_line(self):
         self.second_look_log()
         self.add("skeptaaaaaaa", "status", {"state": "kept", "why": "still right"}, about=["dcacheaaaaaa"])
