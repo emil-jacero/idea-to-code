@@ -12,7 +12,7 @@ its change folder) and `run.yaml` of the run folder, and writes `<run folder>/lo
   entry kind question   a `question` (`thoughts` folded into `background`; `predicted_outcome`, `observed`
                         and `leads_to` dropped); a settled or replaced one with an answer also an `answer`
                         that names it: by owner, by agent with `delegated` for `delegated`, by rule with `rule`,
-                        by agent (no mark) for `agent`, whose old `doubt` is the `note` of the answer
+                        by agent (no mark) for `agent`, whose old `doubt` is the `doubt` of the answer (never its `note`)
   entry kind multi      a card: a `question` of the kind `multi` (options to boxes, `details` to the `detail` of a
                         box, `recommended` and `predicted_answer` as lists of letters to `recommended_picks`
                         and `predicted_picks`, an empty list to `None of these`; a pro or a con is refused);
@@ -246,7 +246,7 @@ def plan_answer(plan, entry, index, asked, phase, source, what):
     if by == "delegated":
         reply["delegated"] = True
     if by == "agent" and text_of(entry.get("doubt")):
-        reply["note"] = entry["doubt"]
+        reply["doubt"] = entry["doubt"]
     plan.add("answer", reply, "agent" if by == "delegated" else by, at, source, phase, [index])
 
 

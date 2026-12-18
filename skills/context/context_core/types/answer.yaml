@@ -12,6 +12,8 @@ fields:
     type: string
   note:
     type: string
+  doubt:
+    type: string
   quote:
     type: string
   rule:

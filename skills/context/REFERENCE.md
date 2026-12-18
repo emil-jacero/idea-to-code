@@ -130,6 +130,7 @@ About: exactly a `question` (`about: [question]`). States a status may set: none
 | `picks` | list of strings | no | labels of a card, or `None of these` alone | The ticked boxes of a card (a question of the kind `multi`), in the order of the boxes. `context-record answer --pick` writes it and checks it against the card; `context-inbox` writes it from the ticks of the Inbox. |
 | `other` | string | no | any | The answerer's own words, when no label fits. |
 | `why` | string | no | any | The reason: of a chat answer, of a delegated answer or of a rule. Needed when the owner picks a label other than the recommended one and gives no `note` (see question). A card needs none. |
+| `doubt` | string | no | any | The agent's doubt about an answer that the agent gave (`by` agent). `note` holds only the owner's words. `context-record add answer --doubt` writes it. |
 | `note` | string | no | any | The owner's note from the Inbox, verbatim, on an answer of any kind of question. `context-inbox` writes it, with the same words as `quote`. A note meets the need of a why. `context-record answer` takes no `--note`. |
 | `quote` | string | no | any | The owner's words as said. Required by `context-record` when `by` is `owner`. `context-inbox` leaves it out when the card has no note. |
 | `rule` | string | no | any | Name of the rule, with `by` `rule`. |
@@ -302,11 +303,11 @@ About: no record (`about: []`). `states: []`: a lead takes no status, and `conte
 | `text` | string | yes | any | What the pass saw and did not act on. Searched. |
 | `file` | string | yes | any | A repo path, with `:line` when known. |
 | `found_by` | string | yes | any | The check, the review or the pass that found it. |
-| `read_at` | string | no | a git revision | The commit it was read at: the commit at which the line of `file` was read. |
+| `read_at` | string | when `file` names a line (ends in `:<digits>`) | a git revision | The commit it was read at: the commit at which the line of `file` was read. A file with no line needs none. |
 | `why_left` | string | no | any | Why the verify pass did not act on it, or why the owner chose to leave it. Searched. |
 | `debt` | string | no | any | The id of its entry in the debt log, such as `D12`. |
 
-`context-record add lead` refuses a lead with no `text`, `file` or `found_by`. The type is at `version: 1`: no merged log holds a lead of an older form.
+`context-record add lead` refuses a lead with no `text`, `file` or `found_by`, and a lead whose `file` ends in `:<digits>` with no `read_at` (exit 1, the message names `read_at` and says a file with a line needs it, the log is unchanged). The type is at `version: 1`: no merged log holds a lead of an older form.
 
 ### like
 
@@ -442,6 +443,7 @@ A type file is `skills/context/context_core/types/<name>.yaml`. `types()` loads 
 | `allowed_also` | For a string field with `allowed`: a map `config`, `section`, `note`. `config` is a dotted key of `i2c.yaml` that names a document, `section` is a heading of that document, and `note` is a field of the record. `context-record add` accepts a value that the document lists under the heading (each line `- <name>: <text>`) and writes the path of the document in the field `note`; a stored record whose `note` is set is not checked against `allowed`. Any other value is refused with the values that the field accepts. |
 | `min` | For an integer field: the lowest value. |
 | `at_most` | For an integer field: the name of another integer field of the body that the value may not exceed. |
+| `required_when_matches` | Map of body field to a regular expression: the field is required when a named string field matches it (`read_at` of `lead` holds `{file: ':[0-9]+$'}`). |
 | `required_when_above` | Map of body field to a whole number: the field is required when a named field holds a whole number above it. |
 | `only_when` | Map of body field to value: the field may be set only when every named field has its value (`detail`, `recommended_picks` and `predicted_picks` of `question` hold `{kind: multi}`). Also a sub-field of a group. |
 | `not_when` | Map of body field to value: the field is refused when any named field has its value (`pro`, `con`, `recommended` and `predicted` hold `{kind: multi}`). Also a sub-field of a group. |
@@ -667,7 +669,7 @@ Prints these lines, each only when it has content:
 | `Threads:` and `- <thread id> <name>` | Each `event` of kind `thread`. |
 | `Open questions:` and `- <first line of ask> (<ref>)` | Each open question. `<ref>` is the `ref` of the newest status `sent` on it (`sent` when it has no ref), else `not sent`. |
 | `Proposals that wait:` and `- <type>: <summary>` | Each proposal that no `confirm` names, of any phase, in log order. |
-| `Leads:` and `- <debt>: <text> (<file>)` | Each lead note of the run, in log order; `- <text> (<file>)` for a lead with no `debt`. No line when the run holds no lead. |
+| `Leads:` and `- <debt>: <text> (<file>)` | Each lead note of the run, in log order; `- <text> (<file>)` for a lead with no `debt`; `(<file> at <read_at>)` in place of `(<file>)` for a lead that holds a `read_at`. No line when the run holds no lead. |
 | `Decisions:` and `- <first line of ask>: <pick>, because <reason>[ [second look]]` | Each decision that no later decision replaced. |
 | `The Inbox was not read.` | No `inbox-cursor.json` in the run folder. Otherwise: |
 | `Inbox brought:` and one line each | The records with source kind `inbox` that stand after the newest `event` in the log: `- answer to <first line of ask>: <given>` (`(unknown question)` when the log holds no record of the question it names; `<given>` is `choice`, else `other`, else `text`), or `- <type> <kind, else state, else type>[: <detail>]` (`<detail>` is `reaction`, else `text`, else `note`, else `why`); `- nothing after the last event` when there is none. |

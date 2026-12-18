@@ -452,9 +452,15 @@ def _check(spec, run, body, by, phase, source, about):
             other = body.get(key)
             if isinstance(other, int) and not isinstance(other, bool) and other > floor:
                 needed = True
+        why = None
+        for key, pattern in (field.get("required_when_matches") or {}).items():
+            other = body.get(key)
+            if isinstance(other, str) and re.search(pattern, other):
+                needed = True
+                why = "a %s that names a line needs it" % key
         if absent:
             if needed:
-                problems.append("%s is required" % name)
+                problems.append("%s is required" % name + (": %s" % why if why else ""))
             continue
         found = _when_problem(name, field, body)
         found = [found] if found else _value_problems(name, field, value, body)
