@@ -39,6 +39,7 @@ CONTEXT = os.path.join(ROOT, "skills", "context")
 SEND = os.path.join(CONTEXT, "context-send.py")
 RECORD = os.path.join(CONTEXT, "context-record.py")
 PRINT = os.path.join(CONTEXT, "context-print.py")
+INBOX = os.path.join(CONTEXT, "context-inbox.py")
 STAND_IN = os.path.join(ROOT, "maintainer", "fixtures", "context", "send", "plannotator")
 
 SESSION = "s1-send-test-session"
@@ -538,6 +539,661 @@ class CiHasNoPlannotatorTest(unittest.TestCase):
         self.assertEqual([t for t in real if t not in found["skipped"]], [],
                          "a test of the real plannotator ran with no plannotator installed")
 
+
+
+# Slice S2 of message-tool: every kind of question, and a round that cannot be sent.
+#
+# Expected values come from the delta spec context-send (the requirements "ask writes a round...", "ask
+# checks a round...", "A send that fails leaves the round to send again" and "With the switch off or with
+# no session the command prints"), from the requirement "The form of a multi-choice card" of the delta
+# spec plannotator-inbox, and from the block The send command of the interface sheet.
+#
+# Assumptions of S2:
+# - "Lettered choices" are the lines `a. <label>`, `b. <label>` of the chat form of `context-print cards
+#   --chat`, the one lettered form of a round that the repo has.
+# - The item that the checks refuse is named on standard error by its place in the file (2, for the second
+#   item) or by its ask; the field is named by its name, `background`.
+# - A replayed send whose questions hold a status `sent` already can only arise when another writer (the
+#   Inbox reader) writes that status while the send is under way, since `ask` sends only questions with
+#   no status `sent`. The stand-in stands for that writer with the `run` list of its answer.
+# - With `global.plannotator: off` a run with no thread is no refusal: the requirement of the switch says
+#   that the command prints and exits 0, and the scenario "A run with no thread" is "with Plannotator on".
+# - A question whose background holds a home path stands in the log when another writer wrote it under
+#   another home folder; `context-record` writes `<home>` for the home folder of its own environment.
+# - The test of the real `plannotator` points it at a scratch Inbox as RealInboxTest of
+#   maintainer/test_context_inbox.py does (PLANNOTATOR_TEST_SANDBOX, a scratch HOME and a scratch
+#   PLANNOTATOR_DATA_DIR), and the shell of `context-send` names a made-up session, so that it sends.
+
+ASK_TWO = "Which clock stamps a sighting?"
+ITEM_TWO = {"ask": ASK_TWO,
+            "background": "The camera and the report each keep a clock, and they drift apart by night.",
+            "choice": [{"label": "The camera clock", "pro": "It stamps the photo", "con": "It drifts"},
+                       {"label": "The report clock", "pro": "It keeps network time", "con": "It reads late"}],
+            "recommended": "The camera clock",
+            "why": "The photo and its stamp stay together."}
+MULTI_ASK = "Which sensors does the first camera trap carry?"
+MULTI = {"ask": MULTI_ASK,
+         "background": "The first trap stands by the creek, and each sensor costs one night of battery.",
+         "kind": "multi",
+         "choice": [{"label": "A heat sensor", "detail": "Wakes the camera when a warm body passes"},
+                    {"label": "A light sensor", "detail": "Stops the flash at dusk"},
+                    {"label": "A rain gauge", "detail": "Marks the wet nights in the report"}],
+         "recommended_picks": ["A heat sensor", "A rain gauge"],
+         "why": "The heat sensor finds the wombats, and the rain gauge explains the empty nights.",
+         "stakes": "The order of the sensors waits on this."}
+MULTI_BLOCK = (":::question-multi\n"
+               "Which sensors does the first camera trap carry?\n"
+               "\n"
+               "The first trap stands by the creek, and each sensor costs one night of battery.\n"
+               "\n"
+               "- [ ] A heat sensor — Wakes the camera when a warm body passes\n"
+               "- [ ] A light sensor — Stops the flash at dusk\n"
+               "- [ ] A rain gauge — Marks the wet nights in the report\n"
+               "- [ ] None of these\n"
+               "\n"
+               "Recommended: A heat sensor and A rain gauge\n"
+               "Why: The heat sensor finds the wombats, and the rain gauge explains the empty nights.\n"
+               "Stakes: The order of the sensors waits on this.\n"
+               ":::\n")
+TEXT_ASK = "What name does the report give a night with no sighting?"
+TEXT = {"ask": TEXT_ASK,
+        "background": "The report lists each night, and a night with no wombat has no name yet.",
+        "kind": "text"}
+INTRO = "Three questions on the camera trap follow; the first one holds up the order of the parts.\n"
+REFUSED = {"exit": 1, "code": "validation_error", "message": "the made-up Inbox refused this round"}
+
+
+def blocks_of(body):
+    """The question blocks of a body, each from its opening line to its closing `:::` line."""
+    return re.findall(r"(?ms)^:::question(?:-multi)?\n.*?^:::$", body)
+
+
+def first_lines(body):
+    """The first line after the opening line of each question block of a body."""
+    return [b.split("\n", 2)[1].strip() for b in blocks_of(body)]
+
+
+class RoundBase(SendBase):
+    def cards_of_copy(self, chat=False, name="copy"):
+        """`context-print cards` (with `--chat` when asked) on a copy of the log with its `status` records
+        left out, so that the questions wait there as before a send."""
+        copy = os.path.join(self.base, name, "my-run")
+        os.makedirs(copy)
+        with open(os.path.join(copy, "log.jsonl"), "w", encoding="utf-8") as f:
+            for r in self.records():
+                if r["type"] != "status":
+                    f.write(json.dumps(r) + "\n")
+        args = [sys.executable, PRINT, "cards", "--run", copy] + (["--chat"] if chat else [])
+        return subprocess.run(args, capture_output=True, text=True, env=self.env(), cwd=self.repo)
+
+    def key_line(self, text):
+        keys = [ln.split(":", 1)[1].strip() for ln in text.splitlines() if ln.startswith("idempotency_key:")]
+        self.assertEqual(len(keys), 1, text)
+        return keys[0]
+
+    def bodies(self):
+        return [self.sent_json(c)["body"] for c in self.calls()]
+
+    def switch_off(self):
+        with open(os.path.join(self.repo, "i2c.yaml"), "w", encoding="utf-8") as f:
+            f.write("global:\n  plannotator: off\n")
+
+    def no_session_env(self):
+        env = self.env()
+        del env["CLAUDE_CODE_SESSION_ID"]
+        return env
+
+    def question_ids(self):
+        return [q["id"] for q in self.records("question")]
+
+    def assert_lettered(self, out, ask, labels):
+        """The chat form of one question in `out`: its ask, then its labels lettered from a."""
+        self.assertIn(ask, out)
+        for number, label in enumerate(labels):
+            self.assertRegex(out, r"(?m)^%s\. %s$" % (chr(ord("a") + number), re.escape(label)), out)
+
+
+class RoundOfThreeQuestionsTest(RoundBase):
+    """Scenario A round of three questions, one test for each of its outcomes."""
+
+    def setUp(self):
+        super().setUp()
+        self.ready([ASK, MULTI_ASK, TEXT_ASK])
+        self.done = self.ask([ITEM, MULTI, TEXT])
+
+    def test_plannotator_received_one_message_with_three_blocks_in_the_order_of_the_file(self):
+        # Scenario: A round of three questions
+        # Fails when: the three questions go out as more than one message, the body holds other than three
+        # question blocks, or the blocks stand in another order than the items of the file.
+        self.assertEqual(self.done.returncode, 0, self.done.stderr)
+        bodies = self.bodies()
+        self.assertEqual(len(bodies), 1, bodies)
+        self.assertEqual(first_lines(bodies[0]), [ASK, MULTI_ASK, TEXT_ASK], bodies[0])
+
+    def test_the_log_holds_one_status_sent_for_each_question(self):
+        # Scenario: A round of three questions
+        # Fails when: a question of the round gets no `status` `sent`, or two, or the status of a question
+        # names the card of another question.
+        self.assertEqual(self.done.returncode, 0, self.done.stderr)
+        ids = self.question_ids()
+        self.assertEqual(len(ids), 3, self.records("question"))
+        statuses = self.sent_statuses()
+        self.assertEqual(sorted(s["about"][0] for s in statuses), sorted(ids), statuses)
+        keys = [KEY, "q-00000001", "q-00000002"]
+        refs = {s["about"][0]: s["body"]["ref"] for s in statuses}
+        self.assertEqual([refs[i] for i in ids], ["%s/%s" % (MESSAGE, k) for k in keys])
+
+
+class CardOfSeveralPicksTest(RoundBase):
+    def setUp(self):
+        super().setUp()
+        self.ready([MULTI_ASK])
+        self.done = self.ask([MULTI])
+
+    def the_block(self):
+        self.assertEqual(self.done.returncode, 0, self.done.stderr)
+        bodies = self.bodies()
+        self.assertEqual(len(bodies), 1, bodies)
+        blocks = blocks_of(bodies[0])
+        self.assertEqual(len(blocks), 1, bodies[0])
+        return blocks[0]
+
+    def test_the_block_is_the_multi_block_of_the_cards_print(self):
+        # Scenario: A card of several picks
+        # Fails when: the block of an item of the kind `multi` in the message differs from the
+        # `:::question-multi` block that `context-print cards` prints for the same question.
+        block = self.the_block()
+        printed = self.cards_of_copy()
+        self.assertEqual(printed.returncode, 0, printed.stderr)
+        self.assertEqual(block + "\n", printed.stdout)
+
+    def test_a_built_multi_choice_card_has_four_plain_labels_and_one_recommended_line(self):
+        # Scenario: A built multi-choice card
+        # Fails when: the card of three boxes, the first and the third recommended, is no
+        # `:::question-multi` block, lacks the box `None of these` last, marks a recommended label, or does
+        # not name the first and the third label on one `Recommended:` line.
+        block = self.the_block()
+        self.assertTrue(block.startswith(":::question-multi\n"), block)
+        boxes = re.findall(r"(?m)^- \[ \] (.*)$", block)
+        labels = [b.split(" — ", 1)[0] for b in boxes]
+        self.assertEqual(labels, ["A heat sensor", "A light sensor", "A rain gauge", "None of these"], block)
+        self.assertEqual(re.findall(r"(?m)^Recommended:.*$", block),
+                         ["Recommended: A heat sensor and A rain gauge"], block)
+
+    def test_a_built_multi_choice_card_holds_no_pros_or_cons(self):
+        # Scenario: A built multi-choice card
+        # Fails when: a card of several picks holds a `Pros:` or a `Cons:` line, or lacks its `Why:` or its
+        # `Stakes:` line (the form of the requirement of plannotator-inbox).
+        block = self.the_block()
+        self.assertNotRegex(block, r"(?m)^\s*(Pros|Cons):", block)
+        self.assertEqual(block + "\n", MULTI_BLOCK)
+
+
+class TextQuestionTest(RoundBase):
+    def test_a_text_question_holds_the_ask_and_the_background_and_no_choice(self):
+        # Scenario: A text question
+        # Fails when: the block of an item of the kind `text` lacks its ask or its background, or holds a
+        # box, a lettered choice or a `Recommended:` line.
+        self.ready([TEXT_ASK])
+        done = self.ask([TEXT])
+        self.assertEqual(done.returncode, 0, done.stderr)
+        bodies = self.bodies()
+        self.assertEqual(len(bodies), 1, bodies)
+        blocks = blocks_of(bodies[0])
+        self.assertEqual(len(blocks), 1, bodies[0])
+        self.assertEqual(blocks[0].split("\n", 2)[1], TEXT_ASK, blocks[0])
+        self.assertIn(TEXT["background"], blocks[0])
+        self.assertNotRegex(blocks[0], r"(?m)^- \[ \]", blocks[0])
+        self.assertNotRegex(blocks[0], r"(?m)^Recommended:", blocks[0])
+
+
+class WordsBeforeTheCardsTest(RoundBase):
+    def intro_file(self, text=INTRO):
+        path = os.path.join(self.base, "intro.md")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        return path
+
+    def test_the_body_holds_the_text_of_the_intro_file_before_the_first_block(self):
+        # Scenario: The words before the cards
+        # Fails when: `--intro-file` is refused, its text is not in the body, or it stands after the first
+        # question block.
+        self.ready([ASK, ASK_TWO])
+        done = self.send("ask", "--run", self.run_dir, "--file", self.round_file([ITEM, ITEM_TWO]),
+                         "--intro-file", self.intro_file())
+        self.assertEqual(done.returncode, 0, done.stderr)
+        bodies = self.bodies()
+        self.assertEqual(len(bodies), 1, bodies)
+        body = bodies[0]
+        self.assertIn(INTRO.strip(), body)
+        self.assertLess(body.index(INTRO.strip()), body.index(":::question"), body)
+        self.assertEqual(first_lines(body), [ASK, ASK_TWO], body)
+
+    def test_the_intro_goes_before_the_blocks_of_a_round_sent_with_no_file(self):
+        # Scenario: The words before the cards
+        # Fails when: `--intro-file` with no `--file`, the call that sends what waits, drops the text or
+        # refuses the option.
+        self.ready()
+        self.record("add", "question", "--ask", ASK, "--background", ITEM["background"],
+                    "--choice", "A file", "--choice", "A table")
+        done = self.send("ask", "--run", self.run_dir, "--intro-file", self.intro_file())
+        self.assertEqual(done.returncode, 0, done.stderr)
+        body = self.bodies()[0]
+        self.assertLess(body.index(INTRO.strip()), body.index(":::question"), body)
+
+
+class ItemThatTheChecksRefuseTest(RoundBase):
+    def assert_refused_and_nothing_written(self, done, before, ask_of_item):
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(self.records("question"), [])
+        self.assertEqual(self.log_bytes(), before)
+        self.assert_not_called()
+        self.assertTrue(re.search(r"\b2\b", done.stderr) or ask_of_item in done.stderr,
+                        "standard error names no item: %r" % done.stderr)
+
+    def test_a_second_item_with_no_background_writes_neither_question(self):
+        # Scenario: An item that the checks refuse
+        # Fails when: the first item is written before the second is checked, the exit code is not 1,
+        # standard error does not name the item and the field `background`, or Plannotator is called.
+        self.ready([ASK, ASK_TWO])
+        before = self.log_bytes()
+        second = {k: v for k, v in ITEM_TWO.items() if k != "background"}
+        done = self.ask([ITEM, second])
+        self.assert_refused_and_nothing_written(done, before, ASK_TWO)
+        self.assertIn("background", done.stderr)
+
+    def test_a_second_item_whose_picks_name_no_box_writes_neither_question(self):
+        # Scenario: An item that the checks refuse
+        # Fails when: a check of `context-record add question` other than a missing field (a recommended
+        # pick that names no box) lets the first item be written, or lets the round be sent.
+        self.ready([ASK, MULTI_ASK])
+        before = self.log_bytes()
+        second = dict(MULTI, recommended_picks=["A heat sensor", "A wind vane"])
+        done = self.ask([ITEM, second])
+        self.assert_refused_and_nothing_written(done, before, MULTI_ASK)
+        self.assertIn("recommended_picks", done.stderr)
+
+    def test_a_refused_item_sends_no_question_that_waited(self):
+        # Scenario: An item that the checks refuse
+        # Fails when: a refused round still sends the questions of the run that waited from before.
+        self.ready([ASK, ASK_TWO])
+        self.record("add", "question", "--ask", ASK, "--background", ITEM["background"],
+                    "--choice", "A file", "--choice", "A table")
+        before = self.log_bytes()
+        done = self.ask([{k: v for k, v in ITEM_TWO.items() if k != "background"}])
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+        self.assert_not_called()
+
+
+class RoundThatHoldsAHomePathTest(RoundBase):
+    def write_question_as_another_writer(self, background):
+        """A question written by `context-record` under another home folder, so that the home folder of
+        the send stands in its background as written."""
+        env = self.env()
+        env["HOME"] = os.path.join(self.base, "another-home")
+        done = subprocess.run([sys.executable, RECORD, "add", "question", "--ask", ASK, "--background",
+                               background, "--choice", "A file", "--choice", "A table", "--run", self.run_dir],
+                              capture_output=True, text=True, env=env, cwd=self.repo)
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_a_waiting_question_with_a_home_path_is_not_sent(self):
+        # Scenario: A round that holds a home path
+        # Guard: S1 refuses this round already; the test holds the refusal while S2 rebuilds the message.
+        # Fails when: a round whose block holds a path under the home folder is sent, the exit code is not
+        # 1, standard error does not say that the message would hold a home path, or the log changes.
+        self.ready()
+        self.write_question_as_another_writer(
+            "The trap writes its nights to %s." % os.path.join(self.home, "traps", "nights.log"))
+        before = self.log_bytes()
+        done = self.send("ask", "--run", self.run_dir)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertRegex(done.stderr.lower(), r"home (folder|path)")
+        self.assert_not_called()
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_a_path_beside_the_home_folder_is_sent(self):
+        # Scenario: A round that holds a home path
+        # Guard: the first value out of the rule; S1 sends it already.
+        # Fails when: a path that only starts with the name of the home folder (a sibling folder) is taken
+        # for a path under it, and the round is refused.
+        self.ready()
+        beside = self.home + "-archive"
+        self.write_question_as_another_writer("The old nights stand in %s." % os.path.join(beside, "nights.log"))
+        done = self.send("ask", "--run", self.run_dir)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(len(self.calls()), 1, self.calls())
+        self.assertIn(beside, self.bodies()[0])
+
+
+class FileThatDoesNotParseTest(RoundBase):
+    def ask_text(self, text):
+        path = os.path.join(self.base, "round.json")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        return self.send("ask", "--run", self.run_dir, "--file", path)
+
+    def test_a_file_that_is_no_json_exits_2(self):
+        # Scenario: A file that does not parse
+        # Guard: S1 refuses such a file already; the test holds the exit code of the public contract.
+        # Fails when: a file that is no JSON exits other than 2, writes to the log or calls Plannotator.
+        self.ready()
+        before = self.log_bytes()
+        done = self.ask_text("ask: Which store holds the sightings?\n")
+        self.assertEqual(done.returncode, 2, done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+        self.assert_not_called()
+
+    def test_a_json_object_that_is_no_list_exits_2(self):
+        # Scenario: A file that does not parse
+        # Guard: the edge of the rule next to a list; S1 refuses it already.
+        # Fails when: one JSON object, the form of a single item, is taken as a round of one question.
+        self.ready()
+        before = self.log_bytes()
+        done = self.ask_text(json.dumps(ITEM))
+        self.assertEqual(done.returncode, 2, done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+        self.assert_not_called()
+
+
+class PlannotatorRefusesTheSendTest(RoundBase):
+    """Scenario Plannotator refuses the send: a round of two questions, and Plannotator exits 1."""
+
+    def setUp(self):
+        super().setUp()
+        self.start()
+        self.link()
+        self.answer(REFUSED)
+        self.done = self.ask([ITEM, ITEM_TWO])
+
+    def test_the_exit_code_is_1_and_standard_error_holds_the_code_and_the_message(self):
+        # Scenario: Plannotator refuses the send
+        # Fails when: a refused send exits other than 1, or standard error lacks the code or the message
+        # that Plannotator wrote.
+        self.assertEqual(self.done.returncode, 1, self.done.stdout + self.done.stderr)
+        self.assertIn(REFUSED["message"], self.done.stderr)
+        self.assertIn(REFUSED["code"], self.done.stderr)
+
+    def test_standard_output_holds_both_questions_with_lettered_choices(self):
+        # Scenario: Plannotator refuses the send
+        # Fails when: a refused send prints no chat form on standard output, or one that lacks a question
+        # of the round or the letters of its choices.
+        self.assertEqual(self.done.returncode, 1, self.done.stdout + self.done.stderr)
+        self.assert_lettered(self.done.stdout, ASK, ["A file", "A table"])
+        self.assert_lettered(self.done.stdout, ASK_TWO, ["The camera clock", "The report clock"])
+        self.assertNotIn(":::question", self.done.stdout)
+
+    def test_the_log_holds_both_questions_and_no_status_sent(self):
+        # Scenario: Plannotator refuses the send
+        # Fails when: a refused send writes a `status` `sent`, or leaves a question of the round unwritten.
+        self.assertEqual(self.done.returncode, 1, self.done.stdout + self.done.stderr)
+        self.assertEqual([q["body"]["ask"] for q in self.records("question")], [ASK, ASK_TWO])
+        self.assertEqual(self.sent_statuses(), [])
+
+    def test_a_program_that_cannot_run_prints_the_chat_form_and_exits_1(self):
+        # Scenario: Plannotator refuses the send
+        # Fails when: a send that fails because the program of Plannotator cannot run exits other than 1,
+        # prints no chat form, or writes a `status` `sent`.
+        missing = os.path.join(self.base, "no-such-plannotator")
+        done = self.send("ask", "--run", self.run_dir, env=self.env(program=missing))
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assert_lettered(done.stdout, ASK, ["A file", "A table"])
+        self.assert_lettered(done.stdout, ASK_TWO, ["The camera clock", "The report clock"])
+        self.assertEqual(self.sent_statuses(), [])
+
+
+class RoundIsSentAgainTest(RoundBase):
+    def test_the_same_two_blocks_go_out_under_the_same_key(self):
+        # Scenario: The round is sent again
+        # Guard: S1 writes each question before its send and keys a round by its questions, so the resend
+        # holds already; the test holds it while S2 adds the chat form to the failed send.
+        # Fails when: `ask` with no `--file` after a refused send sends other blocks, or another
+        # idempotency key, than the refused send, or writes other than one `status` `sent` per question.
+        self.start()
+        self.link()
+        self.answer(REFUSED)
+        first = self.ask([ITEM, ITEM_TWO])
+        self.assertEqual(first.returncode, 1, first.stdout + first.stderr)
+        self.answer({"result": result([ASK, ASK_TWO])})
+        again = self.send("ask", "--run", self.run_dir)
+        self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
+        calls = [self.sent_json(c) for c in self.calls()]
+        self.assertEqual(len(calls), 2, calls)
+        self.assertEqual(blocks_of(calls[1]["body"]), blocks_of(calls[0]["body"]))
+        self.assertEqual(len(blocks_of(calls[1]["body"])), 2, calls[1]["body"])
+        self.assertEqual(calls[1]["idempotency_key"], calls[0]["idempotency_key"])
+        self.assertEqual(sorted(s["about"][0] for s in self.sent_statuses()), sorted(self.question_ids()))
+
+    def test_done_when_a_round_of_three_kinds_is_refused_then_sent_under_the_same_key(self):
+        # Scenario: The round is sent again (the Done when line of S2)
+        # Guard: S1 holds the resend already; the test holds it for a round of the three kinds.
+        # Fails when: a round of a single, a multi and a text question that Plannotator refused leaves a
+        # question unwritten or one sent, or the same command with no file sends them as more than one
+        # message or under another key.
+        self.start()
+        self.link()
+        self.answer(REFUSED)
+        first = self.ask([ITEM, MULTI, TEXT])
+        self.assertEqual(first.returncode, 1, first.stdout + first.stderr)
+        self.assertEqual(len(self.question_ids()), 3, self.records("question"))
+        self.assertEqual(self.sent_statuses(), [])
+        self.answer({"result": result([ASK, MULTI_ASK, TEXT_ASK])})
+        again = self.send("ask", "--run", self.run_dir)
+        self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
+        calls = [self.sent_json(c) for c in self.calls()]
+        self.assertEqual(len(calls), 2, calls)
+        self.assertEqual(first_lines(calls[1]["body"]), [ASK, MULTI_ASK, TEXT_ASK], calls[1]["body"])
+        self.assertEqual(calls[1]["idempotency_key"], calls[0]["idempotency_key"])
+        self.assertEqual(len(self.sent_statuses()), 3, self.sent_statuses())
+
+
+class ReplayedSendTest(RoundBase):
+    READER_SOURCE = "inbox:%s/%s#5"
+
+    def waiting_questions(self, prompts):
+        ids = []
+        for ask in prompts:
+            ids.append(self.record("add", "question", "--ask", ask, "--background", ITEM["background"],
+                                   "--choice", "A file", "--choice", "A table"))
+        return ids
+
+    def test_a_replay_of_a_round_whose_questions_hold_a_status_gives_no_new_status(self):
+        # Scenario: A replayed send is recorded once
+        # Fails when: a send that Plannotator names as replayed writes a second `status` `sent` for a
+        # question that holds one already, or exits other than 0.
+        self.start()
+        self.link()
+        ids = self.waiting_questions([ASK, ASK_TWO])
+        keys = [KEY, "q-00000001"]
+        writer = [[sys.executable, RECORD, "add", "status", "--state", "sent", "--ref", "%s/%s" % (MESSAGE, k),
+                   "--about", i, "--by", "tool", "--source", self.READER_SOURCE % (MESSAGE, k),
+                   "--run", self.run_dir] for i, k in zip(ids, keys)]
+        self.answer({"run": writer, "result": result([ASK, ASK_TWO], replayed=True)})
+        done = self.send("ask", "--run", self.run_dir)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(len(self.calls()), 1, self.calls())
+        statuses = self.records("status")
+        self.assertEqual(len(statuses), 2, statuses)
+        self.assertEqual([s["source"] for s in statuses],
+                         [self.READER_SOURCE % (MESSAGE, k) for k in keys], statuses)
+
+    def test_a_replay_of_a_round_with_no_status_records_each_question_once(self):
+        # Scenario: A replayed send is recorded once
+        # Guard: the other side of the rule; S1 records a replayed send already.
+        # Fails when: a send that Plannotator names as replayed, for questions that hold no status, writes
+        # no `status` `sent`, or two for one question.
+        self.start()
+        self.link()
+        ids = self.waiting_questions([ASK, ASK_TWO])
+        self.answer({"result": result([ASK, ASK_TWO], replayed=True)})
+        done = self.send("ask", "--run", self.run_dir)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(sorted(s["about"][0] for s in self.sent_statuses()), sorted(ids))
+
+
+class RoundWithPlannotatorOffTest(RoundBase):
+    def test_the_round_is_printed_in_the_chat_form_and_not_sent(self):
+        # Scenario: A round with Plannotator off
+        # Fails when: with `global.plannotator: off` the command calls Plannotator, prints no lettered
+        # chat form, exits other than 0, leaves the question unwritten or writes a `status` `sent`.
+        self.ready()
+        self.switch_off()
+        done = self.ask()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assert_lettered(done.stdout, ASK, ["A file", "A table"])
+        self.assert_not_called()
+        self.assertEqual([q["body"]["ask"] for q in self.records("question")], [ASK])
+        self.assertEqual(self.sent_statuses(), [])
+
+    def test_the_chat_form_is_that_of_the_cards_print(self):
+        # Scenario: A round with Plannotator off
+        # Fails when: the printed round differs from the chat form that `context-print cards --chat`
+        # prints for the same question (a card of several picks included), or holds an Inbox block.
+        self.ready()
+        self.switch_off()
+        done = self.ask([ITEM, MULTI])
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        printed = self.cards_of_copy(chat=True)
+        self.assertEqual(printed.returncode, 0, printed.stderr)
+        self.assertIn(printed.stdout.strip(), done.stdout)
+        self.assertNotIn(":::question", done.stdout)
+
+    def test_a_run_with_no_thread_is_printed_with_the_switch_off(self):
+        # Scenario: A round with Plannotator off
+        # Fails when: with the switch off, a run with no `thread` event is refused as with the switch on,
+        # though nothing is sent.
+        self.start()
+        self.switch_off()
+        done = self.ask()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assert_lettered(done.stdout, ASK, ["A file", "A table"])
+        self.assert_not_called()
+
+
+class ShellNamesNoSessionTest(RoundBase):
+    def setUp(self):
+        super().setUp()
+        self.ready()
+        self.done = self.ask(env=self.no_session_env())
+
+    def test_the_body_is_printed_with_its_key_and_not_sent(self):
+        # Scenario: The shell names no session
+        # Fails when: with no CLAUDE_CODE_SESSION_ID the command calls Plannotator, exits other than 0,
+        # prints no question block, or prints no `idempotency_key:` line on standard error.
+        self.assertEqual(self.done.returncode, 0, self.done.stdout + self.done.stderr)
+        self.assert_not_called()
+        self.assertEqual(first_lines(self.done.stdout), [ASK], self.done.stdout)
+        self.assertTrue(self.key_line(self.done.stderr))
+
+    def test_the_question_is_written_and_no_status_sent(self):
+        # Scenario: The shell names no session
+        # Fails when: the print writes a `status` `sent`, or leaves the question of the file unwritten.
+        self.assertEqual(self.done.returncode, 0, self.done.stdout + self.done.stderr)
+        self.assertEqual([q["body"]["ask"] for q in self.records("question")], [ASK])
+        self.assertEqual(self.sent_statuses(), [])
+
+    def test_the_printed_block_and_key_are_those_of_the_cards_print(self):
+        # Scenario: The shell names no session
+        # Fails when: the printed body or its key differs from the block and the key that
+        # `context-print cards` gives for the same question, so a session that sends it by hand posts
+        # another round.
+        self.assertEqual(self.done.returncode, 0, self.done.stdout + self.done.stderr)
+        printed = self.cards_of_copy()
+        self.assertEqual(printed.returncode, 0, printed.stderr)
+        self.assertIn(printed.stdout.strip(), self.done.stdout)
+        self.assertEqual(self.key_line(self.done.stderr), self.key_line(printed.stderr))
+
+
+class RealPlannotatorRoundTest(unittest.TestCase):
+    """Scenario A round through the real plannotator.
+
+    Plannotator runs in its own test mode, as in RealInboxTest of maintainer/test_context_inbox.py:
+    PLANNOTATOR_TEST_SANDBOX with a scratch HOME, PLANNOTATOR_TEST_INBOX_ON for a scratch data folder named
+    by PLANNOTATOR_DATA_DIR, and PLANNOTATOR_INBOX_CONNECT=0. The environment is built from nothing but
+    PATH and TMPDIR, so no session id, no CONTEXT_PLANNOTATOR and no data folder of the shell reach it; the
+    shell of `context-send` names a made-up session, so that the command sends. The scratch Inbox is
+    stopped with the same environment. The test is skipped where `plannotator` is not installed.
+    """
+
+    SESSION = "s2-real-plannotator-send-test"
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = os.path.realpath(tmp.name)
+        self.home = os.path.join(self.base, "home")
+        self.repo = os.path.join(self.base, "repo")
+        self.data = os.path.join(self.base, "pdata")
+        for folder in (self.home, self.repo, self.data):
+            os.makedirs(folder)
+        subprocess.run(["git", "init", "-q", self.repo], check=True)
+        with open(os.path.join(self.repo, "i2c.yaml"), "w", encoding="utf-8") as f:
+            f.write("global:\n  plannotator: on\n")
+        self.run_dir = os.path.join(self.home, ".i2c", "runs", self.repo.replace("/", "-"), "s2-run")
+        os.makedirs(self.run_dir)
+        self.log = os.path.join(self.run_dir, "log.jsonl")
+        self.addCleanup(self.stop_inbox)
+
+    def env(self, session=False):
+        env = {"PATH": os.environ.get("PATH", ""), "TMPDIR": tempfile.gettempdir(), "HOME": self.home,
+               "PLANNOTATOR_DATA_DIR": self.data, "PLANNOTATOR_TEST_SANDBOX": "1",
+               "PLANNOTATOR_TEST_INBOX_ON": "1", "PLANNOTATOR_INBOX_CONNECT": "0"}
+        if session:
+            env["CLAUDE_CODE_SESSION_ID"] = self.SESSION
+        return env
+
+    def run_here(self, args, session=False):
+        return subprocess.run(args, capture_output=True, text=True, env=self.env(session), cwd=self.repo,
+                              timeout=120)
+
+    def stop_inbox(self):
+        if os.path.exists(os.path.join(self.data, "inbox", "inbox.json")):
+            self.run_here(["plannotator", "inbox", "stop"])
+
+    def records(self, type_):
+        with open(self.log, encoding="utf-8") as f:
+            return [r for r in (json.loads(x) for x in f if x.strip()) if r["type"] == type_]
+
+    def scratch_text(self):
+        found = []
+        for folder, _dirs, names in os.walk(self.data):
+            for name in names:
+                if name.endswith(".jsonl"):
+                    with open(os.path.join(folder, name), encoding="utf-8", errors="replace") as f:
+                        found.append(f.read())
+        return "\n".join(found)
+
+    @unittest.skipUnless(shutil.which("plannotator"), "Plannotator is not installed")
+    def test_real_plannotator_round_is_read_back_with_no_second_status(self):
+        # Scenario: A round through the real plannotator
+        # Guard: S1 sends a round of one pick and its reader writes no second status already; the test
+        # holds both against the real program, for a round of the three kinds.
+        # Fails when: the real `plannotator` does not take the round of the command, the round does not
+        # land in the scratch Inbox, or `context-inbox read` writes a second `status` `sent` for a card
+        # that the command recorded.
+        first = self.run_here(["plannotator", "inbox", "call", "--session", self.SESSION, "send_message",
+                               json.dumps({"body": "The first message of a made-up thread of the S2 test.",
+                                           "project_path": self.repo})])
+        self.assertEqual(first.returncode, 0, first.stderr)
+        thread = json.loads(first.stdout)["thread_id"]
+        for args in (["add", "event", "--kind", "started", "--step", "idea"],
+                     ["add", "event", "--kind", "thread", "--thread", thread]):
+            done = self.run_here([sys.executable, RECORD, *args, "--run", self.run_dir])
+            self.assertEqual(done.returncode, 0, done.stderr)
+        path = os.path.join(self.base, "round.json")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump([ITEM, MULTI, TEXT], f)
+        sent = self.run_here([sys.executable, SEND, "ask", "--run", self.run_dir, "--file", path], session=True)
+        self.assertEqual(sent.returncode, 0, sent.stdout + sent.stderr)
+        message = sent.stdout.split()[1]
+        self.assertIn(message, self.scratch_text(), "the round is not in the scratch Inbox")
+        self.assertEqual(len(self.records("status")), 3, self.records("status"))
+        read = self.run_here([sys.executable, INBOX, "read", "--run", self.run_dir, "--data-dir", self.data])
+        self.assertEqual(read.returncode, 0, read.stdout + read.stderr)
+        statuses = [s for s in self.records("status") if s["body"].get("state") == "sent"]
+        self.assertEqual(len(statuses), 3, statuses)
+        self.assertEqual({s["source"] for s in statuses}, {"tool:context-send"})
+        self.assertTrue(all(s["body"]["ref"].startswith(message + "/") for s in statuses), statuses)
 
 if __name__ == "__main__":
     unittest.main()

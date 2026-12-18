@@ -16,9 +16,14 @@ openspec/changes/message-tool/evidence/plannotator-script-command/help.md:
                                                         on standard error, and exits with that code (1 or 2)
 
 With no answer file it says so on standard error and exits 2, so a test that forgot to set the answer fails.
+
+An answer may also hold `"run": [[<word>, ...], ...]`: the stand-in runs each list of words, with no shell, after
+it has recorded the call and before it answers, and stops with exit 2 when one of them fails. A test uses it to
+stand for another writer of the log, such as the Inbox reader, that writes while the send is under way.
 """
 import json
 import os
+import subprocess
 import sys
 
 
@@ -36,6 +41,12 @@ def answer(words):
     except OSError:
         print("usage_error: the stand-in has no answer file in %s" % state, file=sys.stderr)
         return 2
+    for words in given.get("run") or []:
+        done = subprocess.run(words, capture_output=True, text=True)
+        if done.returncode != 0:
+            print("usage_error: the stand-in could not run %s: %s" % (words[0], done.stderr.strip()),
+                  file=sys.stderr)
+            return 2
     code = given.get("exit", 0)
     if code != 0:
         print("%s: %s" % (given.get("code", "refused"), given.get("message", "")), file=sys.stderr)
