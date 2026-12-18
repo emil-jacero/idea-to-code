@@ -94,17 +94,25 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 **Doubt:** The key of a question is matched to its record by the first line of the question, as the reader does; two questions of one round with one first line cannot be told apart.
 
-### What is the checklist that the command builds?
-
-> One step for each phase, and in the build one step for each slice, from the log and the task file
-
-**Doubt:** The note of a done slice no longer holds the hash of its code commit, which the spec asks for today, and a run cut into several changes shows only the steps of its own change.
-
 ### What is the cut of change 1, the change message-tool?
 
 > Six slices, with issue 78 as the first two
 
 **Doubt:** S1 and S2 change skill text that S3 changes again, so the same sentences of the inbox skill are edited in three slices.
+
+### What is the checklist that the command builds?
+
+> One step for each phase, and in the build one step for each slice, from the log and the task file
+
+**Doubt:** The fold of the open slices furthest ahead is the session's addition for a list that still does not fit; the owner saw it beside the question.
+
+## Changed in the build
+
+### What is the checklist that the command builds?
+
+- **Before:** One step for each phase, and in the build one step for each slice, from the log and the task file
+- **Now:** One step for each phase, and in the build one step for each slice, from the log and the task file
+- **Decided by:** agent
 
 ## Product design
 
@@ -137,6 +145,7 @@ The context tool printed this file from the log. Do not edit it: the next print 
 | Does the message at a design level stop the Idea phase? | No: a stage opener is sent when Product design, Architecture design, Program design, and Slices and tests start; it takes the place of the summary per level, and it stops nothing | agent |
 | Where does the report on the docs pass and the whole suite go? | Into the hand-over at the end of the build, in three lines (what was built, the docs and the tests, what comes next), with the build report as an attached file | agent |
 | Which sends does change 1 leave to the session? | The first message that starts a thread, and every send of the debt skill | agent |
+| When the checklist of a build would pass twelve steps, which steps fold? | Never fold the slices, as you answered | owner |
 
 ### Does the build send a summary of each slice when the slice closes?
 
@@ -467,6 +476,19 @@ The context tool printed this file from the log. Do not edit it: the next print 
 **Not chosen:**
 
 - None: Both happen where no run folder exists, so the tool has no log to record in.
+
+---
+
+### When the checklist of a build would pass twelve steps, which steps fold?
+
+> Never fold the slices, as you answered
+
+**Why:** 
+
+**Not chosen:**
+
+- One step Build, as the approved plan says: A large build shows no slices, which you turned down.
+- No checklist above twelve steps: A build of ten or more slices has no checklist at all.
 
 ### Critical behaviours
 
@@ -869,11 +891,11 @@ The context tool printed this file from the log. Do not edit it: the next print 
 | What does context-send do when it cannot send? | With the switch off or no session it prints and exits 0; a failed send prints the chat form, names the cause and exits 1 | agent |
 | What does a stage record hold, and where do the stage names live? | The name and the slice in the record; the names of each phase as data in the type file | agent |
 | How does a send of the command reach the log so that the reader writes no second status? | The command writes the sent status with the card id as ref, and the reader skips a card whose question holds that ref | agent |
-| What is the checklist that the command builds? | One step for each phase, and in the build one step for each slice, from the log and the task file | agent |
 | Where does the command find the thread, the switch, the session and the command of Plannotator? | The thread from the log, the switch from the config files, the session and the command from the environment | agent |
 | Which stages have an opener? | The four design levels of the Idea phase, the first stage of a build, the first stage of each pass of verify, and the first stage of ship | agent |
 | Which files does change 1 add and move? | The command and one shared module beside the context commands, a type file, and a stand-in program under the fixtures | agent |
 | Which libraries does change 1 add? | None | agent |
+| What is the checklist that the command builds? | One step for each phase, and in the build one step for each slice, from the log and the task file | agent |
 
 ### How does design.md refer to the summaries?
 
@@ -1023,18 +1045,6 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 ---
 
-### What is the checklist that the command builds?
-
-> One step for each phase, and in the build one step for each slice, from the log and the task file
-
-**Why:** Each send carries the whole list. Before the build it holds Idea, Build, Verify and Ship; from the first stage of the build it holds Idea, one step Build: S<n> for each slice of the design of the change, Verify and Ship, and one step Build when the list would pass twelve, as the spec says today. A phase is doing from its started event and done at its ended event. A slice is doing when the newest stage record names it and done when every box of its section in the task file is ticked. The command finds the change folder under openspec/changes by the name of the run folder, and with none it sends the phase steps alone.
-
-**Not chosen:**
-
-- The session passes the steps: The session would type the list at every send, which is the cost that the command removes.
-
----
-
 ### Where does the command find the thread, the switch, the session and the command of Plannotator?
 
 > The thread from the log, the switch from the config files, the session and the command from the environment
@@ -1064,6 +1074,18 @@ The context tool printed this file from the log. Do not edit it: the next print 
 > None
 
 **Why:** The command uses what Python gives and the YAML library that the context commands already use.
+
+---
+
+### What is the checklist that the command builds?
+
+> One step for each phase, and in the build one step for each slice, from the log and the task file
+
+**Why:** Each send carries the whole list. Before the build it holds Idea, Build, Verify and Ship; from the first stage of the build it holds Idea, one step Build: S<n> for each slice, Verify and Ship. A list that would pass twelve steps never folds the slices into one step Build, as the owner answered: it folds Verify and Ship into one step, then the done slices into one step with the progress line, then the open slices furthest ahead into one step. The earlier record folded every slice into one step Build, against the owner's answer of the Idea phase; the test writer of the fifth slice found it, and the owner confirmed the answer in the build.
+
+**Not chosen:**
+
+- The session passes the steps: The session would type the list at every send, which is the cost that the command removes.
 
 ## Slices and tests
 

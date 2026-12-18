@@ -83,3 +83,9 @@ Three sends SHALL stay with the session, which makes them with the Inbox tool of
 #### Scenario: The review of a gate
 - **WHEN** a run reaches its plan gate with Plannotator on
 - **THEN** the session submits the guided review itself, and runs no `context-send` for it
+
+## REMOVED Requirements
+
+### Requirement: A long build falls back to one checklist step
+**Reason**: The owner decided that the slices of a build are never folded into one step `Build`. The send command builds the checklist, and its spec holds the rule for a checklist that would pass twelve steps.
+**Migration**: None. The requirement `A checklist past twelve steps folds around the open slices` of the capability `context-send` takes its place.

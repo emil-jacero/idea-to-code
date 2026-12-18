@@ -195,19 +195,32 @@ Every message that the command sends SHALL carry the whole checklist of the thre
 - **THEN** the send holds seven steps: `Idea` done, `Build: S1` to `Build: S4` to do, and `Verify` and `Ship` to do
 
 ### Requirement: A step of a slice follows the log and the task file
-The command SHALL read the slices from the change folder `openspec/changes/<name of the run folder>/` of the current checkout. A step of a slice SHALL be `doing` when the newest `stage` record names the slice, and `done` when every box of its section of `tasks.md` is ticked. When the steps would pass twelve, one step `Build` SHALL take the place of the steps of the slices, with the progress line of the build in its note. With no such change folder, it SHALL hold the steps of the phases alone.
+The command SHALL read the slices from the change folder `openspec/changes/<name of the run folder>/` of the current checkout. A step of a slice SHALL be `doing` when the newest `stage` record names the slice, and `done` when every box of its section of `tasks.md` is ticked. With no such change folder, it SHALL hold the steps of the phases alone.
 
 #### Scenario: A build of four slices
 - **WHEN** the command sends a message in a build of a change with four slices, the newest `stage` record names `S2`, and every box of section 1 of `tasks.md` is ticked
 - **THEN** the send holds `Build: S1` done, `Build: S2` doing, and `Build: S3` and `Build: S4` to do
 
-#### Scenario: A build of eleven slices
-- **WHEN** the command sends a message in a build of a change with eleven slices and forty tasks, the first three slices done with nine ticked boxes
-- **THEN** the send holds one step `Build` whose note holds `S3 of 11 done · 9/40 tasks`, and no step `Build: S1`
-
 #### Scenario: No change folder
 - **WHEN** the checkout holds no change folder of the name of the run folder
 - **THEN** the send holds the steps of the phases alone, and the exit code is 0
+
+
+### Requirement: A checklist past twelve steps folds around the open slices
+When the steps would pass twelve, the command SHALL fold them in this order, and stop when twelve hold them: `Verify` and `Ship` into one step `Verify and ship`; the slices that are done into one step `Build: S<first> to S<last>`, with the progress line of the build in its note; the open slices furthest ahead into one last step of that form. The slice in work and the open slices next to it SHALL each keep a step of their own.
+
+#### Scenario: A build of eleven slices
+- **WHEN** the command sends a message in a build of a change with eleven slices and forty tasks, the first three slices done with nine ticked boxes, and the newest `stage` record names `S4`
+- **THEN** the send holds eleven steps: `Idea` done, `Build: S1 to S3` done with `S3 of 11 done · 9/40 tasks` in its note, `Build: S4` doing, `Build: S5` to `Build: S11` to do, and `Verify and ship` to do
+- **AND** it holds no step `Build` and no step `Build: S1`
+
+#### Scenario: A build of ten slices with none done
+- **WHEN** the command sends a message in a build of a change with ten slices, none of them done
+- **THEN** the send holds twelve steps: `Idea`, `Build: S1` to `Build: S10`, and `Verify and ship`
+
+#### Scenario: A build of fourteen slices with none done
+- **WHEN** the command sends a message in a build of a change with fourteen slices, none of them done
+- **THEN** the send holds twelve steps: `Idea`, `Build: S1` to `Build: S9`, `Build: S10 to S14` to do, and `Verify and ship`
 
 ### Requirement: The tests of the send command run with and without plannotator
 The tests of the send command SHALL run its command line on a temporary run folder with a stand-in program for Plannotator, named by `CONTEXT_PLANNOTATOR`, in every environment. On a machine where the real `plannotator` is installed, one test SHALL also send a round into a scratch Inbox of the real `plannotator` and read it back with `context-inbox read`, and SHALL write nothing to the Inbox of the person.

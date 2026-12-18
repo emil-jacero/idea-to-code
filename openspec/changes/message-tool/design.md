@@ -106,7 +106,7 @@ What a caller must know:
 - **The line it prints.** For each message sent, one line on standard output: the word, the message id, and the id of each record written. A stage with no opener prints the word and the id of the record.
 - **Where the message goes.** To the thread of the newest `thread` event of the run. `--reply-to` names the message that it answers; with none, the message is a reply in that thread.
 - **When it prints in place of a send.** With `global.plannotator` off: the message for the chat (a round in the lettered form, an opener as one line of stage names with the current one in square brackets, a free message as its text). With no `CLAUDE_CODE_SESSION_ID` in the environment, or with `--print`: the body of the Inbox message on standard output, and for a round the line `idempotency_key: <key>` on standard error. In each case the records of the call are written, and no status `sent`.
-- **The checklist.** Every message that the command sends carries the whole checklist of the thread: one step for each phase, and from the first stage of a build one step `Build: S<n>` for each slice of the change folder `openspec/changes/<name of the run folder>/` of the current checkout. The spec of the command gives the state of each step.
+- **The checklist.** Every message that the command sends carries the whole checklist of the thread: one step for each phase, and from the first stage of a build one step `Build: S<n>` for each slice of the change folder `openspec/changes/<name of the run folder>/` of the current checkout. A checklist that would pass twelve steps never folds the slices into one step `Build`: it folds `Verify` and `Ship`, then the done slices, then the open slices furthest ahead. The spec of the command gives the state of each step.
 - **The order.** The first message of a thread is sent by the session, which writes the `thread` event. Only then can the command send. A record is written before its send, so a failed send loses nothing.
 - **The environment.** `CONTEXT_PLANNOTATOR` names the program that takes the place of `plannotator`, split into arguments as a shell would split it. `CLAUDE_CODE_SESSION_ID` says that the shell names a session.
 
@@ -212,7 +212,7 @@ Done when: `context-send stage "Architecture design"` writes a `stage` record an
 Evidence: none
 
 ### S5: The checklist from the recorded stage
-Delivers: A stage of a slice; A slice in another form; Before the build; The first stage of a build; A build of four slices; A build of eleven slices; No change folder; A change with four slices; No session types the checklist
+Delivers: A stage of a slice; A slice in another form; Before the build; The first stage of a build; A build of four slices; A build of eleven slices; A build of ten slices with none done; A build of fourteen slices with none done; No change folder; A change with four slices; No session types the checklist
 Seam: The send command
 May affect: maintainer/test_skill_links.py, maintainer/test_tree_check_ship.py
 Depends on: S4
