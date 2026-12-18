@@ -16,10 +16,10 @@ The folder of the setup skill is the folder of this file. Four files there hold 
 
 Name the kind of the folder before any other question and any write. A child repo is an immediate child folder that is a git repo.
 
-- A folder whose `i2c.yaml` holds the block `workspace` is a workspace, with no question, except a git repo with no child git repo.
+- A folder whose `i2c.yaml` holds the block `workspace` is a workspace, with no question, except a git repo with no child git repo. Setup goes on as a workspace, by [`WORKSPACE.md`](WORKSPACE.md).
 - A git repo with no child git repo whose `i2c.yaml` holds the block `workspace` gets one question, workspace or repo, before any write. On workspace, setup goes on by [`WORKSPACE.md`](WORKSPACE.md).
 - A folder that is no git repo and holds child git repos is a workspace after one question that confirms it. On a yes, setup goes on as a workspace, by [`WORKSPACE.md`](WORKSPACE.md).
-- A git repo with child git repos gets one question, workspace or repo, before any write.
+- A git repo with child git repos gets one question, workspace or repo, before any write. On workspace, setup goes on by [`WORKSPACE.md`](WORKSPACE.md); on repo, by The steps.
 - Any other git repo is a repo, with no question, and goes on by The steps.
 - Any other folder stops setup.
 
