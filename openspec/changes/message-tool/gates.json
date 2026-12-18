@@ -1,0 +1,11 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["assumption", "contract"],
+    "reason": "The plan rests on choices of the agent that no answer of the owner settles, such as the checklist with no commit hash and the exit code of a failed send. It adds a command whose words, options and exit codes other tools call.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-18T17:38:59Z"
+  }
+}
