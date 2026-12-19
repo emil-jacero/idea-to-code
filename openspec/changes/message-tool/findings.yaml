@@ -320,6 +320,81 @@ passes:
     searched docs, README.md, GLOSSARY.md, CODING_STANDARDS.md and workflow.html for
     the run-pick question and the stage with no opener; checked README.md:441-443
     against context-send.py:640-646; no finding, one lead (F93), one outside (F94)
+- number: 6
+  kind: scoped
+  base: main
+  rules: openspec/verify.md
+  from: 920d9448b63d143f08fc2a08600a338cd1b707a3
+  to: 60b804b29a4a617bd3646804e492995b30ba3524
+  at: '2026-12-19T13:48:51Z'
+  ran:
+  - verify_rules
+  - smell
+  - retired_name
+  - removed_link
+  - unasked
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  - test_lock
+  - code_review
+  - openspec
+  - decisions
+  - docs
+  - test
+  - check
+  notes:
+  - 'openspec/verify.md is still the setup template: its one check (user stories)
+    is commented out and Rules of the repo is empty, so no rule applies to the patch'
+  - 'Read the unseen patch of 920d9448..60b804b2 (ship.py unseen): the conflict resolution
+    in items 1 and 2 of Final review of skills/ship/SKILL.md, read in full with its
+    link target skills/ship/FAILURES.md#after-the-archive-commit, and the round report
+    in build-report.md and findings.yaml; no conflict marker left; no smell, no test
+    smell and no CWE weakness'
+  - 'Read the patch of ship.py unseen --since 920d9448: skills/ship/SKILL.md item
+    2 (report of the last pass in the thread as a file attached to context-send say,
+    as text with Plannotator off) is asked by plannotator-inbox (every report of a
+    run SHALL go only to the thread; messages a session writes go with context-send
+    say) and the decision behind F61; item 1 takes the sentence of the default branch
+    with its FAILURES.md link, which adds no behaviour of this change; build-report.md
+    and findings.yaml add no behaviour; no finding'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records;
+    scoped pass 920d9448..60b804b2: read the ship.py unseen patch (the conflict resolution
+    in skills/ship/SKILL.md items 1 and 2, build-report.md, findings.yaml), skills/ship/SKILL.md
+    to the Final review items and the FAILURES.md anchor, against AGENTS.md, openspec/config.yaml,
+    CODING_STANDARDS.md, GLOSSARY.md and ADR-001 to ADR-003, and the messages of cceacd08,
+    60b804b2 and 083ecb24 against the commit skill defaults (no repo.rules.commit);
+    no breach found'
+  - 'openspec-verify-change on message-tool, scoped pass 920d9448..60b804b2 (ship.py
+    unseen patch: skills/ship/SKILL.md conflict resolution, build-report.md, findings.yaml):
+    tasks 38/38 done; openspec validate --strict passes; Final review item 1 is main''s
+    text with the FAILURES.md#after-the-archive-commit link (heading exists), item
+    2 keeps the report-to-thread rule of the change, stage calls of Ship stand at
+    SKILL.md:35; the only delta whose main spec main changed is context-skills: its
+    MODIFIED requirement and both scenario names stand in the main spec and its REMOVED
+    requirement still stands there; tree-check and skill-files have no delta; the
+    seven new split files hold no hand-typed checklist and no card send; no CRITICAL
+    or WARNING issue'
+  - 'decisions.md held against the patch 920d9448..60b804b2 (ship.py unseen): the
+    resolution of skills/ship/SKILL.md keeps item 2 on context-send say with Plannotator
+    on, as "Where do the reports of verify go with Plannotator on?" and "Is every
+    message of a run sent by the tool?" ask; the +/- lines of skills/ under 00bdc70f..920d9448
+    and 8b10280b..HEAD are identical, so the merge lost no edit of this change (each
+    context-send stage call of ship, slice-build, idea SKILL.md and WRITE.md stands);
+    the six edited skill files and the six new files of the split read in full: no
+    hand send outside the three that stay with the session, no card print sent with
+    the Inbox tool, no checklist step set by hand; decisions of changes 2 and 3 not
+    applied; no breach'
+  - Read the patch of ship.py unseen --since 920d9448 (ship SKILL.md conflict resolution,
+    build-report.md, findings.yaml); docs/reference/ship.md, build.md and idea.md
+    in full after the merge; optional-parts.md Owner gates and the text-only slice;
+    GLOSSARY.md Final review and Stage opener; README.md Where a run talks; searched
+    docs, README.md, GLOSSARY.md and workflow.html for the moved files and the report
+    of the last pass; held the stage, opener, checklist and report sentences against
+    skills/ship/SKILL.md and FAILURES.md, owner-gate PLAN-GATE.md and RESULT-GATE.md,
+    slice-build SKILL.md, NO-SPECS.md, BEFORE-FIRST-SLICE.md and AFTER-LAST-SLICE.md,
+    idea SKILL.md, LEVELS.md, WRITE.md and REFINE.md; no finding, one lead (F96)
 findings:
 - id: F1
   pass: 1
@@ -1955,3 +2030,22 @@ findings:
   route: merge
   outcome: fixed
   debt: null
+- id: F96
+  pass: 6
+  check: docs
+  kind: lead
+  cites: null
+  why: The result gate starts "only when the verify report of the pass that passed
+    ... is written as text in this conversation" (moved here from owner-gate SKILL.md
+    by the merge, unchanged), while item 2 of Final review in skills/ship/SKILL.md:40
+    now sends that report with Plannotator on to the thread as a file attached to
+    context-send say, and docs/reference/README.md:188-191 (Where a run talks) says
+    the chat gets one line with no copy of the message; a session that reads the gate
+    word for word may paste the report into the chat to meet the condition; "once
+    the report of the last pass is shown, as the ship skill says" would close it.
+  where: skills/owner-gate/RESULT-GATE.md:8
+  introduced_by: 1d2dd244
+  type: code
+  route: null
+  outcome: null
+  debt: D298
