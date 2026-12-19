@@ -179,7 +179,9 @@ idempotency key, and a call with no file sends what waits. With Plannotator off,
 fails, the command prints the round as lettered chat text instead. It sends nothing and writes no
 `sent` status, and when a send failed it exits 1 and the questions stay, so that a later call sends
 the same round once Plannotator takes it. The agent no longer types the question blocks, and it no
-longer sends a round with the tool of its harness.
+longer sends a round with the tool of its harness, except where the shell names no session: there
+the command prints the body and the idempotency key and sends nothing, and the session sends that
+round by hand with the tool of its harness (see Where a run talks below).
 
 ### Where a run talks
 
@@ -276,9 +278,11 @@ holds every field, command and exit code.
   stage does not move it: when it renames the run folder to the name of the change, the log goes
   with it and an `event` of the kind `rename` records both names. No record holds a home path:
   the core writes `<home>/` in its place.
-- **Questions and answers:** the agent writes each question to the log before it asks
-  (`context-record add question`) and asks the round with `context-send ask`, which sends the cards
-  or, with Plannotator off, prints the lettered text of `context-print cards --chat`. An answer is a record that names the question: an answer that the
+- **Questions and answers:** the agent asks a round with one call, `context-send ask --run <run
+  folder> --file <JSON file>`, which writes each question (a card included, as an item of the file)
+  to the log, sends the round and records it, or, with Plannotator off, prints the lettered text of
+  `context-print cards --chat`. The agent does not write a question with `context-record add
+  question` before it asks. An answer is a record that names the question: an answer that the
   owner types in the chat is written with `context-record answer`, by the owner, with the quote
   and the why. An answer that the owner gives in the Inbox is written by the Inbox reader. An
   answer holds `note`, the note that the owner typed in the Inbox, word for word, and `why`, the
@@ -396,10 +400,14 @@ into a log once, by `context-convert` ([`SKILL.md`](../../skills/context/SKILL.m
   opener. `--slice S<n>` (the letter S and a whole number from 1) writes the slice into the record.
   `--file <text file>` adds a text to the opener.
 - **`say`** sends the text of `--file <text file>`, unchanged, as one message. It writes no record
-  and sets no idempotency key.
+  and sets no idempotency key. `--done <message id>/<key>` and `--supersedes <message id>/<key>`,
+  each as often as needed, reach Plannotator as the lists `done` and `supersedes` of the message:
+  a session closes the open item of a gate, and withdraws an open question, with such a message.
+  A report of verify goes the same way, as a file attached to a message of `say`, to the thread of
+  the run when Plannotator is on.
 
 Every word takes `--print`, `--reply-to <message id>`, `--attach <file>` and `--pull <ref>`; the
-last two as often as they are given. `--print` prints the message and sends nothing, and
+last two as often as they are given. `--done` and `--supersedes` belong to `say` alone. `--print` prints the message and sends nothing, and
 `--reply-to` answers a message in place of the thread of the run. The thread is the one that the
 newest `event` of the kind `thread` names.
 
@@ -412,11 +420,14 @@ cases: `global.plannotator` is off, the shell names no session, and `--print`. E
 Plannotator names the session of the shell: `plannotator inbox call --session <value of
 CLAUDE_CODE_SESSION_ID> <action> -`. After a failed send, `say` and `stage` print nothing on
 standard output; `ask` still prints the round in the chat form. Exit 1 is a send that Plannotator
-refused or that could not run, with the words of the failure on standard error; a round that
-Plannotator took with an answer that names no card for a question (the question is sent and not
-recorded); a stage on a run with no `started` event; and a round whose text holds a path under the
-home folder (a stage opener holds no such check). Exit 2 is a wrong call: an unknown word or option, a missing run folder or file, a name that
-is no stage of the phase, or a slice that is not `S<n>`. Each word, option and exit code is in
+refused or that could not run, with the words of the failure on standard error; an item that the
+checks of a question refuse (nothing is written); a run with no thread while the switch is on
+(`ask`, `say`, and `stage` at a stage with an opener); a round that Plannotator took with an answer
+that names no card for a question (the question is sent and not recorded); a stage on a run with
+no `started` event; and a round whose blocks hold a path under the home folder (the words before
+the cards from `--intro-file`, a free message and a stage opener hold no such check). Exit 2 is a
+wrong call: an unknown word or option, a missing run folder or file, a file of `ask` that is no
+JSON list of objects, a name that is no stage of the phase, or a slice that is not `S<n>`. Each word, option and exit code is in
 [`REFERENCE.md`](../../skills/context/REFERENCE.md#511-context-send).
 
 #### The stage opener
@@ -442,14 +453,19 @@ step of a slice is `done` when every box of its section of `tasks.md` is ticked,
 newest `stage` record names the slice, and `todo` otherwise. A step holds no commit hash. Plannotator
 accepts at most twelve steps. A list that would pass twelve is folded, each fold only while the list
 still passes twelve: first Verify and Ship into one step `Verify and ship`; then the slices that
-are done in a row from the first into one step `Build: S<first> to S<last>`, with a progress line
-(`S<n> of <total> done · <done>/<all> tasks`) in its note; then the open slices furthest ahead into
-one last step of that form. These are the only folds. The slice in work always keeps a step of its
-own, so the checklist never falls back to one step Build. With no change folder, the list holds the
-four phases alone. When Plannotator refuses the checklist of a message with an error that names
-`agent_session`, the command sends the message again with no checklist, writes one line on
-standard error that the checklist was refused, and counts the message as sent; a message that the
-command prints carries no checklist.
+are done in a row, wherever the run stands, into one step `Build: S<first> to S<last>` (each run of
+two or more), with a progress line (`S<n> of <total> done · <done>/<all> tasks`) in the note of the
+last such step; then the open slices furthest ahead into one last step of that form. These are the
+only folds. The slice in work and the open slice right after it each keep a step of their own, so
+the checklist never falls back to one step Build. A list that still passes twelve after the three
+folds is sent as it is: Plannotator refuses it, and the message goes out with no checklist. With no
+change folder, the list holds the four phases alone. When Plannotator refuses a message that
+carries the list with a `validation_error` (of any kind: no session named, a list past twelve
+steps, a step or a note past 80 characters), the command sends the message again with no list.
+When Plannotator takes that send, the command writes one line on standard error that the checklist
+was refused and counts the message as sent; when Plannotator refuses that send too, the send has
+failed. A refusal with another code is not sent again. A message that the command prints carries
+no checklist.
 
 At a stage that has no opener the command sends no message, but it still keeps the checklist
 current: `context-send stage` replaces the checklist of the thread with the action `steps` of

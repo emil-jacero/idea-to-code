@@ -230,7 +230,8 @@ adds, and skips a check that it names and that another reader runs.
 | Comes out | The report to the owner, and the verdict: passed, or findings for the fix round. |
 | Stops for the owner | None |
 
-1. The session runs `findings.py report` and shows its output to the owner as text, word for word: it changes no word
+1. The session runs `findings.py report` and shows its output to the owner word for word: with Plannotator on, in the
+   thread of the run, as a file attached to a message of `context-send say`; with Plannotator off, as text in its reply. It changes no word
    and adds none. The report starts with the lines `Verify rules:`, `Base:` and `Pass:`. Then come `## Findings`, with
    a section for each check that ran (a check with no finding says `No finding.`), `## Open from earlier passes` (each
    finding of an earlier pass that is still open, with its pass and the full `to` commit of that pass on its line, or

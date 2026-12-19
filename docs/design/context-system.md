@@ -695,15 +695,20 @@ session types no question block, no diagram and no checklist. It has three words
   four design levels of the Idea phase, Intake of the build, Mechanical checks of verify and Final
   review of Ship, sends a stage opener: a diagram of the stages of the phase with the current one
   marked. An opener stops nothing.
-- `say` sends the text of a file, unchanged, as one message. It writes no record.
+- `say` sends the text of a file, unchanged, as one message. It writes no record. `--done
+  <message id>/<key>` and `--supersedes <message id>/<key>`, each as often as needed, reach
+  Plannotator as the lists `done` and `supersedes` of the message.
 
 A message that it sends carries the checklist of the thread, built from the log and from the
-change folder at the send; when Plannotator refuses the list with an error that names
-`agent_session`, the message goes again with no checklist and counts as sent. At a stage that has no
+change folder at the send; when Plannotator refuses a message that carries the list with a
+`validation_error`, the message goes again with no checklist, and when Plannotator takes that send
+it counts as sent (one line on standard error says that the checklist was refused); when that send
+is refused too, the send has failed, and a refusal with another code is not sent again. At a stage that has no
 opener it replaces the checklist with the action `steps` of Plannotator and sends no message. A
 list past twelve steps, the limit of Plannotator, is folded in three ways only (`Verify` and
-`Ship` into one step, the slices done in a row from the first, the open slices furthest ahead),
-around the slice in work, and never into one step `Build`. The command sends through the script command of
+`Ship` into one step, each run of two or more done slices in a row, the open slices furthest ahead),
+around the slice in work and the open slice right after it, and never into one step `Build`; a
+list that still passes twelve is sent, refused, and the message goes out with no checklist. The command sends through the script command of
 Plannotator (`plannotator inbox call --session <value of CLAUDE_CODE_SESSION_ID> send_message -`, the message as JSON on standard input;
 `CONTEXT_PLANNOTATOR` names another program in a test). With `global.plannotator` off, with
 `--print` or in a shell that names no session, it sends nothing and prints the message. Three
@@ -811,7 +816,7 @@ tests do today.
 The skill `idea-to-code:context` (`skills/context/SKILL.md`) is the one home of the rules for agents.
 It says:
 
-- Write a `question` before the question is shown, and ask the round with `context-send ask` (or show the lettered text of `context-print cards --chat`).
+- Ask a round with one call, `context-send ask`, which writes each question (a card included), sends the round and records it (or show the lettered text of `context-print cards --chat`).
 - Start a stage with `context-send stage "<stage name>"`, which writes the `stage` record and, at a stage that has an opener, sends it. A `stage` record is no `event`.
 - Write a `decision` for every choice between options that a later session or a reviewer could need,
   in every phase, when it is made, with its reason and, for a choice of the agent, its doubt.
@@ -1160,7 +1165,7 @@ It hides the replay, the layout of each print and the first line of each card.
 ```text
 context-send ask   --run <run folder> [--file <JSON file> | --file -] [--intro-file <text file>] [--print] [--reply-to <message id>] [--attach <file>]... [--pull <ref>]...
 context-send stage <stage name> --run <run folder> [--slice S<n>] [--file <text file>] [--print] [--reply-to <message id>] [--attach <file>]... [--pull <ref>]...
-context-send say   --run <run folder> --file <text file> [--print] [--reply-to <message id>] [--attach <file>]... [--pull <ref>]...
+context-send say   --run <run folder> --file <text file> [--print] [--reply-to <message id>] [--attach <file>]... [--pull <ref>]... [--done <message id>/<key>]... [--supersedes <message id>/<key>]...
 ```
 
 - For each message sent it prints one line: the word, the message id, then the id of each record that
@@ -1171,9 +1176,10 @@ context-send say   --run <run folder> --file <text file> [--print] [--reply-to <
 - The variable `CONTEXT_PLANNOTATOR` names the program that sends, default `plannotator`.
 - Exit 0: sent, printed, or nothing waited. Exit 1: an item that the checks of a question refuse, a run
   with no thread, a run with no `started` event (`stage`), a round whose blocks hold a path under the
-  home folder, a round that Plannotator took with an answer that names no card for a question, or a
+  home folder (the words of `--intro-file`, a free message and an opener are not checked), a round
+  that Plannotator took with an answer that names no card for a question, or a
   send that Plannotator refused or that could not run. Exit 2: an unknown word or option, no run folder, a missing file, a file that is no
-  JSON list, a name that is no stage of the phase, or a slice that is not `S<n>`.
+  JSON list of objects, a name that is no stage of the phase, or a slice that is not `S<n>`.
 
 Every field, option and exit code is in section 5.11 of
 [`REFERENCE.md`](../../skills/context/REFERENCE.md#511-context-send).

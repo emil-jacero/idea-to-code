@@ -30,7 +30,7 @@ Chosen option: "A command that builds, sends and records every message of a run"
 
 * Good, because a session gives each fact once and gets one line back, so the body of a message that the command sends never enters its context; only a body that the command prints does.
 * Good, because the form of each kind of message stands in one place, the command, and a test holds it.
-* Good, because the send and its record are one call: a question cannot be sent without its record or recorded without its send.
+* Good, because the send and its record are one call: the command writes each question before it sends it, and writes the `sent` status of each question that the answer of Plannotator names; where that answer names no card for a question, the question is sent and not recorded as sent, and the command says so on standard error and exits 1.
 * Bad, because the flow rests on the script command of Plannotator and on the form of its answer, which the project does not control.
 * Bad, because the command sends only where the shell names the session; elsewhere, with `--print` and with Plannotator off it prints, so two paths stay to test, and a printed body enters the context of the session, which sends it by hand only where its shell names no session.
 * Bad, because the review of a gate and the first message that starts a thread stay outside the command, so "every message" has two named exceptions.
