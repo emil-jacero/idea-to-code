@@ -38,3 +38,5 @@ fields:
   session:
     type: string
 states: []
+replay:
+  - {rule: open, list: stages}

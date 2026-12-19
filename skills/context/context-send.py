@@ -343,7 +343,8 @@ def _checklist(run, records):
     build, one step for each slice of the change folder of the run in the checkout of the working folder,
     folded to twelve steps."""
     states = _phase_states(records)
-    stages = [r for r in records if r.get("type") == "stage"]
+    by_id = {r.get("id"): r for r in records}
+    stages = [by_id[ident] for ident in context_core.replay(records).stages]
     found = None
     if any(r.get("phase") == "build" for r in stages):
         root = context_key._checkout_root(os.getcwd()) or os.getcwd()

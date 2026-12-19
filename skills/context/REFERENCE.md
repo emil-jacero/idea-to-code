@@ -107,7 +107,7 @@ A field that a type file marks `names: about` is added to `about` by the core wh
 | `replaced_by` | For each id, the newest record whose `replace_field` names it, when the type file of the named record holds a `replace_field` too. |
 | each `list` or `map` of a `replay` rule | The rule of its kind. See the type-file format. |
 
-The lists and maps the built types add: `open_questions`, `needs_why` (question), `second_looks` (decision), `critical` (critical), `artifact_states` (artifact), and `marks` (claim).
+The lists and maps the built types add: `open_questions`, `needs_why` (question), `second_looks` (decision), `critical` (critical), `stages` (stage), `artifact_states` (artifact), and `marks` (claim).
 
 Reading the log (`read`, `scan`) skips each line that is not UTF-8 or not a JSON object, and reports it with its line number. A blank line is skipped with no report. A torn last line (no newline) is read like any other line: a whole JSON object is kept as a record, and anything else is skipped and reported. The next append starts on a new line. With `read`, a line whose `type_v` is newer than the type file is kept whole in the records and reported; `scan` does not compare versions.
 
@@ -389,7 +389,9 @@ About: no record. States a status may set: none.
 | `slice` | string | no | any | The slice that the stage works on, when it has one. |
 | `session` | string | no | any | The session id that wrote the record. |
 
-The type file holds the stage names of each phase, the same as in `docs/reference/README.md`, and a record is refused when the phase of its envelope does not hold its name. The stage of a run is its newest `stage` record. A `stage` record is no `event`: the newest event of a run, the run of a session and the `Last event:` line of the resume print do not change with it.
+The type file holds the stage names of each phase, the same as in `docs/reference/README.md`, and a record is refused when the phase of its envelope does not hold its name. The stage of a run is its newest `stage` record: the record of the last id of the list `stages`. A `stage` record is no `event`: the newest event of a run, the run of a session and the `Last event:` line of the resume print do not change with it.
+
+Replay: `open` rule, list `stages`, with no `until`, `states` or `replaced`. Every `stage` record is in `stages`, in log order; a log with no `stage` record gives an empty list.
 
 ### status
 
@@ -682,7 +684,7 @@ Prints these lines, each only when it has content:
 | `Idea: <text>` or `The run holds no idea.` | The `text` of the newest `want` with `idea` true. |
 | `Autonomy: <value> (<source>)` | As the `autonomy` print gives it, with the current folder as repo. |
 | `Last event: <kind>[, step <step>][: <note>]` | The newest event whose kind is not `thread`, `autonomy` or `rename`. |
-| `Stage: <name>[ (<slice>)]` | The newest `stage` record, with its slice when it holds one. A run with no `stage` record prints no such line. |
+| `Stage: <name>[ (<slice>)]` | The record of the last id of the list `stages`, with its slice when it holds one. A run with no `stage` record prints no such line. |
 | `Threads:` and `- <thread id> <name>` | Each `event` of kind `thread`. |
 | `Open questions:` and `- <first line of ask> (<ref>)` | Each open question. `<ref>` is the `ref` of the newest status `sent` on it (`sent` when it has no ref), else `not sent`. |
 | `Proposals that wait:` and `- <type>: <summary>` | Each proposal that no `confirm` names, of any phase, in log order. |
