@@ -261,6 +261,65 @@ passes:
   - decisions.md held against the whole diff; the decisions of changes 2 and 3 (writing-for-owner,
     the four tests, the plain explanation, slice summaries) not applied; no breach
     of a decision of change 1
+- number: 5
+  kind: scoped
+  base: main
+  rules: openspec/verify.md
+  from: 34f7f32b485c9f802b3d54e6bf955b211fcc184e
+  to: 920d9448b63d143f08fc2a08600a338cd1b707a3
+  at: '2026-12-19T13:26:17Z'
+  ran:
+  - verify_rules
+  - unasked
+  - smell
+  - openspec
+  - code_review
+  - decisions
+  - docs
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - 'openspec/verify.md holds no active check or rule: the user-story check is commented
+    out and the rules section is empty; scoped patch 34f7f32b..920d9448 read; nothing
+    to apply'
+  - docs/reference/README.md:442 is asked by context-send spec (A stage that has no
+    opener SHALL send no message; stage updates the checklist of the thread); skills/grilling/RUN.md:47
+    is asked by the owner's answer to F87 in Fix round 4 (F90) and matches skills/idea/SKILL.md:19;
+    the report commit adds no behaviour
+  - Read the patch of 34f7f32b..920d9448, skills/grilling/RUN.md in full and the send
+    command section of docs/reference/README.md; the doc fix and the round report
+    hold no smell and no CWE weakness.
+  - 'openspec-verify-change on message-tool, scoped pass 34f7f32..920d944: tasks 38/38
+    done; skills/grilling/RUN.md:47 now matches skills/idea/SKILL.md:19 (the pick
+    of a waiting run comes before any write, no question record, no send command);
+    docs/reference/README.md:442 now matches the context-send requirements A stage
+    with no opener sends no message and stage updates the checklist of the thread;
+    build-report.md and findings.yaml of round 4 checked; openspec/verify.md holds
+    no rule in effect; no CRITICAL or WARNING issue'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records;
+    scoped pass 34f7f32b..920d9448: read the unseen patch (docs/reference/README.md,
+    skills/grilling/RUN.md, build-report.md, findings.yaml) and the touched files
+    in full against AGENTS.md, openspec/config.yaml, CODING_STANDARDS.md, GLOSSARY.md
+    and ADR-001 to ADR-003, and the 3 commit messages against the commit skill defaults
+    (no repo.rules.commit); no breach found'
+  - decisions.md held against the patch 34f7f32b..920d9448; README.md:442 follows
+    "What is the checklist that the command builds?" (a stage with no opener replaces
+    the list with no message) and "Which stages have an opener?"; RUN.md:47 orders
+    no hand send; decisions of changes 2 and 3 not applied; no breach of a decision
+    of change 1
+  - Read the patch of 34f7f32b..920d9448 (ship.py unseen); docs/reference/README.md
+    in full; the stage-opener paragraphs of idea.md, build.md, verify.md, ship.md;
+    the sender section of docs/design/context-system.md; GLOSSARY.md Stage opener;
+    searched docs, README.md, GLOSSARY.md, CODING_STANDARDS.md and workflow.html for
+    the run-pick question and the stage with no opener; checked README.md:441-443
+    against context-send.py:640-646; no finding, one lead (F93), one outside (F94)
 findings:
 - id: F1
   pass: 1
@@ -1812,3 +1871,73 @@ findings:
   route: fix
   outcome: fixed
   debt: null
+- id: F91
+  pass: 5
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code in skill text: the fix makes RUN.md:47 "With several,
+    it asks the owner one question that lists them; it comes before any write, so
+    it gets no `question` record" a second copy of the pick rule of skills/idea/SKILL.md:19
+    "When several are kept, ask the owner which run, as one question that lists them;
+    it comes before any write, so it gets no `question` record", the same two homes
+    whose drift caused F87 and F90; one home (RUN.md, with SKILL.md pointing to it
+    as it already does for the waiting test) would keep them from drifting again.'
+  where: skills/grilling/RUN.md:47
+  introduced_by: '17108353'
+  type: code
+  route: null
+  outcome: null
+  debt: D294
+- id: F92
+  pass: 5
+  check: decisions
+  kind: lead
+  cites: null
+  why: 'The fix drops the send command from the pick of a waiting run but names no
+    place for the question: with the switch on, skills/inbox/SKILL.md:28 sends every
+    question of a run to the thread of the run and lines 34-37 keep only setup and
+    the name question in the chat, so a session may send the pick by hand to the Inbox,
+    a hand send outside the two that the decision "Which sends does change 1 leave
+    to the session?" leaves to it; saying "in the chat", as for the name question,
+    would close it.'
+  where: skills/grilling/RUN.md:47
+  introduced_by: '17108353'
+  type: code
+  route: null
+  outcome: null
+  debt: D295
+- id: F93
+  pass: 5
+  check: docs
+  kind: lead
+  cites: null
+  why: 'The new sentence "Every other stage sends no message" names the stage, not
+    the command, so it reads as a rule of the flow, yet stages with no opener do send
+    messages (Report and verdict of verify sends its report with context-send say,
+    verify.md:233-234; Checks and gate sends the plan gate), while the section The
+    checklist of the thread says it exactly at line 471: "At a stage that has no opener
+    the command sends no message"; "the call sends no message" would close it.'
+  where: docs/reference/README.md:441
+  introduced_by: 707f6b47
+  type: docs
+  route: null
+  outcome: null
+  debt: D296
+- id: F94
+  pass: 5
+  check: docs
+  kind: outside
+  cites: null
+  why: The sentence "In the Idea phase, each question goes to the log first" is false
+    for the question that asks which of several waiting runs to take, which skills/idea/SKILL.md:19
+    and now skills/grilling/RUN.md:47 say comes before any write and gets no question
+    record (the same rule stands on main, so the commits of the pass did not make
+    the sentence false; the name question of Intake, asked in the chat before the
+    run folder exists, is a second exception).
+  where: docs/reference/README.md:168
+  introduced_by: null
+  type: docs
+  route: null
+  outcome: null
+  debt: D297
