@@ -1,0 +1,687 @@
+#!/usr/bin/env python3
+"""context-send: build, send and record each message of a run to its owner.
+
+    context-send ask --run <run folder> [--file <JSON file> | --file -]
+                     [--intro-file <text file>] [--print] [--reply-to <message id>] [--attach <file>]...
+                     [--pull <ref>]...
+    context-send stage <stage name> --run <run folder> [--slice S<n>] [--file <text file>] [--print]
+                     [--reply-to <message id>] [--attach <file>]... [--pull <ref>]...
+    context-send say --run <run folder> --file <text file> [--print] [--reply-to <message id>]
+                     [--attach <file>]... [--pull <ref>]... [--done <message id>/<key>]...
+                     [--supersedes <message id>/<key>]...
+
+ask writes one `question` record for each item of the file (a JSON list of objects with the fields of a
+`question` record), then sends every open question of the run that has no status `sent` as one message to
+the thread of the newest `event` of the kind `thread`: one block each, in the form of `context-print cards`,
+under the idempotency key that `context-print cards` gives for the same questions. For each question sent it
+writes one `status` `sent` with `<message id>/<key>` in `ref`. `--file -` reads standard input; with no
+`--file` it writes no question and sends what waits, and with nothing waiting it prints nothing.
+
+With `--intro-file` the text of that file stands in the body before the first block; the words before the
+cards are not checked for a home path, the blocks are. A round is not sent, and
+no `status` `sent` is written, in three cases that exit 0: `global.plannotator` is off (the round is printed
+in the lettered chat form of `context-print cards --chat`, and a run with no thread is no refusal), the shell
+names no session (no CLAUDE_CODE_SESSION_ID), and `--print`. In the last two the body of the Inbox message
+is printed on standard output and `idempotency_key: <key>` on standard error. A send that Plannotator refused
+or that could not run writes its cause on standard error, prints the round in the chat form on standard
+output and exits 1; the questions stay,
+so that `ask` with no `--file` sends the same round under the same key. A send that Plannotator names as a
+replay writes no second `status` for a question that holds one.
+
+For each message sent it prints one line: the word, the message id, then the id of each question written
+and of each status written. The program that sends is the value of CONTEXT_PLANNOTATOR, split as a shell
+splits it, else `plannotator`; it runs as a list of arguments with no shell (`inbox call --session <session> send_message -`, the session
+being the value of CLAUDE_CODE_SESSION_ID, which the command names on every call), and the message goes to
+it as JSON on standard input.
+
+say sends the text of the file, unchanged, as the body of one message to the thread of the run (or to
+`--reply-to`), with each `--attach` and each `--pull`. `--done <message id>/<key>` and `--supersedes <message id>/<key>`, each as
+often as needed, reach Plannotator as the lists `done` and `supersedes` of the message, in the order given;
+with neither option the message holds neither key, and only `say` takes them. It writes no record and
+carries no idempotency key, and prints one line: the word `say` and the message id. With `global.plannotator` off (a run with no thread
+is no refusal), with `--print`, or in a shell that names no session, it prints the text on standard output,
+calls no program and exits 0. A run with no thread and the switch on is refused with exit 1; a send that
+Plannotator refused or that could not run exits 1, with the words of the failure on standard error and
+nothing on standard output.
+
+stage writes one `stage` record with the name, in the phase of the newest `started` event of the run, by
+`agent`, with the source `tool:context-send` and the session of CLAUDE_CODE_SESSION_ID when the shell names
+one. A name that the phase does not hold, matched as written, exits 2 with the stages of the phase on standard
+error and writes nothing; a run with no `started` event exits 1. At a stage that the map OPENERS names
+(in the Idea phase Product design, Architecture design, Program design and Slices and tests; Intake in
+Build; Mechanical checks in Verify; Final review in Ship) it then sends one opener to the thread of the
+run: a Mermaid diagram of the stages of the phase in order, the stages before the named one marked as done
+and the named one as current, then the text of `--file` when given. An opener stops nothing. At any other
+stage, with `global.plannotator` on, a session in the shell, a thread of the run and no `--print`, it
+replaces the checklist of the thread with the list that the command builds, with `inbox call --session
+<session> steps -` and one JSON object on standard input that holds `thread_id` and `steps`, and no
+message; a refused or failed update writes one line on standard error and the call still exits 0. It prints `stage <message id> <record id>`, or `stage <record id>` where
+nothing was sent. With `global.plannotator` off it prints one line of the stage names with the current one
+in square brackets, then its line `stage <record id>`; with `--print` or in a shell that names no session it
+prints the body of the message, then its line `stage <record id>`; a stage with no opener prints its line
+alone. A run with no thread and the switch on is
+refused with exit 1 after the record is written; a send that failed exits 1 with the record kept, its cause on standard error and
+nothing else on standard output.
+
+`--slice S<n>` of stage (the letter S and a whole number from 1) writes the slice into the `stage` record,
+so that the log says which slice a stage of the build works on; another form exits 2 naming the form `S<n>`
+and writes nothing.
+
+Every message that the command sends carries the list `steps`, the checklist of the thread, built at the
+send from the log and from the change folder `openspec/changes/<name of the run folder>/` of the checkout of
+the working folder: the steps `Idea`, `Build`, `Verify` and `Ship`, each `doing` from its newest `started`
+event and `done` from the `ended` event after it, else `todo`. From the first `stage` record of the build,
+one step `Build: S<n>` for each slice of `design.md` takes the place of `Build`: `done` when every box of its
+section of `tasks.md` is ticked, else `doing` when the newest `stage` record names it, else `todo`. A list
+past twelve steps is folded, each fold only while the list still passes twelve: `Verify` and `Ship` into
+`Verify and ship`; each run of two or more done slices in a row into one step `Build: S<first> to
+S<last>`, with the progress line `S<n> of <total> done · <done>/<all> tasks` in the note of the last such
+step; the open slices furthest ahead into one last step of that form. The slice in work and the open slice
+right after it keep a step of their own, and a list that still passes twelve after the three folds is built
+as it is. With no change folder, or a file of it that does not parse, the list holds the steps of the phases
+alone. A message that the command prints carries no checklist. When Plannotator refuses a message that
+carries the list with the code `validation_error` (its failure line is `<code>: <message>` on standard
+error), the message goes again with no list; when Plannotator takes that send, one line on standard error
+says that the checklist was refused and the message counts as sent; when it refuses that send too, the send
+has failed, with the error of the second call on standard error and no line on a refused checklist. A refusal
+with another code is not sent again.
+
+Exit 0 when the message was sent or nothing waited, 1 when the command refused or the send failed (an item
+that the checks refuse, a run with no thread, a send that Plannotator refused or that could not run), and 2
+for a wrong call, a missing file or folder, or a file that is no JSON list.
+"""
+import argparse
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import context_cards  # noqa: E402
+import context_core  # noqa: E402
+import context_key  # noqa: E402
+
+wrong = context_core.wrong
+SOURCE = "tool:context-send"
+WORDS = ("ask", "stage", "say")
+PHASES = (("idea", "Idea"), ("build", "Build"), ("verify", "Verify"), ("ship", "Ship"))
+LIMIT_OF_STEPS = 12  # the limit of Plannotator for the steps of a thread
+SLICE_FORM = re.compile(r"S[1-9][0-9]*\Z")
+OPENERS = {
+    "idea": ("Product design", "Architecture design", "Program design", "Slices and tests"),
+    "build": ("Intake",),
+    "verify": ("Mechanical checks",),
+    "ship": ("Final review",),
+}
+
+
+class Parser(argparse.ArgumentParser):
+    def error(self, message):
+        self.exit(wrong("%s: %s" % (self.prog, message)))
+
+
+def _slice(value):
+    if not SLICE_FORM.match(value):
+        raise argparse.ArgumentTypeError("%r is not a slice: the form is S<n>, the letter S and a whole "
+                                         "number from 1" % value)
+    return value
+
+
+def _parser(word):
+    parser = Parser(prog="context-send %s" % word, add_help=False)
+    if word == "stage":
+        parser.add_argument("name")
+        parser.add_argument("--slice", type=_slice)
+    parser.add_argument("--run", required=True)
+    parser.add_argument("--file")
+    parser.add_argument("--intro-file")
+    parser.add_argument("--print", action="store_true")
+    parser.add_argument("--reply-to")
+    parser.add_argument("--attach", action="append", default=[])
+    parser.add_argument("--pull", action="append", default=[])
+    if word == "say":
+        parser.add_argument("--done", action="append", default=[])
+        parser.add_argument("--supersedes", action="append", default=[])
+    return parser
+
+
+def _program():
+    """The words of the program that takes the place of `plannotator`: CONTEXT_PLANNOTATOR split as a shell
+    splits it, else `plannotator`. An empty value counts as not set."""
+    value = os.environ.get("CONTEXT_PLANNOTATOR", "")
+    words = shlex.split(value) if value.strip() else []
+    return words or ["plannotator"]
+
+
+def _thread_of(records):
+    """The thread that the newest `event` of the kind `thread` names, or None."""
+    thread = None
+    for r in records:
+        body = context_core.body_of(r)
+        if r.get("type") == "event" and body.get("kind") == "thread" and body.get("thread"):
+            thread = body["thread"]
+    return thread
+
+
+def _items(path):
+    """The items of the file of a round, `(items, None)`, or `(None, why)` for a file that cannot be read or
+    is no JSON list of objects."""
+    try:
+        if path == "-":
+            text = sys.stdin.read()
+        else:
+            with open(path, encoding="utf-8") as handle:
+                text = handle.read()
+    except OSError as error:
+        return None, "cannot read %s: %s" % (path, error.strerror or error)
+    try:
+        items = json.loads(text)
+    except ValueError as error:
+        return None, "%s is no JSON: %s" % (path, error)
+    if not isinstance(items, list) or not all(isinstance(i, dict) for i in items):
+        return None, "%s is no JSON list of objects" % path
+    return items, None
+
+
+def _open_keys(records):
+    """The first-line keys of the open questions of the log, with the id of each."""
+    open_ids = set(context_core.replay(records).open_questions)
+    found = {}
+    for record in records:
+        if record.get("id") in open_ids:
+            key = context_core.first_line_key(context_core.body_of(record).get("ask", ""))
+            found.setdefault(key, record["id"])
+    return found
+
+
+def _problems(run, items):
+    """The checks of `context-record add question` on every item, before a write: the problems, each naming
+    its item, or an empty list."""
+    spec = context_core.types()["question"]
+    phase = context_core._newest_started_step(run)
+    taken = _open_keys(context_core.read(run)[0])
+    found = []
+    for number, item in enumerate(items, 1):
+        body = dict(item)
+        refusal = context_core.widen_allowed(spec, body)
+        if refusal:
+            found.append("item %d: %s" % (number, refusal))
+            continue
+        problems = context_core._check(spec, run, body, "agent", phase, SOURCE, [])
+        found += ["item %d: %s" % (number, p) for p in problems]
+        if isinstance(body.get("ask"), str):
+            key = context_core.first_line_key(body["ask"])
+            if key in taken:
+                found.append("item %d: an open question of this run has the same first line: %s"
+                             % (number, taken[key]))
+            taken.setdefault(key, "item %d" % number)
+    return found
+
+
+def _write_question(run, item):
+    """Write one item as a `question` record, as `context-record add question` writes it. Returns its id, or
+    raises Refused."""
+    spec = context_core.types()["question"]
+    body = dict(item)
+    refusal = context_core.widen_allowed(spec, body)
+    if refusal:
+        raise context_core.Refused(refusal)
+    key = context_core.first_line_key(body["ask"]) if isinstance(body.get("ask"), str) else None
+    session = os.environ.get("CLAUDE_CODE_SESSION_ID")
+
+    def guard(records):
+        if key is not None and key in _open_keys(records):
+            return "an open question of this run has the same first line: %s" % _open_keys(records)[key]
+        return None
+
+    record = context_core.append(run, "question", body, by="agent",
+                                 source="chat:%s" % session if session else SOURCE, guard=guard)
+    return record["id"]
+
+
+def _phase_states(records):
+    """The state of each phase from the `started` and `ended` events of its step, in the order of the log:
+    `doing` from a `started` event, `done` from the `ended` event that follows it, else `todo`."""
+    states = {key: "todo" for key, _ in PHASES}
+    for r in records:
+        body = context_core.body_of(r)
+        if r.get("type") == "event" and body.get("step") in states and body.get("kind") in ("started", "ended"):
+            states[body["step"]] = "doing" if body["kind"] == "started" else "done"
+    return states
+
+
+def _change_slices(change):
+    """The slices of a change folder: `(numbers, boxes)`, the numbers of the headings `### S<n>:` under
+    `## Slices` of `design.md`, and `{n: (ticked, all)}` for the section `## <n>.` of `tasks.md`. None when
+    the folder or a file of it is missing, cannot be read, or holds no slice."""
+    try:
+        with open(os.path.join(change, "design.md"), encoding="utf-8") as handle:
+            design = handle.read().splitlines()
+        with open(os.path.join(change, "tasks.md"), encoding="utf-8") as handle:
+            tasks = handle.read().splitlines()
+    except (OSError, UnicodeDecodeError):
+        return None
+    numbers, in_slices, fence = [], False, False
+    for line in design:
+        if line.lstrip().startswith(("```", "~~~")):
+            fence = not fence
+        heading = None if fence else re.match(r"(#{2,3}) (.*?)\s*$", line)
+        if heading and len(heading.group(1)) == 2:
+            in_slices = heading.group(2) == "Slices"
+        elif heading and in_slices:
+            found = re.match(r"S([1-9][0-9]*):", heading.group(2))
+            if found and int(found.group(1)) not in numbers:
+                numbers.append(int(found.group(1)))
+    if not numbers:
+        return None
+    boxes, section, fence = {}, None, False
+    for line in tasks:
+        if line.lstrip().startswith(("```", "~~~")):
+            fence = not fence
+        if fence:
+            continue
+        head = re.match(r"## ([0-9]+)\.", line)
+        if head:
+            section = int(head.group(1))
+            boxes.setdefault(section, [0, 0])
+            continue
+        box = re.match(r"\s*- \[([ xX])\]", line)
+        if box and section is not None:
+            boxes[section][1] += 1
+            boxes[section][0] += box.group(1) != " "
+    return numbers, {n: tuple(v) for n, v in boxes.items()}
+
+
+def _slice_name(first, last):
+    return "Build: S%d" % first if first == last else "Build: S%d to S%d" % (first, last)
+
+
+def _fold(entries, progress):
+    """Fold the entries `[first, last, status, note]` of the slices until the list, with the `fixed` steps
+    of the phases around it, holds no more than twelve steps, each fold only while it is over: each run of
+    two or more done slices in a row, wherever it stands, then the open slices furthest ahead. The slice in
+    work and the open slice right after it keep a step of their own. `progress["line"](last)` gives the
+    note of the last step of done slices."""
+    entries = [list(e) for e in entries]
+
+    def merge(start, stop, status):
+        entries[start:stop] = [[entries[start][0], entries[stop - 1][1], status, None]]
+
+    def over():
+        return len(entries) + progress["fixed"] - LIMIT_OF_STEPS
+
+    last_merged, at = None, 0
+    while at < len(entries) and over() > 0:
+        stop = at
+        while stop < len(entries) and entries[stop][2] == "done":
+            stop += 1
+        if stop - at > 1:
+            merge(at, stop, "done")
+            last_merged = entries[at]
+            at += 1
+        else:
+            at = max(stop, at + 1)
+    if last_merged is not None:
+        last_merged[3] = progress["line"](last_merged[1])
+    if over() > 0:  # the open slices furthest ahead, never the slice in work or the open slice after it
+        tail = len(entries)
+        while tail > 0 and entries[tail - 1][2] == "todo":
+            tail -= 1
+        if tail > 0 and entries[tail - 1][2] == "doing":
+            tail += 1
+        take = min(over() + 1, len(entries) - tail)
+        if take > 1:
+            merge(len(entries) - take, len(entries), "todo")
+    return entries
+
+
+def _checklist(run, records):
+    """The checklist of the thread of the run, the list of the objects `{step, status[, note]}` that goes
+    into every message: the phases from the events of the log and, from the first `stage` record of the
+    build, one step for each slice of the change folder of the run in the checkout of the working folder,
+    folded to twelve steps."""
+    states = _phase_states(records)
+    by_id = {r.get("id"): r for r in records}
+    stages = [by_id[ident] for ident in context_core.replay(records).stages]
+    found = None
+    if any(r.get("phase") == "build" for r in stages):
+        root = context_key._checkout_root(os.getcwd()) or os.getcwd()
+        found = _change_slices(os.path.join(root, "openspec", "changes",
+                                            os.path.basename(os.path.normpath(run))))
+    if found is None:
+        return [{"step": name, "status": states[key]} for key, name in PHASES]
+    numbers, boxes = found
+    current = context_core.body_of(stages[-1]).get("slice") if stages else None
+    entries = []
+    for number in numbers:
+        ticked, count = boxes.get(number, (0, 0))
+        if count and ticked == count:
+            status = "done"
+        else:
+            status = "doing" if current == "S%d" % number else "todo"
+        entries.append([number, number, status, None])
+    every = [boxes.get(n, (0, 0)) for n in numbers]
+    finished = [n for n, e in zip(numbers, entries) if e[2] == "done"]
+    fixed = 3  # Idea, Verify, Ship
+    both = len(entries) + fixed > LIMIT_OF_STEPS  # `Verify` and `Ship` fold first
+    if both:
+        fixed = 2
+    progress = {"fixed": fixed, "line": lambda last: "S%d of %d done \u00b7 %d/%d tasks" % (
+        max(finished) if finished else last, len(numbers), sum(t for t, _ in every), sum(a for _, a in every))}
+    steps = [{"step": "Idea", "status": states["idea"]}]
+    for first, last, status, note in _fold(entries, progress):
+        step = {"step": _slice_name(first, last), "status": status}
+        if note:
+            step["note"] = note
+        steps.append(step)
+    if both:
+        if states["ship"] == "done":
+            state = "done"
+        else:
+            state = "doing" if "todo" != states["verify"] or states["ship"] == "doing" else "todo"
+        steps.append({"step": "Verify and ship", "status": state})
+    else:
+        steps += [{"step": "Verify", "status": states["verify"]}, {"step": "Ship", "status": states["ship"]}]
+    return steps
+
+
+def _code_of(why):
+    """The code of a failure line `<code>: <message>`, or None."""
+    first = why.splitlines()[0] if why else ""
+    return first.split(":", 1)[0].strip() if ":" in first else None
+
+
+def _send(command, message, run):
+    """Run the program with `inbox call --session <session> send_message -` and the message, with the
+    checklist of the run as its list `steps`, on standard input. The checklist never stops a message: when
+    Plannotator refuses the message with the code `validation_error`, the message goes again with no list;
+    when that send is taken, one line on standard error says that the checklist was refused and the message
+    counts as sent; when it is refused too, the send has failed with the error of the second call. A refusal
+    with another code is not sent again. Returns `(result, None)` or `(None, why)`."""
+    message = dict(message, steps=_checklist(run, context_core.read(run)[0]))
+    result, why = _call(command, "send_message", message)
+    if why and _code_of(why) == "validation_error":
+        refusal = why.splitlines()[0]
+        message.pop("steps")
+        result, why = _call(command, "send_message", message)
+        if not why:
+            print("the checklist was refused by Plannotator (%s); the message goes with no checklist"
+                  % refusal, file=sys.stderr)
+    return result, why
+
+
+def _update_steps(command, run, thread):
+    """Replace the checklist of the thread with the list of the log as it stands, with the call
+    `inbox call --session <session> steps -` and no message. A refused or failed update writes one line on
+    standard error and stops nothing."""
+    update = {"thread_id": thread, "steps": _checklist(run, context_core.read(run)[0])}
+    _, why = _call(command, "steps", update, answer=False)
+    if why:
+        print("the checklist of the thread was not updated, Plannotator refused or failed: %s"
+              % why.splitlines()[0], file=sys.stderr)
+
+
+def _call(command, action, message, answer=True):
+    session = os.environ.get("CLAUDE_CODE_SESSION_ID", "")
+    try:
+        done = subprocess.run(command + ["inbox", "call", "--session", session, action, "-"],
+                              input=json.dumps(message), capture_output=True, text=True)
+    except OSError as error:
+        return None, "cannot run %s: %s" % (command[0], error.strerror or error)
+    if done.returncode != 0:
+        return None, done.stderr.strip() or "%s exited %d" % (command[0], done.returncode)
+    if not answer:
+        return None, None
+    try:
+        result = json.loads(done.stdout)
+    except ValueError:
+        return None, "the answer of %s is no JSON" % command[0]
+    if not isinstance(result, dict) or not isinstance(result.get("message_id"), str):
+        return None, "the answer of %s names no message" % command[0]
+    return result, None
+
+
+def _card_ids(result, waiting):
+    """The card id `<message id>/<key>` of each waiting question, by the order of the blocks, else by the
+    first line of the prompt; None for a question that the result does not name."""
+    entries = [e for e in result.get("questions") or [] if isinstance(e, dict) and e.get("key")]
+    if len(entries) == len(waiting):
+        return ["%s/%s" % (result["message_id"], e["key"]) for e in entries]
+    by_line = {context_core.first_line_key(e.get("prompt", "")): e["key"] for e in entries}
+    found = []
+    for q in waiting:
+        key = by_line.get(context_core.first_line_key(context_core.body_of(q).get("ask", "")))
+        found.append("%s/%s" % (result["message_id"], key) if key else None)
+    return found
+
+
+def _intro(path):
+    """The text of the file of `--intro-file`, `(text, None)`, or `(None, why)` for a file that cannot be read."""
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return handle.read().strip(), None
+    except (OSError, UnicodeDecodeError) as error:
+        return None, "cannot read %s: %s" % (path, getattr(error, "strerror", None) or error)
+
+
+def ask(args):
+    run = args.run
+    if not os.path.isdir(run):
+        return wrong("no run folder: %s" % run)
+    items = []
+    if args.file is not None:
+        items, why = _items(args.file)
+        if why:
+            return wrong(why)
+    intro = ""
+    if args.intro_file is not None:
+        intro, why = _intro(args.intro_file)
+        if why:
+            return wrong(why)
+    problems = _problems(run, items)
+    if problems:
+        print("\n".join(problems), file=sys.stderr)
+        return 1
+    records = context_core.read(run)[0]
+    thread = _thread_of(records)
+    switch_on = context_key.plannotator_on(os.getcwd())
+    prints = args.print or not os.environ.get("CLAUDE_CODE_SESSION_ID")
+    if thread is None and switch_on and not prints:
+        print("the run has no thread: link one with `context-record add event --kind thread` first",
+              file=sys.stderr)
+        return 1
+    written = []
+    for item in items:
+        try:
+            written.append(_write_question(run, item))
+        except context_core.Refused as error:
+            print(error, file=sys.stderr)
+            return 1
+    records = context_core.read(run)[0]
+    waiting = context_cards.unsent_questions(records)
+    if not waiting:
+        return 0
+    cards = "\n".join(context_cards.render_card(q) for q in waiting)
+    chat = "\n".join(context_cards.render_chat_card(q) for q in waiting)
+    body = "%s\n\n%s" % (intro, cards) if intro else cards
+    key = context_cards.round_key(waiting)
+    if context_core.holds_home_path(cards) or context_core.holds_home_path(chat):
+        print("the message would hold a home path", file=sys.stderr)
+        return 1
+    if not switch_on:
+        sys.stdout.write("%s\n\n%s" % (intro, chat) if intro else chat)
+        return 0
+    if prints:
+        sys.stdout.write(body)
+        print("idempotency_key: %s" % key, file=sys.stderr)
+        return 0
+    message = {"body": body, "reply_to": args.reply_to or thread, "idempotency_key": key}
+    if args.attach:
+        message["attachments"] = list(args.attach)
+    if args.pull:
+        message["pulls"] = list(args.pull)
+    result, why = _send(_program(), message, run)
+    if why:
+        print(why, file=sys.stderr)
+        sys.stdout.write("%s\n\n%s" % (intro, chat) if intro else chat)
+        return 1
+    held = context_core.read(run)[0]
+    statuses, unnamed = [], 0
+    for question, card in zip(waiting, _card_ids(result, waiting)):
+        if context_cards.sent_ref(held, question["id"]) is not None:
+            continue
+        if card is None:
+            unnamed += 1
+            continue
+        made = context_core.append(run, "status", {"state": "sent", "ref": card}, by="tool", source=SOURCE,
+                                   about=[question["id"]])
+        statuses.append(made["id"])
+    print(" ".join(["ask", result["message_id"]] + written + statuses))
+    if unnamed:
+        print("the answer of Plannotator names no card for %d question(s): sent, not recorded" % unnamed,
+              file=sys.stderr)
+        return 1
+    return 0
+
+
+def say(args):
+    run = args.run
+    if not os.path.isdir(run):
+        return wrong("no run folder: %s" % run)
+    if args.file is None:
+        return wrong("context-send say: --file is required")
+    try:
+        with open(args.file, encoding="utf-8", newline="") as handle:
+            text = handle.read()
+    except (OSError, UnicodeDecodeError) as error:
+        return wrong("cannot read %s: %s" % (args.file, getattr(error, "strerror", None) or error))
+    thread = _thread_of(context_core.read(run)[0])
+    prints = args.print or not os.environ.get("CLAUDE_CODE_SESSION_ID")
+    if not context_key.plannotator_on(os.getcwd()) or prints:
+        sys.stdout.write(text)
+        return 0
+    if thread is None:
+        print("the run has no thread: link one with `context-record add event --kind thread` first",
+              file=sys.stderr)
+        return 1
+    message = {"body": text, "reply_to": args.reply_to or thread}
+    if args.attach:
+        message["attachments"] = list(args.attach)
+    if args.pull:
+        message["pulls"] = list(args.pull)
+    if args.done:
+        message["done"] = list(args.done)
+    if args.supersedes:
+        message["supersedes"] = list(args.supersedes)
+    result, why = _send(_program(), message, run)
+    if why:
+        print(why, file=sys.stderr)
+        return 1
+    print("say %s" % result["message_id"])
+    return 0
+
+
+def _diagram(stages, current):
+    """The Mermaid diagram of the stages of a phase in order: the stages before `current` are marked `done`,
+    `current` is marked `now`, the later ones carry no mark."""
+    place = stages.index(current)
+    lines = ["```mermaid", "flowchart LR"]
+    ids = [chr(ord("A") + number) for number in range(len(stages))]
+    for ident, stage in zip(ids, stages):
+        lines.append("    %s[%s]" % (ident, stage))
+    lines.append("    " + " --> ".join(ids))
+    if place:
+        lines.append("    class %s done" % ",".join(ids[:place]))
+    lines.append("    class %s now" % ids[place])
+    lines.append("    classDef done fill:#d4edda,stroke:#28a745,color:#000")
+    lines.append("    classDef now fill:#fff3cd,stroke:#d39e00,stroke-width:3px,color:#000")
+    lines.append("```")
+    return "\n".join(lines)
+
+
+def _chat_line(stages, current):
+    """One line of the stage names in order, the current one in square brackets."""
+    return " > ".join("[%s]" % s if s == current else s for s in stages)
+
+
+def stage(args):
+    run = args.run
+    if not os.path.isdir(run):
+        return wrong("no run folder: %s" % run)
+    words = ""
+    if args.file is not None:
+        try:
+            with open(args.file, encoding="utf-8", newline="") as handle:
+                words = handle.read()
+        except (OSError, UnicodeDecodeError) as error:
+            return wrong("cannot read %s: %s" % (args.file, getattr(error, "strerror", None) or error))
+    phase = context_core._newest_started_step(run)
+    if phase == "none":
+        print("the run has no started event, so no phase: record `started` first", file=sys.stderr)
+        return 1
+    stages = (context_core.types()["stage"]["fields"]["name"].get("allowed_by_phase") or {}).get(phase, [])
+    if args.name not in stages:
+        return wrong("%r is no stage of the %s phase; its stages are %s" % (
+            args.name, phase, ", ".join(stages)))
+    body = {"name": args.name}
+    if args.slice:
+        body["slice"] = args.slice
+    session = os.environ.get("CLAUDE_CODE_SESSION_ID")
+    if session:
+        body["session"] = session
+    try:
+        record = context_core.append(run, "stage", body, by="agent", phase=phase, source=SOURCE)
+    except context_core.Refused as error:
+        print(error, file=sys.stderr)
+        return 1
+    line = "stage %s" % record["id"]
+    if args.name not in OPENERS.get(phase, ()):
+        thread = _thread_of(context_core.read(run)[0])
+        if (context_key.plannotator_on(os.getcwd()) and os.environ.get("CLAUDE_CODE_SESSION_ID")
+                and thread is not None and not args.print):
+            _update_steps(_program(), run, thread)
+        print(line)
+        return 0
+    text = "%s\n\n%s" % (_diagram(stages, args.name), words.strip()) if words.strip() else _diagram(
+        stages, args.name)
+    prints = args.print or not os.environ.get("CLAUDE_CODE_SESSION_ID")
+    if not context_key.plannotator_on(os.getcwd()):
+        print(_chat_line(stages, args.name))
+        print(line)
+        return 0
+    if prints:
+        sys.stdout.write(text + "\n")
+        print(line)
+        return 0
+    thread = _thread_of(context_core.read(run)[0])
+    if thread is None:
+        print("the run has no thread: link one with `context-record add event --kind thread` first",
+              file=sys.stderr)
+        return 1
+    message = {"body": text, "reply_to": args.reply_to or thread}
+    if args.attach:
+        message["attachments"] = list(args.attach)
+    if args.pull:
+        message["pulls"] = list(args.pull)
+    result, why = _send(_program(), message, run)
+    if why:
+        print(why, file=sys.stderr)
+        return 1
+    print("stage %s %s" % (result["message_id"], record["id"]))
+    return 0
+
+
+def run_command(argv):
+    if not argv or argv[0] not in WORDS:
+        return wrong("unknown word: %s (the words are %s)" % (argv[0] if argv else "", ", ".join(WORDS)))
+    try:
+        args = _parser(argv[0]).parse_args(argv[1:])
+    except SystemExit as stop:
+        return stop.code if isinstance(stop.code, int) else 2
+    return {"say": say, "stage": stage, "ask": ask}[argv[0]](args)
+
+
+if __name__ == "__main__":
+    sys.exit(run_command(sys.argv[1:]))

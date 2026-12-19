@@ -11,12 +11,13 @@ The log of a run, `log.jsonl` in its run folder, holds what the run asked, decid
 
 Each rule names the command that follows it.
 
-- A question goes into the log before it is shown: write it with `context-record add question`, then ask it from the card or the lettered text that `context-print cards` prints.
+- A question goes into the log before it is shown: `context-send ask --run <run folder> --file <JSON file>` writes each question of the file, then sends the round, or prints the lettered text of `context-print cards --chat` when Plannotator is off. Use `context-record add question` only for a question that no round sends.
 - Every choice between options that a later session or a reviewer could need is a decision, written when it is made, in every phase: `context-record add decision`, with its reason and, for a choice of the agent, its doubt.
 - Each answer that the owner types in the chat is recorded with `context-record answer`, by the owner, with the why and the quote in the owner's words.
 - A want, a like or a correction that the owner says plainly is recorded at once with `context-record add want`, `like` or `correction`, by the owner, with the quote. The proposer is the net for what the agent misses, never the first way.
 - In Verify, each debt entry that a pass put in the debt log (a lead: a smell or a suggestion that cites no written rule; or a finding that the owner kept) gets one note in the log, once, after the report of the pass: `context-record add lead` with `--text`, `--file`, `--read-at` (the commit at which the line of the file was read), `--found-by` and `--debt`, the id of its debt entry. A lead takes no status, and a finding that a fix round fixes gets no note.
 - A step starts with `context-print resume` and a `context-record add event` of the kind started; it ends with a `context-record add event` of the kind ended, or of the kind stopped with the note of what it waits for.
+- The start of a stage is a `context-send stage "<stage name>"`, which writes the `stage` record of the run and, at a stage that has an opener, sends it to the thread. A stage record is no event, so the step still starts and ends with its events.
 - The first Inbox send of a run links its thread: `context-record add event --kind thread`, with the thread id and name.
 - Before acting on an Inbox reply, run `context-inbox read`. With the hooks on it has already run, and it finds nothing new.
 

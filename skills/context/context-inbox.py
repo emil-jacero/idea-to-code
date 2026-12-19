@@ -11,7 +11,8 @@ each new raw line of those threads to `inbox/<thread id>.jsonl` in the run folde
 to the thread of its message), and writes an `interaction` record of kind `reaction`, with the message that holds the reaction in `of`, for each
 reaction that was settled and delivered. It also matches each card of a linked thread (a question line of the Inbox) to
 an open question of the run by the normalized first line (`context_core.first_line_key`), and writes
-a `status` `sent` that names the question, with `<message id>/<key>` in `ref`, once for each card.
+a `status` `sent` that names the question, with `<message id>/<key>` in `ref`, once for each card, unless a
+`status` `sent` with that card id in `ref` already names the question (the send command writes one).
 When the card's answer was sent (`sent_reply_id` set, not skipped), it also writes one `answer` by
 `owner` for the question: the pick in `choice` or the owner's own words in `other`, the owner's note as `note`
 and `quote` (never as `why`, the reason, on any kind of question), and `inbox:<message id>/<key>#<seq>` as
@@ -535,6 +536,11 @@ def read(args):
         if r.get("type") == "proposal":
             proposal_lines[batch_first_line(r)] = r["id"]
     still_waiting = set(context_core.replay(records).waiting)
+    # The cards that a status `sent` already names, whoever wrote it (the send command, or an earlier read):
+    # (question id, `<message id>/<key>` of the card).
+    sent_cards = {(about, (r.get("body") or {}).get("ref")) for r in records
+                  if r.get("type") == "status" and (r.get("body") or {}).get("state") == "sent"
+                  for about in r.get("about") or []}
     chat_answers = {}  # question id -> its newest answer record, or the answer this read queued
     for r in records:
         if r.get("type") == "answer":
@@ -595,7 +601,8 @@ def read(args):
                 unclear = str(error)
                 body = sent_answer(record, None) if match is None else None
             if match is not None:
-                queue("status", source, {"state": "sent", "ref": ident}, about=[match])
+                if (match, ident) not in sent_cards:
+                    queue("status", source, {"state": "sent", "ref": ident}, about=[match])
                 if unclear is not None:
                     # An unclear card stays open: a fault names it, and no answer is written.
                     queue("status", source, {"state": "fault", "part": "inbox", "card": ident,

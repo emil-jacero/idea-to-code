@@ -1341,5 +1341,64 @@ class BlockTest(unittest.TestCase):
         self.assertIn(gone, done.stderr)
 
 
+
+# Slice S4 of message-tool (appended): the line of the stage in `context-print resume`. Expected values come
+# from the delta spec context-print of the change (The resume print shows the stage of the run).
+# Assumptions:
+# - The log is written by hand in the envelope of `append`, so that the test reads the print and not the
+#   write of the record. A stage record names the slice in the field `slice` (the interface sheet).
+# - The line of a stage is a line that holds the name of the stage; a run with no `stage` record prints no
+#   line that holds the word `stage` in any case (the spec gives no form of the line).
+def stage_envelope(ident, at, phase, type_name, body):
+    return {"v": 1, "id": ident, "at": at, "run": "my-run", "phase": phase, "type": type_name, "type_v": 1,
+            "by": "agent", "source": "tool:context-record", "about": [], "body": body}
+
+
+class ResumeStageTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.run_dir = os.path.join(self.tmp.name, "my-run")
+        os.makedirs(self.run_dir)
+        self.records = [
+            stage_envelope("r-aaaaaaaaaaab", "2026-03-01T10:00:00Z", "none", "want",
+                           {"text": "Count the wombats with a camera trap", "idea": True}),
+            stage_envelope("r-aaaaaaaaaaac", "2026-03-01T10:01:00Z", "none", "event",
+                           {"kind": "started", "step": "build"}),
+        ]
+
+    def resume(self):
+        with open(os.path.join(self.run_dir, "log.jsonl"), "w", encoding="utf-8") as f:
+            for record in self.records:
+                f.write(json.dumps(record) + "\n")
+        env = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_CODE_SESSION_ID", "CONTEXT_NOW")}
+        env["HOME"] = self.tmp.name
+        return subprocess.run([sys.executable, PRINT, "resume", "--run", self.run_dir], capture_output=True,
+                              text=True, env=env, cwd=self.tmp.name)
+
+    def test_the_stage_of_the_run_is_shown_with_its_slice(self):
+        # Scenario: The stage of the run
+        # Fails when: the resume print of a run whose newest `stage` record holds the name `Tests first`
+        # and the slice `S2` holds no line with both, or more than one.
+        self.records.append(stage_envelope("r-aaaaaaaaaaad", "2026-03-01T10:02:00Z", "build", "stage",
+                                           {"name": "Tests first", "slice": "S2"}))
+        done = self.resume()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        lines = [ln for ln in done.stdout.splitlines() if "Tests first" in ln and "S2" in ln]
+        self.assertEqual(len(lines), 1, done.stdout)
+
+    def test_a_run_with_no_stage_prints_no_line_of_a_stage_guard(self):
+        # Scenario: A run with no stage
+        # Guard: the resume print of today prints no line of a stage, and a log from before the record type
+        # `stage` must keep that print once the line of a stage exists.
+        # Fails when: the resume print of a run with no `stage` record exits other than 0, or prints a line
+        # of a stage (a line that holds the word `stage`), such as a stage of none.
+        done = self.resume()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("Count the wombats with a camera trap", done.stdout)
+        self.assertEqual([ln for ln in done.stdout.splitlines() if re.search(r"(?i)\bstage\b", ln)], [],
+                         done.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

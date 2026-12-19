@@ -67,6 +67,13 @@ The stages follow; the overview lists all phases
 
 ![Ship stages](../../diagrams/ship-stages.svg)
 
+Each stage starts with the call `context-send stage "<stage name>" --run <run folder>`, which
+writes the `stage` record of the run: Final review, Push and checks, Archive and Ready and merge.
+The call at Final review also sends a *stage opener* to the Inbox thread of the run, a diagram of
+the four stages with the current one marked, before the session submits the review. The other
+stages send no opener, and an opener stops nothing
+([The command `context-send`](README.md#the-command-context-send), [The stage opener](README.md#the-stage-opener)).
+
 A stage starts only when the stage before it is done. Before the archive, a finding of the final review,
 a red check of the host or a conflict with the default branch sends the session back to verify, and the
 stage Final review starts again after the next passed verdict. After the archive, a red check of the
@@ -95,7 +102,8 @@ Ship marks nothing ready, appends `stopped` and tells the owner, who goes on by 
    that there is no change folder and the change is archived, the session also names the two ways on of
    [After the archive commit](#after-the-archive-commit).
 2. The session shows the report of the last pass, `findings.py report --change <name> --pass <n>`, to the
-   owner as text, word for word. The result gate starts only after that report is shown.
+   owner word for word: with Plannotator on, in the thread of the run, as a file attached to a message
+   of `context-send say`; with Plannotator off, as text in its reply. The result gate starts only after that report is shown.
 3. When a final review waits (the start of the command kept its commit), the session runs
    `ship.py unseen --base <Base> --since <waiting commit>` from the root of the repo, before any gate and whether
    `gates.json` holds an outcome or not: a review that waits has no answer yet, and its record holds no

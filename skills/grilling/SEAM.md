@@ -10,9 +10,9 @@ A row also says what stands in for each outside system that its tests reach: the
 
 A part that is reached only through another part is a part inside another part: it has no seam of its own, and its row names the row through which it is proven.
 
-Each row is a record of the log with the scope `architecture`, and it takes the record whose answer opened it as its parent (`--opened-by`), as `LEVELS.md` says.
+Each row is a record of the log with the scope `architecture`, and it takes the record whose answer opened it as its parent (`opened_by`), as `LEVELS.md` says.
 
-- A row with a real alternative is written with `context-record add question`, and the next section says how.
+- A row with a real alternative is an item of the file of `context-send ask --run <run folder> --file <JSON file>`, which writes, sends and records the round; an item holds the fields of a `question` record, and the next section says how.
 - Every other row has one sensible option, so it is written with `context-record add decision`, and the owner is asked nothing for it. A kind of part that the repo tests at one seam only gets that seam.
 - A seam that the owner gave with the idea is the owner's answer: record it as the grill records any requirement that the owner states outright, and ask no second time.
 

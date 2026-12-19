@@ -1,0 +1,42 @@
+name: stage
+version: 1
+about: []
+fields:
+  name:
+    type: string
+    required: true
+    allowed_by_phase:
+      idea:
+        - Intake
+        - Facts
+        - Product design
+        - Architecture design
+        - Program design
+        - Slices and tests
+        - Write
+        - Checks and gate
+      build:
+        - Intake
+        - Set-up
+        - Tests first
+        - Code
+        - Whole suite and docs
+        - Report and hand-off
+      verify:
+        - Intake
+        - Mechanical checks
+        - Reading checks
+        - Report and verdict
+        - Fix round
+      ship:
+        - Final review
+        - Push and checks
+        - Archive
+        - Ready and merge
+  slice:
+    type: string
+  session:
+    type: string
+states: []
+replay:
+  - {rule: open, list: stages}

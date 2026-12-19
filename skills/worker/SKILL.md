@@ -22,7 +22,7 @@ This skill is for Claude Code only. In agy, stop with one line as your answer: a
 
 - Put each question for the owner into your own thread, as the `idea-to-code:inbox` skill says. The owner is not in your chat.
 - The owner answers in the thread, and the answer comes to you. The chief of staff does not answer for the owner, and it passes no answer of the owner on to you.
-- Answer a follow-up of the owner on your work in the thread.
+- Answer a follow-up of the owner on your work in the thread, with `context-send say`; the rule of the chat in the `idea-to-code:inbox` skill does not apply to you.
 
 ## The autonomy
 

@@ -37,7 +37,7 @@ Each file holds the whole procedure of its gate. The build check and the push ch
 
 ## While a gate shows the work and waits
 
-The `idea-to-code:inbox` skill says where a gate goes and in what form.
+The `idea-to-code:inbox` skill says where a gate goes and in what form. The review of a gate is a guided review that the session submits with the Inbox tool, and each other message of a gate that the session writes itself, a park with its action item included, goes with `context-send say`.
 
 Read the switch of Plannotator as the `idea-to-code:inbox` skill says, and name the file it came from in the summary or the guide. The switch is `global.plannotator`, and the rule of the `CONFIG.md` of the `idea-to-code:setup` skill applies: the workspace file wins.
 

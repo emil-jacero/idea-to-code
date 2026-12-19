@@ -199,5 +199,73 @@ class TestReferenceSizePassesCheckTree(unittest.TestCase):
                           "the output names a word count:\n" + output)
 
 
+
+# Slice S4 of message-tool: the stage names of the type file `stage` against those of the reference docs
+# (delta spec context-log, "The stage names are those of the reference docs"). The reference docs list the
+# stages of each phase under `## The phases and their stages` of docs/reference/README.md: a line
+# `<n>. <Phase>...` for a phase, and an indented line `<n>. <Stage>` for each of its stages, where a stage
+# may end with words in brackets, as `Fix round (only when ...)`.
+# Assumptions:
+# - The type file holds the stage names of each phase as one map, anywhere in the file, whose keys are the
+#   four phases of the envelope (`idea`, `build`, `verify` and `ship`) and whose values are lists of stage
+#   names; the test finds that map by its form and reads no other key of the file.
+# - The names are compared in their order: the opener draws the stages of a phase in order.
+STAGE_TYPE_FILE = REPO_ROOT / "skills" / "context" / "context_core" / "types" / "stage.yaml"
+PHASE_KEYS = ("idea", "build", "verify", "ship")
+
+
+def reference_stages(text: str) -> dict[str, list[str]]:
+    """The stages of each phase in the section The phases and their stages, by the phase in lower case."""
+    found: dict[str, list[str]] = {}
+    inside, phase = False, None
+    for line in text.splitlines():
+        if line.startswith("## "):
+            inside = line.rstrip() == STAGES_HEADING
+            continue
+        if not inside:
+            continue
+        top = re.match(r"(\d+)\. (\w+)", line)
+        if top:
+            phase = top.group(2).lower()
+            found[phase] = []
+            continue
+        stage = re.match(r"\s+\d+\. (.+?)\s*(\(.*)?$", line)
+        if stage and phase is not None:
+            found[phase].append(stage.group(1))
+    return found
+
+
+def phase_maps(value):
+    """Each map of a loaded YAML value whose keys hold the four phases with a list of strings each."""
+    if isinstance(value, dict):
+        if all(isinstance(value.get(key), list) and all(isinstance(item, str) for item in value[key])
+               for key in PHASE_KEYS):
+            yield value
+        for item in value.values():
+            yield from phase_maps(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from phase_maps(item)
+
+
+class TestStageNamesOfTheTypeFile(unittest.TestCase):
+    def test_the_stage_names_of_the_type_file_are_those_of_the_reference_docs(self):
+        """Scenario: The stage names are those of the reference docs
+        Fails when: a phase of the type file `stage.yaml` holds a stage that the reference docs do not
+        list for that phase, lacks one that they list, or holds them in another order, or the type file
+        holds no stage names of the four phases.
+        """
+        import yaml
+        docs = reference_stages((REPO_ROOT / OVERVIEW).read_text(encoding="utf-8"))
+        self.assertEqual(sorted(docs), sorted(PHASE_KEYS), docs)
+        self.assertTrue(STAGE_TYPE_FILE.is_file(), "the type file %s does not exist"
+                        % STAGE_TYPE_FILE.relative_to(REPO_ROOT))
+        maps = list(phase_maps(yaml.safe_load(STAGE_TYPE_FILE.read_text(encoding="utf-8"))))
+        self.assertEqual(len(maps), 1, "the type file holds %d maps of the stage names of the four phases"
+                         % len(maps))
+        for phase in PHASE_KEYS:
+            self.assertEqual(maps[0][phase], docs[phase], "the stages of %s differ" % phase)
+
+
 if __name__ == "__main__":
     unittest.main()
