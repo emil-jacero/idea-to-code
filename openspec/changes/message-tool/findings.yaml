@@ -194,6 +194,73 @@ passes:
     The text of the skills says, and were checked by reading; openspec/verify.md holds
     no rule in effect; 1 finding (F84, design adherence: no replay rule gives the
     stage); no new suggestion beyond the leads of passes 1 and 2'
+- number: 4
+  kind: full
+  base: main
+  rules: openspec/verify.md
+  from: 00bdc70fe3aa4cb941f188c31c39e90b26e8901c
+  to: 34f7f32b485c9f802b3d54e6bf955b211fcc184e
+  at: '2026-12-19T12:52:39Z'
+  ran:
+  - verify_rules
+  - smell
+  - adr
+  - unasked
+  - openspec
+  - code_review
+  - docs
+  - decisions
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - 'openspec/verify.md holds no active check or rule: the user-story check is commented
+    out and the rules section is empty'
+  - full pass read; fix round 3 (8d2131d3, 51abc7f3, fd068c98) adds one lead; earlier
+    smell leads F5-F74 stand at their places and got no second record; no CWE Top
+    25 weakness in the touched code (subprocess runs a list with no shell, paths come
+    from the run folder and the checkout)
+  - ADR-002 and ADR-003 reviewed against questions 1-7; question 1 passes on the owner's
+    ADR card; no breach; F49 (D276) not recorded again
+  - 'Read the whole diff from 00bdc70f: context-send, context_cards, context-print,
+    context-inbox, context_key, context_core, stage.yaml and the skill texts; every
+    behaviour found is asked by a requirement, scenario, task or Done when line, or
+    was answered or fixed in an earlier pass.'
+  - 'openspec-verify-change on message-tool, full pass 00bdc70..34f7f32: tasks 38/38
+    done; 33 ADDED or MODIFIED requirements of 10 delta specs mapped to code or skill
+    text (context-send.py, context_cards.py, context-inbox.py, context-print.py, context_core
+    allowed_by_phase and stage.yaml with the replay list stages, and the skills inbox,
+    context, grilling, idea, slice-build, verify, ship, owner-gate, worker); 2 REMOVED
+    requirements confirmed gone (no send of the cards print, no fold of the slices
+    into one step Build); every scenario of the command, the reader, the prints and
+    the log has a test that names it, and the skill-text scenarios were checked by
+    reading; design decisions and interface sheet followed (F84 fix: the replay gives
+    the stage); openspec/verify.md holds no rule in effect; no finding, and no new
+    suggestion beyond the leads of passes 1 to 3'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records;
+    read the whole diff 00bdc70..34f7f32 against AGENTS.md, openspec/config.yaml,
+    CODING_STANDARDS.md, GLOSSARY.md and ADR-001 to ADR-003 (the stage call at each
+    stage of idea, build, verify and ship; no hand send outside the three named exceptions),
+    and the 30 commit messages against the commit skill defaults (no repo.rules.commit);
+    no breach found'
+  - 'Full pass from 00bdc70f: read in full the docs that the diff touched (docs/reference/README.md,
+    build.md, idea.md, verify.md, ship.md, optional-parts.md, docs/design/context-system.md,
+    docs/adr/002 and 003, GLOSSARY.md) and CODING_STANDARDS.md, each held against
+    skills/context/context-send.py, context-print.py, context-inbox.py, the stage
+    type file and the skills that call context-send; searched README.md, workflow.html,
+    setup.md, other-roads.md, capture-system.md and docs/decisions.md for context-print
+    cards, send_message, Build: S, checklist, the counts of commands and rules, answered_in_reply
+    and context-record add question; the phase-end batch send (F76) and the --name
+    form of the question flow (F66) stand as earlier outside records.'
+  - decisions.md held against the whole diff; the decisions of changes 2 and 3 (writing-for-owner,
+    the four tests, the plain explanation, slice summaries) not applied; no breach
+    of a decision of change 1
 findings:
 - id: F1
   pass: 1
@@ -1644,5 +1711,104 @@ findings:
   introduced_by: 805e7c6c
   type: code
   route: test-first
+  outcome: fixed
+  debt: null
+- id: F85
+  pass: 4
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code (with Feature Envy on the replayed state): since
+    the fix round the replay gives only the ids of `stages`, so each reader still
+    builds its own id map and picks the last one by hand, `by_id = {r.get("id"): r
+    for r in records}; stages = [by_id[ident] for ident in context_core.replay(records).stages]`
+    then `body_of(stages[-1]).get("slice")` in context-send `_checklist` and `newest
+    = body_of(by_id[state.stages[-1]])` then `newest.get("slice")` in context-print.py:127
+    `resume`; one core function that gives the stage record of a run would hold "the
+    stage of a run" in one place, as the fix of F84 meant.'
+  where: skills/context/context-send.py:347
+  introduced_by: 51abc7f3
+  type: code
+  route: null
+  outcome: null
+  debt: D290
+- id: F86
+  pass: 4
+  check: adr
+  kind: lead
+  cites: null
+  why: The Date line of ADR-002 and of ADR-003 (line 4 of each) still reads 2026-12-18,
+    though fix commits changed ADR-002 on 2026-12-19 (eed0304c, 46df61b2) and ADR-003
+    on 2026-12-19 (fd068c98), and the template of ADR-FORMAT.md gives the Date line
+    as the day of the last change.
+  where: docs/adr/002-a-tool-sends-every-message-of-a-run.md:4
+  introduced_by: 46df61b2
+  type: docs
+  route: null
+  outcome: null
+  debt: D291
+- id: F87
+  pass: 4
+  check: unasked
+  kind: lead
+  cites: null
+  why: The write stage asks which of several waiting runs to take with context-send
+    ask, but that command needs one --run and sends to the thread of that run, so
+    the pick question lands in the log and the thread of one run before the owner
+    has picked it; the chat, as for the name question, may fit better.
+  where: skills/grilling/RUN.md:47
+  introduced_by: 6bf78557
+  type: code
+  route: null
+  outcome: null
+  debt: D292
+- id: F88
+  pass: 4
+  check: docs
+  kind: finding
+  cites: skills/context/context-send.py:640-646 (stage at a stage with no opener calls
+    _update_steps, which replaces the checklist of the thread with the steps action
+    of Plannotator, when the switch is on, the shell names a session, the run has
+    a thread and --print is not given); docs/reference/README.md:470-475 of the same
+    section
+  why: The section The stage opener says that every stage other than the seven with
+    an opener only writes its record, but since the fix round context-send stage at
+    such a stage also replaces the checklist of the thread through the steps action
+    of Plannotator, as the section The checklist of the thread of the same doc says
+    a few lines further on.
+  where: docs/reference/README.md:442
+  introduced_by: 7320b60f
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F89
+  pass: 4
+  check: decisions
+  kind: lead
+  cites: null
+  why: With global.plannotator off, stage at a stage with an opener prints only the
+    line of stage names and drops the text of --file without a word, while say prints
+    its text and --print prints the diagram with the words, so words that a session
+    wrote for the owner never reach the chat (no skill of change 1 passes --file to
+    stage yet).
+  where: skills/context/context-send.py:650
+  introduced_by: 805e7c6c
+  type: code
+  route: null
+  outcome: null
+  debt: D293
+- id: F90
+  pass: 4
+  check: result_gate
+  kind: finding
+  cites: 'The owner''s answer to the lead F87 after pass 4: Fix it in the same round.'
+  why: The run rules tell the session to ask which of several waiting runs the owner
+    means with context-send ask, which needs a run that is not picked yet; the Idea
+    skill says that question comes before any write.
+  where: skills/grilling/RUN.md:47
+  introduced_by: 6bf78557
+  type: code
+  route: fix
   outcome: fixed
   debt: null

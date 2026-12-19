@@ -449,3 +449,41 @@ None. The session closed F84 with a decision of its own (`decisions.md`: How doe
 
 - Project rules: i2c.yaml repo.rules.release, repo.rules.pull_request, repo.rules.merge, AGENTS.md ## Text rules
 - Check command: `python3 -I -B maintainer/check_tree.py`, through the runner: 11 checks, 0 failed (at the fix commit).
+
+## Fix round
+
+Round 4 of the verify run, after pass 4 (full, `00bdc70f..34f7f32b`). Base: main. Pass 4 found every finding of pass 3 gone. The three rounds that a verify run starts by itself were used, so this round started on the owner's answers.
+
+### Findings, routes and outcomes
+
+| Records | Check | Defect | Route | Outcome |
+| --- | --- | --- | --- | --- |
+| F88 | docs | The reference of the send command said that a stage with no opener only writes its record. Such a stage also updates the checklist of the thread. | owner, then docs | fixed in `707f6b47` |
+| F90 | result_gate | The run rules told the session to ask which of several waiting runs the owner means with `context-send ask`, which needs a run that is not picked yet. The record is written for the owner's answer on the lead F87 (debt entry D292). | owner, then fix | fixed in `17108353`: the sentence says what the Idea skill says and names no send command |
+
+### Questions put to the owner
+
+One Inbox message with two questions, after the pass that followed the third round.
+
+- One stale sentence in the reference of the send command: fix it, or keep it? Answer: fix it.
+- A slip in the run rules that verify filed as a lead: fix it in the same round, or leave it in the debt log? Answer: fix it in the same round.
+
+### Commits of the round
+
+- No tests commit: the round changes one sentence of a skill and one sentence of a doc, and neither is proven by a test.
+- `17108353` fix(grilling): ask which run before any write, with no send command. Test lock against `8d2131d3`, the newest tests commit: no line. Whole suite: 63 passed. Check command: 11 checks, 0 failed.
+- `707f6b47` docs(reference): say what a stage with no opener does. Check command before it: 11 checks, 0 failed. Whole suite after it: 63 passed. Check command after it: 11 checks, 0 failed.
+
+### Assumptions of the writers
+
+- Text writer: the other questions that are asked before a run exists (the name of a run, resume or a new name, a run in work) name no send command and stay as they are. The session sent the writer back once: its first sentence said the question is asked in the chat, which neither skill file held.
+- Docs writer: the sentence points to the next section of the page for the conditions of the update, in place of a second copy of them.
+
+### Leads
+
+- The three other new records of pass 4 that are no finding stand in the debt log as D290, D291 and D293, and in the log of the run. The entry D292 of the lead F87 is fixed by this round and can be closed at the next tidy of the debt log.
+
+### Project rules and check command
+
+- Project rules: i2c.yaml repo.rules.release, repo.rules.pull_request, repo.rules.merge, AGENTS.md ## Text rules
+- Check command: `python3 -I -B maintainer/check_tree.py`, through the runner: 11 checks, 0 failed (at the fix commit).
