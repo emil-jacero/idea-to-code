@@ -833,8 +833,13 @@ class TreeCheckAcceptsTheContextFolderTest(unittest.TestCase):
 
     def test_the_tree_check_accepts_the_context_folder_guard(self):
         # guard: check 9 already counts `context`; this keeps it so.
+        # Scenario: The tree check accepts the context folder
+        # Fails when: check 9 reports an extra or a missing folder on a tree that holds the
+        # folders of the repo, `context` among them, or no `context` as missing on a tree without it.
+        # The count of the folders is that of the tree-check spec: twenty-five since
+        # writing-for-owner (S3), which adds `skills/writing-for-owner/`.
         self.assertIn("context", self.names)
-        self.assertEqual(len(self.names), 24, self.names)
+        self.assertEqual(len(self.names), 25, self.names)
         fails, out = self.check_9()
         self.assertEqual(fails, [], out)
         os.remove(os.path.join(self.tree, "skills", "context", "keep.txt"))

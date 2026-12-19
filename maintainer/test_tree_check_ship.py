@@ -1,5 +1,6 @@
-"""Tests of the tree check for the ship command, slice S1 of phases-review-ship, and the ship
-folder of two files, slice S2 of skills-prompt-audit.
+"""Tests of the tree check for the ship command, slice S1 of phases-review-ship, the ship
+folder of two files, slice S2 of skills-prompt-audit, and the folder of the skill
+`writing-for-owner` in the list of skills, slice S3 of writing-for-owner.
 
 Seam: `maintainer/check_tree.py` run as a command (design.md, seam map, row The tree check): with
 `--tree` on a copy of the repo tree with one planted fault (TreeCopy of
@@ -8,12 +9,14 @@ no option on the repo itself. The test reads the exit code and the `FAIL` lines,
 `FAIL  <check>  [<group>] <file>:<line>  <text>`.
 
 Expected values come from the tree-check delta spec of the change (The tree check holds the four
-step commands and their folders, as skills-prompt-audit modifies it) and the blocks The tree
-check (phases-review-ship) and The files of the ship folder (skills-prompt-audit) of the
-interface sheet of design.md:
+step commands and their folders, as skills-prompt-audit and writing-for-owner modify it) and the
+blocks The tree check (phases-review-ship), The files of the ship folder (skills-prompt-audit)
+and The skill list (writing-for-owner) of the interface sheet of design.md:
 
 - The step commands are `build`, `idea`, `ship` and `verify`. The check wants a folder of each
-  under `skills/`, twenty-four folders in all.
+  under `skills/`, twenty-five folders in all, `writing-for-owner` among them.
+- A named folder that is missing fails the check with a line that names the folder as missing,
+  and a non-zero exit code.
 - The folder `skills/ship/` holds `SKILL.md` and `FAILURES.md` and no other file and no folder.
   The tree check reports no failure for one of the two files; any other file gives a `FAIL`
   line that names it, and the script exits 1. The front matter of its `SKILL.md` holds
@@ -26,6 +29,8 @@ The contract that these tests read beyond the interface sheet (the code writer f
   and `skills/ship/SKILL.md` for a fault of its front matter.
 - A folder under `skills/` is a folder that holds a file which git would commit, as the check
   counts it.
+- A missing folder of the list gives a FAIL line whose place is `skills/` and whose text names
+  the folder after the word `missing`.
 
 A copy that holds no `skills/ship/SKILL.md` gets one planted, from the `SKILL.md` of the build
 command with its `name:` line set to `name: ship`. A copy that holds no `skills/ship/FAILURES.md`
@@ -193,7 +198,7 @@ class TheRepoTreeAsItStands(Case):
     """Requirement: The tree check holds the four step commands and their folders, on the repo
     itself."""
 
-    def test_the_repo_holds_four_step_commands_in_twenty_four_folders_and_passes(self):
+    def test_the_repo_holds_four_step_commands_in_twenty_five_folders_and_passes(self):
         """Scenario: The repo tree as it stands
 
         Done when of S1: the tree check passes on the repo tree with `skills/ship/SKILL.md`
@@ -203,10 +208,10 @@ class TheRepoTreeAsItStands(Case):
         not count the files of that folder.
 
         Fails when: the repo holds no `skills/ship/SKILL.md`, or `skills/` holds another count
-        of folders than twenty-four (S9 of context-reconcile: `context` takes the place of
-        `ledger`, which is gone), or the tree check run on the repo reports a failure for
-        `skills/` or for the folder of a step command, `skills/ship/FAILURES.md` included once
-        the repo holds it.
+        of folders than twenty-five or no folder `writing-for-owner` (S3 of writing-for-owner;
+        S9 of context-reconcile: `context` takes the place of `ledger`, which is gone), or the
+        tree check run on the repo reports a failure for `skills/` or for the folder of a step
+        command, `skills/ship/FAILURES.md` included once the repo holds it.
         """
         files = committed_files(REPO_ROOT)
         folders = sorted({rel.split("/")[1] for rel in files
@@ -214,7 +219,8 @@ class TheRepoTreeAsItStands(Case):
         missing = [c for c in STEP_COMMANDS if "skills/%s/SKILL.md" % c not in files]
         self.assertEqual(missing, [], "the repo holds no SKILL.md of these step commands")
         self.assertNotIn("ledger", folders, "skills/ledger/ still stands")
-        self.assertEqual(len(folders), 24, "the folders under skills/: %s" % ", ".join(folders))
+        self.assertIn("writing-for-owner", folders, "the repo holds no skills/writing-for-owner/")
+        self.assertEqual(len(folders), 25, "the folders under skills/: %s" % ", ".join(folders))
         res = subprocess.run([sys.executable, "-I", "-B", str(CHECK_TREE)], cwd=REPO_ROOT,
                              capture_output=True, text=True, check=False)
         named = ["%s  %s" % pair for pair in fails(res)
@@ -223,6 +229,32 @@ class TheRepoTreeAsItStands(Case):
         self.assertEqual(named, [], "the tree check fails on the step commands:\n%s"
                          % "\n".join(named))
         self.assertEqual(res.returncode, 0, msg=shown(res))
+
+
+
+class TheFolderOfTheNewSkill(Case):
+    """Requirement: The tree check holds the four step commands and their folders, on a copy of
+    the tree without the folder of the skill `writing-for-owner` (slice S3 of
+    writing-for-owner)."""
+
+    def test_a_copy_without_the_folder_of_writing_for_owner_fails_and_names_it_missing(self):
+        """Scenario: A tree without the folder of the new skill
+
+        Fails when: `writing-for-owner` is no folder of the list of the tree check, so a copy
+        without `skills/writing-for-owner/` exits 0, or the check fails but no FAIL line at
+        `skills/` names `writing-for-owner` after the word `missing`.
+        """
+        copy = TreeCopy(self)
+        shutil.rmtree(copy.path("skills/writing-for-owner"), ignore_errors=True)
+        self.assertFalse(copy.path("skills/writing-for-owner").exists(),
+                         "the copy still holds skills/writing-for-owner/")
+        res = run_check_tree(copy.root)
+        self.assertNotEqual(res.returncode, 0, msg=shown(res))
+        named = [text for place, text in fails(res)
+                 if place.startswith("skills/:") and "missing" in text
+                 and "writing-for-owner" in text[text.index("missing"):]]
+        self.assertTrue(named, "no FAIL line at skills/ names writing-for-owner as missing; "
+                               "FAIL lines:\n%s" % shown(res))
 
 
 if __name__ == "__main__":
