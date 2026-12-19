@@ -351,3 +351,56 @@ The experiment ran against the real Plannotator in a scratch Inbox. A call with 
 
 - Project rules: i2c.yaml repo.rules.release, repo.rules.pull_request, repo.rules.merge, AGENTS.md ## Text rules
 - Check command: `python3 -I -B maintainer/check_tree.py`, through the runner: 11 checks, 0 failed (at the fix commit).
+
+## Fix round
+
+Round 2 of the verify run, after pass 2 (full, `00bdc70f..46031550`). Base: main. Pass 2 found every finding of pass 1 gone.
+
+### Findings, routes and outcomes
+
+Fifteen records of the kind finding, which are about ten separate defects. Records on one line name the same defect.
+
+| Records | Check | Defect | Route | Outcome |
+| --- | --- | --- | --- | --- |
+| F46, F47 | scenario_line, fails_when_line | A helper of a test class of round 1 had a name that starts with `test`, so it ran as a test with no `Scenario:` line and no `Fails when:` line. | test-first | fixed in `54544efb`: renamed |
+| F58 | code_review | The inbox skill told a session to close the item of a gate with `done` and to withdraw a question with `supersedes`, which `context-send say` could not pass, so that message could go only by hand, against ADR-002. | owner, then test-first | fixed in `1d2dd244`: `say` takes `--done` and `--supersedes`, on the owner's answer |
+| F59 | decisions | A message whose checklist Plannotator refused went out with no checklist only for one kind of refusal. | test-first | fixed in `1d2dd244`: any `validation_error` of a message that carries the list is sent again with no list, as the owner's answer of round 1 says |
+| F55 | openspec | The fold of the open slices furthest ahead could take the open slice right after the slice in work. | test-first | fixed in `1d2dd244` |
+| F56, F57 | openspec, decisions | Done slices folded only in a row from the first slice, so a checklist could stay past twelve steps. | test-first | fixed in `1d2dd244`: each run of two or more done slices folds |
+| F54 | unasked | `ask` refused a round when the words before the cards hold a path under the home folder. | fix | fixed in `1d2dd244`: only the blocks are checked |
+| F60 | decisions | A decision of the agent still said that any text with a home path is refused. | fix | fixed in `54544efb` by a decision of the session that replaces it (`decisions.md`, Changed in the build) |
+| F61 | decisions | The verify skill and the ship skill said a report of a pass is shown in the reply, with no case for Plannotator on. | fix | fixed in `1d2dd244` |
+| F62 | decisions | The slice-build skill said every question to the owner is one chat message. | fix | fixed in `1d2dd244` |
+| F48 | adr | ADR-002 said a question cannot be sent without its record. | docs | fixed in `46df61b2` |
+| F63, F64, F65 | docs | Three sentences of the reference of the command: one against its own section, and two lists of exit causes that left out cases. | docs | fixed in `46df61b2` |
+
+The fix commit also carries the rule of finding F31 of pass 1 at the lines that round 1 had left: the cards of the Idea phase and the questions of the write stage are items of the file of `context-send ask`, and each sentence names the field of an item where it named an option of `context-record add question`.
+
+### Questions put to the owner
+
+One Inbox message with one question, before any writer started.
+
+- How does a session close the open item of a gate, now that the command sends its messages? Answer: the word `say` takes the two fields as options.
+
+### Commits of the round
+
+- `54544efb` test(context): cover the options of say and a refused checklist (trailer `Tests-For: verify`). It carries the spec edits (six new scenarios in `specs/context-send/spec.md`), `design.md` and `decisions.md`. Fourteen new tests (thirteen red, one guard test), three changed tests; each guard test passed a break check. Red check: the whole suite, 62 test files passed and `test_context_send.py` failed with 14 failures and no error.
+- `1d2dd244` fix(context): close an item with say and fold each run of done slices. Test lock against `54544efb`: no line. Whole suite: 63 passed. Check command: 11 checks, 0 failed.
+- `46df61b2` docs(reference): describe the options of say and a refused checklist. Check command before it: 11 checks, 0 failed. Whole suite after it: 63 passed. Check command after it: 11 checks, 0 failed.
+
+### Assumptions of the writers
+
+- Test writer: the wording of a `validation_error` that names a step is made up, because the evidence says only that the error names the step. A refusal of another kind is a refusal with another code (`session_mismatch`, `session_ambiguous`), and the code decides, not the words of the message. The note of the progress line stands only on the last step of done slices.
+- Code writer: runs of done slices fold from the left, each only while the list still passes twelve, and the progress line goes on the last run folded. With no slice in work, no open slice keeps a step by that rule. The phase of a card is the phase of the newest `started` event, since an item of the file holds no phase.
+
+### Leads
+
+- The six new records of pass 2 that are no finding stand in the debt log as D276 to D281 and in the log of the run.
+- In a build that runs its slices out of order, the progress line names the highest done slice (`S12 of 14 done` with eleven slices done). The spec says no more, and a build in order never shows it.
+- A build out of order can still hold more than twelve steps after the three folds. Its messages then go out with no checklist, and one line on standard error says so.
+- The session stopped its own run of the whole suite once in this round, to send the code writer back for sentences that still named an option where an item has a field.
+
+### Project rules and check command
+
+- Project rules: i2c.yaml repo.rules.release, repo.rules.pull_request, repo.rules.merge, AGENTS.md ## Text rules
+- Check command: `python3 -I -B maintainer/check_tree.py`, through the runner: 11 checks, 0 failed (at the fix commit).
