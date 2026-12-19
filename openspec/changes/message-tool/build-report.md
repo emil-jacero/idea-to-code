@@ -289,3 +289,65 @@ none
 | Whole suite and docs | 380.7 |
 
 The whole suite ran in the stage Whole suite and docs twice: after the last code commit of S6, and after the docs commit; both runs passed with 63 test files, and the check command passed after the docs commit with 11 checks. The repo names no `repo.commands.test_scope`, so each run of the test list of a slice was the whole suite.
+
+## Fix round
+
+Round 1 of the verify run, after pass 1 (full, `00bdc70f..1f53676b`). Base: main.
+
+### Findings, routes and outcomes
+
+Thirty-one records of the kind finding, which are about nineteen separate defects. Records on one line name the same defect.
+
+| Records | Check | Defect | Route | Outcome |
+| --- | --- | --- | --- | --- |
+| F1, F4 | scenario_line, docs | One new test of `maintainer/test_context_inbox.py` had no `Scenario:` line. F4 repeats F1: the first docs reader got a wrong brief from the session. | test-first | fixed in `72a63fde` |
+| F3, F29, F36 | unasked, openspec, decisions | A message whose checklist Plannotator refused went out again with no checklist, and the command said nothing. | owner, then test-first | fixed in `7320b60f`: the resend stays and one line on standard error says so, on the owner's answer |
+| F34 | decisions | In a build with no message at a tests commit, the checklist never showed a slice as in work. | owner, then test-first | fixed in `7320b60f`: a stage with no opener replaces the checklist with no message, on the owner's answer |
+| F12 | unasked | A round whose answer names no card for a question exits 1 (sent, not recorded); no requirement named it. | owner | answered: kept as built, written into the spec in `72a63fde`, with a guard test |
+| F18 | unasked | A stage on a run with no `started` event exits 1; no requirement named it. | owner | answered: kept as built, written into the spec in `72a63fde`, with a guard test |
+| F6, F9, F30, F33 | unasked, openspec, decisions | The fold of a checklist past twelve steps had two folds that the spec does not hold. | fix | fixed in `7320b60f`: both removed |
+| F15 | unasked | `stage` refused an opener whose text holds a path under the home folder. | fix | fixed in `7320b60f`: removed |
+| F19 | unasked | `say` and `stage` printed their text after a failed send. | fix | fixed in `7320b60f`: removed |
+| F32 | decisions | The head comment of `context-send.py` named only the four design levels as stages with an opener. | fix | fixed in `7320b60f` |
+| F7, F10 | code_review | Two skill lines used the word batch, against the glossary entry Round. | fix | fixed in `7320b60f` |
+| F13, F16 | code_review | The inbox skill told a session to send by hand a body printed with `--print`, against ADR-002. | fix | fixed in `7320b60f` |
+| F31 | openspec | Four skills taught two calls for a question, where `context-send ask --file` is the one call. | fix | fixed in `7320b60f`, also at one more line of `skills/idea/LEVELS.md` |
+| F35 | decisions | A decision named the start text of the compaction hook as a part of the change; the diff leaves the hook untouched. | fix | fixed in `72a63fde` by a decision of the session that replaces it: the text sends nothing and stays (`decisions.md`, Changed in the build) |
+| F2 | adr | ADR-002 stated two consequences that were not facts of the chosen option. | docs | fixed in `eed0304c` |
+| F37 | docs | The reference said a session sends a body printed with `--print`. | docs | fixed in `eed0304c` |
+| F38 | docs | The reference told three folds while the code had five. | docs | fixed: the code has the three folds since `7320b60f`; `eed0304c` adds that they are the only folds |
+| F39 | docs | The docs said every message carries the checklist. | docs | fixed in `eed0304c`: a refused list goes out with no checklist |
+| F40, F41, F42, F43, F44, F45 | docs | Six stale sentences of `docs/design/context-system.md` (the status `sent` of the reader, the cards print, the exit table, the exit 1 list, the resume print). | docs | fixed in `eed0304c` |
+
+### Questions put to the owner
+
+One Inbox message with three questions, before any writer started.
+
+- In a build with no message at the tests commit, when does the checklist show a slice as in work? Answer: the stage call updates the checklist, with no message.
+- When Plannotator refuses the checklist of a message, does the message still go out? Answer: the message goes out with no checklist, and the command says so. The owner's note asked for an experiment.
+- Two error cases that the plan does not name: do they stay as built? Answer: keep both as built, and write each into the spec.
+
+The experiment ran against the real Plannotator in a scratch Inbox. A call with a list of steps is refused with `validation_error: agent_session` when the call names no session; the variable `CLAUDE_CODE_SESSION_ID` alone names none; the option `--session <id>` names one, also for a session that Plannotator never saw; the action `steps` alone is refused in the same way; the same message with no list goes out. One sentence of the session's question was wrong (it said a session that Plannotator does not know) and was corrected to the owner. From the experiment the session decided that the command names its session on every call with `--session`, recorded in `decisions.md`.
+
+### Commits of the round
+
+- `72a63fde` test(context): cover the session of a call and the checklist at a stage (trailer `Tests-For: verify`). It carries the spec edits of the owner's answers (seven new scenarios and two new requirements in `specs/context-send/spec.md`), `design.md` and `decisions.md`. Fifteen new tests (seven red, eight guard tests) and twenty-four changed tests (sixteen red); each guard test passed a break check. Red check: the whole suite, 62 test files passed and `test_context_send.py` failed with 23 failures and no error.
+- `7320b60f` fix(context): name the session and update the checklist at a stage. Test lock against `72a63fde`: no line. Whole suite: 63 passed. Check command: 11 checks, 0 failed.
+- `eed0304c` docs(reference): describe the checklist at a stage and the session. Check command before it: 11 checks, 0 failed. Whole suite after it: 63 passed. Check command after it: 11 checks, 0 failed.
+
+### Assumptions of the writers
+
+- Test writer: the tests match key words of each line on standard error (`checklist` and a form of `refuse`; `not recorded`; `phase` and `started`), not its whole text, because the spec does not give the text. The stand-in program takes the option `--session`, the action `steps` and an answer key `refuse_steps`. The edges Plannotator off and no session of a stage stand under the scenario A printed stage updates no checklist.
+- Code writer: a stage with no opener on a run with no thread makes no call and exits 0. The line of a refused or failed update holds the first line of the error of Plannotator behind a fixed sentence.
+- Docs writer: the refusal of a home path is told for a round only, as the code has it. The three folds needed no change beyond the word only.
+
+### Leads
+
+- The thirteen leads and the one item outside the change of pass 1 stand in the debt log as D261 to D274 and in the log of the run. Lead F20 (the stale head comment) is closed by the fix of F32.
+- Three older lines on the cards of the Idea phase (`skills/grilling/LEDGER.md` and `skills/idea/LEVELS.md`) still write a card with `context-record add question`. The change did not touch them, so they are outside this round.
+- A mistake of the session in pass 1: the brief of the first docs reader held a section of the mechanical checks. A second docs reader ran with the right brief.
+
+### Project rules and check command
+
+- Project rules: i2c.yaml repo.rules.release, repo.rules.pull_request, repo.rules.merge, AGENTS.md ## Text rules
+- Check command: `python3 -I -B maintainer/check_tree.py`, through the runner: 11 checks, 0 failed (at the fix commit).

@@ -1,0 +1,847 @@
+passes:
+- number: 1
+  kind: full
+  base: main
+  rules: openspec/verify.md
+  from: 00bdc70fe3aa4cb941f188c31c39e90b26e8901c
+  to: 1f53676b5d7cffd02f74f6fe6d74eb21975373da
+  at: '2026-12-18T22:33:40Z'
+  ran:
+  - verify_rules
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  - test_lock
+  - retired_name
+  - removed_link
+  - adr
+  - docs
+  - code_review
+  - unasked
+  - smell
+  - openspec
+  - decisions
+  - test
+  - check
+  notes:
+  - 'openspec/verify.md holds no rule in effect: its one check (user stories) sits
+    in comment marks and its rules section is empty, as debt entry D1 already logs;
+    read by choice, each of the five user stories of the proposal has a requirement
+    that covers it'
+  - '149 added test methods read by ast in six files; 148 have Scenario: and Fails
+    when:; 1 finding recorded (test_context_inbox.py:2788, Done when line in place
+    of Scenario:); no duplicate Fails when text'
+  - '149 added test methods read by ast; 149 have a Fails when: line; no two added
+    tests share a Fails when: text; no finding'
+  - git diff --stat 00bdc70 HEAD adds no dependency file (no requirements.txt, pyproject.toml
+    or other); no library added; no finding
+  - 'committed records of kind past in build-report.md: none (grep of ''^- Answer:
+    past | '' at HEAD prints nothing); no finding'
+  - 'test lock block run with B=main and pattern maintainer/test_*.py: no OFFENCE,
+    no UNCOMMITTED, no ANSWERED, no IGNORED RECORD line; no finding'
+  - findings.py docs --base main exited 0 with no retired name line; no finding
+  - findings.py docs --base main exited 0 with no removed link line; no finding
+  - Reviewed ADR-002 and ADR-003 against ADR-FORMAT Review; question 1 passes for
+    both by the owner's ADR card in decisions.md; ADR-003 passes every question.
+  - 'The brief of this check held items 7 to 10 of The mechanical sub-agent (scenario_line,
+    fails_when_line, libraries, past_commits) in place of the Docs section of READERS.md;
+    those four ran on 149 tests that the change adds (one finding, F4; no Fails when:
+    line missing or shared; no dependency file changed, Libraries none; no committed
+    past record), and only a targeted docs read of the Changed list of design.md ran
+    (context-print cards, send_message, Build: S, checklist, eight commands, eight
+    rules), which found no false sentence.'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - 'read the whole diff 00bdc70..HEAD: context-send.py, context_cards.py, context-print/inbox/key/core
+    diffs, stage.yaml, skill and doc text; skill and doc text adds nothing past the
+    tasks and specs; build-report holds no past record and findings.yaml no kept outcome'
+  - '14 records: 12 leads (9 code or docs, 3 test), 1 more lead in skill text, 1 outside;
+    no CWE Top 25 weakness found (the program of CONTEXT_PLANNOTATOR runs as a list
+    with no shell)'
+  - 38/38 tasks done; all ADDED and MODIFIED requirements have code or skill text;
+    the two REMOVED requirements are gone (no context-print cards send road in the
+    inbox skill, no single Build fold); Intake of the Idea phase runs its stage call
+    after the started event, not as its very first act, as the S4 assumption explains
+  - decisions.md read in full against git diff 00bdc70..HEAD; the decisions of changes
+    2 and 3 (writing-for-owner, four tests, plain explanation, slice summaries) are
+    outside change 1 and were not held against it
+  - 'test command via runner: 63 test files passed, 0 failed, 0 errored, exit 0; no
+    finding'
+  - 'check command via runner: 11 checks, 0 failed, exit 0; no finding'
+  - 'Second docs run (the first was narrow): read in full GLOSSARY.md, ADR-002, ADR-003,
+    docs/design/context-system.md, docs/reference/README.md, build.md, idea.md, and
+    the diffs plus every messaging line of optional-parts.md, verify.md and ship.md,
+    held against context-send.py, context-inbox.py, context-print.py and stage.yaml;
+    searched docs/, README.md, GLOSSARY.md, CODING_STANDARDS.md and workflow.html
+    for context-print cards, send_message, Build: S, checklist, eight commands, eight
+    rules, progress line and harness; 9 findings F37 to F45; F4 of the earlier run
+    is about a test, not a doc'
+findings:
+- id: F1
+  pass: 1
+  check: scenario_line
+  kind: finding
+  cites: 'skills/slice-build/BRIEFS.md: put two lines in each test, in a comment or
+    in the docstring, before the first statement: Scenario: and Fails when:'
+  why: 'Test test_done_when_a_round_sent_by_the_command_is_read_with_no_second_status
+    is added with a Done when line and no Scenario: line before its first statement.'
+  where: maintainer/test_context_inbox.py:2788
+  introduced_by: null
+  type: null
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F2
+  pass: 1
+  check: adr
+  kind: finding
+  cites: 'ADR-FORMAT.md Review, question 5: Are the good and the bad consequences
+    stated as facts'
+  why: 'ADR-002 states two consequences that are not facts of the chosen option: its
+    Y-statement accepts that a message the command does not know needs a change of
+    the command, though the chosen option and context-send say send any message of
+    the agent''s own words from a text file, and its first Good consequence says the
+    body of a message never enters the session''s context, though the print path that
+    its own Bad consequence names prints the body for the session to send.'
+  where: docs/adr/002-a-tool-sends-every-message-of-a-run.md:6
+  introduced_by: 321f4fc4
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F3
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'Searched specs/context-send (The command builds the checklist of the thread:
+    Every message that the command sends SHALL carry the whole checklist of the thread;
+    A checklist past twelve steps), specs/plannotator-inbox, tasks 5.1 to 5.5 and
+    the Done when line of S5: none asks for a resend with no checklist'
+  why: When Plannotator refuses the list of steps with an error that names agent_session,
+    _send sends the message again with no checklist and says nothing, a behaviour
+    that no requirement, scenario, task or Done when line asks for, and that goes
+    against every message carrying the whole checklist.
+  where: skills/context/context-send.py:381
+  introduced_by: 0d4e0c67
+  type: code
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F4
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'Check scenario_line (READERS.md, The mechanical sub-agent, item 7) and the
+    test-writer rule of skills/slice-build/BRIEFS.md:42: each test holds a Scenario:
+    line and a Fails when: line before its first statement'
+  why: 'The test test_done_when_a_round_sent_by_the_command_is_read_with_no_second_status
+    of class in maintainer/test_context_inbox.py, added by the change, has no Scenario:
+    line before its first statement (it opens with a Done when: line and a Fails when:
+    line).'
+  where: maintainer/test_context_inbox.py:2788
+  introduced_by: e94cbb2e
+  type: test
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F5
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Insider Trading: context-send reaches into private names of two other
+    modules, `phase = context_core._newest_started_step(run)`, `context_core._check(spec,
+    run, body, "agent", phase, SOURCE, [])` (lines 182, 191, 575) and `context_key._checkout_root(os.getcwd())`
+    (line 334), so a rename inside the core or the key module breaks the send command;
+    the build report already names the first two as a lead.'
+  where: skills/context/context-send.py:182
+  introduced_by: 6bf78557
+  type: code
+  route: null
+  outcome: null
+  debt: D261
+- id: F6
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'Searched specs/context-send requirement A checklist past twelve steps folds
+    around the open slices (three folds in order; The slice in work and the open slices
+    next to it SHALL each keep a step of their own), its three scenarios, task 5.3
+    and the Done when line of S5: none asks for a fold of the open slices before the
+    slice in work'
+  why: The checklist fold adds a fourth fold, which merges the open slices just before
+    the slice in work into one step, past the three folds that the spec orders, and
+    it can merge the open slice next to the slice in work.
+  where: skills/context/context-send.py:306
+  introduced_by: 0d4e0c67
+  type: code
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F7
+  pass: 1
+  check: code_review
+  kind: finding
+  cites: 'GLOSSARY.md, Round: The questions that a session can ask at one time, sent
+    to the owner as one message. _Avoid_: Batch, question set'
+  why: The modified line still calls the questions of one message "a batch", the word
+    that the glossary entry Round, added by this change, says to avoid.
+  where: skills/grilling/SKILL.md:41
+  introduced_by: 6bf78557
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F8
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code: ask, say and stage each build the message the same
+    way (`message = {"body": ..., "reply_to": args.reply_to or thread}` then `if args.attach:
+    message["attachments"] = ...` and `if args.pull: message["pulls"] = ...`, lines
+    478-482, 527-531, 617-621), repeat the refusal text "the run has no thread: link
+    one with ..." (lines 450, 524, 614), the line `prints = args.print or not os.environ.get("CLAUDE_CODE_SESSION_ID")`
+    (448, 519, 603) and the read of a text file with its `cannot read %s` error (418-424,
+    513-517, 569-574); one helper for the message and one for the file would keep
+    the three words in step.'
+  where: skills/context/context-send.py:478
+  introduced_by: 6bf78557
+  type: code
+  route: null
+  outcome: null
+  debt: D262
+- id: F9
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'Searched specs/context-send requirement A checklist past twelve steps folds
+    around the open slices and its three scenarios, task 5.3 and the Done when line
+    of S5: they name three folds and stop when twelve hold them, and none asks for
+    a merge of arbitrary neighbours'
+  why: A last-resort loop merges any two neighbouring slice steps that are not in
+    work, done with todo into one todo step, until the list holds twelve; no requirement,
+    scenario, task or Done when line asks for this fold.
+  where: skills/context/context-send.py:315
+  introduced_by: 0d4e0c67
+  type: code
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F10
+  pass: 1
+  check: code_review
+  kind: finding
+  cites: 'GLOSSARY.md, Round: The questions that a session can ask at one time, sent
+    to the owner as one message. _Avoid_: Batch, question set'
+  why: The modified line names the gap questions sent in one context-send ask round
+    "one of the two batches", the word that the glossary entry Round says to avoid.
+  where: skills/idea/LEVELS.md:77
+  introduced_by: 6bf78557
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F11
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code: `_problems` and `_write_question` run the same two
+    checks on an item (`context_core.widen_allowed(spec, body)` and the first-line
+    key against `_open_keys`), and the guard of `_write_question` calls `_open_keys(records)`
+    twice in one line (`if key is not None and key in _open_keys(records): return
+    "... %s" % _open_keys(records)[key]`).'
+  where: skills/context/context-send.py:178
+  introduced_by: 6bf78557
+  type: code
+  route: null
+  outcome: null
+  debt: D263
+- id: F12
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'Searched specs/context-send (The send command and its exit codes: 1 when
+    it refused or the send failed; ask writes a round, sends it as one message and
+    records the send: one status sent for each question sent), the exit table of the
+    interface sheet in design.md, tasks 1.5 and 2.3, and the Done when lines of S1
+    and S2: none asks for it'
+  why: When the answer of Plannotator names no card for a question that was sent,
+    ask writes no status for it, prints a line that it was sent and not recorded,
+    and exits 1 after a send that succeeded; nothing asks for this partial record
+    or this exit.
+  where: skills/context/context-send.py:500
+  introduced_by: ad7b1062
+  type: code
+  route: owner
+  outcome: answered
+  debt: null
+- id: F13
+  pass: 1
+  check: code_review
+  kind: finding
+  cites: 'docs/adr/002-a-tool-sends-every-message-of-a-run.md, Confirmation: A review
+    checks that no skill tells a session to send a message of a run with the Inbox
+    tool, apart from the review of a gate, the first message that starts a thread,
+    and a harness whose shell names no session.'
+  why: The inbox skill tells a session to send with the Inbox tool of its harness
+    a message that the command printed under --print, an exception that ADR-002 does
+    not name (only the review of a gate, the first message of a thread, and a harness
+    whose shell names no session).
+  where: skills/inbox/SKILL.md:22
+  introduced_by: 805e7c6c
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F14
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Long Function with Comments and Primitive Obsession: `_fold` is four
+    fold passes told apart only by comments (`# the open slices furthest ahead, never
+    the slice in work`, `# the open slices just before the slice in work`, `# last
+    resort: two neighbours, neither in work`) over lists `[first, last, status, note]`
+    indexed as `e[2]`, and `_checklist` hands it a dict of an int and a lambda, `progress
+    = {"fixed": fixed, "line": lambda last: ...}`; one named function per fold and
+    a small record type for an entry would say what the comments say.'
+  where: skills/context/context-send.py:280
+  introduced_by: 0d4e0c67
+  type: code
+  route: null
+  outcome: null
+  debt: D264
+- id: F15
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'Searched specs/context-send (ask checks a round before it writes or sends:
+    a round whose blocks hold a path under the home folder; A stage opener goes out
+    where the phase has one), the exit table of design.md (a round whose blocks hold
+    a path under the home folder), tasks 4.7 and 6.2, and the Done when lines of S4
+    and S6: none asks for a home-path refusal of an opener'
+  why: stage refuses an opener whose diagram or --file text holds a path under the
+    home folder, with exit 1 after the stage record is written; the home-path refusal
+    is asked only for the blocks of a round.
+  where: skills/context/context-send.py:600
+  introduced_by: 805e7c6c
+  type: code
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F16
+  pass: 1
+  check: code_review
+  kind: finding
+  cites: 'docs/adr/002-a-tool-sends-every-message-of-a-run.md, Confirmation: A review
+    checks that no skill tells a session to send a message of a run with the Inbox
+    tool, apart from the review of a gate, the first message that starts a thread,
+    and a harness whose shell names no session.'
+  why: The question block tells a session to send by hand the body that context-send
+    printed with --print, with its idempotency key, a hand send that ADR-002 allows
+    only where the shell names no session.
+  where: skills/inbox/SKILL.md:42
+  introduced_by: 6bf78557
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F17
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Mysterious Name: in `_checklist` the flag that Verify and Ship fold
+    into one step is `both = len(entries) + fixed > LIMIT_OF_STEPS`, `both` in `_fold`
+    (line 320) is a status, and `every = [boxes.get(n, (0, 0)) for n in numbers]`
+    and `found = _change_slices(...)` name no content; names such as `fold_verify_and_ship`
+    and `task_counts` would say what they hold.'
+  where: skills/context/context-send.py:352
+  introduced_by: 0d4e0c67
+  type: code
+  route: null
+  outcome: null
+  debt: D265
+- id: F18
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'Searched specs/context-send (stage records the stage of a run; The send
+    command and its exit codes), specs/context-log, the exit table of the interface
+    sheet in design.md, task 4.7 and the Done when line of S4: none names a run with
+    no started event'
+  why: stage on a run with no started event exits 1 with a line that the run has no
+    phase; no requirement, scenario, task or the exit table names this case or its
+    exit code.
+  where: skills/context/context-send.py:576
+  introduced_by: 805e7c6c
+  type: code
+  route: owner
+  outcome: answered
+  debt: null
+- id: F19
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'Searched specs/context-send (A send that fails leaves the round to send
+    again: prints the round in the lettered chat form; say sends a free message; A
+    stage opener goes out where the phase has one), the exit table of design.md, tasks
+    3.2, 4.7 and 6.2, and the Done when lines of S3, S4 and S6: none asks for a print
+    of the text of say or of an opener after a failed send'
+  why: After a failed send, say prints the text of its file on standard output, and
+    stage does the same with the body of its opener (line 625); the print of a message
+    after a failed send is asked only for the round of ask, in the chat form.
+  where: skills/context/context-send.py:535
+  introduced_by: 1e128bdb
+  type: code
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F20
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Comments smell (a stale docstring): the module docstring says openers
+    go out "At the four design levels of the Idea phase ... Any other stage sends
+    nothing", while `OPENERS` (lines 94-99), added in 4f90bcc2, also opens Intake
+    of the build, Mechanical checks of verify and Final review of Ship, as skills/context/REFERENCE.md
+    now says; a reader of `--help`-style text in the file is misled.'
+  where: skills/context/context-send.py:44
+  introduced_by: 4f90bcc2
+  type: docs
+  route: null
+  outcome: null
+  debt: D266
+- id: F21
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Speculative Generality: `_parser` gives every word the option `parser.add_argument("--intro-file")`,
+    but only `ask` reads `args.intro_file`, so `say --intro-file x` and `stage ...
+    --intro-file x` are taken and silently ignored rather than refused as a wrong
+    call.'
+  where: skills/context/context-send.py:121
+  introduced_by: 6bf78557
+  type: code
+  route: null
+  outcome: null
+  debt: D267
+- id: F22
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code: `_file_switch` repeats the read of `_file_proposals`
+    line for line (`with open(os.path.join(folder, "i2c.yaml") ...) data = yaml.safe_load(handle)`,
+    the same `except (OSError, yaml.YAMLError)` and the same block test), and `plannotator_on`
+    repeats the walk of `capture_proposals` (`for where, block in ((os.path.dirname(primary),
+    "workspace"), (repo, None)):`); one function that reads a key of `global` through
+    both files would serve both keys.'
+  where: skills/context/context_key.py:76
+  introduced_by: 6bf78557
+  type: code
+  route: null
+  outcome: null
+  debt: D268
+- id: F23
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code: the four render functions, moved unchanged from
+    context-print.py into this new module, each repeat the background block (`if one_line(b.get("background")):
+    lines += [str(b["background"]).strip(), ""]`), and render_card and render_multi_card
+    repeat the loop `for label, key in (("Stakes", "stakes"), ("Stopped", "stopped"),
+    ("Holds up", "holds_up"))`, so a new line of a card is edited in up to four places.'
+  where: skills/context/context_cards.py:58
+  introduced_by: ad7b1062
+  type: code
+  route: null
+  outcome: null
+  debt: D269
+- id: F24
+  pass: 1
+  check: smell
+  kind: outside
+  cites: null
+  why: 'Possible Duplicated Code next to the change: `batch` still computes its key
+    inline, `hashlib.sha256("\n".join(p["id"] for p in waiting).encode("utf-8")).hexdigest()[:16]`,
+    the same formula that the change moved into `context_cards.round_key` for `cards`;
+    the batch print could call `round_key` too.'
+  where: skills/context/context-print.py:542
+  introduced_by: null
+  type: code
+  route: null
+  outcome: null
+  debt: D270
+- id: F25
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: `RealPlannotatorRoundTest.setUp` rebuilds
+    the scratch checkout of `SendBase.setUp` (git init, `i2c.yaml` with `plannotator:
+    on`, the run folder under `.i2c/runs`), `envelope` in maintainer/test_context_core.py:1056
+    and `stage_envelope` in maintainer/test_context_print.py:1352 are the same function,
+    and the Done when test at maintainer/test_context_inbox.py:2788 builds the stand-in
+    state, answer file, round file and fake `plannotator` by hand that `SendBase`
+    already gives.'
+  where: maintainer/test_context_send.py:1120
+  introduced_by: 70f41728
+  type: test
+  route: null
+  outcome: null
+  debt: D271
+- id: F26
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible slow, indirect test: `CiHasNoPlannotatorTest` loads and runs every
+    test of `maintainer.test_context_send` again in a nested subprocess (`suite.run(result)`,
+    `timeout=300`) to judge the skips, so each run of the file runs its ~150 subprocess-heavy
+    tests twice, in a kit whose whole suite already passes the shell cap; a check
+    of the skip decorators, or a run of the real-plannotator tests alone, would show
+    the same.'
+  where: maintainer/test_context_send.py:502
+  introduced_by: e94cbb2e
+  type: test
+  route: null
+  outcome: null
+  debt: D272
+- id: F27
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Lazy Test and Test Code Duplication: `test_one_line_names_stage_the_message_and_the_record`
+    (line 1582), `..._of_the_build` (2279) and `..._of_ship` (2401) check one code
+    path, the print `stage <message id> <record id>` after an opener, with the same
+    body and only the phase changed, as do the three tests that the opener goes to
+    the thread of the run; one test with a `subTest` per phase would say it once.'
+  where: maintainer/test_context_send.py:2279
+  introduced_by: 297ba894
+  type: test
+  route: null
+  outcome: null
+  debt: D273
+- id: F28
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Shotgun Surgery in skill text (which counts as code here): the move
+    of a round from `context-print cards` to `context-send ask` restates the same
+    rule, "ask the round with `context-send ask`", in skills/grilling/SKILL.md, RUN.md
+    and LEDGER.md, skills/idea/SKILL.md, LEVELS.md and WRITE.md, and skills/inbox/SKILL.md,
+    each with its own wording of the off and print cases; one home in the inbox skill
+    with links from the others would make the next change one edit.'
+  where: skills/grilling/RUN.md:1
+  introduced_by: 6bf78557
+  type: code
+  route: null
+  outcome: null
+  debt: D274
+- id: F29
+  pass: 1
+  check: openspec
+  kind: finding
+  cites: 'context-send spec, Requirement: The command builds the checklist of the
+    thread: Every message that the command sends SHALL carry the whole checklist of
+    the thread'
+  why: When Plannotator refuses the steps with an error that holds agent_session,
+    _send silently sends the message again with no checklist, so a message goes out
+    without the checklist that the requirement demands, with no scenario, no stand-in
+    test and no line on standard error (the build report left this lead to verify).
+  where: skills/context/context-send.py:381
+  introduced_by: 0d4e0c67
+  type: code
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F30
+  pass: 1
+  check: openspec
+  kind: finding
+  cites: 'context-send spec, Requirement: A checklist past twelve steps folds around
+    the open slices: the command SHALL fold in this order (three folds) ... The slice
+    in work and the open slices next to it SHALL each keep a step of their own'
+  why: '_fold adds two folds that the spec does not hold (the open slices just before
+    the slice in work, then a last-resort merge of any two neighbours), and they fold
+    the open slice next to the slice in work: 20 slices none done with S19 in work
+    gives the step Build: S8 to S18, so S18 loses its own step.'
+  where: skills/context/context-send.py:306
+  introduced_by: 0d4e0c67
+  type: code
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F31
+  pass: 1
+  check: openspec
+  kind: finding
+  cites: 'design.md, Goals: One call writes, sends and records a round, so that no
+    step between them can be skipped (and How a run talks: the agent gives ask the
+    questions as data, and the command writes each question)'
+  why: The rule of the context skill, and the same road in skills/grilling/SKILL.md:37,
+    skills/grilling/LEDGER.md:14 and skills/idea/SKILL.md:61, still has the session
+    write each question with context-record add question and then run context-send
+    ask, two calls with a skippable step between them, while skills/inbox/SKILL.md
+    asks with context-send ask --file, which writes the questions itself and refuses
+    one already written under the same first line.
+  where: skills/context/SKILL.md:14
+  introduced_by: ad7b1062
+  type: code
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F32
+  pass: 1
+  check: decisions
+  kind: finding
+  cites: 'decisions.md, Program design, Which stages have an opener? (agent): The
+    four design levels of the Idea phase, the first stage of a build, the first stage
+    of each pass of verify, and the first stage of ship'
+  why: The docstring of context-send says that stage sends an opener only at the four
+    design levels of the Idea phase and that any other stage sends nothing, while
+    the command (OPENERS) and the decision also open Intake of the build, Mechanical
+    checks of verify and Final review of Ship.
+  where: skills/context/context-send.py:44
+  introduced_by: 4f90bcc2
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F33
+  pass: 1
+  check: decisions
+  kind: finding
+  cites: 'decisions.md, Changed in the build and Program design, What is the checklist
+    that the command builds? (agent, now): it folds Verify and Ship into one step,
+    then the done slices into one step with the progress line, then the open slices
+    furthest ahead into one step; and the owner''s answer: Never fold the slices ...
+    past that the finished slices fold into one step'
+  why: '_fold adds two folds that the decision now does not hold: the open slices
+    just before the slice in work, and a last resort that merges any two neighbours
+    not in work, which can fold a done slice with an open one into one step marked
+    todo (for example S1 todo and S2 done of eleven slices with S11 in work).'
+  where: skills/context/context-send.py:306
+  introduced_by: 0d4e0c67
+  type: code
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F34
+  pass: 1
+  check: decisions
+  kind: finding
+  cites: 'decisions.md, Product design, What marks the tests commit of a slice to
+    the owner? (agent): Nothing in the thread: the checklist step of the slice turns
+    to in work, as it does today'
+  why: 'The step of a slice now turns to doing only inside a message that the command
+    sends, and the stages Tests first and Code send nothing while the session no longer
+    sets the step itself, so in a quiet build the checklist of the thread never shows
+    a slice in work: it goes from todo to done at the message of the closed slice.'
+  where: skills/inbox/SKILL.md:119
+  introduced_by: 0d4e0c67
+  type: code
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F35
+  pass: 1
+  check: decisions
+  kind: finding
+  cites: 'decisions.md, Architecture design, What are the parts of change 1, the change
+    message-tool? (agent), Why: Four: the skills that send today by hand (inbox, context,
+    grilling, idea, slice-build, verify, ship, owner-gate for the park, worker) and
+    the start text of the compaction hook'
+  why: 'The decision names the start text of the compaction hook as a part of change
+    1, beside the skills that send by hand, but the diff leaves hooks/compaction.py
+    untouched: its step 4 still tells a compacted session to read the thread with
+    read_thread so that each question reaches the owner once, and names no context-send.'
+  where: hooks/compaction.py:51
+  introduced_by: null
+  type: code
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F36
+  pass: 1
+  check: decisions
+  kind: finding
+  cites: 'decisions.md, Program design, What is the checklist that the command builds?
+    (agent), Why: Each send carries the whole list'
+  why: When Plannotator refuses the list of steps for want of an agent session, _send
+    drops the checklist and sends the message again with no list, so that send carries
+    no checklist, which no decision allows.
+  where: skills/context/context-send.py:381
+  introduced_by: 0d4e0c67
+  type: code
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F37
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/context/context-send.py:33-39 and 49-51 (say sets no idempotency
+    key; stage with --print prints the body and its line, no key) and ask at 474-477
+    (the key only for a round); design.md Risks: The option --print shows a message
+    and sends nothing; docs/adr/002-a-tool-sends-every-message-of-a-run.md Confirmation:
+    a hand send only for a harness whose shell names no session'
+  why: The sentence says that with --print, as with no session in the shell, the session
+    sends the printed body with the tool of its harness under the idempotency key
+    that the command prints on standard error, but say and stage print no key (only
+    ask does), --print is a preview and no send road, and the same section says at
+    line 181 that the agent no longer sends a round with the tool of its harness.
+  where: docs/reference/README.md:198
+  introduced_by: 81620a6c
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F38
+  pass: 1
+  check: docs
+  kind: finding
+  cites: skills/context/context-send.py:306-321 (the fold of the open slices just
+    before the slice in work, then the last-resort merge of two neighbours) and its
+    docstring at 66-68
+  why: The fold of a checklist past twelve steps is told as three folds ending with
+    the open slices furthest ahead, but _fold also merges the open slices just before
+    the slice in work and, as a last resort, any two neighbours not in work; build.md:288
+    tells the same three folds. The doc matches the spec, so it holds once finding
+    F30 removes the two extra folds, and must change if the owner keeps them.
+  where: docs/reference/README.md:439
+  introduced_by: 0d4e0c67
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F39
+  pass: 1
+  check: docs
+  kind: finding
+  cites: skills/context/context-send.py:379-384 (message.pop("steps") and a second
+    call when the error holds agent_session) and its docstring at line 69
+  why: The sentence says that every message that context-send sends carries the checklist
+    of the thread, as docs/design/context-system.md:700 and build.md:280 also say,
+    but when Plannotator refuses the steps with an error that names agent_session,
+    _send sends the message again with no checklist; the doc matches the spec, so
+    it holds once finding F29 is fixed, and must change if the owner keeps the resend.
+  where: docs/reference/README.md:428
+  introduced_by: 0d4e0c67
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F40
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/context/context-inbox.py:14-15 and 539-543, 604-605 (sent_cards:
+    no second status sent for a card that a status already names); design.md Interface
+    sheet, The Inbox reader: The reader writes no second one'
+  why: The row of the Inbox reader says that a question of a linked thread whose first
+    line matches an open question writes a status sent, and line 400 says that the
+    status sent of a card is still written when it matches, but the reader now writes
+    no status sent for a card when a status sent with that card id already names the
+    question, which context-send ask writes for every round it sends.
+  where: docs/design/context-system.md:386
+  introduced_by: ad7b1062
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F41
+  pass: 1
+  check: docs
+  kind: finding
+  cites: skills/context/context-inbox.py:604-605 (queue the status sent only when
+    (match, ident) is not in sent_cards); skills/context/context-send.py:488-498 (ask
+    writes a status sent for each question sent)
+  why: Step 5 of the flow A question round through the Inbox says that the reader
+    writes a status sent for each card, but step 3 of the same flow now has context-send
+    ask write that status sent, and the reader writes no second one for a card that
+    a status already names.
+  where: docs/design/context-system.md:1252
+  introduced_by: ad7b1062
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F42
+  pass: 1
+  check: docs
+  kind: finding
+  cites: skills/context/context-send.py:461-467 (context_cards.unsent_questions, render_card,
+    round_key, with no call of context-print); skills/context/SKILL.md:14 (ask the
+    round with context-send ask)
+  why: The When it runs line of the prints says that cards runs in each question round,
+    but a round is now asked with context-send ask, which builds its blocks through
+    the module context_cards and runs no context-print cards; the cards print runs
+    only for the chat form.
+  where: docs/design/context-system.md:676
+  introduced_by: ad7b1062
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F43
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/context/context-send.py:483-487 (ask: questions stay written after
+    a failed send), 590-616 and 622-626 (stage: exit 1 after the stage record is written),
+    496-503 (ask: exit 1 after statuses are written); docstring line 52: refused with
+    exit 1 after the record is written'
+  why: 'The exit table says that every command but context-capture exits 1 only with
+    the files unchanged, but context-send, which the change adds under that table,
+    exits 1 with records written: the questions of a round whose send failed, the
+    stage record of a stage with no thread or a failed send, and the statuses of a
+    send whose answer names no card.'
+  where: docs/design/context-system.md:846
+  introduced_by: 805e7c6c
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F44
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/context/context-send.py:468-470 and 600-602 (the message would hold
+    a home path: exit 1); design.md Interface sheet exit table: a round whose blocks
+    hold a path under the home folder'
+  why: The exit 1 list of the sender names an item that the checks refuse, a run with
+    no thread, a run with no started event and a failed send, and leaves out the refusal
+    of a round or an opener whose text holds a path under the home folder, which the
+    exit table of the design names.
+  where: docs/design/context-system.md:1168
+  introduced_by: 81620a6c
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F45
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/context/context-print.py resume (stages = [...type == "stage"]; print
+    "Stage: %s" with the slice) and its docstring line 12; design.md Interface sheet,
+    The stage record'
+  why: 'The row of the resume print lists what it holds and has no stage, but the
+    resume print now holds the line Stage: <name> (<slice>) from the newest stage
+    record, as the interface sheet of the change names it (the line of a stage in
+    context-print resume).'
+  where: docs/design/context-system.md:650
+  introduced_by: 805e7c6c
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
