@@ -1554,3 +1554,232 @@ class QuestionFromBeforeTheChangeTest(S7Base):
         question of an older log no longer waits as it did before the change.
         """
         self.assertEqual(context_core.replay(self.records()).open_questions, [self.OLD_ONE, self.OLD_TEXT])
+
+
+# writing-for-owner S2 tests (appended): every part of a question. The seam is The question record of the
+# seam map: the command line of `context-record add question`, run on a temporary run folder. Expected values
+# come from the delta spec context-record of the change and from the block The question record of its
+# interface sheet: `--shows-file <file>` (a file of the caller with exactly one fenced block, kept in the
+# record as `shows` with its fence and with no path of the file), `--cost <text>`, and `--leads <text>` after
+# a `--choice`.
+# Assumptions: a shows file of one fenced block is kept as that block, compared with no white space at its two
+# ends; a refusal of a shows file says `one fenced block` in those words; a refusal of a yes for `fork` on a
+# question of the kind `multi` or `text` names the test `fork` and the kind; a path that names no file stands
+# on standard error, as every other context command names a file that it cannot read.
+SHOWN = "```mermaid\nflowchart LR\n  Node --> Config[service config]\n```"
+COST_TEXT = "A wrong pick moves the key twice, and each node restarts once more."
+LEADS_A = "Each node reads the key at start, and a change needs a restart."
+LEADS_B = "The key ships with the code, and a change needs a release."
+
+
+class EveryPartOfAQuestionTest(S3Base):
+    def shows_file(self, text, name="shows.md"):
+        path = os.path.join(self.tmp.name, name)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        return path
+
+    def assert_refused(self, done, before, *words):
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(self.log_bytes(), before, "a refused question changed the log")
+        for word in words:
+            self.assertRegex(done.stderr, r"\b%s\b" % word, "standard error names no %r" % word)
+
+    def two_choices_with_leads(self):
+        return ["--choice", LABEL_A, "--pro", "p1", "--con", "c1", "--leads", LEADS_A,
+                "--choice", LABEL_B, "--pro", "p2", "--con", "c2", "--leads", LEADS_B]
+
+    # A test or an answer that does not exist is refused
+
+    def test_a_test_that_does_not_exist_is_refused_and_the_four_tests_named(self):
+        """Scenario: A test or an answer that does not exist is refused
+        Fails when: a question with `--test size=yes` beside the four answers is written, exits other than 1,
+        or standard error does not name each of the four tests `new`, `shape`, `weight` and `fork`.
+        """
+        before = self.seed()
+        done = self.command("add", "question", *WHERE, *TWO, *answers(), "--test", "size=yes")
+        self.assert_refused(done, before, "new", "shape", "weight", "fork")
+
+    def test_an_answer_that_does_not_exist_is_refused_and_the_two_answers_named(self):
+        """Scenario: A test or an answer that does not exist is refused
+        Fails when: a question with `--test new=maybe` and the three other answers is written, exits other
+        than 1, or standard error does not name the two answers `yes` and `no`.
+        """
+        before = self.seed()
+        done = self.command("add", "question", *WHERE, *TWO, "--test", "new=maybe", "--test", "shape=no",
+                            "--test", "weight=no", "--test", "fork=no")
+        self.assert_refused(done, before, "yes", "no")
+
+    # A part whose test is no is refused: the part of each test, on the side out of the rule
+
+    def test_a_cost_with_four_answers_of_no_is_refused(self):
+        """Scenario: A part whose test is no is refused
+        Fails when: a question with four answers of no and a `--cost` text is written, exits other than 1, or
+        standard error does not name the part `cost` and the test `weight`.
+        """
+        before = self.seed()
+        done = self.command("add", "question", *WHERE, *TWO, *answers(), "--cost", COST_TEXT)
+        self.assert_refused(done, before, "cost", "weight")
+
+    def test_a_shows_file_with_shape_as_no_is_refused(self):
+        """Scenario: A part whose test is no is refused
+        The edge of the test `shape`.
+        Fails when: a question with four answers of no and a shows file of one fenced block is written, exits
+        other than 1, or standard error does not name the part `shows` and the test `shape`.
+        """
+        before = self.seed()
+        done = self.command("add", "question", *WHERE, *TWO, *answers(),
+                            "--shows-file", self.shows_file(SHOWN + "\n"))
+        self.assert_refused(done, before, "shows", "shape")
+
+    def test_leads_with_fork_as_no_are_refused(self):
+        """Scenario: A part whose test is no is refused
+        The edge of the test `fork`.
+        Fails when: a question with four answers of no and a `--leads` text on each choice is written, exits
+        other than 1, or standard error does not name the part `leads` and the test `fork`.
+        """
+        before = self.seed()
+        done = self.command("add", "question", *WHERE, *self.two_choices_with_leads(), *answers())
+        self.assert_refused(done, before, "leads", "fork")
+
+    def test_a_cost_with_weight_as_yes_is_written(self):
+        """Scenario: A part whose test is no is refused
+        The side of the rule that is still in it: the same `--cost` text with `weight` as yes.
+        Fails when: a question with `weight` as yes and a `--cost` text exits other than 0, or its body does
+        not hold the `cost` text.
+        """
+        done = self.command("add", "question", *WHERE, *TWO, *answers(weight="yes"), "--cost", COST_TEXT)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.records()[-1]["body"].get("cost"), COST_TEXT)
+
+    # A shows file with no fenced block is refused
+
+    def test_a_shows_file_of_plain_text_is_refused(self):
+        """Scenario: A shows file with no fenced block is refused
+        Fails when: a question with `shape` as yes and a shows file of plain text with no fenced block is
+        written, exits other than 1, or standard error does not say that the file must hold one fenced block.
+        """
+        before = self.seed()
+        path = self.shows_file("Each node reads the service config at start.\n")
+        done = self.command("add", "question", *WHERE, *TWO, *answers(shape="yes"), "--shows-file", path)
+        self.assert_refused(done, before)
+        self.assertRegex(done.stderr, r"(?i)\bone fenced block\b")
+
+    def test_a_shows_file_of_two_fenced_blocks_is_refused(self):
+        """Scenario: A shows file with no fenced block is refused
+        The edge above one block.
+        Fails when: a question with `shape` as yes and a shows file of two fenced blocks is written (with the
+        first block, or both), exits other than 1, or standard error does not say that the file must hold one
+        fenced block.
+        """
+        before = self.seed()
+        path = self.shows_file(SHOWN + "\n\n```text\nnode-1 reads config.yaml\n```\n")
+        done = self.command("add", "question", *WHERE, *TWO, *answers(shape="yes"), "--shows-file", path)
+        self.assert_refused(done, before)
+        self.assertRegex(done.stderr, r"(?i)\bone fenced block\b")
+
+    def test_a_shows_file_of_one_fenced_block_is_written_as_shows(self):
+        """Scenario: A shows file with no fenced block is refused
+        The side of the rule that is still in it: exactly one fenced block.
+        Fails when: a question with `shape` as yes and a shows file of one fenced block exits other than 0, or
+        its body does not hold that block, with its fence, as `shows`.
+        """
+        path = self.shows_file(SHOWN + "\n")
+        done = self.command("add", "question", *WHERE, *TWO, *answers(shape="yes"), "--shows-file", path)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(str(self.records()[-1]["body"].get("shows")).strip(), SHOWN)
+
+    # A shows file that does not exist
+
+    def test_a_shows_file_that_does_not_exist_exits_2(self):
+        """Scenario: A shows file that does not exist
+        Fails when: a `--shows-file` path that names no file writes a question, exits other than 2, or exits 2
+        for another cause than the missing file, so that standard error does not name the path.
+        """
+        before = self.seed()
+        path = os.path.join(self.tmp.name, "no-such-shows.md")
+        done = self.command("add", "question", *WHERE, *TWO, *answers(shape="yes"), "--shows-file", path)
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertEqual(self.log_bytes(), before, "a refused question changed the log")
+        self.assertIn(path, done.stderr)
+
+    # A yes for fork on a card is refused
+
+    def test_a_yes_for_fork_on_a_card_of_several_picks_is_refused(self):
+        """Scenario: A yes for fork on a card is refused
+        Fails when: a question of the kind multi with `fork` as yes is written, exits other than 1, or standard
+        error does not name the test `fork` and the kind `multi`.
+        """
+        before = self.seed()
+        done = self.command("add", "question", *WHERE, "--kind", "multi",
+                            "--choice", LABEL_A, "--detail", "d1", "--choice", LABEL_B, "--detail", "d2",
+                            "--recommended-picks", LABEL_A, *answers(fork="yes"))
+        self.assert_refused(done, before, "fork", "multi")
+
+    def test_a_yes_for_fork_on_a_card_with_leads_on_each_box_is_refused(self):
+        """Scenario: A yes for fork on a card is refused
+        A card that gives a `--leads` text on each box: the kind still has no choice that leads to other work.
+        Fails when: a question of the kind multi with `fork` as yes and `--leads` on each box is written,
+        exits other than 1, or standard error does not name the test `fork` and the kind `multi`.
+        """
+        before = self.seed()
+        done = self.command("add", "question", *WHERE, "--kind", "multi",
+                            "--choice", LABEL_A, "--detail", "d1", "--leads", LEADS_A,
+                            "--choice", LABEL_B, "--detail", "d2", "--leads", LEADS_B,
+                            "--recommended-picks", LABEL_A, *answers(fork="yes"))
+        self.assert_refused(done, before, "fork", "multi")
+
+    def test_a_yes_for_fork_on_a_text_question_is_refused(self):
+        """Scenario: A yes for fork on a card is refused
+        The kind text.
+        Fails when: a question of the kind text with `fork` as yes is written, exits other than 1, or standard
+        error does not name the test `fork` and the kind `text`.
+        """
+        before = self.seed()
+        done = self.command("add", "question", *WHERE, "--kind", "text", *answers(fork="yes"))
+        self.assert_refused(done, before, "fork", "text")
+
+    # The options of add question take the four tests
+
+    def test_the_options_of_add_question_take_the_four_tests(self):
+        """Scenario: The options of add question take the four tests
+        Fails when: a question with four answers of yes, `--topic`, `--shows-file` of one fenced block, `--cost`
+        and `--leads` after each of its two choices exits other than 0, or its body lacks the four answers, the
+        `topic` text, the block as `shows`, the `cost` text, or the `leads` text of each choice.
+        """
+        path = self.shows_file(SHOWN + "\n")
+        done = self.command("add", "question", *WHERE, *self.two_choices_with_leads(),
+                            "--test", "new=yes", "--test", "shape=yes", "--test", "weight=yes",
+                            "--test", "fork=yes", "--topic", TOPIC_TEXT, "--shows-file", path,
+                            "--cost", COST_TEXT)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        body = self.records()[-1]["body"]
+        self.assertEqual(body.get("tests"), {"new": "yes", "shape": "yes", "weight": "yes", "fork": "yes"})
+        self.assertEqual(body.get("topic"), TOPIC_TEXT)
+        self.assertEqual(str(body.get("shows")).strip(), SHOWN)
+        self.assertEqual(body.get("cost"), COST_TEXT)
+        self.assertEqual([c.get("leads") for c in body.get("choice", [])], [LEADS_A, LEADS_B])
+
+    def test_the_record_holds_no_path_of_the_shows_file(self):
+        """Scenario: The options of add question take the four tests
+        The interface sheet: the record holds no path of the shows file.
+        Fails when: the record keeps the path of the shows file (as `shows_file` or in any field) beside, or in
+        place of, the block that the file holds.
+        """
+        path = self.shows_file(SHOWN + "\n", name="shown-config.md")
+        done = self.command("add", "question", *WHERE, *TWO, *answers(shape="yes"), "--shows-file", path)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertNotIn("shown-config.md", self.log_bytes().decode("utf-8"))
+
+    def test_leads_on_one_of_two_choices_are_refused(self):
+        """Scenario: The options of add question take the four tests
+        The edge of `leads` on each choice: one choice of two with no `--leads`.
+        Fails when: a question of one pick with `fork` as yes and `--leads` after the first of its two choices
+        only is written, exits other than 1, or standard error does not name the test `fork` and the part
+        `leads`.
+        """
+        before = self.seed()
+        done = self.command("add", "question", *WHERE,
+                            "--choice", LABEL_A, "--pro", "p1", "--con", "c1", "--leads", LEADS_A,
+                            "--choice", LABEL_B, "--pro", "p2", "--con", "c2", *answers(fork="yes"))
+        self.assert_refused(done, before, "fork", "leads")

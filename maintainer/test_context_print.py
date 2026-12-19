@@ -1400,5 +1400,162 @@ class ResumeStageTest(unittest.TestCase):
                          done.stdout)
 
 
+
+# writing-for-owner S2 tests (appended): the cards print of an explained question and of the quick questions.
+# The seam is The round of the seam map: the command line of `context-print cards --run <run folder> [--chat]`,
+# on a log written here by hand in the envelope of `append`, so that the test reads the print and not the write
+# of the record. Expected values come from the delta spec context-print of the change and from the block The
+# round of its interface sheet: a section is `### <first line of the question>`, then
+# `**What this is about.** <topic>`, the fenced block of `shows`, `**What a wrong pick costs.** <cost>`, and
+# `**What each choice leads to.**` with one line `- **<label>:** <leads>` for each choice, each part only when
+# its test is yes, then the `:::question` block; the quick questions stand after the sections under the heading
+# `### Quick questions`.
+# Assumptions: one blank line or more may stand between the parts of a section, and the lines of the list of
+# what each choice leads to stand on lines of their own; a question of the type version 3 holds `tests`, and a
+# question with no answer of a test is a record of the type version 2 with no `tests`.
+EXPLAINED_ASK = "Which store holds the sightings?"
+QUICK_ONE_ASK = "Which unit counts the weights?"
+QUICK_TWO_ASK = "Should photos be kept?"
+EXPLAINED_TOPIC = "The sightings store is where the camera trap leaves each night's photos before the report reads them."
+LEADS_ALPHA = "The report reads one file each night, and two traps wait on each other."
+LEADS_BETA = "The report queries a table, and the trap needs a database server."
+SHOWN_BLOCK = "```mermaid\nflowchart LR\n  Trap --> Store[sightings store] --> Report\n```"
+NO_TESTS = {"new": "no", "shape": "no", "weight": "no", "fork": "no"}
+
+
+def explained_tests(**yes):
+    return dict(NO_TESTS, **{key: "yes" for key in yes})
+
+
+class ExplainedQuestionCardsTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.run_dir = os.path.join(self.tmp.name, "my-run")
+        os.makedirs(self.run_dir)
+        self.log = os.path.join(self.run_dir, "log.jsonl")
+        self.records = []
+
+    def env(self):
+        env = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_CODE_SESSION_ID", "CONTEXT_NOW")}
+        env["HOME"] = self.tmp.name
+        return env
+
+    def question(self, ident, ask, version=3, **more):
+        body = {"ask": ask, "background": "Background of " + ask,
+                "choice": [{"label": "Alpha", "pro": "Alpha is fast", "con": "Alpha is dear"},
+                           {"label": "Beta", "pro": "Beta is cheap", "con": "Beta is slow"}],
+                "recommended": "Alpha", "why": "Alpha wins on speed"}
+        choice_more = more.pop("leads", None)
+        if choice_more:
+            body["choice"] = [dict(c, leads=leads) for c, leads in zip(body["choice"], choice_more)]
+        body.update(more)
+        self.records.append({"v": 1, "id": "r-" + ident, "at": "2026-12-19T09:%02d:00Z" % len(self.records),
+                             "run": "my-run", "phase": "idea", "type": "question", "type_v": version,
+                             "by": "agent", "source": "tool:context-record", "about": [], "body": body})
+        with open(self.log, "w", encoding="utf-8") as handle:
+            for r in self.records:
+                handle.write(json.dumps(r) + "\n")
+
+    def cards(self, *args):
+        done = subprocess.run([sys.executable, PRINT, "cards", "--run", self.run_dir, *args],
+                              capture_output=True, text=True, env=self.env(), cwd=self.tmp.name)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        return done.stdout
+
+    def block_count(self, out):
+        return len(re.findall(r"(?m)^:::question$", out))
+
+    def test_the_section_of_an_explained_question(self):
+        # Scenario: The cards print gives the section of an explained question
+        # Fails when: the print of a question with `new` and `fork` as yes lacks the heading with its first
+        # line, the paragraph that opens with `**What this is about.**`, the list under the bold line
+        # `**What each choice leads to.**` with one line for each of its two choices, or the `:::question`
+        # block, or holds them in another order.
+        self.question("qaaaaaaaaaaa", EXPLAINED_ASK, tests=explained_tests(new=1, fork=1), topic=EXPLAINED_TOPIC,
+                      leads=[LEADS_ALPHA, LEADS_BETA])
+        out = self.cards()
+        section = (r"(?m)^### %s\n\n+\*\*What this is about\.\*\* %s\n\n+\*\*What each choice leads to\.\*\*\n\n+"
+                   r"- \*\*Alpha:\*\* %s\n+- \*\*Beta:\*\* %s\n\n+:::question\n%s\n") % (
+            re.escape(EXPLAINED_ASK), re.escape(EXPLAINED_TOPIC), re.escape(LEADS_ALPHA), re.escape(LEADS_BETA),
+            re.escape(EXPLAINED_ASK))
+        self.assertRegex(out, section)
+
+    def test_the_section_holds_no_part_of_a_test_that_is_no(self):
+        # Scenario: The cards print gives the section of an explained question
+        # Fails when: the section of a question with `shape` and `weight` as no holds a paragraph on what a
+        # wrong pick costs or a fenced block.
+        self.question("qaaaaaaaaaaa", EXPLAINED_ASK, tests=explained_tests(new=1, fork=1), topic=EXPLAINED_TOPIC,
+                      leads=[LEADS_ALPHA, LEADS_BETA])
+        out = self.cards()
+        self.assertIn("**What each choice leads to.**", out)
+        self.assertNotIn("What a wrong pick costs", out)
+        self.assertNotIn("```", out)
+
+    def test_quick_questions_stand_together_under_one_heading_after_the_section(self):
+        # Scenario: Quick questions stand together under one heading
+        # Fails when: the print of three open questions, the second with a yes, does not start with the section
+        # of the second question, holds no heading `### Quick questions` after that section, or does not hold
+        # the blocks of the first and the third question under that heading in the order of the log.
+        self.question("qaaaaaaaaaaa", QUICK_ONE_ASK, tests=NO_TESTS)
+        self.question("qbbbbbbbbbbb", EXPLAINED_ASK, tests=explained_tests(new=1), topic=EXPLAINED_TOPIC)
+        self.question("qccccccccccc", QUICK_TWO_ASK, tests=NO_TESTS)
+        out = self.cards()
+        self.assertTrue(out.lstrip().startswith("### %s\n" % EXPLAINED_ASK), out)
+        order = (r"(?ms)^### %s\n.*?^:::question\n%s\n.*?^:::\n+### Quick questions\n\n*"
+                 r":::question\n%s\n.*?^:::question\n%s\n") % (
+            re.escape(EXPLAINED_ASK), re.escape(EXPLAINED_ASK), re.escape(QUICK_ONE_ASK), re.escape(QUICK_TWO_ASK))
+        self.assertRegex(out, order)
+
+    def test_the_quick_questions_get_no_section_of_their_own(self):
+        # Scenario: Quick questions stand together under one heading
+        # Fails when: a quick question of a round that holds a section gets a heading of its own, or the heading
+        # `### Quick questions` stands more than once.
+        self.question("qaaaaaaaaaaa", QUICK_ONE_ASK, tests=NO_TESTS)
+        self.question("qbbbbbbbbbbb", EXPLAINED_ASK, tests=explained_tests(new=1), topic=EXPLAINED_TOPIC)
+        self.question("qccccccccccc", QUICK_TWO_ASK, tests=NO_TESTS)
+        out = self.cards()
+        self.assertEqual(re.findall(r"(?m)^### .*$", out), ["### %s" % EXPLAINED_ASK, "### Quick questions"], out)
+        self.assertEqual(self.block_count(out), 3, out)
+
+    def test_a_round_of_four_answers_of_no_has_no_heading(self):
+        # Scenario: A round of quick questions alone has no heading
+        # Fails when: a round whose open questions each hold four answers of no holds the heading
+        # `Quick questions`, a heading or a section of a question, or other than one block for each question.
+        self.question("qaaaaaaaaaaa", QUICK_ONE_ASK, tests=NO_TESTS)
+        self.question("qccccccccccc", QUICK_TWO_ASK, tests=NO_TESTS)
+        out = self.cards()
+        self.assertNotIn("Quick questions", out)
+        self.assertEqual(re.findall(r"(?m)^#.*$", out), [], out)
+        self.assertNotIn("**What", out)
+        self.assertTrue(out.startswith(":::question\n%s\n" % QUICK_ONE_ASK), out)
+        self.assertEqual(self.block_count(out), 2, out)
+
+    def test_a_round_of_no_and_of_no_answer_has_no_heading(self):
+        # Scenario: A round of quick questions alone has no heading
+        # The other edge of the scenario: a question with no answer of a test (from before the change) beside a
+        # question with four answers of no.
+        # Fails when: a round of a question with four answers of no and a question with no answer of a test
+        # holds the heading `Quick questions`, a heading or a section of a question, or other than two blocks.
+        self.question("qaaaaaaaaaaa", QUICK_ONE_ASK, version=2)
+        self.question("qccccccccccc", QUICK_TWO_ASK, tests=NO_TESTS)
+        out = self.cards()
+        self.assertNotIn("Quick questions", out)
+        self.assertEqual(re.findall(r"(?m)^#.*$", out), [], out)
+        self.assertNotIn("**What", out)
+        self.assertEqual(self.block_count(out), 2, out)
+
+    def test_the_chat_form_of_an_explained_question(self):
+        # Scenario: The chat form of an explained question
+        # Fails when: `cards --chat` on a question with `shape` as yes lacks the heading with its first line,
+        # the fenced block of `shows`, or the question in the lettered chat form after them, in that order.
+        self.question("qaaaaaaaaaaa", EXPLAINED_ASK, tests=explained_tests(shape=1), shows=SHOWN_BLOCK)
+        out = self.cards("--chat")
+        form = r"(?ms)^### %s\n\n+%s\n\n+%s\n.*?^a\. Alpha$.*?^b\. Beta$" % (
+            re.escape(EXPLAINED_ASK), re.escape(SHOWN_BLOCK), re.escape(EXPLAINED_ASK))
+        self.assertRegex(out, form)
+        self.assertNotIn(":::question", out)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -3083,5 +3083,182 @@ class QuestionWithOneYesTest(RoundBase):
         self.assertEqual([s["about"] for s in self.sent_statuses()], [[questions[0]["id"]]])
 
 
+
+# writing-for-owner S2 tests (appended): the shows file of an item, and a round of explained questions and quick
+# questions. The seams are The question record and The round of the seam map: the command line of
+# `context-send ask` on a temporary run folder, with the stand-in program for Plannotator. Expected values come
+# from the delta spec context-send of the change and from the blocks The question record and The round of its
+# interface sheet: an item names a file of one fenced block as `shows_file`, and the record keeps the block as
+# `shows` with no path of the file; a section is `### <first line of the question>`, then
+# `**What this is about.** <topic>`, the fenced block, `**What a wrong pick costs.** <cost>`, and
+# `**What each choice leads to.**` with one line `- **<label>:** <leads>` for each choice, then the
+# `:::question` block; the quick questions stand after the sections under the heading `### Quick questions`.
+# Assumptions: the block kept as `shows` is compared with no white space at its two ends; one blank line or more
+# may stand between the parts of a section; the shows file is written into the temporary folder of the test.
+SHOWN_MERMAID = "```mermaid\nflowchart LR\n  Camera --> Clock[camera clock] --> Report\n```"
+COST = "A wrong pick stamps a month of sightings with the wrong night, and the report must be run again."
+LEADS_CAMERA = "Each photo keeps the stamp of its own camera, and the report corrects the drift."
+LEADS_REPORT = "The report stamps each sighting when it reads it, and the camera keeps no clock."
+TESTS_SHAPE = {"new": "no", "shape": "yes", "weight": "no", "fork": "no"}
+TESTS_ALL = {"new": "yes", "shape": "yes", "weight": "yes", "fork": "yes"}
+
+
+class ShowsFileBase(RoundBase):
+    def shows_file(self, text=SHOWN_MERMAID + "\n", name="shown-clock.md"):
+        path = os.path.join(self.base, name)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        return path
+
+    def explained_item(self):
+        """ITEM_TWO with four answers of yes and every part: the topic, a shows file, the cost and the leads."""
+        choice = [dict(ITEM_TWO["choice"][0], leads=LEADS_CAMERA), dict(ITEM_TWO["choice"][1], leads=LEADS_REPORT)]
+        return dict(ITEM_TWO, tests=TESTS_ALL, topic=TOPIC, shows_file=self.shows_file(), cost=COST, choice=choice)
+
+    def section_pattern(self):
+        """The section of the explained item, from its heading to the first line of its block."""
+        return (r"(?m)^### %s\n\n+\*\*What this is about\.\*\* %s\n\n+%s\n\n+\*\*What a wrong pick costs\.\*\* %s"
+                r"\n\n+\*\*What each choice leads to\.\*\*\n\n+- \*\*The camera clock:\*\* %s\n+"
+                r"- \*\*The report clock:\*\* %s\n\n+:::question\n%s\n") % (
+            re.escape(ASK_TWO), re.escape(TOPIC), re.escape(SHOWN_MERMAID), re.escape(COST),
+            re.escape(LEADS_CAMERA), re.escape(LEADS_REPORT), re.escape(ASK_TWO))
+
+    def one_body(self, done):
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        bodies = self.bodies()
+        self.assertEqual(len(bodies), 1, bodies)
+        return bodies[0]
+
+
+class ItemNamesItsShowsFileTest(ShowsFileBase):
+    def setUp(self):
+        super().setUp()
+        self.ready([ASK])
+        self.done = self.ask([dict(ITEM, tests=TESTS_SHAPE, shows_file=self.shows_file())])
+
+    def test_the_record_holds_the_block_of_the_file_as_shows(self):
+        # Scenario: An item names its shows file
+        # Fails when: an item with `shape` as yes and a `shows_file` of one Mermaid block is refused, or the new
+        # question record does not hold that block, with its fence, as `shows`.
+        self.assertEqual(self.done.returncode, 0, self.done.stdout + self.done.stderr)
+        questions = self.records("question")
+        self.assertEqual(len(questions), 1, questions)
+        self.assertEqual(str(questions[0]["body"].get("shows")).strip(), SHOWN_MERMAID)
+
+    def test_the_record_holds_no_path_of_the_file(self):
+        # Scenario: An item names its shows file
+        # Fails when: the new question record keeps the path of the shows file, as `shows_file` or in any other
+        # field, so that the log holds a path of the caller's file.
+        self.assertEqual(self.done.returncode, 0, self.done.stdout + self.done.stderr)
+        questions = self.records("question")
+        self.assertEqual(len(questions), 1, questions)
+        self.assertNotIn("shows_file", questions[0]["body"])
+        self.assertNotIn("shown-clock.md", self.log_bytes().decode("utf-8"))
+
+
+class ItemWhoseShowsFileDoesNotExistTest(ShowsFileBase):
+    def test_a_shows_file_that_names_no_file_exits_2_and_sends_nothing(self):
+        # Scenario: An item whose shows file does not exist
+        # Fails when: an item whose `shows_file` names no file exits other than 2, writes a question, or calls
+        # Plannotator.
+        self.ready([ASK])
+        before = self.log_bytes()
+        missing = os.path.join(self.base, "no-such-shows.md")
+        done = self.ask([dict(ITEM, tests=TESTS_SHAPE, shows_file=missing)])
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertEqual(self.records("question"), [])
+        self.assertEqual(self.log_bytes(), before)
+        self.assert_not_called()
+
+
+class EachYesAddsItsPartTest(ShowsFileBase):
+    def test_the_four_parts_stand_above_the_card_in_the_order_of_the_tests(self):
+        # Scenario: Each yes adds its part to the section
+        # Fails when: the message of an item with four answers of yes and every part lacks, above its card, the
+        # paragraph on what the question is about, the fenced block, the paragraph on what a wrong pick costs or
+        # the line of each choice on what it leads to, or holds them in another order.
+        self.ready([ASK_TWO])
+        body = self.one_body(self.ask([self.explained_item()]))
+        self.assertRegex(body, self.section_pattern())
+
+
+class SectionsFirstAndQuickQuestionsTogetherTest(ShowsFileBase):
+    def intro_file(self):
+        path = os.path.join(self.base, "intro.md")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(INTRO)
+        return path
+
+    def test_the_intro_then_the_section_then_the_quick_questions(self):
+        # Scenario: The sections come first and the quick questions together
+        # Fails when: a round of three items, the second with a yes, goes out as more than one message, or its
+        # body does not hold the text of `intro.md`, then the section of the second question, then the heading
+        # `### Quick questions`, then the cards of the first and the third question, in that order.
+        self.ready([ASK_TWO, ASK, TEXT_ASK])
+        items = [ITEM, dict(ITEM_TWO, tests=TESTS_NEW, topic=TOPIC), TEXT]
+        done = self.send("ask", "--run", self.run_dir, "--file", self.round_file(items),
+                         "--intro-file", self.intro_file())
+        body = self.one_body(done)
+        order = (r"(?ms)\A%s\n+### %s\n\n+\*\*What this is about\.\*\* %s\n\n+:::question\n%s\n.*?^:::\n+"
+                 r"### Quick questions\n\n*:::question\n%s\n.*?^:::question\n%s\n") % (
+            re.escape(INTRO.strip()), re.escape(ASK_TWO), re.escape(TOPIC), re.escape(ASK_TWO), re.escape(ASK),
+            re.escape(TEXT_ASK))
+        self.assertRegex(body, order)
+
+    def test_the_status_of_each_question_names_the_card_that_stands_for_it(self):
+        # Scenario: The sections come first and the quick questions together
+        # The requirement ask writes a round, sends it as one message and records the send: one `status` `sent`
+        # with `<message id>/<key>` of the card of each question, in a round whose body puts the section first.
+        # The stand-in answers with one key for each card in the order of the body (section first), as
+        # Plannotator gives the cards of a message; a card stands for the question whose ask is its prompt.
+        # Fails when: the status of a question names the key of another question's card, as when the keys are
+        # taken in the order of the log and not in the order of the cards of the body.
+        self.ready([ASK_TWO, ASK, TEXT_ASK])
+        items = [ITEM, dict(ITEM_TWO, tests=TESTS_NEW, topic=TOPIC), TEXT]
+        done = self.send("ask", "--run", self.run_dir, "--file", self.round_file(items),
+                         "--intro-file", self.intro_file())
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        card_of = {ASK_TWO: "%s/%s" % (MESSAGE, KEY), ASK: "%s/q-00000001" % MESSAGE,
+                   TEXT_ASK: "%s/q-00000002" % MESSAGE}
+        ask_of = {q["id"]: q["body"]["ask"] for q in self.records("question")}
+        refs = {ask_of[s["about"][0]]: s["body"]["ref"] for s in self.sent_statuses()}
+        self.assertEqual(refs, card_of)
+
+
+class RoundOfAnExplainedAndTwoQuickQuestionsTest(ShowsFileBase):
+    """Done when: a round of one question with four answers of yes and two quick questions goes out as one
+    message, with the four parts of the section above its card and the two quick questions under one heading,
+    and the cards print gives the same body."""
+
+    def setUp(self):
+        super().setUp()
+        self.ready([ASK_TWO, ASK, TEXT_ASK])
+        self.done = self.ask([ITEM, self.explained_item(), TEXT])
+
+    def test_one_message_with_the_section_and_the_quick_questions_under_one_heading(self):
+        # Scenario: Each yes adds its part to the section
+        # Done when: one message, the four parts of the section above its card, the two quick questions under
+        # one heading.
+        # Fails when: the round goes out as more than one message, its body does not start with the section of
+        # the explained question with its four parts in order above its card, or the two quick questions do not
+        # stand after it under the one heading `### Quick questions`.
+        body = self.one_body(self.done)
+        self.assertTrue(body.startswith("### %s\n" % ASK_TWO), body)
+        self.assertRegex(body, self.section_pattern())
+        self.assertEqual(re.findall(r"(?m)^### .*$", body), ["### %s" % ASK_TWO, "### Quick questions"], body)
+        self.assertRegex(body, r"(?ms)^### Quick questions\n\n*:::question\n%s\n.*?^:::question\n%s\n" % (
+            re.escape(ASK), re.escape(TEXT_ASK)))
+
+    def test_the_cards_print_gives_the_same_body(self):
+        # Scenario: The sections come first and the quick questions together
+        # Done when: the cards print gives the same body.
+        # Fails when: `context-print cards` on the questions of the round, before the send, prints another text
+        # than the body of the message: another order, another section or no heading of the quick questions.
+        body = self.one_body(self.done)
+        printed = self.cards_of_copy()
+        self.assertEqual(printed.returncode, 0, printed.stderr)
+        self.assertEqual(printed.stdout.strip(), body.strip())
+
+
 if __name__ == "__main__":
     unittest.main()
