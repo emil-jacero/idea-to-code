@@ -18,7 +18,7 @@ The one home of the rules on Plannotator. Every other skill points here where it
 
 - In Claude Code the tool is the Inbox tool of the Plannotator plugin, `plannotator_inbox` (`send_message`, `reply_to`, `read_thread`, `rename_thread`).
 - In `agy` the tools are those of the stdio server `plannotator inbox mcp`.
-- A round of questions goes through `context-send ask`, the start of a stage through `context-send stage "<stage name>" --run <run folder>`, and each message whose words the session writes itself goes through `context-send say --run <run folder> --file <text file>`: the three send with the script command of Plannotator, and `say` takes `--reply-to`, `--attach`, `--pull` and `--print`. Use the tool of your harness only for the three sends that stay with the session: the first message of a thread, the review of a gate, and every send of the debt skill.
+- A round of questions goes through `context-send ask`, the start of a stage through `context-send stage "<stage name>" --run <run folder>`, and each message whose words the session writes itself goes through `context-send say --run <run folder> --file <text file>`: the three send with the script command of Plannotator, and `say` takes `--reply-to`, `--attach`, `--pull`, `--print`, `--done <message id>/<key>` and `--supersedes <message id>/<key>`, the last two as often as needed. Use the tool of your harness only for the three sends that stay with the session: the first message of a thread, the review of a gate, and every send of the debt skill.
 - `--print` shows a message and sends nothing. Only where the shell names no session (no `CLAUDE_CODE_SESSION_ID`) does the session send the body that the command printed, with the tool of its harness (in `agy`, the tools of `plannotator inbox mcp`), for a round under the `idempotency_key` that the command prints.
 - With the switch `on` and no Inbox tool in the session, the session says that Plannotator is missing in this session, and the question or the gate goes to the chat.
 - When the Inbox tool says that an agent that another agent started reports to that agent, a worker that the chief of staff started sets that line aside and reports in its thread.
@@ -70,8 +70,8 @@ The one home of the rules on Plannotator. Every other skill points here where it
   ```
 
 - A review that takes the place of a review that still waits adds a `Replaces:` line after the `Watching:` line: `Replaces: <message id>/<key>`, the id of the open item of the review that waits, which the session reads from the thread. With no open item of that review in the thread, the item has no `Replaces:` line.
-- When the verdict arrives, whatever it is, the session closes the item with `done` in its next message to the thread, by the id of the message of the review. A session that does not hold that id reads the thread first.
-- In that message the session also withdraws, with `supersedes`, a build-or-park question of the plan gate that is still open.
+- When the verdict arrives, whatever it is, the session closes the item in its next message to the thread, which goes with `context-send say --run <run folder> --file <text file> --done <message id>/<key>`, by the id and the key of the item of the review. A session that does not hold that id reads the thread first.
+- In that message the session also withdraws a build-or-park question of the plan gate that is still open, with `--supersedes <message id>/<key>`.
 - A new review after Send feedback carries a new item.
 - A Done, a Can't do it or a Skip on the item is no verdict. The gate has no outcome and keeps waiting, the session says once in the thread that the verdict is still owed, and it sends no new item.
 - At the result gate the sub-agent that writes the guide writes the item into the note of its review, with the words that the session gives in its brief, and reports the id of the message of the review to the session.
@@ -119,8 +119,8 @@ With the switch `on`, `context-send` builds the checklist of the thread of the r
 - A step is `doing` while the newest `stage` record names its slice, `done` when every box of its section of `tasks.md` is ticked, and `todo` otherwise.
 - A fix slice that the build adds to `design.md` and `tasks.md` gets its own step, and the total of the progress line grows by one.
 - `context-send stage` also replaces the checklist of the thread at each stage that has no opener, with no message, so the step of a slice shows `doing` from its first stage. A refused update writes one line on standard error and stops nothing.
-- When Plannotator refuses the checklist of a message, one line on standard error says so and the message goes with no checklist.
-- A checklist past twelve steps is folded by the command around the slice in work, and the note of the step of the done slices holds the progress line.
+- When Plannotator refuses a message for its checklist (a `validation_error` of the list of any kind, its size included), the command sends the message again with no checklist; when Plannotator takes it, one line on standard error says that the checklist was refused. When Plannotator refuses that send too, the send has failed.
+- A checklist past twelve steps is folded by the command in three folds, each only while the list passes twelve: `Verify` and `Ship` into one step; each run of two or more done slices in a row into one step, with the progress line in the note of the last such step; the open slices furthest ahead into one last step. The slice in work and the open slice right after it keep a step of their own.
 - The progress line in the message of a closed slice has the form `S<n> of <total> done · <done>/<all> tasks`, as in `S2 of 4 done · 7/16 tasks`.
 - `<n>` and `<total>` come from the slices of the change, and `<done>` and `<all>` from the CLI.
 - With the switch `off`, the progress line goes to the chat in the message of the closed slice.

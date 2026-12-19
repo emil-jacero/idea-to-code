@@ -14,25 +14,25 @@ The log starts in the run folder, at `<run folder>/log.jsonl`, outside the repo,
 2. Write the record with `context-send ask --run <run folder> --file <JSON file>`, which writes it before the question is shown and sends it in step 3. Each item of the file holds:
    - `ask`, the question; its first line is the key that matches a card to it.
    - `background`, one to three sentences in plain English. A question with no background exits 1.
-   - `choice`, the options, each with a `--pro` and a `--con`; `recommended`, one label, and `why`, the reason with its source. `kind` text takes no choices.
+   - `choice`, the options, a list of objects with `label`, `pro` and `con`; `recommended`, one label, and `why`, the reason with its source. `kind` text takes no choices.
    - `stakes`, `stopped` and `holds_up`, when the question stops the run or holds up work: what is at stake, what it stops, what it holds up.
    - `scope`, one of The scopes; `opened_by`, the id of the record whose answer opened it, or of the idea; `evidence`, the folder of the side step that informs it.
    - `predicted`, the label you expect, when you expect one.
 3. The same call asks the question (the card, with Plannotator on, or the lettered text of `context-print cards --chat` that the command prints with it off), in the form of The question in SKILL.md: the same options in the same order and the same recommendation. The record and the question never differ.
 4. Record the answer with `context-record answer <question id> --by owner --choice <label or letter> --why "<reason>" --quote "<the owner's words>"`. The owner's words that pick no label go in `--other`. "You decide" is `--delegated` with your choice. An answer on the Inbox is read by `context-inbox read`.
 5. An owner answer needs a why or a note. When the owner picked another option than the recommended one and gave neither, the command prints a line that says so: ask the owner for the why, and record it with a later answer. The owner's note from the Inbox is kept in `note` on every kind of question, with the owner's words in `quote`, and it meets the need of a why: the reader of the Inbox writes it, and `context-record answer` takes no `--note`. `why` stays the reason: the reason of a chat answer, of a delegated answer or of a rule.
-6. Write each question that the answer opens with `--opened-by <id>`, and retire each open question that the answer makes pointless with `context-record add status --about <id> --state dropped`.
+6. Write each question that the answer opens as an item of the file of `context-send ask` with `opened_by` the id of the answer's question, and retire each open question that the answer makes pointless with `context-record add status --about <id> --state dropped`.
 
 Thoughts that the answer taught you, and the document that an offer of the `idea-to-code:domain-modeling` skill wrote for it (`KEEP.md`, `ADR-FORMAT.md`), go into the `--why` of the answer or the `evidence` of the record that they inform. An answer that changes the idea is a `want` with `--idea`, by `owner`, that holds the new wording and the quote.
 
 ### A card
 
-A card is a question of the kind `multi`: the owner ticks none, one or several boxes. Write it with `context-record add question --kind multi`, with these differences from a question of one pick:
+A card is a question of the kind `multi`: the owner ticks none, one or several boxes. Write it as an item of the file of `context-send ask --run <run folder> --file <JSON file>`, which holds the fields of a `question` record (see the section on `context-send` in `skills/context/REFERENCE.md`), with `"kind": "multi"` and these differences from a question of one pick:
 
-- Each `--choice` is a box, with an optional one-line `--detail` after it. No box holds a `--pro` or a `--con`, and the card holds no `recommended` and no `predicted`.
+- Each object of `choice` is a box, with a `label` and an optional one-line `detail`. No box holds a `pro` or a `con`, and the card holds no `recommended` and no `predicted`.
 - No box is labelled `None of these` (in any case): the prints add that box last on every card. No label holds a dash with a space on each side, which the Inbox reads as the start of the detail, and no two boxes hold one label.
-- `--recommended-picks` is given once for each recommended label, and a card needs it: `None of these` alone when no box is recommended. `--predicted-picks` takes the labels you expect, in the same form. A pick that is no label, or `None of these` beside another label, is refused.
-- `--detail`, `--recommended-picks` and `--predicted-picks` on a question of another kind are refused. A refusal exits 1 and writes nothing.
+- `recommended_picks` is a list of the recommended labels, and a card needs it: `None of these` alone when no box is recommended. `predicted_picks` takes the labels you expect, in the same form. A pick that is no label, or `None of these` beside another label, is refused.
+- `detail`, `recommended_picks` and `predicted_picks` on a question of another kind are refused. A refusal exits 1 and writes nothing.
 - Ask the card with `context-send ask`, as the `:::question-multi` block, or in the form of `context-print cards --chat` with Plannotator off: the boxes lettered, then `None of these`, and the line that asks for letters or none.
 - Record the answer with `context-record answer <card id> --by owner --pick <label or letter> ... --quote "<the owner's words>"`, one `--pick` for each ticked box, or `--pick none` alone, or `--other` for words that tick nothing. The answer holds `picks` in the order of the boxes. A card needs no why, and the answer of a card from the Inbox holds the owner's note in `note`. `--choice` on a card, `--pick` on a question of one pick, `none` beside a box and a pick that names no box are refused.
 - Only an answer by the owner or a delegated answer (`--delegated --pick ...`) settles a card; an answer by the agent or by a rule is refused.
@@ -69,7 +69,7 @@ To look a claim up again, read the file as it is now and compare the new mark wi
 
 ## Nothing is deleted
 
-No record is deleted, and no answer is overwritten. A question that is asked again, for another answer or with a new option, is a new `question` with `replaces` naming the old one. A choice of your own that you change is a `decision` with `replaces`. Every new question and decision names its parent with `--opened-by`: the id of the record whose answer opened it, or of the `want` of the idea.
+No record is deleted, and no answer is overwritten. A question that is asked again, for another answer or with a new option, is a new `question` (an item with `replaces`) naming the old one. A choice of your own that you change is a `decision` with `replaces`. Every new question and decision names its parent (`opened_by` of an item of `context-send ask`, `--opened-by` of `context-record add decision`): the id of the record whose answer opened it, or of the `want` of the idea.
 
 ## A second look
 

@@ -15,19 +15,19 @@ The design of a change is settled in four levels, from the most abstract to the 
 - Ask the open decisions of a level only when no decision of a level above it is open. Among the questions that the frontier of the grill allows, the level that stands highest in the table goes first.
 - A level with no decision that needs the owner makes no stop. Settle its own choices yourself, each a `decision` written with `context-record add decision`, and go on to the next level with no question and no request for approval. The session stops for the owner at an open decision and at the plan gate, and nowhere else between two levels.
 - Ask a point of Program design (the file or package that holds a part, a type and its fields, a function signature, the call path) only as The topics of Program design below says.
-- In Slices and tests, read the `CUT.md` of the `idea-to-code:grilling` skill, cut the change into slices as it says, and record the cut as one record of the scope `slices`, with `--opened-by` the record whose answer opened it. Each slice takes its seam from the seam map, as The seam map below says.
+- In Slices and tests, read the `CUT.md` of the `idea-to-code:grilling` skill, cut the change into slices as it says, and record the cut as one record of the scope `slices`, with `--opened-by` (`opened_by` of an item) the record whose answer opened it. Each slice takes its seam from the seam map, as The seam map below says.
 
 ## The records of a level
 
-- Each `question` and each `decision` names the record whose answer opened it: run `context-record add question` and `context-record add decision` with `--opened-by <id>` of that record. A record that no answer opened names the `want` of the idea, with `--opened-by` its id.
-- Each record takes the scope of its level, the level that it is asked at: `--scope product`, `--scope architecture`, `--scope program-design` or `--scope slices`.
+- Each `question` and each `decision` names the record whose answer opened it: give an item of the file of `context-send ask` the field `opened_by`, and run `context-record add decision` with `--opened-by`, each with the id of that record. A record that no answer opened names the `want` of the idea, by its id.
+- Each record takes the scope of its level, the level that it is asked at: `product`, `architecture`, `program-design` or `slices`, as `scope` of an item of `context-send ask` or as `--scope` of `context-record add decision`.
 - A choice of the agent is a `decision` with its reason, and every decision of the agent can hold a doubt (The doubts below).
 
 ## A wrong decision of a level above
 
-- A level that finds a decision of a level above it wrong replaces that decision at its own level, never at the level where the flaw showed: write a `decision` or a `question` with `--replaces <id>` of the settled record, and ask the owner only when the replaced decision was an owner decision.
-- The replacing record takes the scope of the replaced decision, so a wrong decision of Architecture design that Program design finds gets a replacing record with `--scope architecture`.
-- The replacing record takes the parent of the replaced record, and `--opened-by` changes it only when another record opened the new decision.
+- A level that finds a decision of a level above it wrong replaces that decision at its own level, never at the level where the flaw showed: write a `decision` (`--replaces <id>`) or a `question` (an item with `replaces`) naming the settled record, and ask the owner only when the replaced decision was an owner decision.
+- The replacing record takes the scope of the replaced decision, so a wrong decision of Architecture design that Program design finds gets a replacing record with the scope `architecture`.
+- The replacing record takes the parent of the replaced record, and `opened_by` (`--opened-by`) changes it only when another record opened the new decision.
 - The grill goes on at the level of the replaced decision: settle that level again, and ask no question of a level above it.
 
 ## The second look
@@ -37,7 +37,7 @@ The design of a change is settled in four levels, from the most abstract to the 
 - Keep a marked decision with `context-record add status --about <decision id> --state kept --why "<one sentence>"`, or replace it with a `decision` that has `--replaces`: keep it when it still stands on the new answer, and replace it when it does not.
 - A kept decision asks the owner nothing.
 - A marked decision by a rule or a delegated one is kept in the same way: with a `status` `kept`, or replaced.
-- A marked answer of the owner is asked again as a `question` with `--replaces`, with the same options and the earlier answer as the recommendation.
+- A marked answer of the owner is asked again as a `question` (an item with `replaces`), with the same options and the earlier answer as the recommendation.
 - The session never keeps an answer of the owner by itself.
 - The write stage starts only when the owner has answered each marked answer of the owner.
 - When the owner gives the same answer again, the replacement marks nothing and no decision waits for a second look.
@@ -149,14 +149,14 @@ A card is one multi-choice question that ends a level: the ADR card for decision
 
 ### Both cards
 
-- Write each card with `context-record add question --kind multi` before you show it: `--phase idea`, the scope of its level, `--opened-by idea`, one `--choice` and one `--detail` for each box, and `--recommended-picks` once for each recommended label, or `None of these` alone. The record has the kind `multi` and stays open until the owner answers. The section A card of `skills/grilling/LEDGER.md` holds the rules.
+- Write each card as an item of the file of one `context-send ask --run <run folder> --file <JSON file>` call, which writes, sends and records the round: `"kind": "multi"`, the phase `idea` (the phase of the newest `started` event of the run), the scope of its level, `"opened_by"` the id of the `want` of the idea, one `choice` and one `detail` for each box, and `recommended_picks` with each recommended label, or `None of these` alone. The record has the kind `multi` and stays open until the owner answers. The section A card of `skills/grilling/LEDGER.md` holds the rules.
 - A card is an open decision of its level. Start no later level and no write stage while a card is open.
 - When a level ends with both cards, the two blocks go in one message. With `global.plannotator` on, send them together with `context-send ask`, as The question block of the `idea-to-code:inbox` skill says. With it off, put each card as one question in the chat, in the chat form that `context-send ask` prints: a letter for each box, and an answer of letters or of none.
 - After the owner answers, settle the card. `context-inbox read` settles a card that went to the Inbox. `context-record answer --pick` settles a card that the owner answered in the chat. The picks name the ticked boxes, and the captures hold what each tick led to, so the answer takes no `--leads-to`. The owner's note from the Inbox is kept in `note`, and a card needs no why.
 - Write one capture in `captures/` of the run folder for each ticked box, in the form that After a write in the domain-modeling skill gives: the entry of a term for the glossary, or a decision record in the template of the repo. An unticked box leaves no capture, and the checkout stays as it is.
 - In a repo that names a decision home and no `repo.adr_folder`, the capture of a ticked decision names the decision home as its target, in the form of that place.
 - A note of the owner that changes a word or a definition changes the capture. Use the changed word in each later question of the run.
-- When a later answer replaces an answer that an ADR card listed, delete the capture of the replaced decision when it has one, and send a new ADR card that lists only the replacing answer. Write it as a card of its own with `context-record add question --kind multi` and no `--replaces`, so the earlier card stays settled and keeps its ticks in the decisions file. Use `--replaces` only to ask the same card again as a whole, with the same boxes.
+- When a later answer replaces an answer that an ADR card listed, delete the capture of the replaced decision when it has one, and send a new ADR card that lists only the replacing answer. Write it as a card of its own, an item of `context-send ask` with `"kind": "multi"` and no `replaces`, so the earlier card stays settled and keeps its ticks in the decisions file. Use `replaces` only to ask the same card again as a whole, with the same boxes.
 - On a refine, a card lists only the answers and the terms of the levels that the refine settles again, and nothing that a card of the run listed before.
 
 ## Side work

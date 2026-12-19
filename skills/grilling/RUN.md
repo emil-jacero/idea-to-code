@@ -112,14 +112,14 @@ A **side step** is a research run or a prototype that a step command starts to s
 2. Create the folder with `mkdir`, with no `-p` on its last part, so that a name that exists fails. `<name>` is a short name of the side step in kebab-case.
    - Kept: `evidence/<nn>-<name>/` in the run folder until the write stage has moved the evidence, in the change folder after that. `<nn>` is the next free two-digit number of that `evidence/` folder, `01` in an empty one. When `mkdir` fails, take the next number.
    - Temporary: `scratch/<name>/` in the run folder.
-3. For a kept folder, write its path, relative to the folder that holds `evidence/` (`evidence/03-retry-backoff`), into the `--evidence` of the question or the decision that the side step settles, or into the `source` of the claim.
+3. For a kept folder, write its path, relative to the folder that holds `evidence/` (`evidence/03-retry-backoff`), into the `evidence` of the question (an item of `context-send ask`) or the `--evidence` of the decision that the side step settles, or into the `source` of the claim.
 4. Give the side step the full path of the folder in its brief.
 
 Done when the folder exists and the brief names its full path.
 
 The side step writes its files only into that folder. It writes no record of the log and commits nothing. When it reports, the session writes the finding into the log. Several side steps of one run can be at work at once, each in its own folder.
 
-When a later record cites a folder under `scratch/`, move that folder into `evidence/` under the next free number, as step 2 says for a kept folder, and write the new path into a later `claim` that names the old one, or into the `--evidence` of the record that cites it. A folder under `scratch/` that nothing cites stays in the run folder: the write stage moves only `evidence/`.
+When a later record cites a folder under `scratch/`, move that folder into `evidence/` under the next free number, as step 2 says for a kept folder, and write the new path into a later `claim` that names the old one, or into the `evidence` (`--evidence` of a command) of the record that cites it. A folder under `scratch/` that nothing cites stays in the run folder: the write stage moves only `evidence/`.
 
 ## The rename at the write stage
 

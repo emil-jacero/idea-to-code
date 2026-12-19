@@ -7,7 +7,8 @@
     context-send stage <stage name> --run <run folder> [--slice S<n>] [--file <text file>] [--print]
                      [--reply-to <message id>] [--attach <file>]... [--pull <ref>]...
     context-send say --run <run folder> --file <text file> [--print] [--reply-to <message id>]
-                     [--attach <file>]... [--pull <ref>]...
+                     [--attach <file>]... [--pull <ref>]... [--done <message id>/<key>]...
+                     [--supersedes <message id>/<key>]...
 
 ask writes one `question` record for each item of the file (a JSON list of objects with the fields of a
 `question` record), then sends every open question of the run that has no status `sent` as one message to
@@ -16,7 +17,8 @@ under the idempotency key that `context-print cards` gives for the same question
 writes one `status` `sent` with `<message id>/<key>` in `ref`. `--file -` reads standard input; with no
 `--file` it writes no question and sends what waits, and with nothing waiting it prints nothing.
 
-With `--intro-file` the text of that file stands in the body before the first block. A round is not sent, and
+With `--intro-file` the text of that file stands in the body before the first block; the words before the
+cards are not checked for a home path, the blocks are. A round is not sent, and
 no `status` `sent` is written, in three cases that exit 0: `global.plannotator` is off (the round is printed
 in the lettered chat form of `context-print cards --chat`, and a run with no thread is no refusal), the shell
 names no session (no CLAUDE_CODE_SESSION_ID), and `--print`. In the last two the body of the Inbox message
@@ -33,8 +35,10 @@ being the value of CLAUDE_CODE_SESSION_ID, which the command names on every call
 it as JSON on standard input.
 
 say sends the text of the file, unchanged, as the body of one message to the thread of the run (or to
-`--reply-to`), with each `--attach` and each `--pull`. It writes no record and carries no idempotency key,
-and prints one line: the word `say` and the message id. With `global.plannotator` off (a run with no thread
+`--reply-to`), with each `--attach` and each `--pull`. `--done <message id>/<key>` and `--supersedes <message id>/<key>`, each as
+often as needed, reach Plannotator as the lists `done` and `supersedes` of the message, in the order given;
+with neither option the message holds neither key, and only `say` takes them. It writes no record and
+carries no idempotency key, and prints one line: the word `say` and the message id. With `global.plannotator` off (a run with no thread
 is no refusal), with `--print`, or in a shell that names no session, it prints the text on standard output,
 calls no program and exits 0. A run with no thread and the switch on is refused with exit 1; a send that
 Plannotator refused or that could not run exits 1, with the words of the failure on standard error and
@@ -70,12 +74,17 @@ event and `done` from the `ended` event after it, else `todo`. From the first `s
 one step `Build: S<n>` for each slice of `design.md` takes the place of `Build`: `done` when every box of its
 section of `tasks.md` is ticked, else `doing` when the newest `stage` record names it, else `todo`. A list
 past twelve steps is folded, each fold only while the list still passes twelve: `Verify` and `Ship` into
-`Verify and ship`; the slices done in a row from the first into one step `Build: S<first> to S<last>` with
-the progress line `S<n> of <total> done · <done>/<all> tasks` in its note; the open slices furthest ahead
-into one last step of that form. The slice in work and the open slices next to it keep a step of their own. With no change folder, or a file of it that does not parse,
-the list holds the steps of the phases alone. A message that the command prints carries no checklist. When Plannotator refuses the list with an
-error that names `agent_session`, one line on standard error says that the checklist was refused, the
-message goes again with no list, and it counts as sent.
+`Verify and ship`; each run of two or more done slices in a row into one step `Build: S<first> to
+S<last>`, with the progress line `S<n> of <total> done · <done>/<all> tasks` in the note of the last such
+step; the open slices furthest ahead into one last step of that form. The slice in work and the open slice
+right after it keep a step of their own, and a list that still passes twelve after the three folds is built
+as it is. With no change folder, or a file of it that does not parse, the list holds the steps of the phases
+alone. A message that the command prints carries no checklist. When Plannotator refuses a message that
+carries the list with the code `validation_error` (its failure line is `<code>: <message>` on standard
+error), the message goes again with no list; when Plannotator takes that send, one line on standard error
+says that the checklist was refused and the message counts as sent; when it refuses that send too, the send
+has failed, with the error of the second call on standard error and no line on a refused checklist. A refusal
+with another code is not sent again.
 
 Exit 0 when the message was sent or nothing waited, 1 when the command refused or the send failed (an item
 that the checks refuse, a run with no thread, a send that Plannotator refused or that could not run), and 2
@@ -132,6 +141,9 @@ def _parser(word):
     parser.add_argument("--reply-to")
     parser.add_argument("--attach", action="append", default=[])
     parser.add_argument("--pull", action="append", default=[])
+    if word == "say":
+        parser.add_argument("--done", action="append", default=[])
+        parser.add_argument("--supersedes", action="append", default=[])
     return parser
 
 
@@ -288,27 +300,37 @@ def _slice_name(first, last):
 
 def _fold(entries, progress):
     """Fold the entries `[first, last, status, note]` of the slices until the list, with the `fixed` steps
-    of the phases around it, holds no more than twelve steps, each fold only while it is over: the done
-    slices in a row from the first, then the open slices furthest ahead. The slice in work and the open
-    slices next to it keep a step of their own. `progress["line"](last)` gives the note of the step of the done slices."""
+    of the phases around it, holds no more than twelve steps, each fold only while it is over: each run of
+    two or more done slices in a row, wherever it stands, then the open slices furthest ahead. The slice in
+    work and the open slice right after it keep a step of their own. `progress["line"](last)` gives the
+    note of the last step of done slices."""
     entries = [list(e) for e in entries]
 
-    def merge(start, stop, status, note=None):
-        entries[start:stop] = [[entries[start][0], entries[stop - 1][1], status, note]]
+    def merge(start, stop, status):
+        entries[start:stop] = [[entries[start][0], entries[stop - 1][1], status, None]]
 
     def over():
         return len(entries) + progress["fixed"] - LIMIT_OF_STEPS
 
-    if over() > 0:
-        done = 0
-        while done < len(entries) and entries[done][2] == "done":
-            done += 1
-        if done > 1:
-            merge(0, done, "done", progress["line"](entries[done - 1][1]))
-    if over() > 0:  # the open slices furthest ahead, never the slice in work
+    last_merged, at = None, 0
+    while at < len(entries) and over() > 0:
+        stop = at
+        while stop < len(entries) and entries[stop][2] == "done":
+            stop += 1
+        if stop - at > 1:
+            merge(at, stop, "done")
+            last_merged = entries[at]
+            at += 1
+        else:
+            at = max(stop, at + 1)
+    if last_merged is not None:
+        last_merged[3] = progress["line"](last_merged[1])
+    if over() > 0:  # the open slices furthest ahead, never the slice in work or the open slice after it
         tail = len(entries)
         while tail > 0 and entries[tail - 1][2] == "todo":
             tail -= 1
+        if tail > 0 and entries[tail - 1][2] == "doing":
+            tail += 1
         take = min(over() + 1, len(entries) - tail)
         if take > 1:
             merge(len(entries) - take, len(entries), "todo")
@@ -364,19 +386,28 @@ def _checklist(run, records):
     return steps
 
 
+def _code_of(why):
+    """The code of a failure line `<code>: <message>`, or None."""
+    first = why.splitlines()[0] if why else ""
+    return first.split(":", 1)[0].strip() if ":" in first else None
+
+
 def _send(command, message, run):
     """Run the program with `inbox call --session <session> send_message -` and the message, with the
-    checklist of the run as its list `steps`, on standard input. Plannotator files a list of steps under an
-    agent session that it knows; when it refuses the list for that reason, one line on standard error says
-    so and the message goes again with no list, since the checklist never stops a message. Returns
-    `(result, None)` or `(None, why)`."""
+    checklist of the run as its list `steps`, on standard input. The checklist never stops a message: when
+    Plannotator refuses the message with the code `validation_error`, the message goes again with no list;
+    when that send is taken, one line on standard error says that the checklist was refused and the message
+    counts as sent; when it is refused too, the send has failed with the error of the second call. A refusal
+    with another code is not sent again. Returns `(result, None)` or `(None, why)`."""
     message = dict(message, steps=_checklist(run, context_core.read(run)[0]))
     result, why = _call(command, "send_message", message)
-    if why and "agent_session" in why:
-        print("the checklist was refused by Plannotator (%s); the message goes with no checklist"
-              % why.splitlines()[0], file=sys.stderr)
+    if why and _code_of(why) == "validation_error":
+        refusal = why.splitlines()[0]
         message.pop("steps")
         result, why = _call(command, "send_message", message)
+        if not why:
+            print("the checklist was refused by Plannotator (%s); the message goes with no checklist"
+                  % refusal, file=sys.stderr)
     return result, why
 
 
@@ -475,7 +506,7 @@ def ask(args):
     chat = "\n".join(context_cards.render_chat_card(q) for q in waiting)
     body = "%s\n\n%s" % (intro, cards) if intro else cards
     key = context_cards.round_key(waiting)
-    if context_core.holds_home_path(body) or context_core.holds_home_path(chat):
+    if context_core.holds_home_path(cards) or context_core.holds_home_path(chat):
         print("the message would hold a home path", file=sys.stderr)
         return 1
     if not switch_on:
@@ -539,6 +570,10 @@ def say(args):
         message["attachments"] = list(args.attach)
     if args.pull:
         message["pulls"] = list(args.pull)
+    if args.done:
+        message["done"] = list(args.done)
+    if args.supersedes:
+        message["supersedes"] = list(args.supersedes)
     result, why = _send(_program(), message, run)
     if why:
         print(why, file=sys.stderr)
