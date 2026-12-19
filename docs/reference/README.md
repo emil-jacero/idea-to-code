@@ -439,7 +439,8 @@ stands among the stages of its phase. An opener stops nothing: the session goes 
 act and waits for no answer to it. The stages that have an opener are Product design, Architecture
 design, Program design and Slices and tests of the Idea phase, Intake of the build, Mechanical
 checks of verify (so that each pass of verify opens), and Final review of Ship. Every other stage
-only writes its record.
+sends no message: it writes its record and updates the checklist of the thread, as the next section
+says.
 
 #### The checklist of the thread
 
