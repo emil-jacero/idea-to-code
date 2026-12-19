@@ -20,7 +20,10 @@ writes one `status` `sent` with `<message id>/<key>` in `ref`. `--file -` reads 
 Each item holds `tests`, an object with the keys `new`, `shape`, `weight` and `fork`, each `yes` or `no`, and `topic`
 for a yes for `new`. A round with an item that the checks of a question refuse (an item with no `tests` among them)
 exits 1 before it writes or sends, with `item <n>:` and the test and part on standard error. A question with a yes goes
-out as a section above its block (`context_cards.render_card`).
+out as a section above its block (`context_cards.render_card`). An item may also hold `shows_file` (the path of a
+file of one fenced block, kept as `shows` with no path; a path that names no file exits 2), `cost`, and `leads` on
+each choice. The round goes out as one message: the sections first, then the heading `### Quick questions` with the
+other blocks (`context_cards.render_round`).
 
 With `--intro-file` the text of that file stands in the body before the first block; the words before the
 cards are not checked for a home path, the blocks are. A round is not sent, and
@@ -188,6 +191,29 @@ def _items(path):
     if not isinstance(items, list) or not all(isinstance(i, dict) for i in items):
         return None, "%s is no JSON list of objects" % path
     return items, None
+
+
+def _read_shows_files(items):
+    """The items with each `shows_file` replaced by `shows`, the fenced block of the file with its fence (the
+    record keeps no path): `(items, None, 0)`; `(None, why, 2)` for a file that cannot be read, and
+    `(None, why, 1)` for a file that does not hold one fenced block, each naming its item."""
+    found = []
+    for number, item in enumerate(items, 1):
+        item = dict(item)
+        if "shows_file" in item:
+            path = item.pop("shows_file")
+            if not isinstance(path, str) or not path:
+                return None, "item %d: shows_file must be the path of a file" % number, 1
+            try:
+                block, problem = context_core.shows_from_file(path)
+            except (OSError, UnicodeDecodeError) as error:
+                return None, "item %d: cannot read %s: %s" % (
+                    number, path, getattr(error, "strerror", None) or error), 2
+            if problem:
+                return None, "item %d: %s" % (number, problem), 1
+            item["shows"] = block
+        found.append(item)
+    return found, None, 0
 
 
 def _open_keys(records):
@@ -485,6 +511,10 @@ def ask(args):
         intro, why = _intro(args.intro_file)
         if why:
             return wrong(why)
+    items, why, code = _read_shows_files(items)
+    if why:
+        print(why, file=sys.stderr)
+        return code
     problems = _problems(run, items)
     if problems:
         print("\n".join(problems), file=sys.stderr)
@@ -508,8 +538,8 @@ def ask(args):
     waiting = context_cards.unsent_questions(records)
     if not waiting:
         return 0
-    cards = "\n".join(context_cards.render_card(q) for q in waiting)
-    chat = "\n".join(context_cards.render_chat_card(q) for q in waiting)
+    cards = context_cards.render_round(waiting)
+    chat = context_cards.render_round(waiting, chat=True)
     body = "%s\n\n%s" % (intro, cards) if intro else cards
     key = context_cards.round_key(waiting)
     if context_core.holds_home_path(cards) or context_core.holds_home_path(chat):
@@ -534,7 +564,8 @@ def ask(args):
         return 1
     held = context_core.read(run)[0]
     statuses, unnamed = [], 0
-    for question, card in zip(waiting, _card_ids(result, waiting)):
+    shown = context_cards.in_round_order(waiting)  # the cards stand in the order of the body, sections first
+    for question, card in zip(shown, _card_ids(result, shown)):
         if context_cards.sent_ref(held, question["id"]) is not None:
             continue
         if card is None:

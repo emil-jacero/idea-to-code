@@ -44,7 +44,7 @@ The one home of the rules on Plannotator. Every other skill points here where it
 - All questions of a round that can be asked now go in one Inbox message, one block each, and a question that waits on running work goes in a later message.
 - Each choice has a plain label with no letter in it.
 - A block opens with a background of one to three sentences in plain English for a reader who has seen nothing.
-- A question holds the answers of the four tests `new`, `shape`, `weight` and `fork`, each `yes` or `no`, as `tests` of an item of `context-send ask` (`--test <key>=<yes|no>` of `context-record add question`). A `yes` for `new` needs its part `topic` (`--topic`); a question with a yes goes out as a section above its block, with the heading of its first line and the paragraph `What this is about.`; the command writes both.
+- A question holds the answers of the four tests `new`, `shape`, `weight` and `fork`, each `yes` or `no`, as `tests` of an item of `context-send ask` (`--test <key>=<yes|no>` of `context-record add question`). A `yes` for `new` needs its part `topic` (`--topic`); a question with a yes goes out as a section above its block, with the heading of its first line and one part for each yes (`topic`, `shows_file`, `cost`, `leads` on each choice); the questions with four answers of no stand together after the sections under `Quick questions`; the command writes both.
 - Under each choice stands a `Pros:` line and a `Cons:` line.
 - After the choices stand a `Recommended: <label>` line and a `Why:` line.
 - A `Stakes:` line follows, with one `Stopped:` line and one `Holds up:` line.

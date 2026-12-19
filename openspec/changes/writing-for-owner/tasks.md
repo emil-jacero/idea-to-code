@@ -12,12 +12,12 @@
 
 ## 2. Every part of a question
 
-- [ ] 2.1 Add tests in `maintainer/test_context_record.py` for the scenarios A test or an answer that does not exist is refused, A part whose test is no is refused, A shows file with no fenced block is refused, A shows file that does not exist, A yes for fork on a card is refused, and The options of add question take the four tests
-- [ ] 2.2 Add tests in `maintainer/test_context_print.py` for the scenarios The cards print gives the section of an explained question, Quick questions stand together under one heading, A round of quick questions alone has no heading, and The chat form of an explained question
-- [ ] 2.3 Add tests in `maintainer/test_context_send.py` for the scenarios An item names its shows file, An item whose shows file does not exist, Each yes adds its part to the section, and The sections come first and the quick questions together
-- [ ] 2.4 Add the parts `shows`, `cost` and `leads` to the type file with their refusals, the options `--shows-file`, `--cost` and `--leads` to `context-record add question`, and the fields `shows_file`, `cost` and `leads` to an item of `context-send ask`
-- [ ] 2.5 Build the whole section in the module of the cards print: the shown block, the paragraph on what a wrong pick costs and the list of what each choice leads to, in the order of the tests; the heading `Quick questions` above the plain cards of a round that holds a section; and the same parts in the chat form
-- [ ] 2.6 Extend the sections of `add` and of `ask` in `skills/context/REFERENCE.md` with every option, every field of an item and every refusal, and with the form of a section
+- [x] 2.1 Add tests in `maintainer/test_context_record.py` for the scenarios A test or an answer that does not exist is refused, A part whose test is no is refused, A shows file with no fenced block is refused, A shows file that does not exist, A yes for fork on a card is refused, and The options of add question take the four tests
+- [x] 2.2 Add tests in `maintainer/test_context_print.py` for the scenarios The cards print gives the section of an explained question, Quick questions stand together under one heading, A round of quick questions alone has no heading, and The chat form of an explained question
+- [x] 2.3 Add tests in `maintainer/test_context_send.py` for the scenarios An item names its shows file, An item whose shows file does not exist, Each yes adds its part to the section, and The sections come first and the quick questions together
+- [x] 2.4 Add the parts `shows`, `cost` and `leads` to the type file with their refusals, the options `--shows-file`, `--cost` and `--leads` to `context-record add question`, and the fields `shows_file`, `cost` and `leads` to an item of `context-send ask`
+- [x] 2.5 Build the whole section in the module of the cards print: the shown block, the paragraph on what a wrong pick costs and the list of what each choice leads to, in the order of the tests; the heading `Quick questions` above the plain cards of a round that holds a section; and the same parts in the chat form
+- [x] 2.6 Extend the sections of `add` and of `ask` in `skills/context/REFERENCE.md` with every option, every field of an item and every refusal, and with the form of a section
 
 ## 3. The new skill in the list of skills
 

@@ -31,6 +31,8 @@ fields:
       con:
         type: string
         not_when: {kind: multi}
+      leads:
+        type: string
   tests:
     type: answers
     keys: [new, shape, weight, fork]
@@ -38,6 +40,11 @@ fields:
     required_from: 3
     parts: {new: topic, shape: shows, weight: cost, fork: leads}
   topic:
+    type: string
+  shows:
+    type: string
+    one_fenced_block: true
+  cost:
     type: string
   recommended:
     type: string

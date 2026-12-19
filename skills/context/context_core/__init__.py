@@ -339,12 +339,12 @@ def _parts_problems(field, body):
         else:
             held = bool(body.get(part))
             whole = held
-        if answer == "yes" and not whole:
+        if answer == "yes" and part == "leads" and body.get("kind") in ("multi", "text"):
+            problems.append("the test %s is yes only on a question of one pick: the kind %s has no choice that "
+                            "leads to different work" % (key, body["kind"]))
+        elif answer == "yes" and not whole:
             problems.append("the test %s is yes and needs its part %s%s" % (
                 key, part, " on each choice" if part == "leads" else ""))
-        elif answer == "yes" and part == "leads" and body.get("kind") in ("multi", "text"):
-            problems.append("the test %s is yes only on a question of one pick, not of the kind %s" % (
-                key, body["kind"]))
         elif answer != "yes" and held:
             problems.append("the part %s is set and the test %s is not yes" % (part, key))
     return problems
@@ -369,7 +369,43 @@ def _value_problems(name, field, value, body=None):
     allowed = field.get("allowed")
     if allowed and value not in [str(item) for item in allowed]:
         return ["%s %r is not one of %s" % (name, value, ", ".join(str(item) for item in allowed))]
+    if field.get("one_fenced_block") and len(fenced_blocks(value)) != 1:
+        return ["%s must hold one fenced block" % name]
     return []
+
+
+def fenced_blocks(text):
+    """The fenced blocks of a text, each as its lines from the opening fence to the closing fence, with the
+    fence. A fence is a line of three or more backticks or tildes (up to three spaces before it); it closes at
+    a line of the same character, at least as long, and with nothing after it. A block that never closes runs
+    to the end of the text."""
+    blocks, current, mark = [], None, None
+    for line in str(text).split("\n"):
+        stripped = line.strip()
+        if current is None:
+            opening = re.match(r" {0,3}(`{3,}|~{3,})", line)
+            if opening:
+                current, mark = [line.rstrip()], opening.group(1)
+        else:
+            current.append(line.rstrip())
+            if stripped and set(stripped) == {mark[0]} and len(stripped) >= len(mark):
+                blocks.append("\n".join(current))
+                current = None
+    if current is not None:
+        blocks.append("\n".join(current))
+    return blocks
+
+
+def shows_from_file(path):
+    """The part `shows` that a file gives: `(block, None)` for a file of exactly one fenced block, with the
+    fence, `(None, problem)` for a file with no block or with more than one. Raises OSError for a file that
+    cannot be read (the callers exit 2)."""
+    with open(path, encoding="utf-8") as handle:
+        text = handle.read()
+    blocks = fenced_blocks(text)
+    if len(blocks) != 1:
+        return None, "the shows file %s must hold one fenced block; it holds %d" % (os.path.basename(path), len(blocks))
+    return blocks[0], None
 
 
 def _document_names(config_key, section):

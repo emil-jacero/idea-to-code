@@ -96,11 +96,15 @@ def render_multi_chat_card(question):
     return "\n".join(lines) + "\n"
 
 
+QUICK_HEADING = "### Quick questions"
+
+
 def render_section(question):
     """The words above the block of an explained question, or an empty string for a question with no yes.
 
-    The heading is the first line of the question, then the paragraph on what the question is about, which
-    stands only when the test `new` is yes."""
+    The heading is the first line of the question; then one part for each test that is yes, in the order `new`,
+    `shape`, `weight`, `fork`: what the question is about, the fenced block of `shows`, what a wrong pick costs,
+    and one line for each choice on what it leads to."""
     b = body_of(question)
     tests = b.get("tests")
     if not isinstance(tests, dict) or "yes" not in tests.values():
@@ -108,12 +112,43 @@ def render_section(question):
     lines = ["### %s" % one_line(str(b.get("ask") or "").strip().split("\n")[0]), ""]
     if tests.get("new") == "yes" and one_line(b.get("topic")):
         lines += ["**What this is about.** %s" % one_line(b["topic"]), ""]
+    if tests.get("shape") == "yes" and str(b.get("shows") or "").strip():
+        lines += [str(b["shows"]).strip("\n"), ""]
+    if tests.get("weight") == "yes" and one_line(b.get("cost")):
+        lines += ["**What a wrong pick costs.** %s" % one_line(b["cost"]), ""]
+    if tests.get("fork") == "yes":
+        leads = [c for c in choices_of(question) if one_line(c.get("leads"))]
+        if leads:
+            lines += ["**What each choice leads to.**", ""]
+            lines += ["- **%s:** %s" % (one_line(c["label"]), one_line(c["leads"])) for c in leads]
+            lines.append("")
     return "\n".join(lines) + "\n"
 
 
 def render_card(question):
     """One question of a round: its section, when it has a yes, then its block."""
     return render_section(question) + render_block(question)
+
+
+def in_round_order(questions):
+    """The questions of a round in the order of its body: the explained questions first, then the quick ones, each
+    group in the order of the log."""
+    explained = [q for q in questions if render_section(q)]
+    return explained + [q for q in questions if not render_section(q)]
+
+
+def render_round(questions, chat=False):
+    """The body of a round: the section and card of each explained question, then, when a section stands, the
+    heading `### Quick questions` with the blocks of the quick questions. With `chat` each block is in the
+    lettered chat form. A round of quick questions alone has no heading."""
+    card = render_chat_card if chat else render_block
+    explained = [q for q in questions if render_section(q)]
+    quick = [q for q in questions if not render_section(q)]
+    parts = [render_section(q) + card(q) for q in explained]
+    if quick:
+        blocks = "\n".join(card(q) for q in quick)
+        parts.append("%s\n\n%s" % (QUICK_HEADING, blocks) if explained else blocks)
+    return "\n".join(parts)
 
 
 def render_block(question):

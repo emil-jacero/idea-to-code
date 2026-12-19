@@ -60,6 +60,11 @@ meaning). It is refused, exit 1 with nothing written, with fewer than the four a
 named), a yes with no part, and a part whose test is not yes; the parts are named `topic`, `shows`, `cost`, `leads`.
 `check` names no fault for a question of an older version of the type file, which holds no answer.
 
+The other parts: `--shows-file <file>` (the part of `shape`: a file that holds one fenced block, which the record keeps
+with its fence and no path; a file with no block or two exits 1, a path that names no file exits 2), `--cost <text>` (the
+part of `weight`) and `--leads <text>` after a `--choice` (the part of `fork`, on each choice). `fork` is yes only on a
+question of one pick: the kinds `multi` and `text` are refused for it.
+
 A question whose normalized first line equals that of an open question of the run is refused.
 Prints the new id. Exit 0 done, 1 refused, 2 a wrong call or a missing folder.
 """
@@ -123,6 +128,19 @@ def add(argv):
                 return wrong("%s needs a value" % option)
             key, _, answer = rest[i + 1].partition("=")
             body.setdefault("tests", {})[key] = answer  # a key or an answer that does not exist is refused
+            i += 2
+            continue
+        if name == "shows_file" and "shows" in fields:
+            if i + 1 >= len(rest):
+                return wrong("%s needs a value" % option)
+            try:
+                block, problem = context_core.shows_from_file(rest[i + 1])
+            except (OSError, UnicodeDecodeError) as error:
+                return wrong("cannot read %s: %s" % (rest[i + 1], getattr(error, "strerror", None) or error))
+            if problem:
+                print(problem, file=sys.stderr)
+                return 1
+            body["shows"] = block  # the block only: the record keeps no path of the file
             i += 2
             continue
         if name in ("run", "phase", "by", "source", "about", "body_file") or name in fields \

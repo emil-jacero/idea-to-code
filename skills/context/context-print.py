@@ -447,7 +447,7 @@ def cards(run, chat):
     waiting = context_cards.unsent_questions(records)
     if not waiting:
         return 0
-    text = "\n".join((context_cards.render_chat_card if chat else context_cards.render_card)(q) for q in waiting)
+    text = context_cards.render_round(waiting, chat)
     if refuse_home_path(text):
         return 1
     sys.stdout.write(text)
