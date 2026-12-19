@@ -1,0 +1,896 @@
+idea: "How the flow generates the guided review of a built change: how it is structured and how it is drawn, with the important additions and changes first and the less important things, such as docs and tests, last."
+idea_history: []
+claims:
+  - id: "c1"
+    claim: "Guess: the note above a guided review draws a mermaid block and an html block, as the body of an ordinary message does."
+    mark: "open"
+    source: "evidence/05-form-rounds"
+    read_at: "facfa64"
+  - id: "c2"
+    claim: "Guess: the overview text of a guide shows Markdown tables and headings, and draws no Mermaid block."
+    mark: false
+    source: "evidence/05-form-rounds"
+    read_at: "facfa64"
+  - id: "c3"
+    claim: "Guess: the owner can put a comment on the overview and on a chapter text of a guided review, not only on lines of the diff."
+    mark: "open"
+    source: "evidence/05-form-rounds"
+    read_at: "facfa64"
+  - id: "c4"
+    claim: "Plannotator allows at most 10 chapters in a guided review, a file path stands in one chapter only, a chapter takes one Mermaid diagram, and a note sits inside one hunk."
+    mark: true
+    source: "evidence/03-outside-tools"
+    read_at: "e710afd"
+  - id: "c5"
+    claim: "A patch with one diff for each part of the build, each under its own path prefix, makes each prefixed path a file of its own, so a chapter can hold files of several parts, and a file of one part can stand in another chapter than the rest of that part."
+    mark: true
+    source: "evidence/02-ship-tryout"
+    read_at: "e710afd"
+  - id: "c6"
+    claim: "Inside a chapter Plannotator shows the files by kind in the order code, docs, test, generated; every Markdown file is docs, so a skill text of this repo stands under docs."
+    mark: true
+    source: "evidence/01-plannotator-file-kinds"
+    read_at: "e710afd"
+  - id: "c7"
+    claim: "In the debt skill change the parts of the build add 3,082 lines: 2,522 in tests, 361 in code, 146 in skill text and 53 in documentation; 10 of its 23 files were changed by more than one part."
+    mark: true
+    source: "evidence/04-debt-skill-case"
+    read_at: "e710afd"
+  - id: "c8"
+    claim: "The plan of a change holds what can rank its parts by machine: the critical behaviours, the least-confident choices and the decisions that the build changed in decisions.md, and the public names on the interface sheet of design.md."
+    mark: true
+    source: "skills/grilling/LEDGER.md:121"
+    read_at: "facfa64"
+  - id: "c9"
+    claim: "The writer of the result-gate guide gets no brief and no rule for its chapters today."
+    mark: true
+    source: "skills/owner-gate/SKILL.md:43"
+    read_at: "facfa64"
+  - id: "c10"
+    claim: "In the try-out of 10 December the session corrected 8 sentences of the guide writer against the patch before the send, and a function that several parts changed showed in two chapters."
+    mark: true
+    source: "evidence/02-ship-tryout"
+    read_at: "e710afd"
+  - id: "c11"
+    claim: "The repo holds no table that tells a product text from a documentation text, so only the path tells a skill text from a reference document."
+    mark: true
+    source: "examples/i2c.yaml:1"
+    read_at: "e710afd"
+  - id: "c12"
+    claim: "In the overview text and a chapter text, Plannotator draws headings, bullet lists, bold, code spans and a WARNING callout, and draws no table, no numbered list and no Mermaid block."
+    mark: true
+    source: "evidence/05-form-rounds"
+    read_at: "facfa64"
+  - id: "c13"
+    claim: "In a chapter, Plannotator shows the chapter text above the diagram and uses a dark theme, so a light fill reads as a marked box."
+    mark: true
+    source: "evidence/05-form-rounds"
+    read_at: "facfa64"
+  - id: "c14"
+    claim: "The result gate today is one guided review of the whole diff, written by a fresh sub-agent with no brief for its chapters."
+    mark: true
+    source: "skills/owner-gate/SKILL.md:43"
+    read_at: "facfa64"
+  - id: "c15"
+    claim: "The spec ship-phase holds the requirement 'The final review is the first stage of Ship' that this change modifies."
+    mark: true
+    source: "openspec/specs/ship-phase/spec.md:54"
+    read_at: "facfa64"
+  - id: "c16"
+    claim: "The spec ship-phase holds the requirement 'The record of the result gate names the approved commit' that this change modifies."
+    mark: true
+    source: "openspec/specs/ship-phase/spec.md:178"
+    read_at: "facfa64"
+  - id: "c17"
+    claim: "The spec ship-phase holds the requirement 'A change after a review brings a review of the new commits' that this change modifies."
+    mark: true
+    source: "openspec/specs/ship-phase/spec.md:212"
+    read_at: "facfa64"
+critical: []
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-16T08:05:24Z"
+    question: "What comes first and what comes last in a guided review of a built change?"
+    background: "The owner decided on 10 December that the final review holds one chapter for each slice in the order of the build, with the tests of a slice in its chapter. Plannotator's own method orders chapters by importance."
+    options:
+      a: "The important additions and changes first, and the less important things, such as docs and tests, last"
+      b: "The order of the build, each slice with its tests"
+    pros:
+      a: "A reader can stop early and has seen what matters"
+      b: "The review follows the story of the build"
+    cons:
+      a: "The tests of a slice stand apart from its code"
+      b: "The reader passes every test before the next piece of code"
+    recommended: "a"
+    reason: "The owner's words on 16 December."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The last chapters of a guided review hold the tests, the documentation and the plan"
+    answer:
+      choice: "a"
+      text: null
+      why: "The owner's words: \"The begining of a review should contain the important additions or changes and the end of the review should contain the less important things like Docs and Tests\""
+      by: "owner"
+      rule: null
+      at: "2026-12-16T08:05:24Z"
+    thoughts: "Said in the thread of the Ship phase on 2026-12-16, with the order to open a thread of its own for how a guided review is generated: how to structure it and how to visualize it."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q2"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-16T08:05:24Z"
+    question: "Which shape does a guided review of a built change take?"
+    background: "A guided review shows a built change in up to ten chapters. You said that the important additions and changes come first, and docs and tests last. In the debt skill change, 2,522 of the 3,082 added lines are tests, and Plannotator lets a file of any slice stand in any chapter."
+    options:
+      a: "Slices in order of importance, each with its tests"
+      b: "Code and skill text first, slice by slice in order of importance, then the tests, then the documentation"
+      c: "By behaviour, each file once as it stands at the end"
+    pros:
+      a: "A slice reads whole: its code with the tests that prove it"
+      b: "The first chapters hold only what the change adds, about 500 lines in the debt skill change, and you can stop before the tests"
+      c: "No file shows twice, and each file shows as it will merge"
+    cons:
+      a: "Each chapter still ends with about 500 lines of tests before the next piece of code, so the tests are not at the end"
+      b: "The tests of a slice stand far from its code, so each code chapter has to name its tests"
+      c: "It drops the chapter for each slice that you decided on 10 December, and a comment on a line no longer names the slice that wrote it"
+    recommended: "b"
+    reason: "It is the only shape that follows your rule in full and keeps a chapter for each slice. My judgement, from the numbers of the debt skill change."
+    stakes: "The form of the final review of every change"
+    stopped: null
+    holds_up: "the try-out in this thread"
+    predicted_answer: "b"
+    predicted_outcome: "The try-out sends a guided review whose last three chapters are the tests, the documentation and the plan"
+    answer:
+      choice: "other"
+      text: "None of the three as asked. After seven rounds of mock reviews the owner settled: slices in the order of the build with the critical mark in the title, code and skill text first, then what verify changed, the plan and the records; the tests and the docs each in a guided review of their own; the gate passes when all three are approved. The whole form is evidence/05-form-rounds/the-form.md."
+      why: "The owner shaped the form in rounds 1 to 7 and approved round 7 in its three parts on 2026-12-17."
+      by: "owner"
+      rule: null
+      at: "2026-12-17T14:55:54Z"
+    thoughts: null
+    evidence: "evidence/05-form-rounds"
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9YY5RAEEP980EZ4MGWK8CER"
+      key: "q-01468b88"
+  - id: "q3"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-17T14:56:47Z"
+    question: "Which of the three reviews does Ship send when a change has no file of that kind?"
+    options:
+      a: "Only the reviews whose patch holds a file; the gate waits for those"
+      b: "All three, an empty one with a line that says so"
+    cons:
+      b: "An empty review costs the owner an Approve that says nothing"
+    recommended: "a"
+    reason: "A review with no file has nothing to approve, and the gate rule counts the reviews that were sent."
+    predicted_answer: null
+    predicted_outcome: "A change with no doc change gets two reviews"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T14:56:47Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q4"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-17T14:56:47Z"
+    question: "What does the final review show with Plannotator off?"
+    options:
+      a: "The chat summary in the order of the code overview: where the risk is, what differs from the plan, what is open, then the chapters of the three reviews"
+      b: "The chat summary as today"
+    cons:
+      b: "It drops the order that the owner settled in the rounds"
+    recommended: "a"
+    reason: "The four sections that the owner chose are the content of the review, whatever shows it."
+    predicted_answer: null
+    predicted_outcome: "One summary in the chat, with the same four sections"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T14:56:47Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q5"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-17T14:56:47Z"
+    question: "Which writing rules of the rounds hold in each of the three reviews?"
+    options:
+      a: "All of them: title form, one-line intent, no table, no numbered list, no Mermaid in a text, chapters named and never numbered, the shared map with tags, legend and its explanation"
+      b: "Only in the code review"
+    cons:
+      b: "The test and docs reviews were approved with the same rules"
+    recommended: "a"
+    reason: "The owner approved the test and docs reviews of round 7 with these rules in place."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T14:56:47Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q6"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-17T14:56:58Z"
+    question: "How are the reviews after your first verdict cut: a review after feedback, and a review of commits made after an approval?"
+    background: "Today both are one guided review of only what changed since the review you saw. With three reviews, a fix after your comment on the code review may also change a test or a doc."
+    options:
+      a: "Cut them the same way: a code, a test and a docs review of what changed, each sent only when it holds a file"
+      b: "One review of what changed, all kinds together"
+    pros:
+      a: "Each change lands in the review you know for it, with the same form"
+      b: "One message per fix, which reads fast for a small fix"
+    cons:
+      a: "A small fix can bring two or three short reviews"
+      b: "Tests and docs come back mixed with code, which the rounds moved apart"
+    recommended: "a"
+    reason: "It keeps your rule that tests and docs stand apart from code, and an empty review is never sent."
+    stakes: "Every review after the first verdict of a change"
+    stopped: null
+    holds_up: "the plan of the guided review"
+    predicted_answer: "a"
+    predicted_outcome: "The review after feedback is cut into up to three reviews"
+    answer:
+      choice: "a"
+      text: null
+      why: "The owner took the recommendation, with a note: the message that sends the review must make it extremely clear what it is (the note was cut off after 'if it is')."
+      by: "owner"
+      rule: null
+      at: "2026-12-17T15:05:55Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01MA283VG7CDNGP9GAW5SBY7DW"
+      key: "q-879113d5"
+  - id: "q7"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-17T14:56:58Z"
+    question: "Do the writing rules of the rounds also hold for the guided review of the plan gate?"
+    background: "The plan gate shows the plan as one guided review that the session writes. Plannotator draws no table and no numbered list there either, and its chapters are numbered today. The split into three reviews is for a built change only."
+    options:
+      a: "Yes: the Markdown rules, the title form, the one-line intent and chapters named, not numbered"
+      b: "No: the plan gate stays as it is"
+    pros:
+      a: "One set of rules for every guided review, and no broken tables at the plan gate"
+      b: "A smaller change"
+    cons:
+      a: "The plan gate's writer changes too, so this change touches one more skill"
+      b: "The plan gate keeps tables that Plannotator shows as raw pipes"
+    recommended: "a"
+    reason: "The rendering faults of round 3 hold for any guided review, and the plan gate overview opens with sections that invite tables."
+    stakes: "The scope of this change"
+    stopped: null
+    holds_up: "the plan of the guided review"
+    predicted_answer: "a"
+    predicted_outcome: "The plan gate follows the same writing rules"
+    answer:
+      choice: "a"
+      text: null
+      why: "The owner took the recommendation, with a note on the chapters of the plan gate: one chapter for the proposal and the design first, the proposal first, then the specs split by slice; the owner asked for critique."
+      by: "owner"
+      rule: null
+      at: "2026-12-17T15:05:56Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01MA283VG7CDNGP9GAW5SBY7DW"
+      key: "q-119bc969"
+  - id: "q8"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-17T14:57:06Z"
+    question: "How does the flow tell which files go to the docs review, in any repo?"
+    background: "Test files are already named by the repo's test file patterns in i2c.yaml. For docs there is no such list. Plannotator calls every Markdown file docs, but in this repo a skill text is product code. In the rounds, I sorted the files by hand."
+    options:
+      a: "The files that the plan's Docs section names, plus each file that only the docs commits of the build changed"
+      b: "A new key in i2c.yaml with path patterns of the docs, like the test file patterns"
+      c: "Plannotator's own rule (Markdown files and docs folders), with no exception for skill text"
+    pros:
+      a: "No new key: each plan already lists its doc files, and the docs pass commits them"
+      b: "One clear list per repo, set once at setup"
+      c: "Nothing to write or set up"
+    cons:
+      a: "A doc file that the plan forgot and a code commit changed lands in the code review"
+      b: "A new key raises the config version, with a migration step for every repo"
+      c: "In this repo every skill text would land in the docs review, which your rounds put in the code review"
+    recommended: "a"
+    reason: "It needs no new key, and the plan and the docs commits already say which files are docs. A missed file lands in the code review, which is the safe side."
+    stakes: "Which review each file of every change lands in"
+    stopped: null
+    holds_up: "the plan of the guided review"
+    predicted_answer: "a"
+    predicted_outcome: "The split reads the plan's Docs section and the docs commits"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: It needs no new key, and the plan and the docs commits already say which files are docs. A missed file lands in the code review, which is the safe side."
+      by: "owner"
+      rule: null
+      at: "2026-12-17T15:05:56Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01MA283VG7CDNGP9GAW5SBY7DW"
+      key: "q-2fba65c0"
+  - id: "q9"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-17T15:05:56Z"
+    question: "Which chapters does the guided review of the plan gate hold?"
+    background: "You asked for the proposal and the design first, then the specs split by slice. Plannotator shows a file in one chapter only, and a spec file holds the requirements of several slices, so a spec cannot be cut by slice. The overview of the plan gate already opens with the least-confident choices and the critical behaviours."
+    options:
+      a: "Proposal and design first (the proposal on top), then one chapter for each spec file, in the order of the first slice that delivers it, each naming the slice of each requirement; then decisions; then tasks and the ledger last"
+      b: "Proposal and design first, then one chapter for all the specs, whose text lists the requirements slice by slice; then decisions; then tasks and the ledger last"
+    pros:
+      a: "Each spec gets its own chapter and its own text, ordered like the build"
+      b: "Fewer chapters, and the slice list reads in one place"
+    cons:
+      a: "A change with many spec files uses many chapters"
+      b: "One long chapter with every spec file in it"
+    recommended: "a"
+    reason: "It is the nearest to a split by slice that Plannotator allows, and the chapter text still names the slice of each requirement."
+    stakes: "The form of the plan gate of every change"
+    stopped: null
+    holds_up: "the plan of the guided review"
+    predicted_answer: "a"
+    predicted_outcome: "The plan gate shows the specs per file, in slice order"
+    answer:
+      choice: "a"
+      text: null
+      why: "The owner took the recommendation, with a note: split the specs by their containing folder, not by file, so by concern (one chapter per capability folder under specs/)."
+      by: "owner"
+      rule: null
+      at: "2026-12-17T15:17:17Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01MA28M5R21DCPRVTF5980T5BK"
+      key: "q-9722b3b7"
+  - id: "q10"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q6"
+    replaces: null
+    asked: "2026-12-17T15:06:10Z"
+    question: "What must the message beside each review say about what the review is?"
+    options:
+      a: "Its first line names, in bold, which of the three reviews it is (code, tests or docs), whether it is the first review, a review after feedback or a review of commits after an approval, the commits it covers, and which earlier review it replaces"
+      b: "Only the title of the guide says it"
+    cons:
+      b: "The owner asked that the message make it extremely clear"
+    recommended: "a"
+    reason: "The owner's note on the cut of later reviews: the message must make it extremely clear what the review is. The note was cut off, so this is my reading of it."
+    predicted_answer: null
+    predicted_outcome: "Each review message opens with one bold line that says what it is"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T15:06:10Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q11"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-17T15:18:03Z"
+    question: "Which parts does the change have?"
+    options:
+      a: "Five parts: the review cut (a command of the ship tool that cuts the built change into its parts and writes the code, test and docs patches), the guide check (a command of the ship tool that checks a guide and its message against its patch and the writing rules), the brief of the guide writer (a file of the owner-gate skill that holds the form), the text of the gates (owner-gate, ship and inbox skills: three reviews, three verdicts, the plan gate's chapters and rules), and the reference docs"
+      b: "The same without the two commands: the writer cuts the patches and checks its guide by hand from the brief"
+    cons:
+      b: "In the rounds every guide needed a script for the cut and a check before the send; a writer by hand misplaces files and breaks the Markdown rules"
+    recommended: "a"
+    reason: "Rounds 1 to 7 ran on a cut script and a check script; both are mechanical and testable, and the writer keeps only the text."
+    predicted_answer: null
+    predicted_outcome: "Two new commands in skills/slice-build/ship.py and a new brief in skills/owner-gate/"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T15:18:03Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q12"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-17T15:18:04Z"
+    question: "How does the review cut find the parts of a built change?"
+    options:
+      a: "From the commits after the plan gate: a tests commit with the trailer Tests-For: S<n> and the code commit after it make slice S<n>, a commit with Text-Only: S<n> makes S<n>, the docs commit after the last slice makes the docs pass, and the commits between two report commits after the build report make one fix round; a commit that changes only the change folder joins no part"
+      b: "From the list of commits in build-report.md"
+    cons:
+      b: "The report is prose written by the session; a parser of it breaks on a change of wording"
+    recommended: "a"
+    reason: "The trailers are written by the build with a fixed form and checked at each commit, so they are the stable record of the parts."
+    predicted_answer: null
+    predicted_outcome: "The cut needs no new trailer"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T15:18:04Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A fix round with no report commit before the next one, or a build that stopped and resumed, would merge two rounds into one part or cut a slice in two."
+    observed: null
+  - id: "q13"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q8"
+    replaces: null
+    asked: "2026-12-17T15:18:04Z"
+    question: "How does the review cut sort a file into the code, test and docs patch?"
+    options:
+      a: "Tests: a path that matches repo.commands.test_files of i2c.yaml; docs: a path that the Docs section of design.md names in a code span, or that only docs commits of the build changed; code: every other path; the change folder goes into the code patch with no prefix"
+      b: "Plannotator's own kinds"
+    cons:
+      b: "It puts skill text in docs, against the rounds"
+    recommended: "a"
+    reason: "The owner's answer on the docs review, and the test file patterns the repo already keeps."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T15:18:04Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "The code spans of the Docs section also hold search words that are no paths, so only spans that name a changed file may count, and a doc named in prose without a code span is missed."
+    observed: null
+  - id: "q14"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q6"
+    replaces: null
+    asked: "2026-12-17T15:18:05Z"
+    question: "How does gates.json record the verdicts of up to three reviews?"
+    options:
+      a: "The result record gains a list approved, with the kinds (code, tests, docs) that the owner approved at the head that the reviews showed; the outcome reviewed and the commit are written only when every review that was sent is approved at that head"
+      b: "Three result records, one per review"
+    cons:
+      b: "ship.py and the push check read one result record today; three records change every reader"
+    recommended: "a"
+    reason: "The readers of the outcome and the commit keep working as they are, and a session that starts again sees which reviews still wait."
+    predicted_answer: null
+    predicted_outcome: "ship.py keeps its reads; the record holds approved while the gate waits"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T15:18:05Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q15"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-17T15:18:05Z"
+    question: "Who writes the three guides?"
+    options:
+      a: "One fresh sub-agent per review, at the size medium, all three started together, each with the brief and its own patch; the session sends the three in the order code, tests, docs after the guide check passes"
+      b: "One sub-agent writes all three"
+    cons:
+      b: "Three guides in one context: the rounds took one writer about six minutes per review"
+    recommended: "a"
+    reason: "The three reviews are apart by design, and three writers run at once."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T15:18:05Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q16"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-17T15:18:17Z"
+    question: "Test seam of the review cut: where do its tests go?"
+    options:
+      a: "The command line of the ship tool, run as a process on a temporary git repo with a built change, as maintainer/test_ship_tool.py does"
+    cons: null
+    recommended: "a"
+    reason: "The repo tests the ship tool at its command line only, with a real git repo and no stand-in."
+    predicted_answer: null
+    predicted_outcome: "Catches: the parts, the prefixes, the sort into three patches, the since cut. Misses: what the writer makes of them."
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T15:18:17Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q17"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-17T15:18:18Z"
+    question: "Test seam of the guide check: where do its tests go?"
+    options:
+      a: "The command line of the ship tool, run as a process with a patch, a guide and a message body in a temporary folder"
+    cons: null
+    recommended: "a"
+    reason: "The same seam as the other commands of the ship tool."
+    predicted_answer: null
+    predicted_outcome: "Catches: a file placed twice or not at all, a note outside a hunk, a table, a numbered list or a Mermaid block in a text, a chapter named by number, a long intent, a title without the thread, a message without its kind. Misses: whether the text is true."
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T15:18:18Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q18"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-17T15:18:18Z"
+    question: "Test seam of the brief and the text of the gates: where do their tests go?"
+    options:
+      a: "Not proven by a test: they are skill text, which the suite does not test by its words; verify's readers read them, and the guide check proves the form of what a writer sends"
+    cons: null
+    recommended: "a"
+    reason: "The rule of the repo for skill text, as in every change before."
+    predicted_answer: null
+    predicted_outcome: "The three verdicts, the order of the sends and the plan gate's chapters rest on readers"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T15:18:18Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q19"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-17T15:18:19Z"
+    question: "Gap: which answers of the owner does no seam catch?"
+    options:
+      a: "Not proven by a test: that the gate passes only when every review sent is approved, the order code, tests, docs, the plan gate's chapter layout, and the later reviews cut the same way; the session carries them out from skill text. The guide check catches the kind on the first line of the message and the writing rules."
+    cons: null
+    recommended: "a"
+    reason: "These are steps of the session written in skill text; no tool decides them."
+    predicted_answer: null
+    predicted_outcome: "decisions.md lists them under Not proven by a test"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T15:18:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q20"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q16"
+    replaces: null
+    asked: "2026-12-17T15:18:46Z"
+    question: "What is the interface of the review cut?"
+    options:
+      a: "ship.py review --base <branch> --change <name> --out <folder> [--since <commit>]: writes code.patch, tests.patch and docs.patch into the folder, each only when it holds a file, and parts.json with each part (prefix, name, first and last commit, files with their kind and line counts); prints one line per patch written, review: <kind> <n> files; exit 0 when it wrote at least one patch, exit 1 when there is nothing to review, exit 2 on a refusal (no change folder, no commit with a slice trailer, a --since that is no ancestor of the head, an --out inside the repo, a name that git could read as an option) with one line on standard error that starts with ship:"
+    cons: null
+    recommended: "a"
+    reason: "It follows the other commands of the ship tool: one line per result, exit 2 for a refusal with a ship: line."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T15:18:46Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q21"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q12"
+    replaces: null
+    asked: "2026-12-17T15:18:46Z"
+    question: "Where does the first part start, and what does the change folder chapter show?"
+    options:
+      a: "The parts start after the parent of the first commit that carries Tests-For: S1 or Text-Only: S1; the change folder diff runs from that parent to the head, with no prefix, in the code patch; with --since, both start at the given commit"
+      b: "From a plan gate commit that gates.json would have to record"
+    cons:
+      b: "gates.json records no commit of the plan gate today"
+    recommended: "a"
+    reason: "The first slice commit marks the end of the plan by the build's own rule, so no new record is needed."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T15:18:46Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q22"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q17"
+    replaces: null
+    asked: "2026-12-17T15:18:47Z"
+    question: "What is the interface of the guide check?"
+    options:
+      a: "ship.py guide-check --patch <file> --guide <file> --body <file> --kind code|tests|docs|plan --thread <name>: prints one line per fault, guide: <fault>, and exits 1 on a fault, 0 with none, 2 when a file cannot be read or the guide is no JSON; faults: a file of the patch placed in no chapter or twice, a file that the patch lacks, a note outside one hunk, more than 10 chapters, a table, a numbered list or a fenced block in the overview or a chapter text, the word chapter followed by a number, an intent of more than one line, a title that does not start with the thread name and a colon, a first line of the body that does not name its kind in bold, a diagram without a Legend box, and at the kind code an overview outside 200 to 400 words or without its four headings"
+    cons: null
+    recommended: "a"
+    reason: "Each fault is one that a round showed or a rule the owner set; the check runs before every send."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T15:18:47Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A check of 200 to 400 words and four headings may refuse a good overview of a tiny change, and the writer would pad it to pass."
+    observed: null
+  - id: "q23"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-17T15:18:47Z"
+    question: "Where do the new files and texts stand?"
+    options:
+      a: "The two commands in skills/slice-build/ship.py; the brief of the writer in skills/owner-gate/REVIEW.md, read by each writer and by the session at the plan gate; the gate text in skills/owner-gate/SKILL.md, skills/ship/SKILL.md and skills/inbox/SKILL.md; the tests in maintainer/test_ship_review.py and maintainer/test_ship_guide_check.py"
+    cons: null
+    recommended: "a"
+    reason: "The ship tool already holds the commands of Ship, and the owner-gate skill holds the gates; the tests follow the names of the repo."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T15:18:47Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q24"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-17T15:19:07Z"
+    question: "How is the change cut into slices?"
+    options:
+      a: "Six slices: S1 the review cut of the slices of a built change into code and test patches with the change folder (tracer bullet: git history to patch files through the command line); S2 the docs pass and the fix rounds as parts, the docs patch by the Docs section and the docs-only commits, and --since; S3 the guide check of the placement (each file once, notes in one hunk, at most 10 chapters); S4 the guide check of the writing rules (no table, numbered list or fence in a text, no chapter number, one-line intent, title form, the kind on the first line of the body, a legend in each diagram, the overview of the code review); S5 the brief of the writer, text only; S6 the gates in skill text (three reviews and their order, the approved list of the result record, later reviews cut the same way, the plan gate's chapters and rules, the message that names its kind), text only"
+    cons: null
+    recommended: "a"
+    reason: "S1 crosses the one code layer end to end with the least behaviour; each later slice adds one capability; the text slices follow the tools they name."
+    predicted_answer: null
+    predicted_outcome: "Four slices with tests, two text-only slices, then the docs pass"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-17T15:19:07Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
