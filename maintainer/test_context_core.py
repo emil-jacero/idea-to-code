@@ -1096,6 +1096,49 @@ class NewestStageTest(StageCommandBase):
         self.assertNotIn("Facts", done.stdout)
 
 
+# Fix round 3 after verify (F84): the replay of the core gives the stage of a run. Expected values come from
+# the block The stage record of the interface sheet: the state that `context_core.replay(records)` returns
+# holds the list `stages`, the ids of the `stage` records in log order; the record of the last id is the
+# stage of the run; a log with no `stage` record gives an empty list.
+# Assumption: the record of an id is found in the records that `context_core.read` gives, as the state
+# holds ids and no records.
+class ReplayedStagesTest(StageCommandBase):
+    def setUp(self):
+        super().setUp()
+        import context_core
+        self.core = context_core
+
+    def replayed(self, records):
+        self.write_log(records)
+        read, problems = self.core.read(self.run_dir)
+        self.assertEqual(problems, [])
+        return read, self.core.replay(read)
+
+    def test_the_replay_lists_the_stage_records_and_the_last_is_the_stage_of_the_run(self):
+        # Scenario: The newest stage is the stage of the run
+        # Fails when: the replayed state holds no list `stages`, or the list does not hold the ids of the
+        # `stage` records `Facts` and then `Product design` in log order, so the last id is not the record of
+        # the stage `Product design`.
+        read, state = self.replayed([
+            envelope("r-aaaaaaaaaaab", "2026-03-01T10:00:00Z", "none", "event", {"kind": "started", "step": "idea"}),
+            envelope("r-aaaaaaaaaaac", "2026-03-01T10:01:00Z", "idea", "stage", {"name": "Facts"}),
+            envelope("r-aaaaaaaaaaad", "2026-03-01T10:02:00Z", "idea", "stage", {"name": "Product design"}),
+        ])
+        stages = getattr(state, "stages", None)
+        self.assertEqual(stages, ["r-aaaaaaaaaaac", "r-aaaaaaaaaaad"])
+        by_id = {record["id"]: record for record in read}
+        self.assertEqual(by_id[stages[-1]]["body"]["name"], "Product design")
+
+    def test_the_replay_of_a_log_with_no_stage_record_gives_an_empty_list_of_stages(self):
+        # Scenario: The newest stage is the stage of the run
+        # Fails when: the replay of a log that holds no `stage` record gives no list `stages`, or a list that
+        # is not empty, in place of an empty list.
+        _, state = self.replayed([
+            envelope("r-aaaaaaaaaaab", "2026-03-01T10:00:00Z", "none", "event", {"kind": "started", "step": "idea"}),
+        ])
+        self.assertEqual(getattr(state, "stages", None), [])
+
+
 class StageIsNoEventTest(StageCommandBase):
     def setUp(self):
         super().setUp()

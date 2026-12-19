@@ -112,6 +112,12 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 **Doubt:** A build that runs its slices out of order can still hold more than twelve steps after the three folds; its messages then go out with no checklist.
 
+### How does the replay of the core give the stage of a run?
+
+> The type file of the stage holds a replay rule of the kind open that fills the list stages, and each reader takes the last record of it
+
+**Doubt:** The kind is named open, and a stage record is never closed; a reader of the type file may look for what closes it.
+
 ## Changed in the build
 
 ### What are the parts of change 1, the change message-tool?
@@ -931,6 +937,7 @@ The context tool printed this file from the log. Do not edit it: the next print 
 | How does a session close the open item of a gate, now that the command sends its messages? | The word say takes the two fields as options | owner |
 | What does context-send do when it cannot send? | With the switch off or no session it prints and exits 0; a failed send prints the chat form, names the cause and exits 1 | agent |
 | What is the checklist that the command builds? | One step for each phase, and in the build one step for each slice, from the log and the task file | agent |
+| How does the replay of the core give the stage of a run? | The type file of the stage holds a replay rule of the kind open that fills the list stages, and each reader takes the last record of it | agent |
 
 ### How does design.md refer to the summaries?
 
@@ -1171,6 +1178,19 @@ The context tool printed this file from the log. Do not edit it: the next print 
 **Not chosen:**
 
 - The session passes the steps: The session would type the list at every send, which is the cost that the command removes.
+
+---
+
+### How does the replay of the core give the stage of a run?
+
+> The type file of the stage holds a replay rule of the kind open that fills the list stages, and each reader takes the last record of it
+
+**Why:** The third pass of verify found that the plan names a replay rule for the stage and that the code has none: the resume print and the send command each search the log for the last stage record. A rule of the kind open with nothing that closes a record puts each stage record into a list in log order, so the core needs no new code, and both readers read one place.
+
+**Not chosen:**
+
+- A new kind of replay rule that keeps the newest record of a type: A new kind of rule in the core, with its checks, its reference text and its tests, for what an existing kind gives.
+- No replay rule: the plan is reworded to say that each reader takes the last stage record of the log: The design, a spec scenario and a decision record that the owner ticked all name the replay; two readers would keep two copies of the same search.
 
 ## Slices and tests
 

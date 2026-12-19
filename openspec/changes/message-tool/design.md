@@ -128,11 +128,11 @@ What a caller must know:
 
 - The fields are `name` (required), `slice` and `session`. The phase is that of the envelope, as for every record.
 - The type file holds the stage names of each phase. A record whose phase does not hold its name is refused with exit 1, as every refusal of `context-record add`.
-- The stage of a run is its newest `stage` record. A run with none has no stage, and the resume print then holds no line of a stage.
+- The stage of a run is its newest `stage` record. The replay of the core gives it: the state holds the list `stages`, the ids of the `stage` records in log order, and the record of the last id is the stage of the run. The resume print and the send command read the stage from that list. A run with none has an empty list and no stage, and the resume print then holds no line of a stage.
 - A `stage` record is no `event`. Nothing that reads the newest event of a run changes.
 - The stage names are those of the reference docs, and one test holds the two lists together.
 
-What the part hides: the rule of the type file that ties a name to a phase, which is a rule of a general kind and no code for this type, and the replay rule that gives the newest stage.
+What the part hides: the rule of the type file that ties a name to a phase, which is a rule of a general kind and no code for this type, and the replay rule that fills the list `stages`, a rule of the kind `open` that the core holds already, with nothing that closes a record.
 
 ### The Inbox reader
 
