@@ -6,7 +6,7 @@
 `context-print cards` SHALL print a question that holds at least one yes among its four tests as a section: a heading with the first line of the question, then one part for each yes in the order `new`, `shape`, `weight`, `fork`, then the block of the question. The parts SHALL be, in that order: what the question is about, the fenced block of `shows`, what a wrong pick costs, and one line for each choice on what it leads to.
 
 #### Scenario: The cards print gives the section of an explained question
-- **WHEN** the run holds one open question with `new` and `fork` as `yes`, an `about` text and a `leads` text on each of its two choices
+- **WHEN** the run holds one open question with `new` and `fork` as `yes`, an `topic` text and a `leads` text on each of its two choices
 - **THEN** the output holds a heading with the first line of the question, a paragraph that opens with the bold words `What this is about.`, a list under the bold line `What each choice leads to.` with two lines, and then the `:::question` block, in that order
 - **AND** the output holds no paragraph on what a wrong pick costs and no other fenced block
 

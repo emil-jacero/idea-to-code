@@ -59,6 +59,7 @@ See `decisions.md`.
 
 - [An agent answers four times no to save work] → The file on questions of the new skill says what each test asks, with a case from this run in which a plain card named three things that the thread had not shown. No test catches a dishonest answer.
 - [A card is withdrawn while the owner still wants to answer it] → The command withdraws a card only for a question that the log holds as answered from outside the Inbox, as dropped or as replaced, and writes a `withdrawn` status so that it happens once. The behaviour is marked as critical.
+- [The part of the test `new` cannot carry the name `about`] → The record command has the option `--about` on every record, which links a record to other records and keeps its name. The part is the field `topic` and the option `--topic`.
 - [Every caller of `context-send ask` and of `context-record add question` must give the four answers] → Both commands name the missing test on standard error. The slices that add the checks change the skills that name the commands in the same slice. A question that a log already holds is read as before.
 - [The card of a question that was answered in the chat reads "No longer applies" and not "answered"] → Plannotator shows a card as answered only from words that the owner wrote in the thread. The message that withdraws the card is the next message of the run, which follows the answer.
 - [The list of an opener holds terse lines] → Each line holds the first line of the question, which a session writes in plain words for the owner. Past twelve lines the list goes into an attached file.
@@ -85,15 +86,15 @@ Settled at Program design.
 
 The names that a caller uses:
 
-- `context-record add question` takes `--test <key>=<yes|no>` four times, with the keys `new`, `shape`, `weight` and `fork`; `--about <text>`; `--shows-file <file>`; `--cost <text>`; and `--leads <text>` after a `--choice`.
-- An item of the file of `context-send ask` holds `tests`, an object with the four keys, each `yes` or `no`; `about`; `shows_file`; `cost`; and `leads` in an object of `choice`.
-- The record holds `tests`, `about`, `shows` (the fenced block of the file, with its fence), `cost`, and `leads` on a choice. It holds no path of the shows file.
+- `context-record add question` takes `--test <key>=<yes|no>` four times, with the keys `new`, `shape`, `weight` and `fork`; `--topic <text>`; `--shows-file <file>`; `--cost <text>`; and `--leads <text>` after a `--choice`.
+- An item of the file of `context-send ask` holds `tests`, an object with the four keys, each `yes` or `no`; `topic`; `shows_file`; `cost`; and `leads` in an object of `choice`.
+- The record holds `tests`, `topic`, `shows` (the fenced block of the file, with its fence), `cost`, and `leads` on a choice. It holds no path of the shows file.
 - The status of a question takes one more state, `withdrawn`.
 
 What a caller must know:
 
 - All four answers are required, in both commands. A question with fewer, and a key or an answer that does not exist, is refused with exit 1.
-- Each yes needs its part: `about` for `new`, the shows file for `shape`, `cost` for `weight`, and `leads` on every choice for `fork`. A yes with no part, and a part whose test is no, is refused with exit 1.
+- Each yes needs its part: `topic` for `new`, the shows file for `shape`, `cost` for `weight`, and `leads` on every choice for `fork`. A yes with no part, and a part whose test is no, is refused with exit 1.
 - The shows file holds exactly one fenced block and nothing that the check reads beside it. A file with no block or with two is refused with exit 1. A path that names no file exits 2.
 - `fork` is `yes` only on a question of one pick. On a question of the kind `multi` or `text` it is refused with exit 1.
 - A refusal writes nothing, and names the test and the part on standard error. `context-send ask` names the item first, as `item <n>:`, and sends nothing.
@@ -112,7 +113,7 @@ What a caller must know:
   ````text
   ### <first line of the question>
 
-  **What this is about.** <about>
+  **What this is about.** <topic>
 
   ```mermaid
   <the shown block>
@@ -189,7 +190,7 @@ Settled at Slices and tests.
 
 ### New
 
-- The four tests of a question, the part of each, the options `--test`, `--about`, `--shows-file`, `--cost` and `--leads`, the fields of an item of a round and each refusal: `skills/context/REFERENCE.md`, in the sections of `add` and of `ask`.
+- The four tests of a question, the part of each, the options `--test`, `--topic`, `--shows-file`, `--cost` and `--leads`, the fields of an item of a round and each refusal: `skills/context/REFERENCE.md`, in the sections of `add` and of `ask`.
 - The list of what the level before settled in an opener, with the attached file past twelve lines: `skills/context/REFERENCE.md`, in the section of `stage`.
 - The checklist of a run that is cut into parts: `skills/context/REFERENCE.md`, in the section of the checklist.
 - The state `withdrawn` of a question, the list `supersedes` of a send and the `Replaces:` line: `skills/context/REFERENCE.md`, in the sections of the question record and of the send command.

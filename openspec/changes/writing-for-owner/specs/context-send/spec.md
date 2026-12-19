@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: ask asks the four tests of each item
-`context-send ask` SHALL take, in each item of its file, the answers of the four tests as `tests`, an object with the keys `new`, `shape`, `weight` and `fork`, and the parts as `about`, `shows_file` (the path of a file that holds one fenced block), `cost`, and `leads` on each choice. It SHALL refuse a round with an item that the checks of a question refuse, an item with no `tests` among them, before it writes or sends, and SHALL name the item and the test on standard error.
+`context-send ask` SHALL take, in each item of its file, the answers of the four tests as `tests`, an object with the keys `new`, `shape`, `weight` and `fork`, and the parts as `topic`, `shows_file` (the path of a file that holds one fenced block), `cost`, and `leads` on each choice. It SHALL refuse a round with an item that the checks of a question refuse, an item with no `tests` among them, before it writes or sends, and SHALL name the item and the test on standard error.
 
 #### Scenario: An item with no answers is refused
 - **WHEN** a session runs `ask --file round.json` and the second item of the file holds no `tests`
@@ -21,12 +21,12 @@
 `context-send ask` SHALL send each question of the round in the form that `context-print cards` gives: a question with at least one yes as a section above its card, and the questions with four answers of `no` together under the heading `Quick questions`, after the sections. A round SHALL stay one message under one key, with the words of `--intro-file` first.
 
 #### Scenario: A question with one yes goes out as a section
-- **WHEN** a session runs `ask` with one item that answers the four tests, `new` as `yes`, with an `about` text
-- **THEN** Plannotator received one message whose body holds a heading with the first line of the question, a paragraph that opens with the bold words `What this is about.` and holds the `about` text, and then the `:::question` block
+- **WHEN** a session runs `ask` with one item that answers the four tests, `new` as `yes`, with an `topic` text
+- **THEN** Plannotator received one message whose body holds a heading with the first line of the question, a paragraph that opens with the bold words `What this is about.` and holds the `topic` text, and then the `:::question` block
 - **AND** the log holds the question and one `status` `sent` for it
 
 #### Scenario: Each yes adds its part to the section
-- **WHEN** a session runs `ask` with one item with four answers of `yes`, an `about` text, a shows file of one fenced block, a `cost` text and a `leads` text on each choice
+- **WHEN** a session runs `ask` with one item with four answers of `yes`, an `topic` text, a shows file of one fenced block, a `cost` text and a `leads` text on each choice
 - **THEN** the body of the message holds, above the card and in this order, the paragraph on what the question is about, the fenced block, the paragraph on what a wrong pick costs, and one line for each choice on what it leads to
 
 #### Scenario: The sections come first and the quick questions together

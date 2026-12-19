@@ -3,11 +3,11 @@
 ## ADDED Requirements
 
 ### Requirement: A question takes the four tests and a part for each yes
-`add question` SHALL take the answers of the four tests `new`, `shape`, `weight` and `fork`, each `yes` or `no`, and one part for each yes: `about` for `new`, `shows` for `shape`, `cost` for `weight`, and `leads` on each choice for `fork`. It SHALL refuse, with exit 1 and nothing written, a question with fewer than the four answers, a yes with no part, and a part whose test is not yes, and SHALL name the test and the part on standard error.
+`add question` SHALL take the answers of the four tests `new`, `shape`, `weight` and `fork`, each `yes` or `no`, and one part for each yes: `topic` for `new`, `shows` for `shape`, `cost` for `weight`, and `leads` on each choice for `fork`. It SHALL refuse, with exit 1 and nothing written, a question with fewer than the four answers, a yes with no part, and a part whose test is not yes, and SHALL name the test and the part on standard error.
 
 #### Scenario: A yes with its part is written
-- **WHEN** a session adds a question with the four answers, `new` as `yes` and the three others as `no`, and an `about` text
-- **THEN** the exit code is 0 and the body of the record holds the four answers and the `about` text
+- **WHEN** a session adds a question with the four answers, `new` as `yes` and the three others as `no`, and an `topic` text
+- **THEN** the exit code is 0 and the body of the record holds the four answers and the `topic` text
 
 #### Scenario: A yes with no part is refused
 - **WHEN** a session adds a question with the four answers, `weight` as `yes`, and no `cost`
@@ -38,8 +38,8 @@
 - **THEN** the exit code is 1, the log is unchanged, and standard error says that the kind has no choice that leads to different work
 
 #### Scenario: The options of add question take the four tests
-- **WHEN** a session runs `add question` with `--test new=yes --test shape=yes --test weight=yes --test fork=yes`, `--about`, `--shows-file` with a file of one fenced block, `--cost`, and `--leads` after each of its two `--choice` options
-- **THEN** the exit code is 0, and the body holds the four answers, the `about` text, the fenced block of the file as `shows`, the `cost` text, and a `leads` text on each choice
+- **WHEN** a session runs `add question` with `--test new=yes --test shape=yes --test weight=yes --test fork=yes`, `--topic`, `--shows-file` with a file of one fenced block, `--cost`, and `--leads` after each of its two `--choice` options
+- **THEN** the exit code is 0, and the body holds the four answers, the `topic` text, the fenced block of the file as `shows`, the `cost` text, and a `leads` text on each choice
 
 #### Scenario: A question from before the change passes the check
 - **WHEN** `context-record check` runs on a log whose questions were written before the change and hold no answer of a test

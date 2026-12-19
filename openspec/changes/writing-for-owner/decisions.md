@@ -112,12 +112,6 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 **Doubt:** The kind is named open, and a stage record is never closed; a reader of the type file may look for what closes it.
 
-### What does a caller of the question tool add for the four tests?
-
-> An item of the file of context-send ask holds tests, an object with the four keys new, shape, weight and fork, each yes or no, and one part for each yes: about (a text) for new, shows_file (the path of a file with one fenced block, kept in the record as shows) for shape, cost (a text) for weight, and leads on each choice for fork. context-record add question takes the same as --test <key>=<yes|no> four times, --about, --shows-file, --cost, and --leads after a --choice. Both refuse, with exit 1 and nothing written: a question with fewer than the four answers or another key or value, a yes with no part, a part whose test is no, a file of shows that holds no fenced block or more than one, and a yes for fork on a card or on a text question, which have no choice to lead from. Each refusal names the test in words and the part that is missing. A question from before the change holds no answers and still passes the check of a log
-
-**Doubt:** Every new question needs four answers, also a quick one in a fix round, and an agent may answer four no's to save the work; no test sees that.
-
 ### What does the opener of a design level say on what the level before settled?
 
 > At Architecture design, Program design, and Slices and tests the command adds two parts between the diagram and the text of --file: the heading Settled at <level before> with one line for each decision and each answered question of the scope of that level, written since the newest stage record Intake of the Idea phase (the first line of the question, then the pick or the answer), or the sentence that nothing new was settled there; and one fixed sentence on what this level settles. Past twelve lines the body holds the count, and the command writes the whole list to a file of the run folder and attaches it. With the switch off it prints the same parts and the text of --file under the line of the stage names. Product design, and the openers of build, verify and Ship, stay as they are
@@ -147,6 +141,12 @@ The context tool printed this file from the log. Do not edit it: the next print 
 > Only a question that a session writes with context-record add question or with context-send ask. The cards that context-print batch builds from the suggestions of the capture hook, and a question that the converter writes from an old ledger, hold no answers and print as plain cards
 
 **Doubt:** The batch card of a suggestion is the card that the owner could not follow in this run. It stays a plain card here, and the change build-verify-reports or a later change must give it its context.
+
+### What does a caller of the question tool add for the four tests?
+
+> An item of the file of context-send ask holds tests, an object with the four keys new, shape, weight and fork, each yes or no, and one part for each yes: topic (a text) for new, shows_file (the path of a file with one fenced block, kept in the record as shows) for shape, cost (a text) for weight, and leads on each choice for fork. context-record add question takes the same as --test <key>=<yes|no> four times, --topic, --shows-file, --cost, and --leads after a --choice. Both refuse, with exit 1 and nothing written: a question with fewer than the four answers or another key or value, a yes with no part, a part whose test is no, a file of shows that holds no fenced block or more than one, and a yes for fork on a card or on a text question, which have no choice to lead from. Each refusal names the test in words and the part that is missing. A question from before the change holds no answers and still passes the check of a log
+
+**Doubt:** Every new question needs four answers, also a quick one in a fix round, and an agent may answer four no's to save the work; no test sees that.
 
 ## Changed in the build
 
@@ -1067,7 +1067,6 @@ The context tool printed this file from the log. Do not edit it: the next print 
 | What does context-send do when it cannot send? | With the switch off or no session it prints and exits 0; a failed send prints the chat form, names the cause and exits 1 | agent |
 | What is the checklist that the command builds? | One step for each phase, and in the build one step for each slice, from the log and the task file | agent |
 | How does the replay of the core give the stage of a run? | The type file of the stage holds a replay rule of the kind open that fills the list stages, and each reader takes the last record of it | agent |
-| What does a caller of the question tool add for the four tests? | An item of the file of context-send ask holds tests, an object with the four keys new, shape, weight and fork, each yes or no, and one part for each yes: about (a text) for new, shows_file (the path of a file with one fenced block, kept in the record as shows) for shape, cost (a text) for weight, and leads on each choice for fork. context-record add question takes the same as --test <key>=<yes\|no> four times, --about, --shows-file, --cost, and --leads after a --choice. Both refuse, with exit 1 and nothing written: a question with fewer than the four answers or another key or value, a yes with no part, a part whose test is no, a file of shows that holds no fenced block or more than one, and a yes for fork on a card or on a text question, which have no choice to lead from. Each refusal names the test in words and the part that is missing. A question from before the change holds no answers and still passes the check of a log | agent |
 | What does a round look like with explained questions and quick questions? | A question with at least one yes prints as a section: a heading with the question, then What this is about, the shown block, What a wrong pick costs and What each choice leads to (one line for each choice), each only when its test is yes, then the card of the question as today. The message of a round holds the words of --intro-file, then the sections in the order of the log, then the heading Quick questions with the cards of the questions with four no's; a round of quick questions alone has no heading and reads as today. The cards print and the chat form hold the same parts in the same order, and the key of a round does not change | agent |
 | What does the opener of a design level say on what the level before settled? | At Architecture design, Program design, and Slices and tests the command adds two parts between the diagram and the text of --file: the heading Settled at <level before> with one line for each decision and each answered question of the scope of that level, written since the newest stage record Intake of the Idea phase (the first line of the question, then the pick or the answer), or the sentence that nothing new was settled there; and one fixed sentence on what this level settles. Past twelve lines the body holds the count, and the command writes the whole list to a file of the run folder and attaches it. With the switch off it prints the same parts and the text of --file under the line of the stage names. Product design, and the openers of build, verify and Ship, stay as they are | agent |
 | How does the send command withdraw a card, and how does it do so only once? | Every message that the command sends names in its list supersedes the card of each question of the run that holds a status sent with a card of the thread, is settled by an answer that did not come from the Inbox or is dropped, and holds no status withdrawn. After a send that Plannotator took, the command writes one status withdrawn for each, which is a new state of the question type. A question that replaces an open question of the run holds a Replaces line with the card of that question in its block, the replaced question gets its status withdrawn, and the first-line check lets it keep the first line of the question that it replaces. When Plannotator refuses the message for that list (invalid_supersedes), the command sends it again with no list and says so in one line on standard error, as it does for a refused checklist | agent |
@@ -1077,6 +1076,8 @@ The context tool printed this file from the log. Do not edit it: the next print 
 | What do the counts of skills become? | The folder skills/ holds twenty-five folders and the plugin eighteen method skills: the tree check, its test and its spec, the README, the credits file, the setup reference and the description of both plugin manifests change together, and the two counts that are already wrong (the failure message of the tree check and the context-log spec) are set right in the same slice | agent |
 | Which terms of change 2 go into the glossary? | Explained question; Quick question; Part | owner |
 | Which sends of a run that reach the owner through other commands also get the four tests? | Only a question that a session writes with context-record add question or with context-send ask. The cards that context-print batch builds from the suggestions of the capture hook, and a question that the converter writes from an old ledger, hold no answers and print as plain cards | agent |
+| Under which name does a caller give the part of the test new, now that the name about is taken? | Another name: the field and the option topic | agent |
+| What does a caller of the question tool add for the four tests? | An item of the file of context-send ask holds tests, an object with the four keys new, shape, weight and fork, each yes or no, and one part for each yes: topic (a text) for new, shows_file (the path of a file with one fenced block, kept in the record as shows) for shape, cost (a text) for weight, and leads on each choice for fork. context-record add question takes the same as --test <key>=<yes\|no> four times, --topic, --shows-file, --cost, and --leads after a --choice. Both refuse, with exit 1 and nothing written: a question with fewer than the four answers or another key or value, a yes with no part, a part whose test is no, a file of shows that holds no fenced block or more than one, and a yes for fork on a card or on a text question, which have no choice to lead from. Each refusal names the test in words and the part that is missing. A question from before the change holds no answers and still passes the check of a log | agent |
 
 ### How does design.md refer to the summaries?
 
@@ -1321,19 +1322,6 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 ---
 
-### What does a caller of the question tool add for the four tests?
-
-> An item of the file of context-send ask holds tests, an object with the four keys new, shape, weight and fork, each yes or no, and one part for each yes: about (a text) for new, shows_file (the path of a file with one fenced block, kept in the record as shows) for shape, cost (a text) for weight, and leads on each choice for fork. context-record add question takes the same as --test <key>=<yes|no> four times, --about, --shows-file, --cost, and --leads after a --choice. Both refuse, with exit 1 and nothing written: a question with fewer than the four answers or another key or value, a yes with no part, a part whose test is no, a file of shows that holds no fenced block or more than one, and a yes for fork on a card or on a text question, which have no choice to lead from. Each refusal names the test in words and the part that is missing. A question from before the change holds no answers and still passes the check of a log
-
-**Why:** The owner picked the four tests and that the question tool asks them. The ledger tool is gone; the send command and the record command write every question through one type file (skills/context/context_core/types/question.yaml), so the checks stand there once. A diagram comes from a file, as the text of every message does, so that no fenced block stands in a JSON string or on a command line.
-
-**Not chosen:**
-
-- One field size with quick, standard or full: The owner chose four tests with a yes or a no over a size that the agent picks
-- The block of shows as a string of the item: A fenced block inside a JSON string is hard to write and to read
-
----
-
 ### What does a round look like with explained questions and quick questions?
 
 > A question with at least one yes prints as a section: a heading with the question, then What this is about, the shown block, What a wrong pick costs and What each choice leads to (one line for each choice), each only when its test is yes, then the card of the question as today. The message of a round holds the words of --intro-file, then the sections in the order of the log, then the heading Quick questions with the cards of the questions with four no's; a round of quick questions alone has no heading and reads as today. The cards print and the chat form hold the same parts in the same order, and the key of a round does not change
@@ -1435,6 +1423,33 @@ The context tool printed this file from the log. Do not edit it: the next print 
 **Not chosen:**
 
 - The batch cards answer the test new with yes and explain what a suggestion is: It is a change of the capture commands, which this change does not touch, and the owner now sees such a card only for a new suggestion
+
+---
+
+### Under which name does a caller give the part of the test new, now that the name about is taken?
+
+> Another name: the field and the option topic
+
+**Why:** A name of an option is no decision of the owner: it changes no scope and no behaviour that the owner chose. The other two choices change or bend a requirement of the record command.
+
+**Not chosen:**
+
+- Keep about, and let it mean the text on a question: A question can then no longer be linked to another record with --about, a requirement of the record command changes, and the record holds two different things under one name.
+- Keep the field about, and give it only through a body file: A caller of add question must write a JSON file for a one-line text.
+
+---
+
+### What does a caller of the question tool add for the four tests?
+
+> An item of the file of context-send ask holds tests, an object with the four keys new, shape, weight and fork, each yes or no, and one part for each yes: topic (a text) for new, shows_file (the path of a file with one fenced block, kept in the record as shows) for shape, cost (a text) for weight, and leads on each choice for fork. context-record add question takes the same as --test <key>=<yes|no> four times, --topic, --shows-file, --cost, and --leads after a --choice. Both refuse, with exit 1 and nothing written: a question with fewer than the four answers or another key or value, a yes with no part, a part whose test is no, a file of shows that holds no fenced block or more than one, and a yes for fork on a card or on a text question, which have no choice to lead from. Each refusal names the test in words and the part that is missing. A question from before the change holds no answers and still passes the check of a log
+
+**Why:** The part of the test new was named about in the plan. The record command already has the option --about on every record, which links a record to other records, and its spec says that this option keeps its name. The test writer of slice 1 met the clash before any test was committed. The name topic is free among the options of the command and the fields of a question; everything else of the decision stands as it was.
+
+**Not chosen:**
+
+- The option --about means the text on a question: A question could no longer be linked with --about, a requirement of the record command would change, and one record would hold two things under one name
+- The field about, given only through a body file: A caller of add question would write a JSON file for one line of text
+- One field size with quick, standard or full: The owner chose four tests with a yes or a no over a size that the agent picks
 
 ## Slices and tests
 
