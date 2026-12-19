@@ -17,6 +17,11 @@ under the idempotency key that `context-print cards` gives for the same question
 writes one `status` `sent` with `<message id>/<key>` in `ref`. `--file -` reads standard input; with no
 `--file` it writes no question and sends what waits, and with nothing waiting it prints nothing.
 
+Each item holds `tests`, an object with the keys `new`, `shape`, `weight` and `fork`, each `yes` or `no`, and `topic`
+for a yes for `new`. A round with an item that the checks of a question refuse (an item with no `tests` among them)
+exits 1 before it writes or sends, with `item <n>:` and the test and part on standard error. A question with a yes goes
+out as a section above its block (`context_cards.render_card`).
+
 With `--intro-file` the text of that file stands in the body before the first block; the words before the
 cards are not checked for a home path, the blocks are. A round is not sent, and
 no `status` `sent` is written, in three cases that exit 0: `global.plannotator` is off (the round is printed
@@ -236,7 +241,7 @@ def _write_question(run, item):
             return "an open question of this run has the same first line: %s" % _open_keys(records)[key]
         return None
 
-    record = context_core.append(run, "question", body, by="agent",
+    record = context_core.append(run, "question", body, by="agent", version=spec["version"],
                                  source="chat:%s" % session if session else SOURCE, guard=guard)
     return record["id"]
 

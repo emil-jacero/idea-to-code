@@ -351,6 +351,8 @@ About: any record. States a status may set: `sent`, `dropped`, `kept`.
 | `choice.detail` | string | no | any, one line | The detail of a box. A card only (`kind` `multi`); any other kind refuses it. |
 | `choice.pro` | string | no | any | What speaks for it. Not on a card. |
 | `choice.con` | string | no | any | What speaks against it. Not on a card. |
+| `tests` | object | from version 3 | keys `new`, `shape`, `weight`, `fork`, each `yes` or `no` | The answers of the four tests. A question of version 3 needs all four; a question of an older version holds none and stays valid. |
+| `topic` | string | when `tests.new` is `yes` | any | The part of the test `new`: what the question is about. Refused when `tests.new` is not `yes`. |
 | `recommended` | string | no | a `label` of `choice` | The label the asker recommends. Not on a card. |
 | `recommended_picks` | list of strings | on a card | labels of `choice`, or `None of these` alone | The labels the asker recommends on a card. A card needs it; another kind refuses it. |
 | `predicted_picks` | list of strings | no | the same | The labels the agent expects on a card. Another kind refuses it. |
@@ -370,6 +372,8 @@ Replay:
 - `replace_field: replaces`.
 - `open` rule, list `open_questions`: a question is open until an `answer` names it, a status `dropped` names it, or a later question replaces it.
 - `lacks` rule, list `needs_why`: a question needs a why when the newest `answer` that names it is by `owner`, has a `choice` that differs from the question's `recommended`, and has neither a `why` nor a `note`.
+
+A question that has fewer than the four answers is refused, exit 1, nothing written, with each test that has no answer named by its key on standard error; the parts are not checked then. A key that is no test, an answer that is not `yes` or `no`, a `yes` for a test with no part, and a part whose test is not `yes` are refused too, naming the test and the part (`topic`, `shows`, `cost`, `leads`). An empty `--topic` counts as no part. The type file holds these checks, so that `context-record add question` and `context-send ask` refuse alike; a log that holds a question of version 2 (no answers) passes `check` and replays as before. Version 3 of the type file added `tests` and `topic`.
 
 `context-record add question` refuses a question whose first line (see `first_line_key`) equals that of an open question of the run.
 
@@ -588,6 +592,8 @@ context-record add <type> --run <run folder> [--phase <phase>] [--by <by>]
 | `--about` | none | An id the record names. Repeat for more. |
 | `--body-file` | none | A JSON object file, or `-` for standard input, that is the whole body. Not combined with field options (exit 2). A key that is no field of the type exits 2. |
 | `--<field>` | none | A field of the type, with `_` written as `-` (or as `_`; each `-` of an option is read as `_`). A list field takes the option for each item. A boolean field is a flag that sets true; it also takes a following `true` or `false` as its value (`--keep false`). An integer field takes a whole number (any other text stays text and is refused). |
+| `--test <key>=<yes\|no>` | none | `add question` only: one answer of a test; give it once for each of `new`, `shape`, `weight` and `fork`. |
+| `--topic` | none | `add question` only: the part of the test `new`. |
 | `--<sub-field>` | none | A sub-field of a group other than its label (`--pro`, `--con` of `question`; `--con` of `decision`). It binds to the group item of the `--choice` before it. Without one it exits 2. |
 
 The options `--run`, `--phase`, `--by`, `--source` and `--about` keep their envelope meaning, so a body field of the same name (the `source` of a claim) goes in a body file. `--choice <label>` starts an item of the group `choice`.
@@ -1271,7 +1277,7 @@ context-send say --run <run folder> --file <text file> [--print] [--reply-to <me
 
 Builds, sends and records a message of a run. The words are `ask`, `stage` and `say`; any other word, in any case, exits 2 with nothing written and nothing sent.
 
-`ask` writes one `question` record for each item of the file, as `context-record add question` does. The file is a JSON list of objects with the fields of a `question` record (`ask`, `background`, `kind`, `choice`, `recommended`, `why`, and the rest). `--file -` reads standard input. It then sends every open question of the run that has no `status` `sent` as one message to the thread that the newest `event` of the kind `thread` names, one block each, in the form of `context-print cards`, with the idempotency key that `context-print cards` gives for the same questions. For each question sent it writes one `status` `sent` by `tool`, with the source `tool:context-send` and `<message id>/<key>` in `ref`; `context-inbox read` writes no second one for that card. With no `--file` it writes no question and sends what waits; with nothing waiting it prints nothing. `--reply-to`, `--attach` and `--pull` are passed on to Plannotator, each as often as it is given.
+`ask` writes one `question` record for each item of the file, as `context-record add question` does. Each item holds `tests`, an object with the keys `new`, `shape`, `weight` and `fork`, each `yes` or `no`, and `topic` for a `yes` for `new`. A round with an item that the checks of a question refuse, an item with no `tests` among them, exits 1 before it writes or sends anything, and names the item and the test on standard error as `item <n>: ...`. A question with at least one yes goes out as a section above its block: `### <first line of the question>`, then `**What this is about.** <topic>`, then the block. The blocks of the other questions follow as before. The file is a JSON list of objects with the fields of a `question` record (`ask`, `background`, `kind`, `choice`, `recommended`, `why`, and the rest). `--file -` reads standard input. It then sends every open question of the run that has no `status` `sent` as one message to the thread that the newest `event` of the kind `thread` names, one block each, in the form of `context-print cards`, with the idempotency key that `context-print cards` gives for the same questions. For each question sent it writes one `status` `sent` by `tool`, with the source `tool:context-send` and `<message id>/<key>` in `ref`; `context-inbox read` writes no second one for that card. With no `--file` it writes no question and sends what waits; with nothing waiting it prints nothing. `--reply-to`, `--attach` and `--pull` are passed on to Plannotator, each as often as it is given.
 
 The items are checked as `context-record add question` checks them, every one before a write: when one fails, the command writes no question, sends nothing and names the item (`item <n>`) and the field on standard error. An item of the kind `multi` or `text` goes out as its own block, as `context-print cards` gives it. `--intro-file` puts the text of a file in the body before the first block, also with no `--file`.
 

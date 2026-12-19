@@ -54,6 +54,12 @@ a spaced dash, two boxes with one label, a pick that is no label, or `None of th
 `detail`, `recommended_picks` or `predicted_picks` on a question of another kind is refused too. The type file
 of `question` holds these rules.
 
+A question (`add question`) takes the answers of the four tests as `--test <key>=<yes|no>`, once for each of `new`,
+`shape`, `weight` and `fork`, and `--topic <text>`, the part of the test `new` (the envelope option `--about` keeps its
+meaning). It is refused, exit 1 with nothing written, with fewer than the four answers (each test with no answer is
+named), a yes with no part, and a part whose test is not yes; the parts are named `topic`, `shows`, `cost`, `leads`.
+`check` names no fault for a question of an older version of the type file, which holds no answer.
+
 A question whose normalized first line equals that of an open question of the run is refused.
 Prints the new id. Exit 0 done, 1 refused, 2 a wrong call or a missing folder.
 """
@@ -112,6 +118,13 @@ def add(argv):
         if not option.startswith("--"):
             return wrong("unexpected argument: %s" % option)
         name = option[2:].replace("-", "_")
+        if name == "test" and fields.get("tests", {}).get("type") == "answers":
+            if i + 1 >= len(rest):
+                return wrong("%s needs a value" % option)
+            key, _, answer = rest[i + 1].partition("=")
+            body.setdefault("tests", {})[key] = answer  # a key or an answer that does not exist is refused
+            i += 2
+            continue
         if name in ("run", "phase", "by", "source", "about", "body_file") or name in fields \
                 or name in group_of:
             boolean = name in fields and fields[name].get("type") == "boolean"
@@ -195,7 +208,7 @@ def add(argv):
         return 1
     try:
         record = context_core.append(run, type_name, body, by=by, phase=phase,
-                                     source=source, about=about, guard=guard)
+                                     source=source, about=about, guard=guard, version=spec["version"])
     except context_core.Refused as error:
         print(error, file=sys.stderr)
         return 1

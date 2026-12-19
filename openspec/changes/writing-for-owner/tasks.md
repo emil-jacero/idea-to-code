@@ -2,13 +2,13 @@
 
 ## 1. An explained question in a round
 
-- [ ] 1.1 Add tests in `maintainer/test_context_record.py` for the scenarios A yes with its part is written, A yes with no part is refused, Fewer than four answers are refused, A question from before the change passes the check, A question with a group of choices, and A text question needs no choices
-- [ ] 1.2 Add tests in `maintainer/test_context_send.py` for the scenarios An item with no answers is refused, and A question with one yes goes out as a section
-- [ ] 1.3 Add the four tests to the type file of the question as a new version: the answers `tests`, the part `topic`, and the refusals of a question with fewer than four answers and of a yes for `new` with no `topic`; a question that a log already holds stays valid
-- [ ] 1.4 Add the options `--test <key>=<yes|no>` and `--topic` to `context-record add question`, and the fields `tests` and `topic` to an item of `context-send ask`, which names the item of a refusal as `item <n>:`
-- [ ] 1.5 Build the section of a question with a yes for `new` in the module of the cards print: the heading with the first line of the question and the paragraph on what the question is about, above the block
-- [ ] 1.6 Give the four answers in each existing test and fixture that writes a question through one of the two commands
-- [ ] 1.7 Load the `writing-for-agents` skill, then say in `skills/grilling/LEDGER.md` and in the section of the question block of `skills/inbox/SKILL.md` that a question holds the answers of the four tests, with the keys and the parts that this slice builds; describe them in the sections of `add` and of `ask` in `skills/context/REFERENCE.md`
+- [x] 1.1 Add tests in `maintainer/test_context_record.py` for the scenarios A yes with its part is written, A yes with no part is refused, Fewer than four answers are refused, A question from before the change passes the check, A question with a group of choices, and A text question needs no choices
+- [x] 1.2 Add tests in `maintainer/test_context_send.py` for the scenarios An item with no answers is refused, and A question with one yes goes out as a section
+- [x] 1.3 Add the four tests to the type file of the question as a new version: the answers `tests`, the part `topic`, and the refusals of a question with fewer than four answers and of a yes for `new` with no `topic`; a question that a log already holds stays valid
+- [x] 1.4 Add the options `--test <key>=<yes|no>` and `--topic` to `context-record add question`, and the fields `tests` and `topic` to an item of `context-send ask`, which names the item of a refusal as `item <n>:`
+- [x] 1.5 Build the section of a question with a yes for `new` in the module of the cards print: the heading with the first line of the question and the paragraph on what the question is about, above the block
+- [x] 1.6 Give the four answers in each existing test and fixture that writes a question through one of the two commands
+- [x] 1.7 Load the `writing-for-agents` skill, then say in `skills/grilling/LEDGER.md` and in the section of the question block of `skills/inbox/SKILL.md` that a question holds the answers of the four tests, with the keys and the parts that this slice builds; describe them in the sections of `add` and of `ask` in `skills/context/REFERENCE.md`
 
 ## 2. Every part of a question
 

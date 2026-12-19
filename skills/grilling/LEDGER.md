@@ -14,6 +14,7 @@ The log starts in the run folder, at `<run folder>/log.jsonl`, outside the repo,
 2. Write the record with `context-send ask --run <run folder> --file <JSON file>`, which writes it before the question is shown and sends it in step 3. Each item of the file holds:
    - `ask`, the question; its first line is the key that matches a card to it.
    - `background`, one to three sentences in plain English. A question with no background exits 1.
+   - `tests`, the answers of the four tests `new`, `shape`, `weight` and `fork`, an object with those four keys, each `yes` or `no`. An item with fewer than four answers exits 1. A `yes` for `new` needs `topic`, the text of what the question is about, and a `topic` beside a `no` is refused. An item that the checks refuse exits 1 with the item and the test on standard error, and nothing is written or sent. The parts of the other three tests come with a later change.
    - `choice`, the options, a list of objects with `label`, `pro` and `con`; `recommended`, one label, and `why`, the reason with its source. `kind` text takes no choices.
    - `stakes`, `stopped` and `holds_up`, when the question stops the run or holds up work: what is at stake, what it stops, what it holds up.
    - `scope`, one of The scopes; `opened_by`, the id of the record whose answer opened it, or of the idea; `evidence`, the folder of the side step that informs it.

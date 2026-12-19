@@ -96,7 +96,27 @@ def render_multi_chat_card(question):
     return "\n".join(lines) + "\n"
 
 
+def render_section(question):
+    """The words above the block of an explained question, or an empty string for a question with no yes.
+
+    The heading is the first line of the question, then the paragraph on what the question is about, which
+    stands only when the test `new` is yes."""
+    b = body_of(question)
+    tests = b.get("tests")
+    if not isinstance(tests, dict) or "yes" not in tests.values():
+        return ""
+    lines = ["### %s" % one_line(str(b.get("ask") or "").strip().split("\n")[0]), ""]
+    if tests.get("new") == "yes" and one_line(b.get("topic")):
+        lines += ["**What this is about.** %s" % one_line(b["topic"]), ""]
+    return "\n".join(lines) + "\n"
+
+
 def render_card(question):
+    """One question of a round: its section, when it has a yes, then its block."""
+    return render_section(question) + render_block(question)
+
+
+def render_block(question):
     """One Inbox question block in the form of the inbox skill: the ask first, then the background,
     each label with its Pros and Cons, Recommended and Why, then the Stakes, Stopped and Holds up lines."""
     b = body_of(question)
