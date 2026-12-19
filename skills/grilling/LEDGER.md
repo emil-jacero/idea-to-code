@@ -11,14 +11,14 @@ The log starts in the run folder, at `<run folder>/log.jsonl`, outside the repo,
 ## A question
 
 1. Check the facts of the question first (SKILL.md, Facts are yours, decisions are the owner's): each fact that an option or the reason rests on has a source that you read.
-2. Write the record with `context-record add question`, before the question is shown. It holds:
+2. Write the record with `context-send ask --run <run folder> --file <JSON file>`, which writes it before the question is shown and sends it in step 3. Each item of the file holds:
    - `ask`, the question; its first line is the key that matches a card to it.
    - `background`, one to three sentences in plain English. A question with no background exits 1.
    - `choice`, the options, each with a `--pro` and a `--con`; `recommended`, one label, and `why`, the reason with its source. `kind` text takes no choices.
    - `stakes`, `stopped` and `holds_up`, when the question stops the run or holds up work: what is at stake, what it stops, what it holds up.
    - `scope`, one of The scopes; `opened_by`, the id of the record whose answer opened it, or of the idea; `evidence`, the folder of the side step that informs it.
    - `predicted`, the label you expect, when you expect one.
-3. Ask the question with `context-send ask` (the card, with Plannotator on, or the lettered text of `context-print cards --chat` that the command prints with it off), in the form of The question in SKILL.md: the same options in the same order and the same recommendation. The record and the question never differ.
+3. The same call asks the question (the card, with Plannotator on, or the lettered text of `context-print cards --chat` that the command prints with it off), in the form of The question in SKILL.md: the same options in the same order and the same recommendation. The record and the question never differ.
 4. Record the answer with `context-record answer <question id> --by owner --choice <label or letter> --why "<reason>" --quote "<the owner's words>"`. The owner's words that pick no label go in `--other`. "You decide" is `--delegated` with your choice. An answer on the Inbox is read by `context-inbox read`.
 5. An owner answer needs a why or a note. When the owner picked another option than the recommended one and gave neither, the command prints a line that says so: ask the owner for the why, and record it with a later answer. The owner's note from the Inbox is kept in `note` on every kind of question, with the owner's words in `quote`, and it meets the need of a why: the reader of the Inbox writes it, and `context-record answer` takes no `--note`. `why` stays the reason: the reason of a chat answer, of a delegated answer or of a rule.
 6. Write each question that the answer opens with `--opened-by <id>`, and retire each open question that the answer makes pointless with `context-record add status --about <id> --state dropped`.

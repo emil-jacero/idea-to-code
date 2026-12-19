@@ -21,35 +21,43 @@ no `status` `sent` is written, in three cases that exit 0: `global.plannotator` 
 in the lettered chat form of `context-print cards --chat`, and a run with no thread is no refusal), the shell
 names no session (no CLAUDE_CODE_SESSION_ID), and `--print`. In the last two the body of the Inbox message
 is printed on standard output and `idempotency_key: <key>` on standard error. A send that Plannotator refused
-or that could not run prints the round in the chat form on standard output and exits 1; the questions stay,
+or that could not run writes its cause on standard error, prints the round in the chat form on standard
+output and exits 1; the questions stay,
 so that `ask` with no `--file` sends the same round under the same key. A send that Plannotator names as a
 replay writes no second `status` for a question that holds one.
 
 For each message sent it prints one line: the word, the message id, then the id of each question written
 and of each status written. The program that sends is the value of CONTEXT_PLANNOTATOR, split as a shell
-splits it, else `plannotator`; it runs as a list of arguments with no shell (`inbox call send_message -`),
-and the message goes to it as JSON on standard input.
+splits it, else `plannotator`; it runs as a list of arguments with no shell (`inbox call --session <session> send_message -`, the session
+being the value of CLAUDE_CODE_SESSION_ID, which the command names on every call), and the message goes to
+it as JSON on standard input.
 
 say sends the text of the file, unchanged, as the body of one message to the thread of the run (or to
 `--reply-to`), with each `--attach` and each `--pull`. It writes no record and carries no idempotency key,
 and prints one line: the word `say` and the message id. With `global.plannotator` off (a run with no thread
 is no refusal), with `--print`, or in a shell that names no session, it prints the text on standard output,
 calls no program and exits 0. A run with no thread and the switch on is refused with exit 1; a send that
-Plannotator refused or that could not run exits 1, with the words of the failure on standard error and the
-text on standard output.
+Plannotator refused or that could not run exits 1, with the words of the failure on standard error and
+nothing on standard output.
 
 stage writes one `stage` record with the name, in the phase of the newest `started` event of the run, by
 `agent`, with the source `tool:context-send` and the session of CLAUDE_CODE_SESSION_ID when the shell names
 one. A name that the phase does not hold, matched as written, exits 2 with the stages of the phase on standard
-error and writes nothing; a run with no `started` event exits 1. At the four design levels of the Idea phase
-(Product design, Architecture design, Program design, Slices and tests) it then sends one opener to the
-thread of the run: a Mermaid diagram of the stages of the phase in order, the stages before the named one
-marked as done and the named one as current, then the text of `--file` when given. Any other stage sends
-nothing. An opener stops nothing. It prints `stage <message id> <record id>`, or `stage <record id>` where
+error and writes nothing; a run with no `started` event exits 1. At a stage that the map OPENERS names
+(in the Idea phase Product design, Architecture design, Program design and Slices and tests; Intake in
+Build; Mechanical checks in Verify; Final review in Ship) it then sends one opener to the thread of the
+run: a Mermaid diagram of the stages of the phase in order, the stages before the named one marked as done
+and the named one as current, then the text of `--file` when given. An opener stops nothing. At any other
+stage, with `global.plannotator` on, a session in the shell, a thread of the run and no `--print`, it
+replaces the checklist of the thread with the list that the command builds, with `inbox call --session
+<session> steps -` and one JSON object on standard input that holds `thread_id` and `steps`, and no
+message; a refused or failed update writes one line on standard error and the call still exits 0. It prints `stage <message id> <record id>`, or `stage <record id>` where
 nothing was sent. With `global.plannotator` off it prints one line of the stage names with the current one
 in square brackets, then its line `stage <record id>`; with `--print` or in a shell that names no session it
-prints the body of the message, then its line `stage <record id>`. A run with no thread and the switch on is
-refused with exit 1 after the record is written; a send that failed exits 1 with the record kept.
+prints the body of the message, then its line `stage <record id>`; a stage with no opener prints its line
+alone. A run with no thread and the switch on is
+refused with exit 1 after the record is written; a send that failed exits 1 with the record kept, its cause on standard error and
+nothing else on standard output.
 
 `--slice S<n>` of stage (the letter S and a whole number from 1) writes the slice into the `stage` record,
 so that the log says which slice a stage of the build works on; another form exits 2 naming the form `S<n>`
@@ -64,9 +72,10 @@ section of `tasks.md` is ticked, else `doing` when the newest `stage` record nam
 past twelve steps is folded, each fold only while the list still passes twelve: `Verify` and `Ship` into
 `Verify and ship`; the slices done in a row from the first into one step `Build: S<first> to S<last>` with
 the progress line `S<n> of <total> done · <done>/<all> tasks` in its note; the open slices furthest ahead
-into one last step of that form (and, when the slice in work stands among the last, the open slices before
-it). The slice in work keeps a step of its own. With no change folder, or a file of it that does not parse,
-the list holds the steps of the phases alone. A message that the command prints carries no checklist. When Plannotator refuses the list because it knows no agent session of the shell, the message goes again with no list.
+into one last step of that form. The slice in work and the open slices next to it keep a step of their own. With no change folder, or a file of it that does not parse,
+the list holds the steps of the phases alone. A message that the command prints carries no checklist. When Plannotator refuses the list with an
+error that names `agent_session`, one line on standard error says that the checklist was refused, the
+message goes again with no list, and it counts as sent.
 
 Exit 0 when the message was sent or nothing waited, 1 when the command refused or the send failed (an item
 that the checks refuse, a run with no thread, a send that Plannotator refused or that could not run), and 2
@@ -280,8 +289,8 @@ def _slice_name(first, last):
 def _fold(entries, progress):
     """Fold the entries `[first, last, status, note]` of the slices until the list, with the `fixed` steps
     of the phases around it, holds no more than twelve steps, each fold only while it is over: the done
-    slices in a row from the first, the open slices furthest ahead, the open slices just before the slice
-    in work. `progress["line"](last)` gives the note of the step of the done slices."""
+    slices in a row from the first, then the open slices furthest ahead. The slice in work and the open
+    slices next to it keep a step of their own. `progress["line"](last)` gives the note of the step of the done slices."""
     entries = [list(e) for e in entries]
 
     def merge(start, stop, status, note=None):
@@ -303,22 +312,6 @@ def _fold(entries, progress):
         take = min(over() + 1, len(entries) - tail)
         if take > 1:
             merge(len(entries) - take, len(entries), "todo")
-    if over() > 0:  # the open slices just before the slice in work
-        work = next((i for i, e in enumerate(entries) if e[2] == "doing"), None)
-        if work is not None:
-            head = work
-            while head > 0 and entries[head - 1][2] == "todo":
-                head -= 1
-            take = min(over() + 1, work - head)
-            if take > 1:
-                merge(work - take, work, "todo")
-    while over() > 0:  # last resort: two neighbours, neither in work
-        pair = next((i for i in range(len(entries) - 1)
-                     if "doing" not in (entries[i][2], entries[i + 1][2])), None)
-        if pair is None:
-            break
-        both = "done" if entries[pair][2] == entries[pair + 1][2] == "done" else "todo"
-        merge(pair, pair + 2, both)
     return entries
 
 
@@ -372,26 +365,43 @@ def _checklist(run, records):
 
 
 def _send(command, message, run):
-    """Run the program with `inbox call send_message -` and the message, with the checklist of the run as
-    its list `steps`, on standard input. Plannotator files a list of steps under an agent session that it
-    knows; when it refuses the list for that reason, the message goes again with no list, since the
-    checklist never stops a message. Returns `(result, None)` or `(None, why)`."""
+    """Run the program with `inbox call --session <session> send_message -` and the message, with the
+    checklist of the run as its list `steps`, on standard input. Plannotator files a list of steps under an
+    agent session that it knows; when it refuses the list for that reason, one line on standard error says
+    so and the message goes again with no list, since the checklist never stops a message. Returns
+    `(result, None)` or `(None, why)`."""
     message = dict(message, steps=_checklist(run, context_core.read(run)[0]))
-    result, why = _call(command, message)
+    result, why = _call(command, "send_message", message)
     if why and "agent_session" in why:
+        print("the checklist was refused by Plannotator (%s); the message goes with no checklist"
+              % why.splitlines()[0], file=sys.stderr)
         message.pop("steps")
-        result, why = _call(command, message)
+        result, why = _call(command, "send_message", message)
     return result, why
 
 
-def _call(command, message):
+def _update_steps(command, run, thread):
+    """Replace the checklist of the thread with the list of the log as it stands, with the call
+    `inbox call --session <session> steps -` and no message. A refused or failed update writes one line on
+    standard error and stops nothing."""
+    update = {"thread_id": thread, "steps": _checklist(run, context_core.read(run)[0])}
+    _, why = _call(command, "steps", update, answer=False)
+    if why:
+        print("the checklist of the thread was not updated, Plannotator refused or failed: %s"
+              % why.splitlines()[0], file=sys.stderr)
+
+
+def _call(command, action, message, answer=True):
+    session = os.environ.get("CLAUDE_CODE_SESSION_ID", "")
     try:
-        done = subprocess.run(command + ["inbox", "call", "send_message", "-"], input=json.dumps(message),
-                              capture_output=True, text=True)
+        done = subprocess.run(command + ["inbox", "call", "--session", session, action, "-"],
+                              input=json.dumps(message), capture_output=True, text=True)
     except OSError as error:
         return None, "cannot run %s: %s" % (command[0], error.strerror or error)
     if done.returncode != 0:
         return None, done.stderr.strip() or "%s exited %d" % (command[0], done.returncode)
+    if not answer:
+        return None, None
     try:
         result = json.loads(done.stdout)
     except ValueError:
@@ -532,7 +542,6 @@ def say(args):
     result, why = _send(_program(), message, run)
     if why:
         print(why, file=sys.stderr)
-        sys.stdout.write(text)
         return 1
     print("say %s" % result["message_id"])
     return 0
@@ -593,13 +602,14 @@ def stage(args):
         return 1
     line = "stage %s" % record["id"]
     if args.name not in OPENERS.get(phase, ()):
+        thread = _thread_of(context_core.read(run)[0])
+        if (context_key.plannotator_on(os.getcwd()) and os.environ.get("CLAUDE_CODE_SESSION_ID")
+                and thread is not None and not args.print):
+            _update_steps(_program(), run, thread)
         print(line)
         return 0
     text = "%s\n\n%s" % (_diagram(stages, args.name), words.strip()) if words.strip() else _diagram(
         stages, args.name)
-    if context_core.holds_home_path(text):
-        print("the message would hold a home path", file=sys.stderr)
-        return 1
     prints = args.print or not os.environ.get("CLAUDE_CODE_SESSION_ID")
     if not context_key.plannotator_on(os.getcwd()):
         print(_chat_line(stages, args.name))
@@ -622,7 +632,6 @@ def stage(args):
     result, why = _send(_program(), message, run)
     if why:
         print(why, file=sys.stderr)
-        sys.stdout.write(text + "\n")
         return 1
     print("stage %s %s" % (result["message_id"], record["id"]))
     return 0

@@ -74,8 +74,8 @@ At Architecture design, after the seams are settled and the critical marks are p
 - The four criteria of the kit (`money`, `lost-data`, `security`, `public-contract`) are never a gap: a mark by one of them asks no question, and the document need not list it.
 
 - Ask the owner one question per gap, each with the edit that the session proposes: the row or the line that would fill the gap, written out in the question.
-- Put the questions on all the gaps of the change in one `context-send ask` round: one Inbox message with Plannotator on, the chat form on standard output with it off. This is one of the two batches that the one question per message of the `idea-to-code:grilling` skill allows, the other being the two cards of one level. Send the questions on the gaps together, and keep each gap its own question inside that message.
-- Write each question with `context-record add question`, as every question to the owner.
+- Put the questions on all the gaps of the change in one `context-send ask` round: one Inbox message with Plannotator on, the chat form on standard output with it off. This is one of the two exceptions to the one question per message of the `idea-to-code:grilling` skill, the other being the two cards of one level. Send the questions on the gaps together, and keep each gap its own question inside that message.
+- Write and send each question with `context-send ask`, as every question to the owner.
 - Keep an accepted edit as a capture in `captures/` of the run folder, with `Target: <path of the document>` as its first line, and under it the row or the line as the owner accepted it. A declined edit leaves no capture.
 - The write stage writes the capture into the document, and the plan commit holds it: the session edits the document of the checkout at no point during the grill.
 - A critical mark whose criterion comes from an accepted edit waits too, because `context-record add critical` takes a criterion of the project only from the document in the checkout. The write stage adds that mark after it has written the capture of the criterion, as step 8 of `WRITE.md` says.
