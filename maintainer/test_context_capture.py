@@ -77,6 +77,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONTEXT = os.path.join(ROOT, "skills", "context")
 CAPTURE = os.path.join(CONTEXT, "context-capture.py")
 RECORD = os.path.join(CONTEXT, "context-record.py")
+# The four answers of a question, each no (writing-for-owner, task 1.6): a question written through
+# `context-record add question` must answer the four tests.
+FOUR_NO = ["--test", "new=no", "--test", "shape=no", "--test", "weight=no", "--test", "fork=no"]
 PRINT = os.path.join(CONTEXT, "context-print.py")
 FIXTURES = os.path.join(ROOT, "maintainer", "fixtures", "context")
 TYPED = os.path.join(FIXTURES, "capture", "prompt-typed.json")
@@ -429,7 +432,7 @@ class HookEventCase(ProposeEventCase):
 
     def ask(self, text):
         return self.record("add", "question", "--ask", text, "--background", "A made-up background.",
-                           "--choice", "In the core", "--choice", "In the reader")
+                           "--choice", "In the core", "--choice", "In the reader", *FOUR_NO)
 
     def append_overlay(self, *parts):
         """Append the lines of an overlay folder of change 2 (or of the capture fixtures) to the files of the same

@@ -49,12 +49,17 @@ OLD_THREAD = "msg_01HXSENDOLDTHREAD0000000"
 MESSAGE = "msg_01HXSENDROUND000000000000"
 KEY = "q-7a709f04"
 ASK = "Which store holds the sightings?"
+# The four answers of a question, each no (writing-for-owner, task 1.6): an item of `context-send ask` and a
+# question of `context-record add question` must answer the four tests.
+TESTS_NO = {"new": "no", "shape": "no", "weight": "no", "fork": "no"}
+FOUR_NO = ["--test", "new=no", "--test", "shape=no", "--test", "weight=no", "--test", "fork=no"]
 ITEM = {"ask": ASK,
         "background": "The camera trap writes one sighting each night, and the report reads them.",
         "choice": [{"label": "A file", "pro": "A file needs no server", "con": "Two writers clash"},
                    {"label": "A table", "pro": "A table takes two writers", "con": "A table needs a server"}],
         "recommended": "A file",
-        "why": "One writer runs at a time."}
+        "why": "One writer runs at a time.",
+        "tests": TESTS_NO}
 UNSET = ("CLAUDE_CODE_SESSION_ID", "CONTEXT_NOW", "CONTEXT_PLANNOTATOR", "PLANNOTATOR_DATA_DIR")
 INNER = "CONTEXT_SEND_INNER_RUN"
 
@@ -359,7 +364,7 @@ class SecondCallTest(SendBase):
         # again by `ask` with no `--file`.
         self.ready()
         question = self.record("add", "question", "--ask", ASK, "--background", ITEM["background"],
-                               "--choice", "A file", "--choice", "A table")
+                               "--choice", "A file", "--choice", "A table", *FOUR_NO)
         self.record("add", "status", "--state", "sent", "--ref", "msg_01HXSENDEARLIER0000000000/q-1",
                     "--about", question, "--by", "tool", "--source", "inbox:msg_01HXSENDEARLIER0000000000/q-1#3")
         before = self.log_bytes()
@@ -375,7 +380,7 @@ class SecondCallTest(SendBase):
         # question and sent by `ask` with no `--file`.
         self.ready()
         question = self.record("add", "question", "--ask", ASK, "--background", ITEM["background"],
-                               "--choice", "A file", "--choice", "A table")
+                               "--choice", "A file", "--choice", "A table", *FOUR_NO)
         self.record("answer", question, "--by", "owner", "--choice", "A file", "--why", "One writer",
                     "--quote", "A file, one writer runs at a time")
         before = self.log_bytes()
@@ -580,7 +585,8 @@ ITEM_TWO = {"ask": ASK_TWO,
             "choice": [{"label": "The camera clock", "pro": "It stamps the photo", "con": "It drifts"},
                        {"label": "The report clock", "pro": "It keeps network time", "con": "It reads late"}],
             "recommended": "The camera clock",
-            "why": "The photo and its stamp stay together."}
+            "why": "The photo and its stamp stay together.",
+            "tests": TESTS_NO}
 MULTI_ASK = "Which sensors does the first camera trap carry?"
 MULTI = {"ask": MULTI_ASK,
          "background": "The first trap stands by the creek, and each sensor costs one night of battery.",
@@ -590,7 +596,8 @@ MULTI = {"ask": MULTI_ASK,
                     {"label": "A rain gauge", "detail": "Marks the wet nights in the report"}],
          "recommended_picks": ["A heat sensor", "A rain gauge"],
          "why": "The heat sensor finds the wombats, and the rain gauge explains the empty nights.",
-         "stakes": "The order of the sensors waits on this."}
+         "stakes": "The order of the sensors waits on this.",
+         "tests": TESTS_NO}
 MULTI_BLOCK = (":::question-multi\n"
                "Which sensors does the first camera trap carry?\n"
                "\n"
@@ -608,7 +615,8 @@ MULTI_BLOCK = (":::question-multi\n"
 TEXT_ASK = "What name does the report give a night with no sighting?"
 TEXT = {"ask": TEXT_ASK,
         "background": "The report lists each night, and a night with no wombat has no name yet.",
-        "kind": "text"}
+        "kind": "text",
+        "tests": TESTS_NO}
 INTRO = "Three questions on the camera trap follow; the first one holds up the order of the parts.\n"
 REFUSED = {"exit": 1, "code": "validation_error", "message": "the made-up Inbox refused this round"}
 
@@ -785,7 +793,7 @@ class WordsBeforeTheCardsTest(RoundBase):
         # refuses the option.
         self.ready()
         self.record("add", "question", "--ask", ASK, "--background", ITEM["background"],
-                    "--choice", "A file", "--choice", "A table")
+                    "--choice", "A file", "--choice", "A table", *FOUR_NO)
         done = self.send("ask", "--run", self.run_dir, "--intro-file", self.intro_file())
         self.assertEqual(done.returncode, 0, done.stderr)
         body = self.bodies()[0]
@@ -844,7 +852,7 @@ class ItemThatTheChecksRefuseTest(RoundBase):
         # Fails when: a refused round still sends the questions of the run that waited from before.
         self.ready([ASK, ASK_TWO])
         self.record("add", "question", "--ask", ASK, "--background", ITEM["background"],
-                    "--choice", "A file", "--choice", "A table")
+                    "--choice", "A file", "--choice", "A table", *FOUR_NO)
         before = self.log_bytes()
         done = self.ask([{k: v for k, v in ITEM_TWO.items() if k != "background"}])
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
@@ -859,7 +867,8 @@ class RoundThatHoldsAHomePathTest(RoundBase):
         env = self.env()
         env["HOME"] = os.path.join(self.base, "another-home")
         done = subprocess.run([sys.executable, RECORD, "add", "question", "--ask", ASK, "--background",
-                               background, "--choice", "A file", "--choice", "A table", "--run", self.run_dir],
+                               background, "--choice", "A file", "--choice", "A table", *FOUR_NO,
+                               "--run", self.run_dir],
                               capture_output=True, text=True, env=env, cwd=self.repo)
         self.assertEqual(done.returncode, 0, done.stderr)
 
@@ -1024,7 +1033,7 @@ class ReplayedSendTest(RoundBase):
         ids = []
         for ask in prompts:
             ids.append(self.record("add", "question", "--ask", ask, "--background", ITEM["background"],
-                                   "--choice", "A file", "--choice", "A table"))
+                                   "--choice", "A file", "--choice", "A table", *FOUR_NO))
         return ids
 
     def test_a_replay_of_a_round_whose_questions_hold_a_status_gives_no_new_status(self):
@@ -2958,6 +2967,120 @@ class RunWithNoStartedEventTest(StageBase):
         self.assert_not_called()
         self.assertRegex(done.stderr.lower(), r"phase", done.stderr)
         self.assertIn("started", done.stderr)
+
+
+# writing-for-owner S1 tests (appended): the four tests of an item of `ask`, and the section of an explained
+# question. The seams are The question record and The round of the seam map: the command line of
+# `context-send ask` on a temporary run folder, with the stand-in program for Plannotator. Expected values
+# come from the delta spec context-send of the change and from the block The round of its interface sheet:
+# the section is the heading `### <first line of the question>`, then the paragraph
+# `**What this is about.** <topic>`, then the `:::question` block. The part of the test `new` is the field
+# `topic` of an item (decisions.md, "Under which name does a caller give the part of the test new").
+# Assumptions: a refusal names the item as `item <n>` and each test by its key as a word of its own; a
+# blank line or more may stand between the heading, the paragraph and the block.
+TOPIC = ("The sightings store is where the camera trap leaves each night's photos before the report reads "
+         "them; no message of the thread has named it yet.")
+TESTS_NEW = {"new": "yes", "shape": "no", "weight": "no", "fork": "no"}
+
+
+class ItemWithNoAnswersTest(RoundBase):
+    def assert_refused_and_nothing_written(self, done, before):
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(self.records("question"), [])
+        self.assertEqual(self.log_bytes(), before)
+        self.assert_not_called()
+
+    def test_an_item_with_no_answers_is_refused(self):
+        # Scenario: An item with no answers is refused
+        # Fails when: a round whose second item holds no `tests` writes a question or calls Plannotator,
+        # exits other than 1, or standard error does not name `item 2` and the four tests.
+        self.ready([ASK, ASK_TWO])
+        before = self.log_bytes()
+        second = {k: v for k, v in ITEM_TWO.items() if k != "tests"}
+        done = self.ask([ITEM, second])
+        self.assert_refused_and_nothing_written(done, before)
+        self.assertIn("item 2", done.stderr)
+        for test in ("new", "shape", "weight", "fork"):
+            self.assertRegex(done.stderr, r"\b%s\b" % test, "standard error names no test %r" % test)
+
+    def test_an_item_with_two_answers_is_refused(self):
+        # Scenario: An item with no answers is refused
+        # The checks of a question: fewer than four answers.
+        # Fails when: a second item whose `tests` answer only `new` and `shape` is taken as whole, so that a
+        # question is written or the round is sent, or standard error does not name `item 2`, `weight` and
+        # `fork`.
+        self.ready([ASK, ASK_TWO])
+        before = self.log_bytes()
+        second = dict(ITEM_TWO, tests={"new": "no", "shape": "no"})
+        done = self.ask([ITEM, second])
+        self.assert_refused_and_nothing_written(done, before)
+        self.assertIn("item 2", done.stderr)
+        for test in ("weight", "fork"):
+            self.assertRegex(done.stderr, r"\b%s\b" % test, "standard error names no test %r" % test)
+
+    def test_an_item_with_a_yes_and_no_part_is_refused(self):
+        # Scenario: A yes with no part is refused
+        # Done when: `context-send ask` ... refuses an item with no answers and an item with a yes and no
+        # part, with nothing written. (The scenario through an item of `ask`.)
+        # Fails when: an item with `new` as yes and no `topic` is written or sent, exits other than 1, or
+        # standard error does not name `item 1`, the test `new` and the part `topic`.
+        self.ready([ASK])
+        before = self.log_bytes()
+        done = self.ask([dict(ITEM, tests=TESTS_NEW)])
+        self.assert_refused_and_nothing_written(done, before)
+        self.assertIn("item 1", done.stderr)
+        self.assertRegex(done.stderr, r"\bnew\b")
+        self.assertRegex(done.stderr, r"\btopic\b")
+
+
+class QuestionWithOneYesTest(RoundBase):
+    """Scenario A question with one yes goes out as a section: one item with `new` as yes and a `topic`
+    text, one test for each of its outcomes."""
+
+    def setUp(self):
+        super().setUp()
+        self.ready([ASK])
+        self.done = self.ask([dict(ITEM, tests=TESTS_NEW, topic=TOPIC)])
+
+    def body(self):
+        self.assertEqual(self.done.returncode, 0, self.done.stdout + self.done.stderr)
+        bodies = self.bodies()
+        self.assertEqual(len(bodies), 1, bodies)
+        return bodies[0]
+
+    def test_the_section_stands_above_the_card_in_one_message(self):
+        # Scenario: A question with one yes goes out as a section
+        # Done when: `context-send ask` sends a question with the four answers and a yes for `new` as a
+        # section above its card.
+        # Fails when: the message holds no heading `### <first line of the question>`, no paragraph that
+        # opens with the bold words `What this is about.` and holds the `topic` text, or they do not stand in
+        # that order right above the `:::question` block.
+        body = self.body()
+        section = r"(?m)^### %s\n\n+\*\*What this is about\.\*\* %s\n\n+:::question\n%s\n" % (
+            re.escape(ASK), re.escape(TOPIC), re.escape(ASK))
+        self.assertRegex(body, section)
+
+    def test_the_section_stands_once(self):
+        # Scenario: A question with one yes goes out as a section
+        # Fails when: the heading or the paragraph on what the question is about stands more than once in the
+        # message, or the card of the question goes out twice.
+        body = self.body()
+        self.assertEqual(len(re.findall(r"(?m)^### %s$" % re.escape(ASK), body)), 1, body)
+        self.assertEqual(body.count("**What this is about.**"), 1, body)
+        self.assertEqual(first_lines(body), [ASK], body)
+
+    def test_the_log_holds_the_question_and_one_status_sent(self):
+        # Scenario: A question with one yes goes out as a section
+        # Guard: before the change `ask` already writes the fields of an item as they stand and one `status`
+        # `sent` for its question; the test holds that while the checks of the four tests are added.
+        # Fails when: the log holds no question with the four answers and the `topic` text of the item, or
+        # it holds no `status` `sent` for it, or more than one.
+        self.assertEqual(self.done.returncode, 0, self.done.stdout + self.done.stderr)
+        questions = self.records("question")
+        self.assertEqual(len(questions), 1, questions)
+        self.assertEqual(questions[0]["body"].get("tests"), TESTS_NEW)
+        self.assertEqual(questions[0]["body"].get("topic"), TOPIC)
+        self.assertEqual([s["about"] for s in self.sent_statuses()], [[questions[0]["id"]]])
 
 
 if __name__ == "__main__":

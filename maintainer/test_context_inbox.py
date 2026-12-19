@@ -32,6 +32,10 @@ import urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INBOX = os.path.join(ROOT, "skills", "context", "context-inbox.py")
 RECORD = os.path.join(ROOT, "skills", "context", "context-record.py")
+# The four answers of a question, each no (writing-for-owner, task 1.6): a question written through
+# `context-record add question` or an item of `context-send ask` must answer the four tests.
+FOUR_NO = ["--test", "new=no", "--test", "shape=no", "--test", "weight=no", "--test", "fork=no"]
+TESTS_NO = {"new": "no", "shape": "no", "weight": "no", "fork": "no"}
 FIXTURE = os.path.join(ROOT, "maintainer", "fixtures", "context", "inbox", "data")
 MAIN_KEY = "wombat-repo-3f9a1c2b7d4e"
 MAIN_MESSAGES = os.path.join(FIXTURE, "inbox", "projects", MAIN_KEY, "messages.jsonl")
@@ -424,7 +428,7 @@ class CardMatchTest(InboxReadBase):
     def ask(self, text):
         done = subprocess.run([sys.executable, RECORD, "add", "question", "--ask", text, "--background",
                                "A made-up background.", "--choice", "In the core", "--choice", "In the reader",
-                               "--run", self.run_dir], capture_output=True, text=True, env=self.env(),
+                               *FOUR_NO, "--run", self.run_dir], capture_output=True, text=True, env=self.env(),
                               cwd=self.repo)
         self.assertEqual(done.returncode, 0, done.stderr)
         return done.stdout.strip()
@@ -540,7 +544,8 @@ class AnswerTest(InboxReadBase):
                 f.write(lines)
 
     def ask(self, text, choices=("In the core", "In the reader"), recommended=None):
-        args = [sys.executable, RECORD, "add", "question", "--ask", text, "--background", "A made-up background."]
+        args = [sys.executable, RECORD, "add", "question", "--ask", text, "--background", "A made-up background.",
+                *FOUR_NO]
         for label in choices:
             args += ["--choice", label]
         if recommended is not None:
@@ -2707,7 +2712,7 @@ class SendCommandStatusTest(InboxReadBase):
 
     def ask(self):
         return self.record("add", "question", "--ask", TALLY, "--background", "A made-up background.",
-                           "--choice", "In the core", "--choice", "In the reader")
+                           "--choice", "In the core", "--choice", "In the reader", *FOUR_NO)
 
     def mark_sent(self, question, ref, by="tool", source="tool:context-send"):
         return self.record("add", "status", "--state", "sent", "--ref", ref, "--about", question, "--by", by,
@@ -2803,7 +2808,7 @@ class SendCommandStatusTest(InboxReadBase):
                                   "attachments": [], "superseded": [], "replayed": False}}, f)
         round_file = os.path.join(os.path.dirname(self.home), "round.json")
         with open(round_file, "w", encoding="utf-8") as f:
-            json.dump([{"ask": TALLY, "background": "A made-up background.",
+            json.dump([{"ask": TALLY, "background": "A made-up background.", "tests": TESTS_NO,
                         "choice": [{"label": "In the core"}, {"label": "In the reader"}]}], f)
         # A `plannotator` first on the search path that only fails, so no call can reach a real Inbox.
         fake_bin = os.path.join(os.path.dirname(self.home), "bin")

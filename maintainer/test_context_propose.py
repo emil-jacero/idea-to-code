@@ -52,6 +52,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONTEXT = os.path.join(ROOT, "skills", "context")
 PROPOSE = os.path.join(CONTEXT, "context-propose.py")
 RECORD = os.path.join(CONTEXT, "context-record.py")
+# The four answers of a question, each no (writing-for-owner, task 1.6): a question written through
+# `context-record add question` must answer the four tests.
+FOUR_NO = ["--test", "new=no", "--test", "shape=no", "--test", "weight=no", "--test", "fork=no"]
 PRINT = os.path.join(CONTEXT, "context-print.py")
 FIXTURES = os.path.join(ROOT, "maintainer", "fixtures", "context")
 MODEL_STUB = os.path.join(FIXTURES, "propose", "model")
@@ -399,7 +402,7 @@ class StopCase(KeyCase):
     def ask(self, text):
         done = subprocess.run([sys.executable, RECORD, "add", "question", "--ask", text, "--background",
                                "A made-up background.", "--choice", "In the field notes", "--choice",
-                               "In the margin", "--run", self.run_dir], capture_output=True, text=True,
+                               "In the margin", *FOUR_NO, "--run", self.run_dir], capture_output=True, text=True,
                               env=self.env(), cwd=self.repo)
         self.assertEqual(done.returncode, 0, done.stderr)
         return done.stdout.strip()
@@ -629,7 +632,7 @@ class NetCase(KeyCase):
 
     def add_question(self, ask):
         self.record("add", "question", "--ask", ask, "--background", "A made-up background.", "--choice",
-                    "A plain file", "--choice", "A database")
+                    "A plain file", "--choice", "A database", *FOUR_NO)
 
     def stdins(self):
         calls = self.model_calls()
@@ -883,7 +886,7 @@ class ConfirmRefusedTest(RecordCase):
         # Scenario "A confirm of a record that is no proposal is refused".
         question = self.record("add", "question", "--ask", "Which tally form do we keep?",
                                "--background", "Two forms of the tally are in use.",
-                               "--choice", "one line per sighting", "--choice", "one line per night")
+                               "--choice", "one line per sighting", "--choice", "one line per night", *FOUR_NO)
         self.assert_refused_unchanged("add", "confirm", "--about", question, "--body-file", "-",
                                       stdin='{"keep": true}')
 
