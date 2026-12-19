@@ -16,7 +16,8 @@ Assumptions:
 - The thread of a send is the `reply_to` of the JSON on standard input: the interface sheet lists `body`,
   `reply_to`, `idempotency_key`, `steps`, `attachments` and `pulls`, and says that with no `--reply-to`
   the message is a reply in the thread of the run.
-- The stand-in is run as `<program> inbox call send_message -`, the words of the interface sheet.
+- The stand-in is run as `<program> inbox call --session <session> send_message -`, the words of the
+  interface sheet, where `<session>` is the value of CLAUDE_CODE_SESSION_ID.
 - The line that `ask` prints starts with the word, and holds the message id and the id of the question as
   words of their own (the interface sheet: the word, the message id, and the id of each record written).
 - The key and the block that `context-print cards` gives for the same questions are read from a copy of
@@ -145,6 +146,14 @@ class SendBase(unittest.TestCase):
 
     def sent_json(self, call):
         return json.loads(call["stdin"])
+
+    def actions(self, state=None):
+        """The action of each call of the stand-in, in order: `send_message`, `steps`, or None."""
+        return [c.get("action") for c in self.calls(state)]
+
+    def message_calls(self):
+        """The calls of the stand-in that sent a message: those of the action `send_message`."""
+        return [c for c in self.calls() if c.get("action") == "send_message"]
 
     def log_bytes(self):
         if not os.path.exists(self.log):
@@ -460,13 +469,14 @@ class ProgramTest(SendBase):
     def test_the_program_of_the_variable_is_run_with_inbox_call_send_message(self):
         # Scenario: The program is named by the environment
         # Fails when: the command runs another program than the one of CONTEXT_PLANNOTATOR, runs the
-        # `plannotator` of the search path, or calls it with other words than `inbox call send_message -`.
+        # `plannotator` of the search path, or calls it with other words than
+        # `inbox call --session <session> send_message -`.
         self.ready()
         done = self.ask()
         self.assertEqual(done.returncode, 0, done.stderr)
         calls = self.calls()
         self.assertEqual(len(calls), 1, calls)
-        self.assertEqual(calls[0]["argv"], ["inbox", "call", "send_message", "-"])
+        self.assertEqual(calls[0]["argv"], ["inbox", "call", "--session", SESSION, "send_message", "-"])
         self.assertEqual(self.calls(self.path_state), [], "the plannotator of the search path was run")
 
     def test_the_value_of_the_variable_is_split_as_a_shell_splits_it(self):
@@ -494,7 +504,7 @@ class ProgramTest(SendBase):
         self.assertEqual(done.returncode, 0, done.stderr)
         calls = self.calls(self.path_state)
         self.assertEqual(len(calls), 1, calls)
-        self.assertEqual(calls[0]["argv"], ["inbox", "call", "send_message", "-"])
+        self.assertEqual(calls[0]["argv"], ["inbox", "call", "--session", SESSION, "send_message", "-"])
         self.assertEqual(len(self.sent_statuses()), 1, self.sent_statuses())
 
 
@@ -1264,12 +1274,13 @@ class FreeMessageTest(SayBase):
     def test_plannotator_received_one_message_whose_body_is_the_text_of_the_file(self):
         # Scenario: A free message
         # Fails when: `say` sends no message, more than one, a message by another call than
-        # `inbox call send_message -`, or a body that differs from the text of the file in any byte.
+        # `inbox call --session <session> send_message -`, or a body that differs from the text of the file
+        # in any byte.
         self.say_ready()
         done = self.say()
         calls = self.calls()
         self.assertEqual(len(calls), 1, done.stdout + done.stderr)
-        self.assertEqual(calls[0]["argv"], ["inbox", "call", "send_message", "-"])
+        self.assertEqual(calls[0]["argv"], ["inbox", "call", "--session", SESSION, "send_message", "-"])
         self.assertEqual(self.sent_json(calls[0]).get("body"), NOTE)
 
     def test_the_message_goes_to_the_thread_of_the_newest_thread_event(self):
@@ -1515,7 +1526,7 @@ class StageBase(SayBase):
     def opener_body(self, done):
         calls = self.calls()
         self.assertEqual(len(calls), 1, done.stdout + done.stderr)
-        self.assertEqual(calls[0]["argv"], ["inbox", "call", "send_message", "-"])
+        self.assertEqual(calls[0]["argv"], ["inbox", "call", "--session", SESSION, "send_message", "-"])
         return self.sent_json(calls[0])["body"]
 
     def assert_marked(self, body, stages, current):
@@ -1613,9 +1624,13 @@ class FirstAndLastDesignLevelTest(StageBase):
 class StageWithNoOpenerTest(StageBase):
     def test_facts_writes_a_record_sends_nothing_and_prints_stage_and_the_id(self):
         # Scenario: A stage with no opener
-        # Fails when: `stage Facts` in the Idea phase writes no `stage` record, calls Plannotator, exits
-        # other than 0, or standard output is not one line of the word `stage` and the id of the record.
-        self.stage_ready()
+        # Guard: the code calls no Plannotator at a stage with no opener today; the test holds the run with
+        # no thread while the stage learns to update the checklist of a run that has one.
+        # Fails when: `stage Facts` in the Idea phase of a run with no thread writes no `stage` record,
+        # calls Plannotator, exits other than 0, or standard output is not one line of the word `stage` and
+        # the id of the record.
+        self.start()
+        self.answer({"result": result([], message=STAGE_MESSAGE)})
         done = self.stage("Facts")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         record = self.one_stage_record()
@@ -1624,27 +1639,29 @@ class StageWithNoOpenerTest(StageBase):
         self.assertEqual(done.stdout.splitlines(), ["stage %s" % record["id"]])
 
     def test_write_after_the_last_design_level_sends_nothing(self):
-        # Scenario: A stage with no opener
-        # Fails when: Write, the first stage after the four design levels, sends an opener, or writes no
-        # `stage` record.
+        # Scenario: A stage with no opener (in a run with a thread, the update of the checklist of the
+        # requirement stage updates the checklist of the thread)
+        # Fails when: Write, the first stage after the four design levels, sends an opener, writes no
+        # `stage` record, or makes no call of the action `steps` in a run with a thread.
         self.stage_ready()
         done = self.stage("Write")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertEqual(self.one_stage_record()["body"].get("name"), "Write")
-        self.assert_not_called()
+        self.assertEqual(self.actions(), ["steps"], self.calls())
 
     def test_a_stage_of_the_build_takes_the_phase_of_the_newest_started_event(self):
         # Scenario: A stage with no opener
         # Fails when: in a run whose newest `started` event has the step `build`, after one of the step
-        # `idea`, `stage "Tests first"` is refused, sends a message, or writes its record in another phase
-        # than `build` (the requirement: in the phase of the newest `started` event).
+        # `idea`, `stage "Tests first"` is refused, writes its record in another phase than `build` (the
+        # requirement: in the phase of the newest `started` event), or sends a message where it updates the
+        # checklist of the thread.
         self.stage_ready()
         self.record("add", "event", "--kind", "started", "--step", "build")
         done = self.stage("Tests first")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         record = self.one_stage_record()
         self.assertEqual((record["body"].get("name"), record["phase"]), ("Tests first", "build"))
-        self.assert_not_called()
+        self.assertEqual(self.actions(), ["steps"], self.calls())
 
 
 class StageNameThePhaseDoesNotHoldTest(StageBase):
@@ -1816,8 +1833,9 @@ class ChecklistBase(StageBase):
         self.event("started", "build")
 
     def steps_of(self, done):
-        """The steps of the one send, as `(step, status)` pairs."""
-        calls = self.calls()
+        """The steps of the one message sent, as `(step, status)` pairs. A call of the action `steps` (the
+        update of the checklist at a stage with no opener) is no message, and is left out."""
+        calls = self.message_calls()
         self.assertEqual(len(calls), 1, done.stdout + done.stderr)
         steps = self.sent_json(calls[0]).get("steps")
         self.assertIsInstance(steps, list, "the send holds no list `steps`: %s" % calls[0]["stdin"])
@@ -2099,7 +2117,7 @@ class FoldBase(ChecklistBase):
     def note_of(self, done, name):
         """The note of the step `name` of the one send."""
         self.steps_of(done)
-        steps = self.sent_json(self.calls()[0])["steps"]
+        steps = self.sent_json(self.message_calls()[0])["steps"]
         found = [s for s in steps if s.get("step") == name]
         self.assertEqual(len(found), 1, "the send holds no one step %r: %s" % (name, steps))
         return found[0].get("note") or ""
@@ -2255,13 +2273,14 @@ class OpenerOfAPhaseBase(ChecklistBase):
         raise AssertionError("no phase %r" % step)
 
     def assert_sends_nothing(self, name):
-        """`stage <name>` writes its record in the phase of the run, calls no Plannotator, and prints the
-        word `stage` and the id of the record alone."""
+        """`stage <name>` writes its record in the phase of the run, sends no message (an update of the
+        checklist with the action `steps` is no message), and prints the word `stage` and the id of the
+        record alone."""
         done = self.stage(name)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         record = self.one_stage_record()
         self.assertEqual(record["body"].get("name"), name)
-        self.assert_not_called()
+        self.assertNotIn("send_message", self.actions(), self.calls())
         self.assertEqual(done.stdout.splitlines(), ["stage %s" % record["id"]])
 
 
@@ -2459,6 +2478,276 @@ class ChecklistFollowsTheSliceTest(OpenerOfAPhaseBase):
         done = self.say()
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn(("Build: S3", "doing"), self.steps_of(done))
+
+
+
+# The fix round after the first pass of verify of message-tool. Expected values come from the delta spec
+# context-send of the change (the requirements The command names the session of the shell to Plannotator, A
+# refused checklist never stops a message, stage updates the checklist of the thread, stage records the stage
+# of a run, and ask writes a round, sends it as one message and records the send), from the block The send
+# command of the interface sheet, and from the experiment of 2026-12-19 with the real Plannotator that
+# decisions.md records (How does the command name its session to Plannotator?).
+#
+# Assumptions:
+# - The update of the checklist at a stage is the call `<program> inbox call --session <session> steps -`
+#   with one JSON object on standard input that holds `thread_id` and `steps` and no `body` (design.md, How
+#   the part calls Plannotator); its list is the list that a message of the same moment would carry.
+# - The line on standard error that says the checklist was refused holds the words `checklist` and a form
+#   of `refuse`; the line of a refused or failed update of the checklist names the refusal by a form of
+#   `refuse` or by the code of Plannotator, or names the failure by `cannot` or `fail`. Each is one line.
+# - "Standard error says that one question was sent and not recorded" is a line that holds the count `1` (or
+#   the word `one`) and the words `not recorded`.
+# - "Standard error says that the run has no phase and names the `started` event" is a text that holds the
+#   word `phase` and the word `started`.
+# - The stand-in refuses the list with the words of the real program: `validation_error: agent_session:
+#   steps belong to an agent session (the connection fills it).`, exit code 1.
+AGENT_SESSION = {"code": "validation_error",
+                 "message": "agent_session: steps belong to an agent session (the connection fills it)."}
+STEPS_REFUSED = {"exit": 1, "code": AGENT_SESSION["code"], "message": AGENT_SESSION["message"]}
+
+
+def stderr_lines(done):
+    return [ln for ln in done.stderr.splitlines() if ln.strip()]
+
+
+class CallNamesTheSessionTest(SayBase):
+    def test_a_round_names_the_session_of_the_shell_on_its_call(self):
+        # Scenario: The call names the session
+        # Fails when: `ask` in a shell whose CLAUDE_CODE_SESSION_ID is `s-1` runs the stand-in with other
+        # words than `inbox call --session s-1 send_message -`, so Plannotator files the checklist under no
+        # session.
+        self.ready()
+        env = self.env()
+        env["CLAUDE_CODE_SESSION_ID"] = "s-1"
+        done = self.ask(env=env)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        calls = self.calls()
+        self.assertEqual(len(calls), 1, calls)
+        self.assertEqual(calls[0]["argv"], ["inbox", "call", "--session", "s-1", "send_message", "-"])
+
+
+class RefusedChecklistOfAMessageTest(SayBase):
+    """Scenario Plannotator refuses the checklist of a message: a free message, and the stand-in refuses the
+    call that holds `steps` with an error that names `agent_session` and takes the same message with none."""
+
+    def setUp(self):
+        super().setUp()
+        self.say_ready()
+        self.answer({"result": result([], message=SAY_MESSAGE), "refuse_steps": AGENT_SESSION})
+        self.done = self.say()
+
+    def test_standard_error_says_that_the_checklist_was_refused(self):
+        # Scenario: Plannotator refuses the checklist of a message
+        # Fails when: the command sends the message again with no list and says nothing on standard error,
+        # or writes other than one line there, or that line does not say that the checklist was refused.
+        self.assertEqual(self.done.returncode, 0, self.done.stdout + self.done.stderr)
+        lines = stderr_lines(self.done)
+        self.assertEqual(len(lines), 1, self.done.stderr)
+        self.assertRegex(lines[0].lower(), r"checklist", self.done.stderr)
+        self.assertRegex(lines[0].lower(), r"refus", self.done.stderr)
+
+    def test_the_message_goes_again_with_no_steps_and_counts_as_sent(self):
+        # Scenario: Plannotator refuses the checklist of a message
+        # Guard: the command sends the message again with no list today; the test holds it while the line
+        # on standard error is added.
+        # Fails when: after the refusal of the list the command sends no second call, a second call with
+        # another body or thread or still with `steps`, prints no line `say <message id>`, or exits other
+        # than 0.
+        calls = [self.sent_json(c) for c in self.message_calls()]
+        self.assertEqual(len(calls), 2, self.calls())
+        self.assertIn("steps", calls[0])
+        self.assertNotIn("steps", calls[1])
+        self.assertEqual((calls[1]["body"], calls[1]["reply_to"]), (NOTE, THREAD))
+        self.assertEqual(self.done.stdout.split(), ["say", SAY_MESSAGE], self.done.stdout + self.done.stderr)
+        self.assertEqual(self.done.returncode, 0, self.done.stderr)
+
+
+class RefusedChecklistEdgesTest(SayBase):
+    def test_a_refusal_that_names_no_agent_session_is_not_sent_again(self):
+        # Scenario: Plannotator refuses the checklist of a message (the edge: an error that names no
+        # `agent_session` is a refused send, not a refused list)
+        # Guard: the command sends again only on an error that names `agent_session` today.
+        # Fails when: a send that Plannotator refuses with an error that names no `agent_session` is sent a
+        # second time, or exits other than 1.
+        self.say_ready()
+        self.answer(REFUSED)
+        done = self.say()
+        self.assertEqual(len(self.calls()), 1, self.calls())
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+
+    def test_a_round_whose_checklist_is_refused_is_recorded_as_sent_and_says_so(self):
+        # Scenario: Plannotator refuses the checklist of a message (the rule for a round: the message is
+        # treated as sent)
+        # Fails when: a round whose list Plannotator refused and whose message it took writes no `status`
+        # `sent`, exits other than 0, or says nothing on standard error of the refused checklist.
+        self.start()
+        self.link()
+        self.answer({"result": result([ASK]), "refuse_steps": AGENT_SESSION})
+        done = self.ask()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(len(self.sent_statuses()), 1, self.records("status"))
+        self.assertRegex(done.stderr.lower(), r"checklist[^\n]*refus|refus[^\n]*checklist", done.stderr)
+
+
+class StageUpdatesTheChecklistTest(ChecklistBase):
+    """Requirement stage updates the checklist of the thread, its scenarios and the edges of its rule: the
+    update goes out only at a stage with no opener, with Plannotator on, a session in the shell, a thread of
+    the run and no `--print`."""
+
+    def tests_first_of_s3(self, *extra, env=None):
+        """A build of four slices whose run has a thread, S1 and S2 done, then `stage "Tests first" --slice
+        S3`."""
+        self.build_started()
+        self.change_folder([(3, 3), (2, 2), (0, 4), (0, 2)])
+        self.stage_record("Intake")
+        self.stage_record("Code", "S2")
+        return self.stage("Tests first", "--slice", "S3", *extra, env=env)
+
+    def test_tests_first_of_s3_makes_one_steps_call_and_sends_no_message(self):
+        # Scenario: A stage of a slice turns its step to in work
+        # Fails when: `stage "Tests first" --slice S3` in a build whose run has a thread makes no call of
+        # the action `steps`, more than one call, a call with other words than
+        # `inbox call --session <session> steps -`, sends a message, or exits other than 0.
+        done = self.tests_first_of_s3()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        calls = self.calls()
+        self.assertEqual(len(calls), 1, calls)
+        self.assertEqual(calls[0]["argv"], ["inbox", "call", "--session", SESSION, "steps", "-"])
+
+    def test_the_steps_call_names_the_thread_and_holds_build_s3_doing(self):
+        # Scenario: A stage of a slice turns its step to in work
+        # Fails when: the call of the action `steps` names another thread than that of the run, holds a
+        # `body`, or its list is not `Idea` done, `Build: S1` and `Build: S2` done, `Build: S3` doing,
+        # `Build: S4` to do, and `Verify` and `Ship` to do.
+        done = self.tests_first_of_s3()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        calls = [c for c in self.calls() if c.get("action") == "steps"]
+        self.assertEqual(len(calls), 1, self.calls())
+        sent = self.sent_json(calls[0])
+        self.assertEqual(sent.get("thread_id"), THREAD, sent)
+        self.assertNotIn("body", sent)
+        self.assertEqual([(s.get("step"), s.get("status")) for s in sent.get("steps") or []],
+                         [("Idea", "done"), ("Build: S1", "done"), ("Build: S2", "done"), ("Build: S3", "doing"),
+                          ("Build: S4", "todo"), ("Verify", "todo"), ("Ship", "todo")])
+
+    def test_a_refused_update_keeps_the_record_names_the_refusal_and_exits_0(self):
+        # Scenario: The update of the checklist is refused
+        # Fails when: `stage Facts` in a run with a thread makes no call of the action `steps`, or, when
+        # Plannotator refuses that call, loses the `stage` record, exits other than 0, writes no line or
+        # more than one on standard error, a line that does not name the refusal, or prints other than the
+        # line of the stage.
+        self.stage_ready()
+        self.answer(STEPS_REFUSED)
+        done = self.stage("Facts")
+        self.assertEqual(self.actions(), ["steps"], self.calls())
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        record = self.one_stage_record()
+        self.assertEqual(record["body"].get("name"), "Facts")
+        lines = stderr_lines(done)
+        self.assertEqual(len(lines), 1, done.stderr)
+        self.assertRegex(lines[0].lower(), r"refus|validation_error", done.stderr)
+        self.assertEqual(done.stdout.splitlines(), ["stage %s" % record["id"]])
+
+    def test_an_update_whose_program_cannot_run_exits_0_with_one_line_on_standard_error(self):
+        # Scenario: The update of the checklist is refused (the rule: a failed update, not only a refused
+        # one, does not fail the call)
+        # Fails when: `stage Facts` in a run with a thread, whose program of Plannotator cannot run, exits
+        # other than 0, loses its `stage` record, or writes no line or more than one on standard error.
+        self.stage_ready()
+        missing = os.path.join(self.base, "no-such-plannotator")
+        done = self.stage("Facts", env=self.env(program=missing))
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.one_stage_record()["body"].get("name"), "Facts")
+        lines = stderr_lines(done)
+        self.assertEqual(len(lines), 1, done.stderr)
+        self.assertRegex(lines[0].lower(), r"refus|cannot|fail|no-such-plannotator", done.stderr)
+
+    def test_a_printed_stage_writes_its_record_and_calls_no_plannotator(self):
+        # Scenario: A printed stage updates no checklist
+        # Guard: the code calls no Plannotator at a stage with no opener today; the test holds the edge of
+        # `--print` while the update of the checklist is added.
+        # Fails when: `stage Facts --print` in a run with a thread writes no `stage` record, calls
+        # Plannotator, or exits other than 0.
+        self.stage_ready()
+        done = self.stage("Facts", "--print")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.one_stage_record()["body"].get("name"), "Facts")
+        self.assert_not_called()
+
+    def test_a_stage_with_plannotator_off_makes_no_steps_call(self):
+        # Scenario: A printed stage updates no checklist (the edge of the switch: the update goes out only
+        # with Plannotator on)
+        # Guard: the code calls no Plannotator at a stage with no opener today.
+        # Fails when: `stage Facts` in a run with a thread and `global.plannotator: off` calls Plannotator,
+        # writes no `stage` record, or exits other than 0.
+        self.stage_ready()
+        self.switch_off()
+        done = self.stage("Facts")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.one_stage_record()["body"].get("name"), "Facts")
+        self.assert_not_called()
+
+    def test_a_stage_in_a_shell_that_names_no_session_makes_no_steps_call(self):
+        # Scenario: A printed stage updates no checklist (the edge of the session: the update goes out only
+        # with a session in the shell)
+        # Guard: the code calls no Plannotator at a stage with no opener today.
+        # Fails when: `stage "Tests first" --slice S3` in a run with a thread, in a shell with no
+        # CLAUDE_CODE_SESSION_ID, calls Plannotator or exits other than 0.
+        done = self.tests_first_of_s3(env=self.no_session_env())
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assert_not_called()
+
+    def test_a_stage_with_an_opener_makes_no_steps_call(self):
+        # Scenario: A stage of a slice turns its step to in work (the edge of the opener: a stage with an
+        # opener carries the list in its message and makes no call of the action `steps`)
+        # Guard: the code sends one message at a stage with an opener today and no other call.
+        # Fails when: `stage "Product design"` in a run with a thread makes a call of the action `steps`
+        # beside its opener, or sends other than one message.
+        self.stage_ready()
+        done = self.stage("Product design")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.actions(), ["send_message"], self.calls())
+
+
+class AnswerThatNamesNoCardTest(RoundBase):
+    def test_a_round_whose_answer_names_one_card_of_two_records_one_and_exits_1(self):
+        # Scenario: An answer that names no card
+        # Guard: kept as built on the owner's answer (decisions.md, Two error cases that the plan does not
+        # name); the test holds the behaviour that the spec now names.
+        # Fails when: a round of two questions whose answer names a card for the first only writes a
+        # `status` `sent` for the second or none for the first, prints no line of the round, says nothing
+        # of the question sent and not recorded, or exits other than 1.
+        self.start()
+        self.link()
+        self.answer({"result": result([ASK])})
+        done = self.ask([ITEM, ITEM_TWO])
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        first, second = self.question_ids()
+        self.assertEqual([s["about"] for s in self.sent_statuses()], [[first]])
+        lines = done.stdout.splitlines()
+        self.assertEqual(len(lines), 1, done.stdout)
+        self.assertEqual(lines[0].split()[:2], ["ask", MESSAGE], lines[0])
+        self.assertRegex(done.stderr.lower(), r"not recorded", done.stderr)
+        self.assertRegex(done.stderr.lower(), r"\b(1|one)\b", done.stderr)
+
+
+class RunWithNoStartedEventTest(StageBase):
+    def test_a_stage_on_a_run_with_no_started_event_exits_1_and_writes_nothing(self):
+        # Scenario: A run with no started event
+        # Guard: kept as built on the owner's answer (decisions.md, Two error cases that the plan does not
+        # name); the test holds the behaviour that the spec now names.
+        # Fails when: `stage Facts` on a run whose log holds a thread and no `started` event exits other
+        # than 1, writes to the log, calls Plannotator, or its standard error does not say that the run has
+        # no phase and name the `started` event.
+        self.link()
+        self.answer({"result": result([], message=STAGE_MESSAGE)})
+        before = self.log_bytes()
+        done = self.stage("Facts")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+        self.assert_not_called()
+        self.assertRegex(done.stderr.lower(), r"phase", done.stderr)
+        self.assertIn("started", done.stderr)
 
 
 if __name__ == "__main__":

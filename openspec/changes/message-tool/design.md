@@ -112,13 +112,13 @@ What a caller must know:
 
 | Exit | Cause |
 | --- | --- |
-| 0 | Sent, printed, or nothing waited. |
-| 1 | An item that the checks of a question refuse; a round whose blocks hold a path under the home folder; a run with no thread; a send that Plannotator refused or failed. After a failed send, standard error holds the code and the message of Plannotator, standard output holds the round in the chat form, and the questions stay written and not sent. |
+| 0 | Sent, printed, or nothing waited. Also a message that went out with no checklist because Plannotator refused the list, and a stage whose update of the checklist was refused: standard error holds one line for each. |
+| 1 | An item that the checks of a question refuse; a round whose blocks hold a path under the home folder; a run with no thread; a stage on a run with no `started` event; a round that Plannotator took with an answer that names no card for a question (sent, not recorded); a send that Plannotator refused or failed. After a failed send, standard error holds the code and the message of Plannotator, standard output holds the round in the chat form, and the questions stay written and not sent. |
 | 2 | An unknown word, no run folder, a missing file, a file that is no JSON list, a stage name that the phase does not hold, or a slice that is not `S<n>`. |
 
 What the part hides: the form of each block, the idempotency key, the Mermaid text of a diagram, the checklist and how it is read from the log and from the change folder, the call of the script command and the form of its result, and the write of each status.
 
-How the part calls Plannotator, for the stand-in program of the tests: it runs `<program> inbox call send_message -` as a list of arguments, with no shell, and writes one JSON object on standard input with `body`, `reply_to`, and where they apply `idempotency_key`, `steps`, `attachments` and `pulls`. It reads one JSON value from standard output, with `message_id`, `questions` (each with `key` and `prompt`) and `replayed`. A failure is an exit code other than 0, with `<code>: <message>` on standard error and nothing on standard output.
+How the part calls Plannotator, for the stand-in program of the tests: it runs `<program> inbox call --session <session> send_message -` as a list of arguments, with no shell, where `<session>` is the value of `CLAUDE_CODE_SESSION_ID`, and writes one JSON object on standard input with `body`, `reply_to`, and where they apply `idempotency_key`, `steps`, `attachments` and `pulls`. It reads one JSON value from standard output, with `message_id`, `questions` (each with `key` and `prompt`) and `replayed`. A failure is an exit code other than 0, with `<code>: <message>` on standard error and nothing on standard output. At a stage with no opener it runs `<program> inbox call --session <session> steps -` with one JSON object that holds `thread_id` and `steps`, and sends no message.
 
 ### The stage record
 
@@ -180,7 +180,7 @@ none
 ## Slices
 
 ### S1: A round of one question, sent by the command
-Delivers: An unknown word; No run folder; A run with no thread; A round of one question; A second call posts nothing new; The thread and the key of a round; Shell characters in a question; The program is named by the environment; CI has no plannotator; A card that the send command recorded; A card that no one recorded; The tool of each harness; A round of questions; The thread is linked
+Delivers: An unknown word; No run folder; A run with no thread; A round of one question; A second call posts nothing new; The thread and the key of a round; Shell characters in a question; The program is named by the environment; CI has no plannotator; A card that the send command recorded; A card that no one recorded; The tool of each harness; A round of questions; The thread is linked; An answer that names no card; The call names the session
 Seam: The send command; The Inbox reader
 May affect: maintainer/test_context_print.py, maintainer/test_context_card.py, maintainer/test_context_inbox.py, maintainer/test_skill_links.py, maintainer/test_tree_check_old_tool.py
 Depends on: none
@@ -204,7 +204,7 @@ Done when: `context-send say` sends the text of a file unchanged to the thread o
 Evidence: evidence/plannotator-script-command/help.md: the form of a call of the script command of Plannotator, of its result and of its errors, outside tool
 
 ### S4: The stage of a run, and the opener of a design level
-Delivers: A design level opens; A stage with no opener; A name that the phase does not hold; Words after the diagram; An opener with Plannotator off; A stage record is written; A name that the phase does not hold is refused; The newest stage is the stage of the run; The stage names are those of the reference docs; A stage record after a started event; The stage of the run; A run with no stage; The send command; The skill names each rule; The prose files of the grill restate no form; The Idea skill names the call at each stage; A design level opens and stops nothing
+Delivers: A design level opens; A stage with no opener; A name that the phase does not hold; Words after the diagram; An opener with Plannotator off; A stage record is written; A name that the phase does not hold is refused; The newest stage is the stage of the run; The stage names are those of the reference docs; A stage record after a started event; The stage of the run; A run with no stage; The send command; The skill names each rule; The prose files of the grill restate no form; The Idea skill names the call at each stage; A design level opens and stops nothing; A run with no started event
 Seam: The send command; The stage record
 May affect: maintainer/test_context_core.py, maintainer/test_context_record.py, maintainer/test_context_print.py, maintainer/test_reference_docs.py, maintainer/test_skill_links.py, maintainer/test_idea_skill.py
 Depends on: S1
@@ -212,7 +212,7 @@ Done when: `context-send stage "Architecture design"` writes a `stage` record an
 Evidence: none
 
 ### S5: The checklist from the recorded stage
-Delivers: A stage of a slice; A slice in another form; Before the build; The first stage of a build; A build of four slices; A build of eleven slices; A build of ten slices with none done; A build of fourteen slices with none done; No change folder; A change with four slices; No session types the checklist
+Delivers: A stage of a slice; A slice in another form; Before the build; The first stage of a build; A build of four slices; A build of eleven slices; A build of ten slices with none done; A build of fourteen slices with none done; No change folder; A change with four slices; No session types the checklist; Plannotator refuses the checklist of a message; A stage of a slice turns its step to in work; The update of the checklist is refused; A printed stage updates no checklist
 Seam: The send command
 May affect: maintainer/test_skill_links.py, maintainer/test_tree_check_ship.py
 Depends on: S4

@@ -2786,6 +2786,7 @@ class SendCommandStatusTest(InboxReadBase):
         self.assertIn("%s status sent" % sent[0]["id"], done.stdout.splitlines())
 
     def test_done_when_a_round_sent_by_the_command_is_read_with_no_second_status(self):
+        # Scenario: A card that the send command recorded
         # Done when: `context-send ask` with a file of one question of one pick writes the question, sends
         # one message through the stand-in program and writes its status `sent`, and `context-inbox read`
         # on a card with that status writes no second one.

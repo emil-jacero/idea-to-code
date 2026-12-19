@@ -47,6 +47,10 @@ The command SHALL be `skills/context/context-send.py`, with the words `ask`, `st
 - **WHEN** a session runs `ask` with `--intro-file <text file>`
 - **THEN** the body of the message holds the text of that file before the first question block
 
+#### Scenario: An answer that names no card
+- **WHEN** Plannotator takes a round of two questions and its answer names a card for the first question only
+- **THEN** the log holds a `status` `sent` for the first question and none for the second, standard output holds the line of the round, standard error says that one question was sent and not recorded, and the exit code is 1
+
 ### Requirement: ask checks a round before it writes or sends
 `ask` SHALL make the checks of `context-record add question` on every item of the file before it writes one, and SHALL write none when one fails. It SHALL refuse to send a round whose blocks hold a path under the home folder of the user, as the cards print refuses to print it.
 
@@ -114,6 +118,13 @@ The command SHALL run the script command of Plannotator as a list of arguments, 
 - **WHEN** `CONTEXT_PLANNOTATOR` names a stand-in program and a session runs `ask`
 - **THEN** the stand-in was run with the arguments `inbox call` and `send_message`, and the program `plannotator` of the search path was not run
 
+### Requirement: The command names the session of the shell to Plannotator
+On every call the command SHALL name the session of the shell to Plannotator, with the option `--session` and the value of `CLAUDE_CODE_SESSION_ID`, because Plannotator files a checklist only under a session that the call names.
+
+#### Scenario: The call names the session
+- **WHEN** a session runs `ask` with a file of one question in a shell whose `CLAUDE_CODE_SESSION_ID` is `s-1`
+- **THEN** the stand-in was run with the arguments `inbox call --session s-1 send_message -`
+
 ### Requirement: say sends a free message
 `context-send say --run <run folder> --file <text file>` SHALL send the text of the file as the body of one message, unchanged, and SHALL write no record. A free message is the road of each message whose words the agent writes itself, an action item included.
 
@@ -134,15 +145,19 @@ The command SHALL run the script command of Plannotator as a list of arguments, 
 - **THEN** standard output holds the text of `note.md` and the exit code is 0
 
 ### Requirement: stage records the stage of a run
-`context-send stage <stage name> --run <run folder>` SHALL write one `stage` record with that name, in the phase of the newest `started` event of the run. It SHALL refuse a name that the phase does not hold, before it writes. A stage that has no opener SHALL send nothing.
+`context-send stage <stage name> --run <run folder>` SHALL write one `stage` record with that name, in the phase of the newest `started` event of the run. It SHALL refuse a name that the phase does not hold, before it writes. On a run with no `started` event, which has no phase, it SHALL write nothing and exit 1. A stage that has no opener SHALL send no message.
 
 #### Scenario: A stage with no opener
-- **WHEN** a session runs `stage Facts` in the Idea phase
+- **WHEN** a session runs `stage Facts` in the Idea phase of a run with no thread
 - **THEN** the log holds one new `stage` record, Plannotator is not called, standard output holds one line with the word `stage` and the id of the record, and the exit code is 0
 
 #### Scenario: A name that the phase does not hold
 - **WHEN** a session runs `stage "Fix round"` in a run whose newest `started` event has the step `idea`
 - **THEN** the exit code is 2, standard error names the stages of the Idea phase, and the log is unchanged
+
+#### Scenario: A run with no started event
+- **WHEN** a session runs `stage Facts` on a run whose log holds no `started` event
+- **THEN** the exit code is 1, standard error says that the run has no phase and names the `started` event, and the log is unchanged
 
 ### Requirement: A stage opener goes out where the phase has one
 At a stage that has an opener, `context-send stage` SHALL send one message after the record: a Mermaid diagram of the stages of the phase in order, the stages before the named one marked as done and the named one as current, then the text of `--file <text file>` when given. The stages with an opener SHALL be the four design levels of the Idea phase, Intake of the build, Mechanical checks of verify, and Final review of Ship. An opener SHALL stop nothing.
@@ -193,6 +208,28 @@ Every message that the command sends SHALL carry the whole checklist of the thre
 #### Scenario: The first stage of a build
 - **WHEN** the command sends the opener of a build of a change with four slices
 - **THEN** the send holds seven steps: `Idea` done, `Build: S1` to `Build: S4` to do, and `Verify` and `Ship` to do
+
+### Requirement: A refused checklist never stops a message
+When Plannotator refuses the list of a message with an error that names `agent_session`, the command SHALL send the message again with no list, SHALL write one line on standard error that says the checklist was refused, and SHALL treat the message as sent.
+
+#### Scenario: Plannotator refuses the checklist of a message
+- **WHEN** the command sends a free message and Plannotator answers the call that holds `steps` with an error that names `agent_session`
+- **THEN** Plannotator received a second call with the same message and no `steps`, standard error says that the checklist was refused, standard output holds the line of the message, and the exit code is 0
+
+### Requirement: stage updates the checklist of the thread
+At a stage that has no opener, `stage` SHALL replace the checklist of the thread with the list that the command builds, with the action `steps` of Plannotator and no message, after it writes the record. It SHALL do so only with Plannotator on, a session in the shell, a thread of the run and no `--print`. A refused or failed update SHALL not fail the call: the command SHALL write one line on standard error and exit 0.
+
+#### Scenario: A stage of a slice turns its step to in work
+- **WHEN** a session runs `stage "Tests first" --slice S3` in a build of four slices whose run has a thread
+- **THEN** Plannotator received one call of the action `steps` for the thread of the run, whose list holds `Build: S3` as `doing`, no message was sent, and the exit code is 0
+
+#### Scenario: The update of the checklist is refused
+- **WHEN** a session runs `stage Facts` in a run with a thread and Plannotator refuses the call of the action `steps`
+- **THEN** the log holds the new `stage` record, standard error names the refusal, standard output holds the line of the stage, and the exit code is 0
+
+#### Scenario: A printed stage updates no checklist
+- **WHEN** a session runs `stage Facts --print` in a run with a thread
+- **THEN** the log holds the new `stage` record and Plannotator is not called
 
 ### Requirement: A step of a slice follows the log and the task file
 The command SHALL read the slices from the change folder `openspec/changes/<name of the run folder>/` of the current checkout. A step of a slice SHALL be `doing` when the newest `stage` record names the slice, and `done` when every box of its section of `tasks.md` is ticked. With no such change folder, it SHALL hold the steps of the phases alone.

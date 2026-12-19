@@ -58,12 +58,6 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 **Doubt:** The first message of a run stays hand-written, so its form can drift from the forms of the tool.
 
-### What are the parts of change 1, the change message-tool?
-
-> Five parts: the command context-send, the record type stage, the Inbox reader, the text of the skills, and the specs with the reference docs
-
-**Doubt:** The checklist built by the command needs the slices of the change, which stand in the change folder and not in the log; the command then reads a file of the checkout.
-
 ### Where do the tests of the message tool go?
 
 > The command line of context-send, with a stand-in program for Plannotator
@@ -106,12 +100,30 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 **Doubt:** The fold of the open slices furthest ahead is the session's addition for a list that still does not fit; the owner saw it beside the question.
 
+### What are the parts of change 1, the change message-tool?
+
+> Five parts: the command context-send, the record type stage, the Inbox reader, the text of the skills, and the specs with the reference docs
+
+**Doubt:** A later change may still want the hook to name the stage line of the resume print.
+
+### How does the command name its session to Plannotator?
+
+> With the option --session and the value of CLAUDE_CODE_SESSION_ID on every call
+
+**Doubt:** In a Claude Code session the shell holds PLANNOTATOR_SESSION_TAG, so the option changes nothing there; it matters where that variable is missing.
+
 ## Changed in the build
 
 ### What is the checklist that the command builds?
 
 - **Before:** One step for each phase, and in the build one step for each slice, from the log and the task file
 - **Now:** One step for each phase, and in the build one step for each slice, from the log and the task file
+- **Decided by:** agent
+
+### What are the parts of change 1, the change message-tool?
+
+- **Before:** Five parts: the command context-send, the record type stage, the Inbox reader, the text of the skills, and the specs with the reference docs
+- **Now:** Five parts: the command context-send, the record type stage, the Inbox reader, the text of the skills, and the specs with the reference docs
 - **Decided by:** agent
 
 ## Product design
@@ -146,6 +158,7 @@ The context tool printed this file from the log. Do not edit it: the next print 
 | Where does the report on the docs pass and the whole suite go? | Into the hand-over at the end of the build, in three lines (what was built, the docs and the tests, what comes next), with the build report as an attached file | agent |
 | Which sends does change 1 leave to the session? | The first message that starts a thread, and every send of the debt skill | agent |
 | When the checklist of a build would pass twelve steps, which steps fold? | Never fold the slices, as you answered | owner |
+| In a build with no message at the tests commit, when does the checklist show a slice as in work? | The stage call updates the checklist, with no message | owner |
 
 ### Does the build send a summary of each slice when the slice closes?
 
@@ -490,6 +503,18 @@ The context tool printed this file from the log. Do not edit it: the next print 
 - One step Build, as the approved plan says: A large build shows no slices, which you turned down.
 - No checklist above twelve steps: A build of ten or more slices has no checklist at all.
 
+---
+
+### In a build with no message at the tests commit, when does the checklist show a slice as in work?
+
+> The stage call updates the checklist, with no message
+
+**Why:** 
+
+**Not chosen:**
+
+- Leave it: a step changes with the next message: In a quiet build no slice ever shows as in work, against the plan.
+
 ### Critical behaviours
 
 | Behaviour | Criterion | Why | Marked by |
@@ -523,13 +548,13 @@ The context tool printed this file from the log. Do not edit it: the next print 
 | How does a session send a round again after a failed send? | It runs the same command again | agent |
 | Does the tool hold a form for an action item? | No, an action item goes in a free message | agent |
 | Can a session add a question to a round that is sent? | No, a later question goes in a new message | agent |
-| What are the parts of change 1, the change message-tool? | Five parts: the command context-send, the record type stage, the Inbox reader, the text of the skills, and the specs with the reference docs | agent |
 | Where do the tests of the message tool go? | The command line of context-send, with a stand-in program for Plannotator | agent |
 | Where do the tests of the record type stage go? | The command line of context-record and the replay of the core, as for every type | agent |
 | Where do the tests of the changed Inbox reader go? | The command line of context-inbox read on a copy of the fixture data folder, as today | agent |
 | Which behaviours of change 1 does no seam catch? | Where a session talks and when it calls the tool, which are rules of skill text | agent |
 | Which decisions of Architecture design get a decision record? | A tool sends every message of a run; The log of a run holds the stage | owner |
 | Which terms of Architecture design go into the glossary? | Stage opener; Round; Free message | owner |
+| What are the parts of change 1, the change message-tool? | Five parts: the command context-send, the record type stage, the Inbox reader, the text of the skills, and the specs with the reference docs | agent |
 
 ### How does the drafter of a slice summary run?
 
@@ -808,18 +833,6 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 ---
 
-### What are the parts of change 1, the change message-tool?
-
-> Five parts: the command context-send, the record type stage, the Inbox reader, the text of the skills, and the specs with the reference docs
-
-**Why:** One: the command context-send beside the context commands, with the words ask (a round of questions: it writes the questions, sends one message and records the send), stage (it records the stage and sends the opener where the phase has one) and say (it sends a text file); it builds the checklist of the thread from the recorded stage and the slices. Two: the record type stage, a type file. Three: the Inbox reader, which must count a send that the command recorded. Four: the skills that send today by hand (inbox, context, grilling, idea, slice-build, verify, ship, owner-gate for the park, worker) and the start text of the compaction hook. Five: the specs, the reference of the context commands and the reference docs. The review of a gate stays as it is, by the owner's answer.
-
-**Not chosen:**
-
-- One part, the command alone: A send that the reader does not know gives a second sent status, and a command that no skill names is never run.
-
----
-
 ### Where do the tests of the message tool go?
 
 > The command line of context-send, with a stand-in program for Plannotator
@@ -875,6 +888,18 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 **Note:** The owner gave no note.
 
+---
+
+### What are the parts of change 1, the change message-tool?
+
+> Five parts: the command context-send, the record type stage, the Inbox reader, the text of the skills, and the specs with the reference docs
+
+**Why:** The five parts stand as before, with one correction to part four: the start text of the compaction hook is no part of the change. That text tells a compacted session to read its thread, and it sends nothing, so no send of it moves to the command. The earlier record named it beside the skills that send by hand; the reader of the decisions in the first pass of verify found that the change leaves the hook untouched.
+
+**Not chosen:**
+
+- One part, the command alone: A send that the reader does not know gives a second sent status, and a command that no skill names is never run.
+
 ## Program design
 
 | Decision | Decided | By |
@@ -896,6 +921,9 @@ The context tool printed this file from the log. Do not edit it: the next print 
 | Which files does change 1 add and move? | The command and one shared module beside the context commands, a type file, and a stand-in program under the fixtures | agent |
 | Which libraries does change 1 add? | None | agent |
 | What is the checklist that the command builds? | One step for each phase, and in the build one step for each slice, from the log and the task file | agent |
+| When Plannotator refuses the checklist of a message, does the message still go out? | The message goes out with no checklist, and the command says so | owner |
+| Two error cases that the plan does not name: do they stay as built? | Keep both as built, and write each into the spec | owner |
+| How does the command name its session to Plannotator? | With the option --session and the value of CLAUDE_CODE_SESSION_ID on every call | agent |
 
 ### How does design.md refer to the summaries?
 
@@ -1086,6 +1114,44 @@ The context tool printed this file from the log. Do not edit it: the next print 
 **Not chosen:**
 
 - The session passes the steps: The session would type the list at every send, which is the cost that the command removes.
+
+---
+
+### When Plannotator refuses the checklist of a message, does the message still go out?
+
+> The message goes out with no checklist, and the command says so
+
+**Why:** 
+
+**Note:** Can you experiment and verify this?
+
+**Not chosen:**
+
+- The send fails: A session that Plannotator does not know can send nothing through the command. A round of questions is then shown in the chat and sent again later.
+
+---
+
+### Two error cases that the plan does not name: do they stay as built?
+
+> Keep both as built, and write each into the spec
+
+**Why:** 
+
+**Not chosen:**
+
+- Change one of them: A code change and a test for a rare case.
+
+---
+
+### How does the command name its session to Plannotator?
+
+> With the option --session and the value of CLAUDE_CODE_SESSION_ID on every call
+
+**Why:** An experiment of 2026-12-19 in a scratch Inbox of the real Plannotator, asked for by the owner: a call with steps is refused with validation_error agent_session when the call names no session; the variable CLAUDE_CODE_SESSION_ID alone names none; the option --session S and the variable PLANNOTATOR_SESSION_TAG=claude-code:S name the same session; a session that Plannotator never saw is accepted; the same message with no steps goes out. The steps action alone is refused in the same way, and it has no message to fall back to, so the update of the checklist at a stage needs a named session.
+
+**Not chosen:**
+
+- Leave it to the shell, which holds PLANNOTATOR_SESSION_TAG in a Claude Code session: A shell without that variable sends every message with no checklist, and a stage can update no checklist at all.
 
 ## Slices and tests
 
