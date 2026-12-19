@@ -1941,3 +1941,17 @@ findings:
   route: null
   outcome: null
   debt: D297
+- id: F95
+  pass: 5
+  check: merge
+  kind: finding
+  cites: origin/main at 8b10280b
+  why: 'The working branch conflicts with the default branch in skills/ship/SKILL.md:
+    the default branch split the ship skill by condition, and this change edited the
+    same lines.'
+  where: null
+  introduced_by: null
+  type: null
+  route: merge
+  outcome: fixed
+  debt: null

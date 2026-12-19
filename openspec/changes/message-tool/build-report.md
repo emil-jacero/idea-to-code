@@ -487,3 +487,43 @@ One Inbox message with two questions, after the pass that followed the third rou
 
 - Project rules: i2c.yaml repo.rules.release, repo.rules.pull_request, repo.rules.merge, AGENTS.md ## Text rules
 - Check command: `python3 -I -B maintainer/check_tree.py`, through the runner: 11 checks, 0 failed (at the fix commit).
+
+## Fix round
+
+The merge round, after pass 5 (scoped, `34f7f32b..920d9448`), which passed. Base: main. A merge round is a round of its own, outside the count of three. Ship started and tested the merge with the default branch: the working branch conflicted with it.
+
+### Findings, routes and outcomes
+
+| Records | Check | Defect | Route | Outcome |
+| --- | --- | --- | --- | --- |
+| F95 | merge | The working branch conflicted with the default branch at `8b10280b` in `skills/ship/SKILL.md`: the default branch split the ship skill by condition, and this change edited two of the same lines. | merge | fixed in `cceacd08` |
+
+### What the merge brought
+
+Two commits of the default branch: the split of five large skills by condition (`0788852e`) and release 0.15.0 (`8b10280b`). The merge staged 49 files of the default branch and held one conflicted file.
+
+The merge writer resolved the one conflict, in items 1 and 2 of the stage Final review of the ship skill: item 1 takes the sentence of the default branch, with its link to the new file `skills/ship/FAILURES.md`; item 2 keeps the sentence of this change on where the report of the last pass goes. The writer changed no other file, staged nothing and added no file: the three lists of the round held.
+
+The session searched the seven files that the default branch added under `skills/` for instructions that this change retired (a card printed and sent by hand, a checklist step set by hand, a report shown in the reply) and found none.
+
+### Questions put to the owner
+
+None.
+
+### Commits of the round
+
+- `cceacd08` chore(ship): merge main with the skill split and release 0.15.0. The one merge commit of the round. Whole suite on the merged tree before it: 64 test files passed, 0 failed (the default branch brought one test file). Check command: 11 checks, 0 failed.
+
+### Assumptions of the writers
+
+- Merge writer: none.
+
+### Leads
+
+- The session tested the merge before the final review, which the ship skill places after it, so that the owner reviews the merged result once.
+- The four records of pass 5 that are no finding stand in the debt log as D294 to D297 and in the log of the run.
+
+### Project rules and check command
+
+- Project rules: i2c.yaml repo.rules.release, repo.rules.pull_request, repo.rules.merge, AGENTS.md ## Text rules
+- Check command: `python3 -I -B maintainer/check_tree.py`, through the runner: 11 checks, 0 failed (at the merge commit).
