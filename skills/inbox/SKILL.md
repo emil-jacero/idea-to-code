@@ -18,12 +18,17 @@ The one home of the rules on Plannotator. Every other skill points here where it
 
 - In Claude Code the tool is the Inbox tool of the Plannotator plugin, `plannotator_inbox` (`send_message`, `reply_to`, `read_thread`, `rename_thread`).
 - In `agy` the tools are those of the stdio server `plannotator inbox mcp`.
+- A round of questions goes through `context-send ask`, the start of a stage through `context-send stage "<stage name>" --run <run folder>`, and each message whose words the session writes itself goes through `context-send say --run <run folder> --file <text file>`: the three send with the script command of Plannotator, and `say` takes `--reply-to`, `--attach`, `--pull`, `--print`, `--done <message id>/<key>` and `--supersedes <message id>/<key>`, the last two as often as needed. Use the tool of your harness only for the three sends that stay with the session: the first message of a thread, the review of a gate, and every send of the debt skill.
+- `--print` shows a message and sends nothing. Only where the shell names no session (no `CLAUDE_CODE_SESSION_ID`) does the session send the body that the command printed, with the tool of its harness (in `agy`, the tools of `plannotator inbox mcp`), for a round under the `idempotency_key` that the command prints.
 - With the switch `on` and no Inbox tool in the session, the session says that Plannotator is missing in this session, and the question or the gate goes to the chat.
 - When the Inbox tool says that an agent that another agent started reports to that agent, a worker that the chief of staff started sets that line aside and reports in its thread.
 
 ## Where a run talks
 
-- With the switch `on`, every question, gate and report of a run goes to the thread of the run, also when the owner types in the chat, and the session says in the chat where the question went.
+- With the switch `on`, every question, gate and report of a run goes only to the thread of the run, also when the owner types in the chat.
+- The chat gets one line for each message that went to the thread: what went there, and the link of the thread, with no copy of the message.
+- Words that the owner types in the chat are answered in the chat, with no message to the thread for that answer. The next question of the run goes to the thread, and the chat line says so.
+- A worker session is exempt from the two rules above: it answers the owner in its thread.
 - With the switch `off`, the session asks in the chat, with lettered options in the form of the `idea-to-code:grilling` skill.
 - With the switch `off`, the session sends no Inbox message and calls no Inbox tool.
 - Setup is no run and has no thread: its questions stay in the chat.
@@ -33,8 +38,9 @@ The one home of the rules on Plannotator. Every other skill points here where it
 
 ## The question block
 
-- A question of a run is in the log before it is sent (the `idea-to-code:context` skill). Send the open questions of a round with the output of `context-print cards --run <run folder>`: it is the `body` of the message, and the `idempotency_key:` line that it prints on standard error is the `idempotency_key` of the send, so a rerun posts once. The print writes the lines below from the records, so no block is written by hand.
-- Before you act on a reply, run `context-inbox read --run <run folder>`: it copies the linked threads into the log, writes each answer of the owner as an `answer` and each sent card as a `status` `sent`. With the hooks on it has already run, and it finds nothing new.
+- A question of a run is in the log before it is sent (the `idea-to-code:context` skill). Ask a round with `context-send ask --run <run folder> --file <JSON file>`, a list with one object for each question: it writes each question, sends every open question that has no status `sent` as one message to the thread of the run, and writes a `status` `sent` for each. Run `context-send ask --run <run folder>` with no file to send what waits; a rerun posts once. The command writes the blocks below from the records, so no block is written by hand. Link the thread with `context-record add event --kind thread --thread <thread id> --name "<thread name>" --run <run folder>` before the first `context-send` of the run.
+- A send that Plannotator refused or that could not run exits 1, writes its code and message on standard error and prints the round in the lettered chat form on standard output: put that text to the owner in the chat, and send the round again with `context-send ask --run <run folder>` once Plannotator takes it; the same questions go out under the same key. With the switch off, with `--print` or with no session in the shell, the command prints and sends nothing: the chat form with the switch off, else the body of the Inbox message with `idempotency_key: <key>` on standard error. With `--print` the session sends nothing. With no session in the shell it sends the printed body with the tool of its harness, with that key as its `idempotency_key`, and writes no second `status`.
+- Before you act on a reply, run `context-inbox read --run <run folder>`: it copies the linked threads into the log, writes each answer of the owner as an `answer` and each sent card that holds no `status` `sent` yet as a `status` `sent`. With the hooks on it has already run, and it finds nothing new.
 - All questions of a round that can be asked now go in one Inbox message, one block each, and a question that waits on running work goes in a later message.
 - Each choice has a plain label with no letter in it.
 - A block opens with a background of one to three sentences in plain English for a reader who has seen nothing.
@@ -42,7 +48,7 @@ The one home of the rules on Plannotator. Every other skill points here where it
 - After the choices stand a `Recommended: <label>` line and a `Why:` line.
 - A `Stakes:` line follows, with one `Stopped:` line and one `Holds up:` line.
 - No label holds "(recommended)", and the recommended choice keeps its place in the natural order of the choices.
-- A question of several picks in a run is one `:::question-multi` block, the block that `context-print cards` prints for a question of the kind `multi`: the question, a background, each box as a plain label with its detail, a last box `None of these`, one `Recommended:` line that names each recommended label, a `Why:` line and a `Stakes:` line. It holds no `Pros:` or `Cons:` line and no mark of the recommendation in a label. Send the block as the tool printed it.
+- A question of several picks in a run is one `:::question-multi` block, the block that `context-send ask` sends for a question of the kind `multi`: the question, a background, each box as a plain label with its detail, a last box `None of these`, one `Recommended:` line that names each recommended label, a `Why:` line and a `Stakes:` line. It holds no `Pros:` or `Cons:` line and no mark of the recommendation in a label. Send the block as the command wrote it; the cards print gives the same block.
 - The cards that one level of the design ends with (The cards in the `LEVELS.md` of the `idea-to-code:idea` skill) go in one message, one block each.
 - The tidy question of the `idea-to-code:debt` skill is the exception: one `:::question-multi` block with one box for each proposed close and several picks, as the `idea-to-code:grilling` skill names it, so it needs no `Pros:`, `Cons:` or `Recommended:` line.
 
@@ -64,8 +70,8 @@ The one home of the rules on Plannotator. Every other skill points here where it
   ```
 
 - A review that takes the place of a review that still waits adds a `Replaces:` line after the `Watching:` line: `Replaces: <message id>/<key>`, the id of the open item of the review that waits, which the session reads from the thread. With no open item of that review in the thread, the item has no `Replaces:` line.
-- When the verdict arrives, whatever it is, the session closes the item with `done` in its next message to the thread, by the id of the message of the review. A session that does not hold that id reads the thread first.
-- In that message the session also withdraws, with `supersedes`, a build-or-park question of the plan gate that is still open.
+- When the verdict arrives, whatever it is, the session closes the item in its next message to the thread, which goes with `context-send say --run <run folder> --file <text file> --done <message id>/<key>`, by the id and the key of the item of the review. A session that does not hold that id reads the thread first.
+- In that message the session also withdraws a build-or-park question of the plan gate that is still open, with `--supersedes <message id>/<key>`.
 - A new review after Send feedback carries a new item.
 - A Done, a Can't do it or a Skip on the item is no verdict. The gate has no outcome and keeps waiting, the session says once in the thread that the verdict is still owed, and it sends no new item.
 - At the result gate the sub-agent that writes the guide writes the item into the note of its review, with the words that the session gives in its brief, and reports the id of the message of the review to the session.
@@ -96,23 +102,25 @@ The one home of the rules on Plannotator. Every other skill points here where it
 
 ## The messages of a run
 
-With the switch `on` these messages go to the thread of the run, and with it `off` to the chat; each is short.
+With the switch `on` these messages go to the thread of the run, and with it `off` to the chat; each is short. A session sends each of them with `context-send say`, from a text file, and the command prints the text when the switch is `off`.
 
 - One message when a slice closes, with the slice, its commit and the progress line.
 - One message when a side step finishes, with its finding and its folder.
 - A hand-over when a step command ends, which names what follows: the next command, a park (the branch, the draft pull request and `/idea-to-code:build <change>` for any session), or the end of the run.
-- The first message after the session opens the draft pull request of a run passes that pull request in `pulls` of `send_message`, which adds it to the list of pull requests of the thread. A bare mention of the pull request in the text adds nothing. Each draft of a run cut into several changes goes in `pulls` the same way, so the list of the thread holds every part.
+- The first message after the session opens the draft pull request of a run passes that pull request with `--pull`, which adds it to the list of pull requests of the thread. A bare mention of the pull request in the text adds nothing. Each draft of a run cut into several changes goes in with `--pull` the same way, so the list of the thread holds every part.
+- A park is one message with its action item, sent with `context-send say`; the item is the `:::action` block of the section A gate that waits.
 - One message when the run waits for the owner, with what it waits for.
 - One message when the run ends, with the pull request. A run at `run` ends when the draft pull request is marked ready for review, and the card of the run names the pull request at its end.
 
 ### The checklist of a build
 
-With the switch `on`, the checklist of the run holds one step per slice of the build, named `Build: S<n>`.
-- A step is `todo` until its slice starts, `doing` from the first tests commit of the slice (from the start of a slice of text only, which has none), and `done` at its code commit.
-- The note of a step `done` holds the hash of the code commit.
-- A fix slice that the build adds gets its own step, and the total of the progress line grows by one.
-- When the slice steps and the other steps of the checklist pass twelve, one step `Build` takes the place of the slice steps, `doing` during the build and `done` after the last code commit.
-- The note of the one step `Build` holds the progress line.
+With the switch `on`, `context-send` builds the checklist of the thread of the run at every send, from the log and from `tasks.md`. A session sends the message and leaves its steps to the command.
+- The checklist holds one step `Build: S<n>` for each slice of the build, from the first `stage` record of the build. A stage of a slice is recorded with `stage <name> --slice S<n>`.
+- A step is `doing` while the newest `stage` record names its slice, `done` when every box of its section of `tasks.md` is ticked, and `todo` otherwise.
+- A fix slice that the build adds to `design.md` and `tasks.md` gets its own step, and the total of the progress line grows by one.
+- `context-send stage` also replaces the checklist of the thread at each stage that has no opener, with no message, so the step of a slice shows `doing` from its first stage. A refused update writes one line on standard error and stops nothing.
+- When Plannotator refuses a message for its checklist (a `validation_error` of the list of any kind, its size included), the command sends the message again with no checklist; when Plannotator takes it, one line on standard error says that the checklist was refused. When Plannotator refuses that send too, the send has failed.
+- A checklist past twelve steps is folded by the command in three folds, each only while the list passes twelve: `Verify` and `Ship` into one step; each run of two or more done slices in a row into one step, with the progress line in the note of the last such step; the open slices furthest ahead into one last step. The slice in work and the open slice right after it keep a step of their own.
 - The progress line in the message of a closed slice has the form `S<n> of <total> done · <done>/<all> tasks`, as in `S2 of 4 done · 7/16 tasks`.
 - `<n>` and `<total>` come from the slices of the change, and `<done>` and `<all>` from the CLI.
 - With the switch `off`, the progress line goes to the chat in the message of the closed slice.

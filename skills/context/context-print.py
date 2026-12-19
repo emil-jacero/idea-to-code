@@ -9,7 +9,7 @@
     context-print name --title <title> [--new] [--root <checkout>]
     context-print block --run <run folder> [--after-pr <number>]
 
-resume prints the idea, the autonomy as the autonomy print gives it (the repo is the current folder), the last event, the linked threads, the open questions with where each
+resume prints the idea, the autonomy as the autonomy print gives it (the repo is the current folder), the last event, the stage of the run (the last record of the list `stages` of the replay, with its slice), the linked threads, the open questions with where each
 was sent, and the decisions with their why and a mark on each second look. It lists the proposals that wait (the type and the summary of each), and then what the
 Inbox brought: the records whose source kind is `inbox` that stand after the newest `event` (an answer
 with its question, an interaction by its kind, a status by its state and, for a fault, its why), and the last `seq` of `inbox-cursor.json`; with no
@@ -82,26 +82,19 @@ import unicodedata
 import yaml
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import context_cards  # noqa: E402
 import context_core  # noqa: E402
 
 
 wrong = context_core.wrong
 body_of = context_core.body_of
+_one_line = context_cards.one_line
+_sent_ref = context_cards.sent_ref
 
 
 def _first_line(text):
     lines = str(text).strip().splitlines()
     return lines[0] if lines else ""
-
-
-def _sent_ref(records, ident):
-    """The ref of the newest status `sent` on a question, or None."""
-    ref = None
-    for r in records:
-        body = body_of(r)
-        if r.get("type") == "status" and ident in (r.get("about") or []) and body.get("state") == "sent":
-            ref = body.get("ref") or "sent"
-    return ref
 
 
 def resume(run):
@@ -128,6 +121,13 @@ def resume(run):
             line += ", step %s" % b["step"]
         if b.get("note"):
             line += ": %s" % b["note"]
+        print(line)
+
+    if state.stages:
+        newest = body_of(by_id[state.stages[-1]])
+        line = "Stage: %s" % newest.get("name", "")
+        if newest.get("slice"):
+            line += " (%s)" % newest["slice"]
         print(line)
 
     threads = [body_of(r) for r in events if body_of(r).get("kind") == "thread"]
@@ -269,10 +269,6 @@ def autonomy(run, repo):
 
 LEVELS = (("product", "Product design"), ("architecture", "Architecture design"),
           ("program-design", "Program design"), ("slices", "Slices and tests"))
-
-
-def _one_line(text):
-    return " ".join(str(text or "").split())
 
 
 def _cell(text):
@@ -444,136 +440,19 @@ def decisions(run, out):
     return 0
 
 
-def _unsent_questions(records):
-    """The open questions that have no status `sent`, as records in log order."""
-    state = context_core.replay(records)
-    by_id = {r.get("id"): r for r in records}
-    return [by_id[i] for i in state.open_questions if _sent_ref(records, i) is None]
-
-
-def _choices(question):
-    choices = body_of(question).get("choice")
-    if body_of(question).get("kind") == "text" or not isinstance(choices, list):
-        return []
-    return [c for c in choices if isinstance(c, dict) and _one_line(c.get("label"))]
-
-
-def _none_label():
-    """The label of the box for none, which the prints add last: the type file of `question` holds it."""
-    return context_core.types()["question"]["fields"]["choice"]["label_rules"]["reserved"]
-
-
-def _join_names(names):
-    """`A`, `A and B`, `A, B and C`."""
-    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
-
-
-def _recommended_picks(question):
-    """The line `Recommended: ...` of a card: its recommended labels, or the box for none."""
-    picks = [_one_line(x) for x in body_of(question).get("recommended_picks") or [] if _one_line(x)]
-    return "Recommended: %s" % _join_names(picks or [_none_label()])
-
-
-def render_multi_card(question):
-    """One Inbox `:::question-multi` block: the ask, the background, a box for each choice (`- [ ] <label>`, or
-    `- [ ] <label> \u2014 <detail>`), the box for none, `Recommended:`, `Why:`, then Stakes, Stopped and Holds up."""
-    b = body_of(question)
-    lines = [":::question-multi", _one_line(b.get("ask")), ""]
-    if _one_line(b.get("background")):
-        lines += [str(b["background"]).strip(), ""]
-    for c in _choices(question):
-        detail = _one_line(c.get("detail"))
-        lines.append("- [ ] %s%s" % (_one_line(c["label"]), " \u2014 " + detail if detail else ""))
-    lines += ["- [ ] %s" % _none_label(), "", _recommended_picks(question)]
-    if _one_line(b.get("why")):
-        lines.append("Why: %s" % _one_line(b["why"]))
-    for label, key in (("Stakes", "stakes"), ("Stopped", "stopped"), ("Holds up", "holds_up")):
-        if _one_line(b.get(key)):
-            lines.append("%s: %s" % (label, _one_line(b[key])))
-    lines.append(":::")
-    return "\n".join(lines) + "\n"
-
-
-CHAT_CARD_LAST = "Answer with the letters of the boxes to tick, or with none."
-
-
-def render_multi_chat_card(question):
-    """A card in the chat form: the boxes lettered from a with the detail on the line under, the box for none last
-    with no letter, `Recommended:` and `Why:`, and the line that asks for letters or none."""
-    b = body_of(question)
-    lines = [_one_line(b.get("ask")), ""]
-    if _one_line(b.get("background")):
-        lines += [str(b["background"]).strip(), ""]
-    for number, c in enumerate(_choices(question)):
-        lines.append("%s. %s" % (chr(ord("a") + number % 26), _one_line(c["label"])))
-        if _one_line(c.get("detail")):
-            lines.append("   %s" % _one_line(c["detail"]))
-    lines += [_none_label(), "", _recommended_picks(question)]
-    if _one_line(b.get("why")):
-        lines.append("Why: %s" % _one_line(b["why"]))
-    lines += ["", CHAT_CARD_LAST]
-    return "\n".join(lines) + "\n"
-
-
-def render_card(question):
-    """One Inbox question block in the form of the inbox skill: the ask first, then the background,
-    each label with its Pros and Cons, Recommended and Why, then the Stakes, Stopped and Holds up lines."""
-    b = body_of(question)
-    if b.get("kind") == "multi":
-        return render_multi_card(question)
-    lines = [":::question", _one_line(b.get("ask")), ""]
-    if _one_line(b.get("background")):
-        lines += [str(b["background"]).strip(), ""]
-    choices = _choices(question)
-    for c in choices:
-        lines.append("- [ ] %s" % _one_line(c["label"]))
-        for word, key in (("Pros", "pro"), ("Cons", "con")):
-            if _one_line(c.get(key)):
-                lines.append("  %s: %s" % (word, _one_line(c[key])))
-    if choices and _one_line(b.get("recommended")):
-        lines += ["", "Recommended: %s" % _one_line(b["recommended"])]
-        if _one_line(b.get("why")):
-            lines.append("Why: %s" % _one_line(b["why"]))
-    for label, key in (("Stakes", "stakes"), ("Stopped", "stopped"), ("Holds up", "holds_up")):
-        if _one_line(b.get(key)):
-            lines.append("%s: %s" % (label, _one_line(b[key])))
-    lines.append(":::")
-    return "\n".join(lines) + "\n"
-
-
-def render_chat_card(question):
-    """One question in the chat form: the ask, the background and the choices lettered from a."""
-    b = body_of(question)
-    if b.get("kind") == "multi":
-        return render_multi_chat_card(question)
-    lines = [_one_line(b.get("ask")), ""]
-    if _one_line(b.get("background")):
-        lines += [str(b["background"]).strip(), ""]
-    choices = _choices(question)
-    for number, c in enumerate(choices):
-        lines.append("%s. %s" % (chr(ord("a") + number % 26), _one_line(c["label"])))
-        for word, key in (("Pros", "pro"), ("Cons", "con")):
-            if _one_line(c.get(key)):
-                lines.append("   %s: %s" % (word, _one_line(c[key])))
-    if choices and _one_line(b.get("recommended")):
-        lines += ["", "Recommended: %s" % _one_line(b["recommended"])]
-        if _one_line(b.get("why")):
-            lines.append("Why: %s" % _one_line(b["why"]))
-    return "\n".join(lines) + "\n"
 
 
 def cards(run, chat):
     records, _problems = context_core.read(run)
-    waiting = _unsent_questions(records)
+    waiting = context_cards.unsent_questions(records)
     if not waiting:
         return 0
-    text = "\n".join((render_chat_card if chat else render_card)(q) for q in waiting)
+    text = "\n".join((context_cards.render_chat_card if chat else context_cards.render_card)(q) for q in waiting)
     if refuse_home_path(text):
         return 1
     sys.stdout.write(text)
     if not chat:
-        key = hashlib.sha256("\n".join(q["id"] for q in waiting).encode("utf-8")).hexdigest()[:16]
-        print("idempotency_key: %s" % key, file=sys.stderr)
+        print("idempotency_key: %s" % context_cards.round_key(waiting), file=sys.stderr)
     return 0
 
 

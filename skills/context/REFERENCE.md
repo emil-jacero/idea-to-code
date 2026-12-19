@@ -2,13 +2,13 @@
 
 The context system keeps the questions, answers, decisions, claims and artifacts of a run as one append-only log, `log.jsonl`, in the run folder. A record is one JSON object on one line. A record never changes: a later record that names it in `about` changes what it counts for.
 
-This file is the reference of what is built: the core library, the type files, eight commands (one of them the entry of the plugin hooks) and the config key that sets what a proposal does. Agents that write or read the log, and agents that add a type, read it. Why the system exists and how it is cut into changes: [the design](../../docs/design/context-system.md).
+This file is the reference of what is built: the core library, the type files, nine commands (one of them the entry of the plugin hooks) and the config key that sets what a proposal does. Agents that write or read the log, and agents that add a type, read it. Why the system exists and how it is cut into changes: [the design](../../docs/design/context-system.md).
 
 How the parts fit:
 
 - The core library `skills/context/context_core/__init__.py` is the only code that writes `log.jsonl`. It checks each record, then appends it under a lock.
 - The type files in `skills/context/context_core/types/` say what a record of each type may hold. The core reads them at each call, so a new type is a new file.
-- The commands call the core. `context-record` writes records by hand and checks the log. `context-print` prints views of the log and writes none. `context-inbox` copies the Plannotator Inbox into the log. `context-artifacts` finds artifacts in text and transcripts. `context-propose` asks a model for the records that no one wrote and writes them as proposals. `context-search` finds the earlier records that may say the same thing as a text and writes nothing. `context-output` turns the owner's answers into drafts. `context-capture` is the entry of the plugin hooks: it runs the others when an event of the session fires.
+- The commands call the core. `context-record` writes records by hand and checks the log. `context-print` prints views of the log and writes none. `context-inbox` copies the Plannotator Inbox into the log. `context-artifacts` finds artifacts in text and transcripts. `context-propose` asks a model for the records that no one wrote and writes them as proposals. `context-search` finds the earlier records that may say the same thing as a text and writes nothing. `context-output` turns the owner's answers into drafts. `context-send` writes a round of questions, sends it to the thread of the run and records the send, and sends a free message. `context-capture` is the entry of the plugin hooks: it runs the others when an event of the session fires.
 - A command is run as `python3 skills/context/<command>.py <subcommand> ...`.
 
 Contents:
@@ -107,7 +107,7 @@ A field that a type file marks `names: about` is added to `about` by the core wh
 | `replaced_by` | For each id, the newest record whose `replace_field` names it, when the type file of the named record holds a `replace_field` too. |
 | each `list` or `map` of a `replay` rule | The rule of its kind. See the type-file format. |
 
-The lists and maps the built types add: `open_questions`, `needs_why` (question), `second_looks` (decision), `critical` (critical), `artifact_states` (artifact), and `marks` (claim).
+The lists and maps the built types add: `open_questions`, `needs_why` (question), `second_looks` (decision), `critical` (critical), `stages` (stage), `artifact_states` (artifact), and `marks` (claim).
 
 Reading the log (`read`, `scan`) skips each line that is not UTF-8 or not a JSON object, and reports it with its line number. A blank line is skipped with no report. A torn last line (no newline) is read like any other line: a whole JSON object is kept as a record, and anything else is skipped and reported. The next append starts on a new line. With `read`, a line whose `type_v` is newer than the type file is kept whole in the records and reported; `scan` does not compare versions.
 
@@ -377,6 +377,22 @@ A status `kept` on a question is a note that its answer was looked at again and 
 
 A **card** is a question of the kind `multi`: the owner ticks none, one or several boxes. `add question --kind multi` takes a `--detail` after each `--choice` and `--recommended-picks` (and `--predicted-picks`) once for each label. The type file refuses, with exit 1, nothing written, each cause on a line of standard error: on a card a `pro`, a `con`, a `recommended`, a `predicted`, or no `recommended_picks`; a box labelled `None of these` in any case (the label stands once, in the type file: the prints add that box last); a label that holds a dash with a space on each side, which the Inbox reads as the start of the detail; two boxes with one label; a pick that is no label; `None of these` beside another label; and a `detail`, `recommended_picks` or `predicted_picks` on a question of another kind. A question that replaces a card is written as a card again.
 
+### stage
+
+The stage of a run: the part of a phase that the session works in.
+
+About: no record. States a status may set: none.
+
+| Field | Type | Required | Allowed values | Meaning |
+| --- | --- | --- | --- | --- |
+| `name` | string | yes | the stage names of the phase of the envelope (`allowed_by_phase`) | The stage that starts. |
+| `slice` | string | no | any | The slice that the stage works on, when it has one. |
+| `session` | string | no | any | The session id that wrote the record. |
+
+The type file holds the stage names of each phase, the same as in `docs/reference/README.md`, and a record is refused when the phase of its envelope does not hold its name. The stage of a run is its newest `stage` record: the record of the last id of the list `stages`. A `stage` record is no `event`: the newest event of a run, the run of a session and the `Last event:` line of the resume print do not change with it.
+
+Replay: `open` rule, list `stages`, with no `until`, `states` or `replaced`. Every `stage` record is in `stages`, in log order; a log with no `stage` record gives an empty list.
+
 ### status
 
 The new state of a record, or a note on a part of the system.
@@ -445,6 +461,7 @@ A type file is `skills/context/context_core/types/<name>.yaml`. `types()` loads 
 | `min` | For an integer field: the lowest value. |
 | `at_most` | For an integer field: the name of another integer field of the body that the value may not exceed. |
 | `required_when_matches` | Map of body field to a regular expression: the field is required when a named string field matches it (`read_at` of `lead` holds `{file: '(:[0-9]+(-[0-9]+)?|#L[0-9]+(-L[0-9]+)?)$'}` and the reason text in `required_reason`). |
+| `allowed_by_phase` | For a string field: a map of phase (`idea`, `build`, `verify`, `ship`) to the list of values that the phase holds. The value must stand in the list of the phase of the envelope; a phase with no list holds no value. `name` of `stage` holds the stage names. |
 | `required_when_above` | Map of body field to a whole number: the field is required when a named field holds a whole number above it. |
 | `only_when` | Map of body field to value: the field may be set only when every named field has its value (`detail`, `recommended_picks` and `predicted_picks` of `question` hold `{kind: multi}`). Also a sub-field of a group. |
 | `not_when` | Map of body field to value: the field is refused when any named field has its value (`pro`, `con`, `recommended` and `predicted` hold `{kind: multi}`). Also a sub-field of a group. |
@@ -667,6 +684,7 @@ Prints these lines, each only when it has content:
 | `Idea: <text>` or `The run holds no idea.` | The `text` of the newest `want` with `idea` true. |
 | `Autonomy: <value> (<source>)` | As the `autonomy` print gives it, with the current folder as repo. |
 | `Last event: <kind>[, step <step>][: <note>]` | The newest event whose kind is not `thread`, `autonomy` or `rename`. |
+| `Stage: <name>[ (<slice>)]` | The record of the last id of the list `stages`, with its slice when it holds one. A run with no `stage` record prints no such line. |
 | `Threads:` and `- <thread id> <name>` | Each `event` of kind `thread`. |
 | `Open questions:` and `- <first line of ask> (<ref>)` | Each open question. `<ref>` is the `ref` of the newest status `sent` on it (`sent` when it has no ref), else `not sent`. |
 | `Proposals that wait:` and `- <type>: <summary>` | Each proposal that no `confirm` names, of any phase, in log order. |
@@ -1243,6 +1261,36 @@ Refusals. Each exits 1, prints each cause on a line of its own to standard error
 
 Exit codes. 0 done. 1 a refusal above. 2 a wrong call (an unknown option, a missing `--run`), no run folder, or no ledger (the message names the file).
 
+### 5.11 context-send
+
+```
+context-send ask --run <run folder> [--file <JSON file> | --file -] [--intro-file <text file>] [--print] [--reply-to <message id>] [--attach <file>]... [--pull <ref>]...
+context-send stage <stage name> --run <run folder> [--slice S<n>] [--file <text file>] [--print] [--reply-to <message id>] [--attach <file>]... [--pull <ref>]...
+context-send say --run <run folder> --file <text file> [--print] [--reply-to <message id>] [--attach <file>]... [--pull <ref>]... [--done <message id>/<key>]... [--supersedes <message id>/<key>]...
+```
+
+Builds, sends and records a message of a run. The words are `ask`, `stage` and `say`; any other word, in any case, exits 2 with nothing written and nothing sent.
+
+`ask` writes one `question` record for each item of the file, as `context-record add question` does. The file is a JSON list of objects with the fields of a `question` record (`ask`, `background`, `kind`, `choice`, `recommended`, `why`, and the rest). `--file -` reads standard input. It then sends every open question of the run that has no `status` `sent` as one message to the thread that the newest `event` of the kind `thread` names, one block each, in the form of `context-print cards`, with the idempotency key that `context-print cards` gives for the same questions. For each question sent it writes one `status` `sent` by `tool`, with the source `tool:context-send` and `<message id>/<key>` in `ref`; `context-inbox read` writes no second one for that card. With no `--file` it writes no question and sends what waits; with nothing waiting it prints nothing. `--reply-to`, `--attach` and `--pull` are passed on to Plannotator, each as often as it is given.
+
+The items are checked as `context-record add question` checks them, every one before a write: when one fails, the command writes no question, sends nothing and names the item (`item <n>`) and the field on standard error. An item of the kind `multi` or `text` goes out as its own block, as `context-print cards` gives it. `--intro-file` puts the text of a file in the body before the first block, also with no `--file`.
+
+The command sends nothing, writes no `status` `sent` and exits 0 in three cases, and writes the questions of the call in each. With `global.plannotator` off (read as the other commands read `i2c.yaml`: the workspace file first, then the repo file of the working folder; unset counts as on) it prints the round in the lettered chat form of `context-print cards --chat`, and a run with no thread is no refusal. With no `CLAUDE_CODE_SESSION_ID` in the environment, or with `--print`, it prints the body of the Inbox message on standard output and `idempotency_key: <key>` on standard error, the key that `context-print cards` gives for the same questions. A round whose blocks, or whose chat form, hold a path under the home folder is refused in every case; the words of `--intro-file` before the blocks are not checked. When Plannotator refuses the send or cannot run, the command writes its code and message on standard error, prints the round in the chat form on standard output, writes no `status` and exits 1; `ask` with no `--file` then sends the same round under the same key. When Plannotator answers `replayed` true, a question that holds a `status` `sent` already (written by `context-inbox read` while the send was under way) gets no second one, and the exit code is 0.
+
+`stage` writes one `stage` record with the name, in the phase of the newest `started` event, by `agent`, with the source `tool:context-send` and the session of `CLAUDE_CODE_SESSION_ID` when the shell names one. A name that the phase does not hold, matched exactly, exits 2 with the stages of the phase on standard error and writes nothing; a run with no `started` event exits 1. At the stages with an opener (Product design, Architecture design, Program design and Slices and tests of the Idea phase, Intake of the build, Mechanical checks of verify, and Final review of Ship; the map `OPENERS` of the command) it sends one opener to the thread: a Mermaid diagram of the stages of the phase in order, the stages before the named one marked as done and the named one as current, then the text of `--file` when given. Mechanical checks sends an opener at each pass of verify. An opener stops nothing. At any other stage, with `global.plannotator` on, a session in the shell, a thread of the run and no `--print`, the command replaces the checklist of the thread after it writes the record: it runs `inbox call --session <session> steps -` with one JSON object on standard input that holds `thread_id` and `steps`, the list that a message of the same moment would carry, and no `body`. A refused or failed update writes one line on standard error, and the call still exits 0 with its line `stage <record id>`. A stage with an opener makes no such call, because its message carries the list. In the opener the diagram marks the stages done and the current stage with a dark text colour (`color:#000`) on the fill of the mark. It prints `stage <message id> <record id>`, or `stage <record id>` where nothing was sent. With `global.plannotator` off it prints one line of the stage names with the current one in square brackets, then `stage <record id>`; with `--print` or with no session in the shell it prints the body of the message, then `stage <record id>`. A refusal of the send of an opener prints nothing on standard output: its cause is on standard error and the exit code is 1.
+
+`--slice S<n>` of `stage` writes the slice into the `stage` record, so that the log says which slice a stage of the build works on. The form is the letter `S` and a whole number from 1; another form exits 2, names the form `S<n>` and writes nothing.
+
+Every message that the command sends carries the list `steps`, the checklist of the thread, built at the send from the log and from the change folder `openspec/changes/<name of the run folder>/` of the checkout of the working folder. Each step is an object with `step`, `status` (`todo`, `doing` or `done`) and, on a folded step of done slices, `note`. A phase is `doing` from its newest `started` event and `done` from the `ended` event after it. Before the first `stage` record of the build the steps are `Idea`, `Build`, `Verify` and `Ship`. From it, one step `Build: S<n>` for each slice (the headings `### S<n>:` under `## Slices` of `design.md`) takes the place of `Build`: `done` when every box of its section `## <n>.` of `tasks.md` is ticked, else `doing` when the newest `stage` record names it, else `todo`. A slice that the newest `stage` record names and `design.md` does not hold makes no step `doing`. With no change folder, or a file of it that cannot be read, the steps are those of the phases alone, and the exit code is not changed. A list past twelve steps (the limit of Plannotator) is folded in this order, each fold only while the list still passes twelve: `Verify` and `Ship` into `Verify and ship`; each run of two or more done slices in a row, wherever it stands, into one step `Build: S<first> to S<last>`, `done`, with the progress line `S<n> of <total> done · <done>/<all> tasks` in the note of the last such step (`<n>` the highest done slice, `<done>` and `<all>` the ticked and all boxes of the sections of the slices); the open slices furthest ahead into one last step of that form, `todo`. The slice in work and the open slice right after it keep a step of their own, and a list that still passes twelve after the three folds is sent as it is. A message that the command prints carries no checklist. When Plannotator refuses a message that carries the list with the code `validation_error` (its failure line is `<code>: <message>` on standard error; the list of any kind, its size included), the command sends the message again with no list. When Plannotator takes that send, one line on standard error says that the checklist was refused and the message counts as sent (exit 0, and a `status` `sent` for each question of a round). When Plannotator refuses that send too, the send has failed: the error of the second call is on standard error, with no line on a refused checklist, and the exit code is 1. A refusal with another code is not sent again.
+
+`say` sends the text of the file, byte for byte, as the body of one message to the thread of the newest `thread` event, or to `--reply-to`, with each `--attach` and each `--pull`. `--done <message id>/<key>` and `--supersedes <message id>/<key>`, each as often as needed, reach Plannotator as the lists `done` and `supersedes` of the message, in the order given; with neither option the message holds neither key. It writes no record and sets no idempotency key, and it prints one line: `say` and the message id. With `global.plannotator` off (a run with no thread is no refusal), with `--print`, or with no `CLAUDE_CODE_SESSION_ID`, it prints the text on standard output, calls no program and exits 0. A run with no thread and the switch on exits 1; so does a send that Plannotator refused or that could not run, with its words on standard error and nothing on standard output. A missing file exits 2 and names the file.
+
+Options. `--run <run folder>` is required by every word and names the run. `--file` is the JSON list of `ask` (`-` reads standard input), the text of an opener for `stage`, and the text of the message for `say`, where it is required. `--intro-file` (`ask` only) puts a text before the first block. `--slice S<n>` (`stage` only) names the slice of the stage. `--print` prints the message and sends nothing. `--reply-to <message id>` answers a message in place of the thread of the run. `--attach <file>` and `--pull <ref>` add a file or a pull request to the message, each as often as it is given. `--done <message id>/<key>` and `--supersedes <message id>/<key>` (`say` only) close an item of an earlier message and withdraw a question, each as often as it is given.
+
+The message goes to the program that `CONTEXT_PLANNOTATOR` names (6), else `plannotator`, run as a list of arguments with no shell: `inbox call --session <session> send_message -`, where `<session>` is the value of `CLAUDE_CODE_SESSION_ID` (the command calls Plannotator only when the shell names one), with the message as one JSON object on standard input (`body`, `reply_to`, `idempotency_key` (not for `say`), and when given `attachments` and `pulls`). The text of a question never stands on a command line.
+
+For each message sent it prints one line: `ask`, the message id, the id of each question written and the id of each status written. Exit 0: sent, a message that went out with no checklist after a refused list, printed (the switch off, `--print` or no session in the shell), a stage whose update of the checklist was refused or failed, or nothing waited. Exit 1: an item that the checks of a question refuse, a run with no thread, a round whose answer names no card for a question (the others are recorded; standard error says how many were sent and not recorded), a run with no `started` event (`stage`; standard error names the phase and the `started` event), a round that holds a home path (`ask` only), a refused `stage` record, or a send that Plannotator refused or that could not run (the questions stay written and not sent). Exit 2: an unknown word or option, no run folder, a missing or unreadable file, a file that is no JSON list of objects, a name that is no stage of the phase, or a `--slice` that is not `S<n>`.
+
 ## 6. Environment variables
 
 | Name | Read by | Meaning |
@@ -1253,6 +1301,7 @@ Exit codes. 0 done. 1 a refusal above. 2 a wrong call (an unknown option, a miss
 | `PLANNOTATOR_DATA_DIR` | `context-inbox` | Default of `--data-dir`. Empty counts as unset. A folder that does not exist counts as no data folder (the `off` status), not as a wrong call. |
 | `CONTEXT_BUDGET_FACTOR` | `context-capture` | A test setting that widens the budgets of the events: a number above 1 multiplies each budget, the budget of `stop` after the proposer included. Unset, empty, not a number or not above 1 leaves the real budgets. The hook config sets none. |
 | `CONTEXT_GH` | `context-artifacts` | The `gh` command for the state of a pull request or issue, split like a shell would. Default `gh`; empty counts as unset. |
+| `CONTEXT_PLANNOTATOR` | `context-send` | The program that takes the place of `plannotator`, split like a shell would. Default `plannotator`; empty counts as unset. |
 | `CLAUDE_CONFIG_DIR` | `context-artifacts transcript` | The Claude Code folder. Default (also when empty): the `.claude` folder of the home folder. |
 | `GIT_*` | not read | Every variable that starts with `GIT_` is removed from the environment of the git calls of `context-artifacts`. |
 

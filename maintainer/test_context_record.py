@@ -1290,3 +1290,67 @@ class StrategyCriterionTest(S3Base):
         self.write("i2c.yaml", "version: 7\nrepo:\n  specs: on\n")
         self.write(STRATEGY, STRATEGY_TEXT)
         self.assertRefusedWithTheCriteria(self.critical("destructive operation"), BUILT_IN)
+
+
+# Slice S4 of message-tool (appended): the record type `stage` through `context-record add stage`.
+# Expected values come from the delta spec context-log of the change (The stage of a run is a record of its
+# own type) and from the block The stage record of its interface sheet: the fields `name` (required),
+# `slice` and `session`; a name that the phase of the envelope does not hold is refused with exit 1. The
+# stage names of a phase are those of docs/reference/README.md, The phases and their stages: `Fix round`
+# is a stage of verify and of no other phase.
+# Assumption: the phase of the envelope is that of every record, so `--phase verify` gives a record of
+# verify in a run whose newest `started` event has the step `idea`.
+class StageRecordTest(S3Base):
+    def setUp(self):
+        super().setUp()
+        self.add_ok("event", "--kind", "started", "--step", "idea")
+
+    def stages(self):
+        return [r for r in self.records() if r["type"] == "stage"]
+
+    def test_a_stage_record_is_written(self):
+        # Scenario: A stage record is written
+        # Fails when: `context-record add stage --name "Program design"` in a run whose phase is `idea`
+        # exits other than 0, or the log holds no `stage` record with that name, or more than one.
+        done = self.command("add", "stage", "--name", "Program design")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        stages = self.stages()
+        self.assertEqual([(r["body"].get("name"), r["phase"]) for r in stages], [("Program design", "idea")])
+        self.assertEqual(done.stdout.strip(), stages[0]["id"])
+
+    def test_a_stage_record_holds_the_slice_and_the_session(self):
+        # Scenario: A stage record is written (the fields of the interface sheet: `name`, `slice`, `session`)
+        # Fails when: `add stage` refuses `--slice` or `--session`, or the body of the record does not hold
+        # the name, the slice and the session as given.
+        self.add_ok("event", "--kind", "started", "--step", "build")
+        done = self.command("add", "stage", "--name", "Tests first", "--slice", "S2", "--session", "s4-session")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual([r["body"] for r in self.stages()],
+                         [{"name": "Tests first", "slice": "S2", "session": "s4-session"}])
+
+    def test_a_name_that_the_phase_does_not_hold_is_refused(self):
+        # Scenario: A name that the phase does not hold is refused
+        # Fails when: `add stage --name "Fix round"` in a run whose phase is `idea` exits other than 1, its
+        # standard error does not name the field `name`, or the log changes.
+        before = self.log_bytes()
+        done = self.command("add", "stage", "--name", "Fix round")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertRegex(done.stderr, r"\bname\b")
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_the_same_name_in_the_phase_that_holds_it_is_written(self):
+        # Scenario: A name that the phase does not hold is refused (the other side of the rule)
+        # Fails when: `Fix round` is refused in a record whose envelope has the phase `verify`, which holds
+        # it, so the check reads the name against another list than the stages of the phase of the envelope.
+        done = self.command("add", "stage", "--name", "Fix round", "--phase", "verify")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual([(r["body"].get("name"), r["phase"]) for r in self.stages()], [("Fix round", "verify")])
+
+    def test_a_stage_record_with_no_name_is_refused(self):
+        # Scenario: A stage record is written (the interface sheet: `name` is required)
+        # Fails when: `add stage` with no `--name` exits other than 1, names no field `name`, or writes.
+        before = self.log_bytes()
+        done = self.command("add", "stage", "--slice", "S2")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertRegex(done.stderr, r"\bname\b")
+        self.assertEqual(self.log_bytes(), before)

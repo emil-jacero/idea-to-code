@@ -1,0 +1,29 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "assumption",
+      "contract"
+    ],
+    "reason": "The plan rests on choices of the agent that no answer of the owner settles, such as the checklist with no commit hash and the exit code of a failed send. It adds a command whose words, options and exit codes other tools call.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-18T17:38:59Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "fix-round",
+      "report",
+      "open-finding",
+      "changed-decision"
+    ],
+    "reason": "Verify needed four fix rounds and a merge round. The build report names a stop at slice 5 and no disputed test. Leads of the change are open in the debt log, and the build replaced a decision of Architecture design.",
+    "result": "approve",
+    "comments": [],
+    "commit": "018b718c2a149addc8e2a834569adfc1df10e455",
+    "datetime": "2026-12-19T14:21:53Z"
+  }
+}

@@ -36,6 +36,16 @@ most abstract to the most concrete ([`skills/idea/LEVELS.md`](../../skills/idea/
 
 ![Idea stages](../../diagrams/idea-stages.svg)
 
+Each stage starts with the call `context-send stage "<stage name>" --run <run folder>` as the first
+act of the stage, also on a refine and on a resume, for the stage that the session goes on with. It
+writes the `stage` record of the run, so that the log says where the run stands. At the four levels
+of the design (Product design, Architecture design, Program design and Slices and tests) it also
+sends a *stage opener* to the Inbox thread of the run: a diagram of the eight stages with the
+current one marked and the earlier ones marked as done. Intake, Facts, Write and Checks and gate
+send no opener. The opener stops nothing: the session asks the first question of the level with no
+wait for an answer to it ([The command `context-send`](README.md#the-command-context-send), [The stage
+opener](README.md#the-stage-opener)).
+
 ## Stage 1: Intake
 
 | | |
@@ -180,7 +190,7 @@ there. It rewrites the change files, commits them on the change's own branch and
 | Stops for the owner | Each question of the grill at this level, and the glossary card of the level when it brought a new term. |
 
 1. The grill asks the owner one question per message, or one Inbox message per round with
-   Plannotator on, in the question form
+   Plannotator on (sent by `context-send ask`), in the question form
    ([How the agent asks a question](README.md#how-the-agent-asks-a-question)).
 2. The agent writes each question to the log before it asks, and records the answer and each
    agent choice after it ([The log](README.md#the-log)). Each record names the record that
@@ -344,10 +354,10 @@ check of Program design is side work too ([The library check](#the-library-check
 > means, such as a clash with the glossary, stays a single question that the agent asks when it
 > comes up.
 >
-> Every card has a last box, `None of these`, that `context-print cards` prints after the boxes. A level that ends with both
+> Every card has a last box, `None of these`, that `context-send ask` sends after the boxes (the same block as `context-print cards` prints). A level that ends with both
 > cards sends them in one message, and the next level or the write stage waits until each card is
-> answered. The agent writes a card to the log before it shows it, with `context-record add
-> question --kind multi` ([The log](README.md#the-log)). In the Inbox the card is a
+> answered. The agent writes a card as an item of the file of `context-send ask`, with
+> `"kind": "multi"`, and that one call writes it to the log and sends it ([The log](README.md#the-log)). In the Inbox the card is a
 > `:::question-multi` block. The owner's answer holds the ticked labels, and the owner's note, if
 > any, word for word, as `note`; the reader writes both. An answer that the owner types in the chat
 > is written with `context-record answer --pick`, once for each ticked box.

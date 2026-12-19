@@ -366,6 +366,18 @@ def widen_allowed(spec, body):
     return None
 
 
+def _phase_problems(name, field, value, phase):
+    """The check of a field with `allowed_by_phase`: a map of phase to the values that the phase holds. The
+    value must stand in the list of the phase of the envelope."""
+    listed = field["allowed_by_phase"].get(phase)
+    if not listed:
+        return ["%s %r is set in the phase %s, which holds no value for it" % (name, value, phase)]
+    if value not in [str(item) for item in listed]:
+        return ["%s %r is not one of the %s values of the phase %s: %s" % (
+            name, value, name, phase, ", ".join(str(item) for item in listed))]
+    return []
+
+
 def _range_problems(name, field, value, body):
     """The checks of a whole number against `min` and `at_most` (the name of another field)."""
     problems = []
@@ -464,6 +476,8 @@ def _check(spec, run, body, by, phase, source, about):
             continue
         found = _when_problem(name, field, body)
         found = [found] if found else _value_problems(name, field, value, body)
+        if not found and field.get("allowed_by_phase"):
+            found = _phase_problems(name, field, value, phase)
         if found and field.get("allowed_also") and body.get(field["allowed_also"]["note"]):
             # A value that the project's own list allowed when it was written, with the list's path noted.
             found = [p for p in found if " is not one of " not in p]

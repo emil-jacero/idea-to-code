@@ -19,6 +19,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -2666,6 +2667,168 @@ class BatchCardConfirmTest(FixRoundBase):
         self.assertEqual(self.faults(), [])
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertEqual(self.waiting(), [])
+
+
+
+# Slice S1 of message-tool: a `status` `sent` that the send command wrote counts for its card (seam: The Inbox
+# reader of the seam map of design.md, the command line of `context-inbox read` on a copy of the fixture data
+# folder). Expected values come from the delta spec context-inbox of the change and from the block The Inbox
+# reader of its interface sheet: a `status` `sent` that names a question, with `<message id>/<key>` of a card
+# in `ref`, counts for that card whoever wrote it.
+#
+# Assumptions:
+# - The status that the send command writes is written here with `context-record add status`, by `tool` and
+#   with the source `tool:context-send` (decisions.md, How a send of the command reaches the log), so each
+#   scenario test fails on the reader and not on the send command. The test of the Done when line runs the
+#   send command itself, with the stand-in program of maintainer/fixtures/context/send/.
+# - The card is S3's `card/same-line` (CARD_MESSAGE, key SAME_KEY, first line TALLY) and its sent answer S4's
+#   `answer/sent-pick` (the pick `In the core`).
+
+SEND = os.path.join(ROOT, "skills", "context", "context-send.py")
+SEND_STAND_IN = os.path.join(ROOT, "maintainer", "fixtures", "context", "send", "plannotator")
+SEND_CARD = "%s/%s" % (CARD_MESSAGE, SAME_KEY)
+ELSEWHERE_CARD = "msg_01HXTESTELSEWHERE000000000/%s" % SAME_KEY
+
+
+class SendCommandStatusTest(InboxReadBase):
+    def append(self, folder, case):
+        project = os.path.join(self.data, "inbox", "projects", MAIN_KEY)
+        for name in sorted(os.listdir(os.path.join(folder, case))):
+            with open(os.path.join(folder, case, name), "rb") as f:
+                lines = f.read()
+            with open(os.path.join(project, name), "ab") as f:
+                f.write(lines)
+
+    def record(self, *args):
+        done = subprocess.run([sys.executable, RECORD, *args, "--run", self.run_dir], capture_output=True,
+                              text=True, env=self.env(), cwd=self.repo)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout.strip()
+
+    def ask(self):
+        return self.record("add", "question", "--ask", TALLY, "--background", "A made-up background.",
+                           "--choice", "In the core", "--choice", "In the reader")
+
+    def mark_sent(self, question, ref, by="tool", source="tool:context-send"):
+        return self.record("add", "status", "--state", "sent", "--ref", ref, "--about", question, "--by", by,
+                           "--source", source)
+
+    def sent(self, question):
+        return [r for r in self.records() if r["type"] == "status" and r["body"].get("state") == "sent"
+                and question in r["about"]]
+
+    def answers(self, question):
+        return [r for r in self.records() if r["type"] == "answer" and question in r["about"]]
+
+    def test_a_card_that_the_send_command_recorded_gets_no_second_status(self):
+        # Scenario: A card that the send command recorded
+        # Fails when: the reader writes a `status` `sent` for a card whose question already holds the
+        # status of the send command with the id of that card in `ref`.
+        self.link(LINKED)
+        question = self.ask()
+        status = self.mark_sent(question, SEND_CARD)
+        self.append(CARD, "same-line")
+        self.append(ANSWER, "sent-pick")
+        done = self.read_ok()
+        self.assertEqual([r["id"] for r in self.sent(question)], [status])
+        self.assertNotRegex(done.stdout, r"(?m) status sent$")
+
+    def test_the_answer_of_a_card_that_the_send_command_recorded_is_written(self):
+        # Scenario: A card that the send command recorded
+        # Fails when: the reader skips the whole card whose status the send command wrote, so the
+        # owner's answer to it is lost.
+        self.link(LINKED)
+        question = self.ask()
+        self.mark_sent(question, SEND_CARD)
+        self.append(CARD, "same-line")
+        self.append(ANSWER, "sent-pick")
+        self.read_ok()
+        answers = self.answers(question)
+        self.assertEqual(len(answers), 1, answers)
+        self.assertEqual(answers[0]["by"], "owner")
+        self.assertEqual(answers[0]["body"]["choice"], "In the core")
+
+    def test_a_status_with_the_card_id_counts_whoever_wrote_it(self):
+        # Scenario: A card that the send command recorded
+        # Fails when: the reader counts only a status of the source of the send command, so a `status`
+        # `sent` with the id of the card that another writer wrote gets a second one.
+        self.link(LINKED)
+        question = self.ask()
+        status = self.mark_sent(question, SEND_CARD, by="agent", source="tool:context-record")
+        self.append(CARD, "same-line")
+        self.read_ok()
+        self.assertEqual([r["id"] for r in self.sent(question)], [status])
+
+    def test_a_status_with_the_id_of_another_card_does_not_count_for_this_card(self):
+        # Scenario: A card that the send command recorded
+        # Fails when: the reader counts any `status` `sent` of the question for the card, so a card whose
+        # id no status names gets none.
+        self.link(LINKED)
+        question = self.ask()
+        self.mark_sent(question, ELSEWHERE_CARD)
+        self.append(CARD, "same-line")
+        self.read_ok()
+        refs = sorted(r["body"]["ref"] for r in self.sent(question))
+        self.assertEqual(refs, sorted([ELSEWHERE_CARD, SEND_CARD]))
+
+    def test_a_card_that_no_one_recorded_gets_its_status(self):
+        # Scenario: A card that no one recorded
+        # Fails when: the reader no longer writes the `status` `sent` of a card of an open question that
+        # holds none.
+        self.link(LINKED)
+        question = self.ask()
+        self.append(CARD, "same-line")
+        done = self.read_ok()
+        sent = self.sent(question)
+        self.assertEqual(len(sent), 1, sent)
+        self.assertEqual(sent[0]["body"]["ref"], SEND_CARD)
+        self.assertTrue(sent[0]["source"].startswith("inbox:"), sent[0]["source"])
+        self.assertIn("%s status sent" % sent[0]["id"], done.stdout.splitlines())
+
+    def test_done_when_a_round_sent_by_the_command_is_read_with_no_second_status(self):
+        # Scenario: A card that the send command recorded
+        # Done when: `context-send ask` with a file of one question of one pick writes the question, sends
+        # one message through the stand-in program and writes its status `sent`, and `context-inbox read`
+        # on a card with that status writes no second one.
+        # Fails when: the send command writes no question, sends no message or no status, or the reader
+        # writes a second `status` `sent` for the card of that send.
+        self.link(LINKED)
+        with open(os.path.join(self.repo, "i2c.yaml"), "w", encoding="utf-8") as f:
+            f.write("global:\n  plannotator: on\n")
+        state = os.path.join(os.path.dirname(self.home), "stand-in")
+        os.makedirs(state)
+        with open(os.path.join(state, "answer.json"), "w", encoding="utf-8") as f:
+            json.dump({"result": {"message_id": CARD_MESSAGE, "thread_id": LINKED, "new_thread": False,
+                                  "questions": [{"key": SAME_KEY, "kind": "single", "prompt": TALLY}],
+                                  "attachments": [], "superseded": [], "replayed": False}}, f)
+        round_file = os.path.join(os.path.dirname(self.home), "round.json")
+        with open(round_file, "w", encoding="utf-8") as f:
+            json.dump([{"ask": TALLY, "background": "A made-up background.",
+                        "choice": [{"label": "In the core"}, {"label": "In the reader"}]}], f)
+        # A `plannotator` first on the search path that only fails, so no call can reach a real Inbox.
+        fake_bin = os.path.join(os.path.dirname(self.home), "bin")
+        os.makedirs(fake_bin)
+        with open(os.path.join(fake_bin, "plannotator"), "w", encoding="utf-8") as f:
+            f.write("#!/bin/sh\necho 'not_found: the plannotator of the search path' >&2\nexit 1\n")
+        os.chmod(os.path.join(fake_bin, "plannotator"), 0o755)
+        env = self.env()
+        env["PATH"] = fake_bin + os.pathsep + env.get("PATH", "")
+        env["CLAUDE_CODE_SESSION_ID"] = "s1-done-when-session"
+        env["CONTEXT_PLANNOTATOR"] = shlex.join([sys.executable, SEND_STAND_IN, state])
+        done = subprocess.run([sys.executable, SEND, "ask", "--run", self.run_dir, "--file", round_file],
+                              capture_output=True, text=True, env=env, cwd=self.repo)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        with open(os.path.join(state, "calls.jsonl"), encoding="utf-8") as f:
+            self.assertEqual(len([line for line in f if line.strip()]), 1)
+        questions = [r for r in self.records() if r["type"] == "question"]
+        self.assertEqual([q["body"]["ask"] for q in questions], [TALLY])
+        question = questions[0]["id"]
+        self.assertEqual([r["body"]["ref"] for r in self.sent(question)], [SEND_CARD])
+        self.append(CARD, "same-line")
+        self.append(ANSWER, "sent-pick")
+        self.read_ok()
+        self.assertEqual([r["body"]["ref"] for r in self.sent(question)], [SEND_CARD])
+        self.assertEqual(len(self.answers(question)), 1, self.answers(question))
 
 
 if __name__ == "__main__":

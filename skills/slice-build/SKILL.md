@@ -13,6 +13,8 @@ You, the session, orchestrate. You write no test and no code: each writer is a *
 
 The build runs in six stages: Intake, Set-up, Tests first, Code, Whole suite and docs, Report and hand-off. A slice has seven parts, (a) to (g): the parts (a) to (d) are the stage Tests first and the parts (e) to (g) the stage Code. Trouble is the branch that any stage takes when a step fails; [FAILURES.md](FAILURES.md) holds it.
 
+At the start of each stage run `context-send stage "<stage name>" --run <run folder>`: Intake, Set-up, Tests first, Code, Whole suite and docs, Report and hand-off. At Tests first and Code add `--slice S<n>`, so that the checklist follows the slice. At Intake it also opens the build in the thread of the run.
+
 The test writer runs at the size `large`, the code writer at `medium`; [MODELS.md](../grilling/MODELS.md) holds the model of each size, and you name no model.
 
 ## The input
@@ -78,9 +80,7 @@ The title of a tests commit has the `Tests commit:` title form of the repo's `##
 
 Make the tests commit with plain git, and write no message file: `git commit -m "<title>" --trailer "Tests-For: <slice name>"`. Where the repo has an attribution line, add `--trailer "<the attribution line>"` as the last option. Git writes the trailer block itself, in the order of the options. The option needs git 2.32 or newer. Stop before the commit, with one question to the owner in the form of the `idea-to-code:grilling` skill, in two cases: git refuses `--trailer`, or the attribution line does not have the form `<key>: <value>`.
 
-After the commit, read the trailer block as git reads it: `git log -1 --format='%(trailers)'`. Its first line must be `Tests-For: <slice name>`, and its last line must be the attribution line where the repo has one. When it is not so, stop and make no further commit. Put it to the owner as one question in the form of the `idea-to-code:grilling` skill. The question offers two options: a new tests commit with the right trailer block (recommended), or a stop. For the new commit, remove the cause first, then run the same command with `--allow-empty`. The wrong commit stays, because the flow never amends. When the trailer read of the wrong commit does not give `Tests-For` the value `<slice name>` alone, the background of the question says that the test lock at verify will report the wrong commit, and that only the owner's answer at verify clears it. Check the new commit the same way, and stop when it fails too. Keep the commit hash in your own notes, never in a file a sub-agent writes.
-
-With Plannotator on, the first tests commit of a slice (the start of a slice with none) sets its checklist step `Build: S<n>` to `doing`.
+After the commit, check its trailer block as [CHECKS.md](CHECKS.md), Tests commit trailer check, says.
 
 Done when the commit exists, its trailer block passed that check, and no test file is left uncommitted.
 
@@ -98,7 +98,7 @@ Done when no test file differs.
 
 ### (g) Code commit
 
-Run the test list of the slice with `runner.py run test_scope --change <change> --slice S<n> --base <default branch> --run <run folder> --stage "Code"`, before the first `idea-to-code:commit` of the slice; it exits 0. A base failure that the owner answered with Keep it out does not count (When a step fails). Tick only a task whose place the report of the code writer gives, and tick no box of the slice while one task has no place in that report (When a step fails). Then run `openspec instructions apply --change <change> --json`, and read each task of the slice: each must read `done`. When a task does not, correct its box once at the `sourcePath` and `line` that the CLI gives, and run the CLI check again. When a task still does not read `done`, stop with one question in the form of the `idea-to-code:grilling` skill, and make no code commit. Load the `idea-to-code:commit` skill and commit the code and `tasks.md`. When this is the first commit that this build makes (a resume at (e)), it also carries the file that (d) names for that commit. With Plannotator on, set its step `Build: S<n>` to `done` with the commit hash in the note, and take the counts of the progress line from the CLI (`progress.complete`, `progress.total`).
+Run the test list of the slice with `runner.py run test_scope --change <change> --slice S<n> --base <default branch> --run <run folder> --stage "Code"`, before the first `idea-to-code:commit` of the slice; it exits 0. A base failure that the owner answered with Keep it out does not count (When a step fails). Tick only a task whose place the report of the code writer gives, and tick no box of the slice while one task has no place in that report (When a step fails). Then run `openspec instructions apply --change <change> --json`; each task of the slice must read `done`. When a task does not, correct its box once at the `sourcePath` and `line` that the CLI gives, and run the CLI check again. When a task still does not read `done`, stop with one question in the form of the `idea-to-code:grilling` skill, and make no code commit. Load the `idea-to-code:commit` skill and commit the code and `tasks.md`. When this is the first commit that this build makes (a resume at (e)), it also carries the file that (d) names for that commit. With Plannotator on, send the message of the closed slice with `context-send say`, naming the commit of the slice and the progress line (the counts from the CLI, `progress.complete` and `progress.total`) in its text. The send command builds the step `Build: S<n>` from the recorded stage and the ticked boxes, so it shows `done` with every box of the section ticked, and holds no commit hash.
 
 Done when the commit exists and no file this slice changed is left uncommitted.
 
@@ -115,7 +115,7 @@ The default for each failure is in [FAILURES.md](FAILURES.md). Read that file be
 
 ## Owner decisions in a build
 
-Before the first question of a build or of a fix round, load the `idea-to-code:grilling` skill (in Claude Code with the Skill tool, in agy with `read_file` on its `SKILL.md`), also when a text of this skill already named its form. Every question to the owner is then one chat message in that form.
+Before the first question of a build or of a fix round, load the `idea-to-code:grilling` skill (in Claude Code with the Skill tool, in agy with `read_file` on its `SKILL.md`), also when a text of this skill already named its form. Every question then has that form, as `idea-to-code:inbox` says.
 
 Apart from a disputed test, a writer hands back only an owner decision, an owner's answer it cannot keep, or a design flaw; you put the first two to the owner as one question: [FAILURES.md](FAILURES.md), Owner decisions in a build, says how. A writer never asks the owner anything itself.
 

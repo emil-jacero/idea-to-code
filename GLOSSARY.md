@@ -131,3 +131,15 @@ _Avoid_: ADR offer
 **Glossary card**:
 The multi-choice question at the end of a design level that brought a new term. It lists each new term with its definition, and each ticked box goes into the glossary.
 _Avoid_: Term offer
+
+**Stage opener**:
+The first message of a stage of a run: a diagram of the stages of its phase with the current one marked.
+_Avoid_: Stage summary, level summary
+
+**Round**:
+The questions that a session can ask at one time, sent to the owner as one message.
+_Avoid_: Batch, question set
+
+**Free message**:
+A message whose words the agent writes itself, in a text file that the tool sends as it is.
+_Avoid_: Free answer, hand-written message

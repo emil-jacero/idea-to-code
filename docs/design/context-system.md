@@ -9,7 +9,9 @@ removed the old ledger and tried a whole run live. The commands are in
 reference of every record, field and command. The parts below describe the design; where a part says
 that a later change adds something, the six changes of [The six changes](#the-six-changes) have
 added it. The leads of Verify have one list, the debt log of the project, and a note in the log of
-the run for each ([Verify records leads](#verify-records-leads)).
+the run for each ([Verify records leads](#verify-records-leads)). The later change `message-tool`
+added the command `context-send` and the record type `stage`: a session no longer types the messages
+of a run, and the log holds the stage of the run ([The sender: context-send](#the-sender-context-send)).
 
 The context system keeps everything a run must not lose: every question, answer and decision of the
 owner or an agent, every interaction of the owner in the Plannotator Inbox, every finding that Verify
@@ -147,8 +149,8 @@ Each rule below is data, not code. It stands in the type file of the type it is 
 rule (a kind, and the name of the list or the map of the replayed state that it fills), or as a key
 such as `waits_for` and `replace_field`. The core knows the kinds of rule (`open`, `lacks`,
 `second_look`, `chain`) and refuses to load a type file whose rule is of another kind. The
-first release gives the rules of the question, the decision and the critical mark below, and the
-claim rule above, in the files of `question`, `decision`, `critical` and `claim`; the others come
+first release gives the rules of the question, the decision, the critical mark and the stage below, and the
+claim rule above, in the files of `question`, `decision`, `critical`, `stage` and `claim`; the others come
 with the type files of the later changes:
 
 - A question is open until an answer names it, a status drops it, or a later question replaces it.
@@ -157,6 +159,9 @@ with the type files of the later changes:
 - A decision whose `opened_by` record was replaced, and whose replacement was settled with another
   answer, waits for a second look until a status `kept` names it or a later decision replaces it.
   The second look is computed from the links at replay and is never written as a mark.
+- Each `stage` record goes into the list `stages`, in log order, and none leaves it. The record of the
+  last id is the stage of the run: the resume print and `context-send` read it from that list, and a
+  log with no `stage` record gives an empty list.
 - A proposal waits until a confirm names it (its type file names `confirm` as the type it waits
   for). A kept proposal counts as a record of the confirmed
   type, by `model`, confirmed by the owner. A proposal with no confirm counts for nothing.
@@ -169,7 +174,7 @@ with the type files of the later changes:
 
 ### The record types of the first release
 
-Fifteen types, of which changes 1 to 3 build twelve; `proposal` and `confirm` come with change 4, and `lead` with change 5. Each type is one small data file in `skills/context/context_core/types/`: its name,
+Fifteen types in the first release (the change `message-tool` later added a sixteenth, `stage`, in the row at the end of the table), of which changes 1 to 3 build twelve; `proposal` and `confirm` come with change 4, and `lead` with change 5. Each type is one small data file in `skills/context/context_core/types/`: its name,
 its version, its fields, which fields are required, the values each field allows, which fields hold
 words that search reads, the types its `about` may name, the states a status may set on it, and its
 replay rules. No name of a type stands in the code of the core. A new type is a new file and its tests.
@@ -197,6 +202,7 @@ command line.
 | `confirm` | The owner's word on a proposal | The proposal | **`keep`** (true or false), `type` (the type it counts as, when the owner changed it), `output` (`none`, `rule`, `check`, `decision-record` or `glossary-term`), `why` | `drafted` |
 | `status` | The new state of a record, or a note on a part | The record; for a part note, the records the note concerns, if any | **`state`** (one of the states of the named record's type, or `off` or `fault` for a part), `why`, `ref` (an issue, a commit, a message or a path), `part` (for a note on a part: `inbox`, `proposer` or `capture`; its `about` sets no state) | none |
 | `critical` | A behaviour marked critical | none | **`behaviour`**, **`criterion`** (`money`, `lost-data`, `security` or `public-contract`, and after the reconcile pass the criteria of the project's test strategy), **`why`** | `dropped` |
+| `stage` | The stage of its phase that a run has just started | none | **`name`** (one of the stages of the phase of the newest `started` event: the type file lists them for each phase, `allowed_by_phase`), `slice` (`S<n>`, the slice that a stage of the build works on), `session` | none |
 
 An interaction and an attachment keep what Plannotator's own record keeps, field by field, minus any
 content. The old ledger's fields that no reader used
@@ -266,7 +272,7 @@ The repo is public. Owner messages, transcripts and attachments hold private tex
 ## The parts
 
 Each part is one command file in `skills/context/`, beside the core package `context_core/` and the
-skill text `SKILL.md` (which change 6 added). All commands share the core, so the record form cannot drift between them.
+skill text `SKILL.md` (which change 6 added). All commands share the core, so the record form cannot drift between them. The change `message-tool` added one more command, `context-send` ([The sender: context-send](#the-sender-context-send)), which sends the messages of a run.
 Change 6 removed the old ledger folder.
 
 The parts, by the names that the seam map of each change uses in its first cell and on each `Seam:`
@@ -282,6 +288,7 @@ line, word for word:
 | The artifact extractor | Its command line on fixture Inbox lines, a fixture transcript and a scratch git repo, with a stub `gh` |
 | The search | Its command line on a fixture corpus with known repeat groups |
 | The prints | Their command line on fixture logs, compared with expected files |
+| The sender | Its command line against a stub of the program that sends, with fixture logs and change folders |
 | The outputs | Their command line on confirmed records of a phase-end batch |
 | The converter | Its command line on copies of old ledgers, and in a live trial in a scratch repo |
 | The compaction hook | The hook script fed a fixture of a compaction event, finding its run by the log |
@@ -328,7 +335,7 @@ check, a torn last line, two writers at once.
 
 ### The record command: context-record
 
-**What it does.** It is the one command an agent calls to write. One subcommand, `add`, writes a
+**What it does.** It is the command an agent calls to write a record of its own choosing; `context-send` writes the questions of a round and the `stage` records (see its section). One subcommand, `add`, writes a
 record of any type: the options of the type come from its type file, so a new type needs no new
 code here, as long as its fields use the field types the core knows (`artifact` brought `integer`). `answer` settles a question with the checks an answer needs. `check` checks the log, and
 the change folder against the log.
@@ -342,7 +349,8 @@ print).
 **Reads and writes.** Reads the log; `add` and `answer` append one record each. `check` writes
 nothing.
 
-**When it runs.** Whenever the agent asks, decides, records an owner's answer typed in the chat,
+**When it runs.** Whenever the agent decides, records an owner's answer typed in the chat, asks a
+question that no round sends (a question of a round is written and sent by `context-send ask`),
 starts or ends a step, links a thread, finds a lead, or marks a behaviour critical; `check` at the
 write stage and at the start of the first slice.
 
@@ -379,7 +387,7 @@ The reader:
 
 | Plannotator change | Record |
 | --- | --- |
-| A question of a linked thread whose first line matches an open question of the run | `status` `sent`, with `<message id>/<key>` in `ref` |
+| A question of a linked thread whose first line matches an open question of the run, when no `status` `sent` with that card id names the question yet | `status` `sent`, with `<message id>/<key>` in `ref` (`context-send ask` writes one for every round it sends, so the reader writes no second one) |
 | An answer sent on such a question (`sent_reply_id` set) | `answer`, by `owner`, with the note as `why` and `quote`; source `inbox` |
 | An answer sent on a card whose question the run settled already (in the chat, or by a drop or a replace) | `interaction` `late-answer` that names the question; and, when its pick differs from the answer that settled it, a `status` fault that names both |
 | An answer sent on a card of the phase-end batch | `confirm` on its proposal (change 4) |
@@ -393,7 +401,7 @@ The reader:
 5. writes the new cursor.
 
 A pick that the owner saved and did not send is a draft, not an answer, and gets no `answer`
-record; the card's `status` `sent` is still written when it matches an open question. A skipped
+record; the card's `status` `sent` is still written when it matches an open question, unless a `status` `sent` with that card id already names the question, as one that `context-send ask` wrote does. A skipped
 question stays open.
 
 **How a card is matched.** Plannotator keys each question by its kind and its first line, with case,
@@ -643,7 +651,7 @@ the log.
 
 | Print | Holds | Reader |
 | --- | --- | --- |
-| `resume` | The idea; the last event, with its note; the autonomy; the linked threads; the open questions, with where each was sent; the decisions that wait for a second look; the decisions with their why; the proposals that wait; the leads that Verify noted; what the Inbox brought after the run's newest event (the answers, with their question, the interactions by kind, and the statuses by their state, a fault with its why), the last Inbox `seq` read, or the line `The Inbox was not read.` when the run has no `inbox-cursor.json` | A session that starts or resumes a step |
+| `resume` | The idea; the last event, with its note; the line `Stage: <name> (<slice>)` from the newest `stage` record, with the slice only when the record holds one, and no such line for a run with no `stage` record; the autonomy; the linked threads; the open questions, with where each was sent; the decisions that wait for a second look; the decisions with their why; the proposals that wait; the leads that Verify noted; what the Inbox brought after the run's newest event (the answers, with their question, the interactions by kind, and the statuses by their state, a fault with its why), the last Inbox `seq` read, or the line `The Inbox was not read.` when the run has no `inbox-cursor.json` | A session that starts or resumes a step |
 | `decisions` | `decisions.md`, in the sections of today: Least confident, Changed in the build, Product design, Architecture design, Program design, Slices and tests, with the block `### Critical behaviours` at the end of Product design; with the table columns Decision, Decided and By, and a `**Kept:**` line on a decision that a status `kept` names | The write stage, the plan gate, the writer briefs, Verify's decisions check and Ship's final review |
 | `cards` | One Inbox message body with a question block for each open question not yet sent, in the form of the `idea-to-code:inbox` skill; or the lettered chat form with `--chat` | The session, to ask |
 | `batch` | One card per waiting proposal of the phase, for the phase-end batch | The owner |
@@ -669,12 +677,54 @@ Every print checks its output for a home path before it writes, as Privacy says.
 `May repeat` line of `batch`; `i2c.yaml` files
 for `autonomy`. Writes only to standard output, or to the file of `--out`.
 
-**When it runs.** `resume` at the start of each step; `cards` in each question round; `batch` at the
+**When it runs.** `resume` at the start of each step; `cards` for the chat form of a question round (a round that goes to the Inbox is built by `context-send ask` from the module `context_cards`, which runs no `context-print cards`); `batch` at the
 end of each phase; `decisions` at the write stage and after a change of a decision in Build.
 
 **Tested through.** Its command line on fixture logs, compared with expected files: decisions,
 resume, batch cards; each print checked for no home path and no message text beyond the owner quotes
 it is meant to show.
+
+### The sender: context-send
+
+**What it does.** It builds, sends and records each message of a run to its owner, so that the
+session types no question block, no diagram and no checklist. It has three words.
+
+- `ask` takes a round of questions as a JSON list, writes one `question` record for each item,
+  sends every open question that has no `status` `sent` as one Inbox message to the thread of the
+  run (one block each, as `context-print cards` forms them, under the idempotency key that
+  `context-print cards` gives for the same questions), and writes a `status` `sent` for each
+  question that went. A second call posts nothing new, and a failed send leaves the round to send
+  again.
+- `stage <name>` writes a `stage` record in the phase of the newest `started` event and, at the
+  four design levels of the Idea phase, Intake of the build, Mechanical checks of verify and Final
+  review of Ship, sends a stage opener: a diagram of the stages of the phase with the current one
+  marked. An opener stops nothing.
+- `say` sends the text of a file, unchanged, as one message. It writes no record. `--done
+  <message id>/<key>` and `--supersedes <message id>/<key>`, each as often as needed, reach
+  Plannotator as the lists `done` and `supersedes` of the message.
+
+A message that it sends carries the checklist of the thread, built from the log and from the
+change folder at the send; when Plannotator refuses a message that carries the list with a
+`validation_error`, the message goes again with no checklist, and when Plannotator takes that send
+it counts as sent (one line on standard error says that the checklist was refused); when that send
+is refused too, the send has failed, and a refusal with another code is not sent again. At a stage that has no
+opener it replaces the checklist with the action `steps` of Plannotator and sends no message. A
+list past twelve steps, the limit of Plannotator, is folded in three ways only (`Verify` and
+`Ship` into one step, each run of two or more done slices in a row, the open slices furthest ahead),
+around the slice in work and the open slice right after it, and never into one step `Build`; a
+list that still passes twelve is sent, refused, and the message goes out with no checklist. The command sends through the script command of
+Plannotator (`plannotator inbox call --session <value of CLAUDE_CODE_SESSION_ID> send_message -`, the message as JSON on standard input;
+`CONTEXT_PLANNOTATOR` names another program in a test). With `global.plannotator` off, with
+`--print` or in a shell that names no session, it sends nothing and prints the message. Three
+sends stay with the session and its harness tool: the first message of a thread, the review of a
+gate and every send of the debt skill.
+
+**Reads and writes.** The log of the run and the change folder `openspec/changes/<run name>/`
+(`design.md` and `tasks.md`) for the checklist; `i2c.yaml` for the switch. It writes `question`,
+`status` and `stage` records and sends over the process of Plannotator.
+
+**Tested through.** Its command line against a stub program in `CONTEXT_PLANNOTATOR`, on scratch
+run folders and change folders.
 
 ### The outputs: context-output
 
@@ -770,7 +820,8 @@ tests do today.
 The skill `idea-to-code:context` (`skills/context/SKILL.md`) is the one home of the rules for agents.
 It says:
 
-- Write a `question` before the question is shown, and ask it from `context-print cards`.
+- Ask a round with one call, `context-send ask`, which writes each question (a card included), sends the round and records it (or show the lettered text of `context-print cards --chat`).
+- Start a stage with `context-send stage "<stage name>"`, which writes the `stage` record and, at a stage that has an opener, sends it. A `stage` record is no `event`.
 - Write a `decision` for every choice between options that a later session or a reviewer could need,
   in every phase, when it is made, with its reason and, for a choice of the agent, its doubt.
 - Record each owner answer typed in the chat with `context-record answer`, by `owner`, with the why
@@ -805,7 +856,7 @@ Every command but `context-capture` ends with one of three exit codes:
 | Code | Means |
 | --- | --- |
 | 0 | Done. |
-| 1 | Refused, or a check failed. The files are unchanged. Standard error says why, one line per cause. |
+| 1 | Refused, or a check failed. Standard error says why, one line per cause. The files are unchanged, except for `context-send`, which exits 1 with records written: the questions of a round whose send failed, the `stage` record of a stage with no thread or a failed send, and the statuses of a send whose answer names no card for a question. |
 | 2 | A wrong call (an unknown subcommand, type or option, a bad value form) or a missing file or folder. |
 
 ### Core library
@@ -852,7 +903,7 @@ One YAML file per type in `skills/context/context_core/types/`. The core reads e
   - `second_look`: the record is in the list when the record its field `link` names was replaced, and the newest replacement was settled by a record of the type `settled_by` whose label (the first set field of `label`) differs from the newest one on the replaced record (or that one had none); unless its newest state is in `states`, or (with `replaced: true`) a later record of its type replaces it.
   - `chain`: a record that holds the field `field` sets the map at the first record of its chain (the records of its type that name each other) to that value.
 
-  An unknown kind refuses the load: `types()` raises an error that names the file and the kind. The first release holds these rules: `question` keeps `open_questions` (open until an `answer`, `dropped` or replaced) and `needs_why` (the newest answer by owner picks another label than `recommended` with no `why`); `decision` keeps `second_looks` (link `opened_by`, settled by `answer`, label `choice` then `other`, ended by `kept` or a replacement); `critical` keeps `critical` (open until `dropped`); `claim` keeps the map `marks` (field `mark`).
+  An unknown kind refuses the load: `types()` raises an error that names the file and the kind. The first release holds these rules: `question` keeps `open_questions` (open until an `answer`, `dropped` or replaced) and `needs_why` (the newest answer by owner picks another label than `recommended` with no `why`); `decision` keeps `second_looks` (link `opened_by`, settled by `answer`, label `choice` then `other`, ended by `kept` or a replacement); `critical` keeps `critical` (open until `dropped`); `claim` keeps the map `marks` (field `mark`). `stage` keeps `stages` (an `open` rule with no `until`, `states` or `replaced`: every `stage` record, in log order).
 - `State` gives each list and map by its name as an attribute (`state.open_questions`), with every name that a rule of a loaded type file names, empty when no record fills it. It also gives `states` (id to the newest state a status set), `waiting`, `named` (id to the records that name it, by type, in log order) and `replaced_by` (id to the id of the newest record of its type that replaces it).
 
 ### Record command: context-record
@@ -1113,6 +1164,33 @@ context-print autonomy  --run <run folder> [--repo <folder>]
 
 It hides the replay, the layout of each print and the first line of each card.
 
+### Sender: context-send
+
+```text
+context-send ask   --run <run folder> [--file <JSON file> | --file -] [--intro-file <text file>] [--print] [--reply-to <message id>] [--attach <file>]... [--pull <ref>]...
+context-send stage <stage name> --run <run folder> [--slice S<n>] [--file <text file>] [--print] [--reply-to <message id>] [--attach <file>]... [--pull <ref>]...
+context-send say   --run <run folder> --file <text file> [--print] [--reply-to <message id>] [--attach <file>]... [--pull <ref>]... [--done <message id>/<key>]... [--supersedes <message id>/<key>]...
+```
+
+- For each message sent it prints one line: the word, the message id, then the id of each record that
+  it wrote. `stage` prints `stage <message id> <record id>`, or `stage <record id>` where it sent
+  nothing; `say` prints `say <message id>`.
+- `--print`, no `global.plannotator`, or no `CLAUDE_CODE_SESSION_ID` in the shell: it sends nothing,
+  prints the message, and exits 0.
+- The variable `CONTEXT_PLANNOTATOR` names the program that sends, default `plannotator`.
+- Exit 0: sent, printed, or nothing waited. Exit 1: an item that the checks of a question refuse, a run
+  with no thread, a run with no `started` event (`stage`), a round whose blocks hold a path under the
+  home folder (the words of `--intro-file`, a free message and an opener are not checked), a round
+  that Plannotator took with an answer that names no card for a question, or a
+  send that Plannotator refused or that could not run. Exit 2: an unknown word or option, no run folder, a missing file, a file that is no
+  JSON list of objects, a name that is no stage of the phase, or a slice that is not `S<n>`.
+
+Every field, option and exit code is in section 5.11 of
+[`REFERENCE.md`](../../skills/context/REFERENCE.md#511-context-send).
+
+It hides the form of each message, the stage opener, the idempotency key and the build of the
+checklist.
+
 ### Outputs: context-output
 
 ```text
@@ -1171,17 +1249,24 @@ It hides the map from the old entry forms to records.
 
 ### A question round through the Inbox
 
-1. The agent writes one `question` per question it can ask now: `context-record add question ...`.
-   Each call prints the id.
-2. It runs `context-print cards`. Standard output is one message body with a block for each open
-   question not yet sent; standard error is the idempotency key.
-3. It sends the body with the Inbox tool, to the run's thread, with that key. On the first send of the
-   run it links the thread: `context-record add event --kind thread --thread <thread id> --name
-   <project>/<run>`.
+1. The agent writes the questions that it can ask now as a JSON list, one object for each question,
+   and runs `context-send ask --run <run folder> --file <list>`. The command writes one `question`
+   record for each item and checks them all before it writes any.
+2. The command forms the message from the records: one block for each open question that has no
+   `status` `sent`, in the form of `context-print cards`, with the idempotency key that
+   `context-print cards` gives for the same questions, and the checklist of the thread.
+3. It sends the message to the run's thread through the script command of Plannotator, writes a
+   `status` `sent` for each question that went, with the message id and the key in `ref`, and prints
+   one line. The run's thread was linked before the first send: `context-record add event --kind
+   thread --thread <thread id> --name <project>/<run>`. When the send fails, the command prints the
+   round in the lettered chat form and exits 1; the questions stay, and `context-send ask` with no
+   file sends the same round under the same key. With the switch off, or with `--print`, it prints
+   and sends nothing.
 4. The owner answers the cards and presses Send. Plannotator writes the answers to its own log.
 5. The Plannotator plugin wakes the session with the reply. The `prompt` hook runs the reader: it
-   matches each card to its question by the card's first line, writes a `status` `sent` and an
-   `answer` with the owner's note as the why, records reactions, comments, verdicts and attachments,
+   matches each card to its question by the card's first line, writes a `status` `sent` for a card
+   that no `status` `sent` names yet (the one that `context-send ask` wrote in step 3 stands, and the
+   reader writes no second one) and an `answer` with the owner's note as the why, records reactions, comments, verdicts and attachments,
    and adds one line of context naming what it recorded.
 6. The `async` hook hands the owner's own words to the proposer, which drops what answers an open
    question and proposes the rest.
@@ -1197,8 +1282,9 @@ No step asks the agent to copy a message id or a key.
    release".
 2. The agent runs `context-record answer <question id> --by owner --choice "A key in the service
    config" --why "The count changes more often than we release." --quote "<the owner's words>"`.
-3. When the question was sent to the Inbox, the agent closes its card with the Inbox tool's
-   `answered_in_reply`, so the card shows the owner's words.
+3. The agent answers the owner in the chat, with no message to the thread for that answer, and the
+   chat line says that the next question goes to the thread. When the question was sent to the
+   Inbox, its card stays open there: no skill closes it and the send command has no option to.
 4. The `async` hook gave the same words to the proposer. The proposer saw the open question and
    proposed nothing for the answer.
 

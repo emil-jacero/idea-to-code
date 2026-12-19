@@ -29,6 +29,14 @@ The stages follow, and the overview lists the stages of every phase
 
 ![Verify stages](../../diagrams/verify-stages.svg)
 
+Each stage starts with the call `context-send stage "<stage name>" --run <run folder>`, which
+writes the `stage` record of the run: Intake, Mechanical checks, Reading checks, Report and verdict
+and Fix round. The three stages of a pass are called again in every later pass. Mechanical checks
+also sends a *stage opener* to the Inbox thread of the run, a diagram of the five stages with the
+current one marked, so each pass opens in the thread. The other stages send no opener, and an opener
+stops nothing ([The command `context-send`](README.md#the-command-context-send), [The stage
+opener](README.md#the-stage-opener)).
+
 A stage starts only when the stage before it is done, with one exception: the readers of Stage 3 start in the same
 message as the mechanical sub-agent of Stage 2. Stages 2 to 4 make one pass. After each fix round the next pass runs
 them again.
@@ -222,7 +230,8 @@ adds, and skips a check that it names and that another reader runs.
 | Comes out | The report to the owner, and the verdict: passed, or findings for the fix round. |
 | Stops for the owner | None |
 
-1. The session runs `findings.py report` and shows its output to the owner as text, word for word: it changes no word
+1. The session runs `findings.py report` and shows its output to the owner word for word: with Plannotator on, in the
+   thread of the run, as a file attached to a message of `context-send say`; with Plannotator off, as text in its reply. It changes no word
    and adds none. The report starts with the lines `Verify rules:`, `Base:` and `Pass:`. Then come `## Findings`, with
    a section for each check that ran (a check with no finding says `No finding.`), `## Open from earlier passes` (each
    finding of an earlier pass that is still open, with its pass and the full `to` commit of that pass on its line, or
