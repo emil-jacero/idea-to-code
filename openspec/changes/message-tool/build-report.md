@@ -404,3 +404,48 @@ One Inbox message with one question, before any writer started.
 
 - Project rules: i2c.yaml repo.rules.release, repo.rules.pull_request, repo.rules.merge, AGENTS.md ## Text rules
 - Check command: `python3 -I -B maintainer/check_tree.py`, through the runner: 11 checks, 0 failed (at the fix commit).
+
+## Fix round
+
+Round 3 of the verify run, after pass 3 (full, `00bdc70f..16ecc72e`). Base: main. Pass 3 found every finding of pass 2 gone. This is the last round that the session runs by itself.
+
+### Findings, routes and outcomes
+
+Ten records of the kind finding, which are about eight separate defects. Records on one line name the same defect.
+
+| Records | Check | Defect | Route | Outcome |
+| --- | --- | --- | --- | --- |
+| F84 | openspec | The design, a spec scenario and ADR-003 say that the replay of the core gives the stage of a run. The code had no replay rule for it, and two places each searched the log for the last stage record. | test-first | fixed in `51abc7f3`: the type file of the stage holds a replay rule that fills the list `stages`, and both places read it |
+| F68 | adr | The context paragraph of ADR-003 said the owner wants a stage diagram at each stage. The owner's answer names fewer places. | docs | fixed in `fd068c98` |
+| F75, F83 | decisions, docs | The design doc said the agent closes a card that the owner answered in the chat, with a field of the Inbox tool. No skill tells a session to, and the send command has no option for it. | docs | fixed in `fd068c98`: the step says what the skills do |
+| F77, F78 | docs | Two sentences still said a card is written with `context-record add question`. | docs | fixed in `fd068c98` |
+| F79 | docs | The reference of Ship still showed the report of the last pass as text in the reply. | docs | fixed in `fd068c98` |
+| F80 | docs | The reference of the build still said all done slices fold into one step. | docs | fixed in `fd068c98` |
+| F81, F82 | docs | The design doc still called `context-record` the one command that writes the log. | docs | fixed in `fd068c98` |
+
+### Questions put to the owner
+
+None. The session closed F84 with a decision of its own (`decisions.md`: How does the replay of the core give the stage of a run?): a replay rule of the kind `open`, which the core holds already, in place of a new kind of rule or of a reworded plan.
+
+### Commits of the round
+
+- `8d2131d3` test(context): cover the stage in the replay of the core (trailer `Tests-For: verify`). It carries `design.md` (the block The stage record of the interface sheet) and `decisions.md`. Two new tests, both red. Red check: the whole suite, 62 test files passed and `test_context_core.py` failed with 2 failures and no error.
+- `51abc7f3` fix(context): give the stage of a run through the replay. Test lock against `8d2131d3`: no line. Whole suite: 63 passed. Check command: 11 checks, 0 failed.
+- `fd068c98` docs(reference): describe the stage in the replay, fix stale text. Check command before it: 11 checks, 0 failed. Whole suite after it: 63 passed. Check command after it: 11 checks, 0 failed.
+
+### Assumptions of the writers
+
+- Test writer: the state holds ids and no records, so a test finds the record of the last id in the records of the log. Nothing closes a stage record, so the tests hold only the order in which the records were added.
+- Code writer: none.
+- Docs writer: the notes under `docs/research/` and the history parts of ADR-001 and ADR-002 are records of their time and stay as they are. The session sent the docs writer back once: its first text for the Confirmation of ADR-003 left out the tests of the record command, which still write a stage, so the Confirmation keeps them and names the tests of the core for the replay.
+
+### Leads
+
+- The docs writer searched every doc for each rule that the change touched, term by term (who writes a question or a card, where a report goes, the fold, which commands write the log, a send by hand, where an opener is sent, how the stage is read, a refused checklist, the home-path refusal, the options of `say`), and read each hit in its paragraph.
+- The eight new records of pass 3 that are no finding stand in the debt log as D282 to D289 and in the log of the run.
+- A card that the owner answers in the chat stays open in the Inbox: no skill closes it, and `context-send say` has no option for the field of Plannotator that would show the owner's words on the card. A candidate for the change on how a run writes to the owner.
+
+### Project rules and check command
+
+- Project rules: i2c.yaml repo.rules.release, repo.rules.pull_request, repo.rules.merge, AGENTS.md ## Text rules
+- Check command: `python3 -I -B maintainer/check_tree.py`, through the runner: 11 checks, 0 failed (at the fix commit).

@@ -130,6 +130,70 @@ passes:
     setup.md, other-roads.md and every doc for context-print cards, send_message,
     Build: S, checklist, the Inbox tool and the counts of commands and rules; held
     each against context-send.py, REFERENCE.md 5.11 and the inbox and context skills.'
+- number: 3
+  kind: full
+  base: main
+  rules: openspec/verify.md
+  from: 00bdc70fe3aa4cb941f188c31c39e90b26e8901c
+  to: 16ecc72e62a0f28bc928d763268d9eafcd72609b
+  at: '2026-12-19T12:09:51Z'
+  ran:
+  - verify_rules
+  - retired_name
+  - removed_link
+  - adr
+  - smell
+  - unasked
+  - code_review
+  - libraries
+  - past_commits
+  - scenario_line
+  - fails_when_line
+  - test_lock
+  - decisions
+  - docs
+  - openspec
+  - test
+  - check
+  notes:
+  - 'openspec/verify.md is the unedited template: its user-story check is commented
+    out and it lists no repo rule, so no rule applies to the diff'
+  - Reviewed ADR-002 and ADR-003 by ADR-FORMAT.md Review; both ticked by the owner
+    on the ADR card, so question 1 passes; claims of ADR-002 hold against context-send.py;
+    lead F49 (D276) on the ADR-003 Y-statement not recorded again
+  - 'Read the whole diff with a focus on fix round 2 (54544efb, 1d2dd244, 46df61b2);
+    context-send.py read in full; no CWE Top 25 weakness: --done and --supersedes
+    go into JSON on standard input with no shell; leads already held by D-entries
+    of passes 1 and 2 not recorded again'
+  - 'Read the whole diff from 00bdc70f: each behaviour of context-send, context_cards,
+    context-print, context-inbox, context_key, context_core and the skill texts has
+    a requirement, scenario, task or Done when line; earlier unasked findings F3,
+    F6, F9, F15, F19 and F54 stay fixed, F12 and F18 are answered'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records;
+    read the whole diff 00bdc70..16ecc72 against AGENTS.md, openspec/config.yaml,
+    CODING_STANDARDS.md, GLOSSARY.md and ADR-001 to ADR-003, and the 26 commit messages
+    against the commit skill defaults (no repo.rules.commit); no breach found'
+  - 'Held context-send.py, context_cards.py, context-inbox.py, context-print.py, context_key.py,
+    the stage type and the skill texts to each decision of change 1 (the decisions
+    of the later changes left aside): the checklist folds, the resend of a refused
+    list, the session option, the openers, say --done/--supersedes, the failure prints
+    and the three sends left to the session all follow the decision now; one finding
+    in the design doc flow edited by the change, one stale design flow outside it.'
+  - 'Read in full docs/reference/README.md, idea.md, build.md, verify.md, ship.md,
+    docs/design/context-system.md, docs/adr/002 and 003 and GLOSSARY.md; read the
+    touched parts of optional-parts.md and the Inbox, gate and capture parts of optional-parts.md,
+    setup.md, other-roads.md, README.md and workflow.html; searched every doc for
+    context-print cards, send_message, Build: S, checklist, add question, as text,
+    the Inbox tool and the counts of commands and rules; held each against context-send.py
+    and the inbox, context, grilling, ship, verify and slice-build skills.'
+  - 'openspec-verify-change on message-tool, full diff 00bdc70..16ecc72: 38/38 tasks
+    done; 10 delta specs read, every ADDED and MODIFIED requirement found in code
+    or skill text; 2 REMOVED requirements (A long build falls back to one checklist
+    step; The Inbox skill uses the card print and the reader) confirmed gone against
+    their baselines; 23 scenarios of skill text have no test, as the seam map row
+    The text of the skills says, and were checked by reading; openspec/verify.md holds
+    no rule in effect; 1 finding (F84, design adherence: no replay rule gives the
+    stage); no new suggestion beyond the leads of passes 1 and 2'
 findings:
 - id: F1
   pass: 1
@@ -1268,3 +1332,317 @@ findings:
   route: null
   outcome: null
   debt: D281
+- id: F67
+  pass: 3
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Primitive Obsession: `_call` flattens a refusal of Plannotator into
+    one string `why`, and `_send` then parses the code back out of it with `_code_of`
+    (`first.split(":", 1)[0].strip() if ":" in first else None`) to decide on a resend,
+    so the decision rests on the wording of the first line of standard error; `_call`
+    returning the code beside the text would keep the decision off the message format.'
+  where: skills/context/context-send.py:389
+  introduced_by: 1d2dd244
+  type: code
+  route: null
+  outcome: null
+  debt: D282
+- id: F68
+  pass: 3
+  check: adr
+  kind: finding
+  cites: 'Owner answer "Where does a diagram of the stages, with the current one marked,
+    open a stage?" (decisions.md): Idea at each design level, verify at each pass,
+    build and Ship once at their start; not chosen: at every stage of every phase'
+  why: The Context and Problem Statement of ADR-003 says the owner wants each stage
+    to open with a diagram of the stages, but the owner chose a diagram only at the
+    design levels of the Idea phase, at each pass of verify and once at the start
+    of build and Ship, and ruled out a diagram at every stage, which the OPENERS map
+    of context-send follows.
+  where: docs/adr/003-the-log-of-a-run-holds-the-stage.md:10
+  introduced_by: 321f4fc4
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F69
+  pass: 3
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Mutable Data: the new fold of each run of done slices splices `entries`
+    while it walks it by index (`merge(at, stop, "done")`, `at += 1`, `at = max(stop,
+    at + 1)`), keeps an alias of the merged list (`last_merged = entries[at]`) and
+    writes the note through that alias after the loop (`last_merged[3] = progress["line"](last_merged[1])`),
+    so the note lands only while no later step replaces that very list object; building
+    a new list of steps in one pass would not depend on the alias.'
+  where: skills/context/context-send.py:315
+  introduced_by: 1d2dd244
+  type: code
+  route: null
+  outcome: null
+  debt: D283
+- id: F70
+  pass: 3
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Speculative Generality (a dead parameter): the progress line `lambda
+    last: "S%d of %d done ..." % (max(finished) if finished else last, ...)` is called
+    only for a merged step of done slices, so `finished` is never empty there and
+    the argument `last` that `_fold` passes (`progress["line"](last_merged[1])`) is
+    never used; the line could be a plain string built once in `_checklist`.'
+  where: skills/context/context-send.py:370
+  introduced_by: 0d4e0c67
+  type: code
+  route: null
+  outcome: null
+  debt: D284
+- id: F71
+  pass: 3
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Comments smell in a test (a stale guard note, a new instance beside
+    the lead of D280): `# Guard: the command sends again only on an error that names
+    agent_session today, and a session_mismatch names none` was written with 54544efb,
+    and fix commit 1d2dd244 then made the resend turn on the code `validation_error`,
+    not on the words `agent_session`, so the note is false on the tree.'
+  where: maintainer/test_context_send.py:2704
+  introduced_by: 54544efb
+  type: test
+  route: null
+  outcome: null
+  debt: D285
+- id: F72
+  pass: 3
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Indirect Testing with a loose count: the round fixture `REFUSED`
+    carries the code `validation_error`, so each refused round now also runs the resend
+    with no checklist, and the two tests of RoundIsSentAgainTest stop pinning the
+    number of calls (`refused = len(self.calls())`, "the refused send may be two calls")
+    rather than use a refusal code that stands for a refused round alone.'
+  where: maintainer/test_context_send.py:985
+  introduced_by: 54544efb
+  type: test
+  route: null
+  outcome: null
+  debt: D286
+- id: F73
+  pass: 3
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code in skill text: verify/SKILL.md:74 and ship/SKILL.md:40
+    each restate where a report goes, word for word ("where the idea-to-code:inbox
+    skill says a report goes: with Plannotator on, in the thread of the run, as a
+    file attached to a message of context-send say; with Plannotator off, as text
+    in your reply"), a rule whose one home is the inbox skill; a pointer alone would
+    keep the three in step.'
+  where: skills/verify/SKILL.md:74
+  introduced_by: 1d2dd244
+  type: code
+  route: null
+  outcome: null
+  debt: D287
+- id: F74
+  pass: 3
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Shotgun Surgery in skill text: the move of questions to items of
+    `context-send ask` leaves two names for each field, translated in place in five
+    files, such as `--opened-by` (`opened_by` of an item) at LEVELS.md:18, `opened_by`
+    (`--opened-by`) at LEVELS.md:30, `replaces` (`--replaces` of a command) at WRITE.md:14
+    and `evidence` (`--evidence` of a command) at RUN.md:122; one table of field and
+    option in LEDGER.md, linked from the others, would hold the mapping once.'
+  where: skills/idea/LEVELS.md:18
+  introduced_by: 1d2dd244
+  type: code
+  route: null
+  outcome: null
+  debt: D288
+- id: F75
+  pass: 3
+  check: decisions
+  kind: finding
+  cites: 'Is every message of a run sent by the tool? Yes: every message (owner);
+    When the owner types in the chat, where does the answer go? In the chat (owner);
+    Which sends does change 1 leave to the session? The first message that starts
+    a thread, and every send of the debt skill (agent)'
+  why: The flow An answer typed in the chat, which the change edited, still has the
+    agent close the card of a question with the Inbox tool's answered_in_reply, a
+    message sent by hand to the thread of the run that context-send say cannot send,
+    while the same step now says the chat answer gets no message to the thread.
+  where: docs/design/context-system.md:1281
+  introduced_by: 81620a6c
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F76
+  pass: 3
+  check: decisions
+  kind: outside
+  cites: null
+  why: Step 3 of the flow The phase-end batch of proposals, which the change does
+    not touch, still has the agent send the body of context-print batch to the thread
+    of the run with its key by hand, a send that context-send has no word for and
+    that ADR-002 and the owner's answer that every message of a run is sent by the
+    tool leave out.
+  where: docs/design/context-system.md:1294
+  introduced_by: null
+  type: docs
+  route: null
+  outcome: null
+  debt: D289
+- id: F77
+  pass: 3
+  check: docs
+  kind: finding
+  cites: 'skills/grilling/LEDGER.md:30 (a card is written as an item of the file of
+    context-send ask, with "kind": "multi"); skills/context/SKILL.md:14 (context-record
+    add question only for a question that no round sends); docs/reference/README.md:282-285
+    of the same section'
+  why: The bullet Cards says that context-record add question --kind multi writes
+    a card, with one --choice and one --detail for each box and --recommended-picks,
+    but a card is now written as an item of the JSON file of context-send ask, as
+    the bullet just above says (a card included, as an item of the file) and the same
+    section says that the agent does not write a question with context-record add
+    question before it asks.
+  where: docs/reference/README.md:293
+  introduced_by: 1d2dd244
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F78
+  pass: 3
+  check: docs
+  kind: finding
+  cites: skills/grilling/LEDGER.md:30 and 36 (write the card as an item of the file
+    of context-send ask and ask it with context-send ask); skills/context/SKILL.md:14
+  why: The callout says that the agent writes a card to the log before it shows it
+    with context-record add question --kind multi, but a card is now written as an
+    item of the file of context-send ask, which writes and sends it in one call; the
+    sentence before it, which the change edited, already names context-send ask as
+    what sends the card.
+  where: docs/reference/idea.md:353
+  introduced_by: 1d2dd244
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F79
+  pass: 3
+  check: docs
+  kind: finding
+  cites: 'skills/ship/SKILL.md:40 (show the report word for word where the inbox skill
+    says a report goes: with Plannotator on, in the thread of the run, as a file attached
+    to a message of context-send say; with Plannotator off, as text in your reply);
+    docs/reference/verify.md:233-234 made the same edit'
+  why: Item 2 of Stage 1 says that the session shows the report of the last pass to
+    the owner as text, word for word, but the ship skill now shows it, with Plannotator
+    on, in the thread of the run as a file attached to a message of context-send say,
+    and as text in the reply only with Plannotator off; verify.md got this edit and
+    ship.md did not.
+  where: docs/reference/ship.md:105
+  introduced_by: 1d2dd244
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F80
+  pass: 3
+  check: docs
+  kind: finding
+  cites: skills/context/context-send.py _fold (each run of two or more done slices
+    in a row, wherever it stands, merged into a step of its own, the progress line
+    in the note of the last such step) and its docstring; docs/reference/README.md:455-458
+    and skills/inbox/SKILL.md, The checklist of a build (each run of two or more done
+    slices in a row into one step)
+  why: 'The callout says that a list past twelve steps folds the done slices into
+    one step Build: S<first> to S<last>, but since the fix round the command folds
+    each run of two or more done slices in a row into a step of its own, so done slices
+    split by an open slice give two or more such steps and a lone done slice keeps
+    its own step; README.md got this edit and build.md did not.'
+  where: docs/reference/build.md:288
+  introduced_by: 1d2dd244
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F81
+  pass: 3
+  check: docs
+  kind: finding
+  cites: skills/context/context-send.py (ask writes question records, stage writes
+    stage records, both called by the agent); skills/context/SKILL.md:14 and 20; docs/design/context-system.md:683-720
+    (The sender writes question, status and stage records)
+  why: The section of the record command says that context-record is the one command
+    an agent calls to write, but the agent now writes each question of a round and
+    each stage record by calling context-send ask and context-send stage, which the
+    same doc says write question, status and stage records.
+  where: docs/design/context-system.md:335
+  introduced_by: ad7b1062
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F82
+  pass: 3
+  check: docs
+  kind: finding
+  cites: 'skills/context/SKILL.md:14 (a round is asked with context-send ask; context-record
+    add question only for a question that no round sends); docs/design/context-system.md:819
+    (the skill text: ask a round with one call, context-send ask)'
+  why: The When it runs line of context-record says that it runs whenever the agent
+    asks, but a question of a round is now written and sent by context-send ask, and
+    context-record add question runs only for a question that no round sends.
+  where: docs/design/context-system.md:349
+  introduced_by: ad7b1062
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F83
+  pass: 3
+  check: docs
+  kind: finding
+  cites: 'skills/inbox/SKILL.md:21 (use the tool of your harness only for the three
+    sends that stay with the session: the first message of a thread, the review of
+    a gate, and every send of the debt skill); docs/reference/README.md:202-205; docs/adr/002-a-tool-sends-every-message-of-a-run.md:40'
+  why: Step 3 of the flow An answer typed in the chat says that the agent closes the
+    card of a question sent to the Inbox with the answered_in_reply of the Inbox tool,
+    a send of the harness tool that is none of the three sends that stay with the
+    session, and no skill asks for it; the change added a sentence to this step and
+    left this one.
+  where: docs/design/context-system.md:1281
+  introduced_by: 1e128bdb
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F84
+  pass: 3
+  check: openspec
+  kind: finding
+  cites: 'design.md, Interface sheet, The stage record: What the part hides: ... the
+    replay rule that gives the newest stage; specs/context-log, Scenario The newest
+    stage is the stage of the run: THEN the replayed state of the run gives Product
+    design as its stage; ADR-003 Confirmation: the tests read the newest stage of
+    a run from the replay'
+  why: The design and the spec name a replay rule that gives the newest stage of a
+    run, but the type file stage.yaml holds no replay rule and context_core.replay
+    gives no stage, so the stage is found by two separate scans of the log in file
+    order (context-print.py:126 and context-send.py:346) and the scenario The newest
+    stage is the stage of the run is proven only through the resume print.
+  where: skills/context/context_core/types/stage.yaml:40
+  introduced_by: 805e7c6c
+  type: code
+  route: test-first
+  outcome: fixed
+  debt: null
