@@ -149,8 +149,8 @@ Each rule below is data, not code. It stands in the type file of the type it is 
 rule (a kind, and the name of the list or the map of the replayed state that it fills), or as a key
 such as `waits_for` and `replace_field`. The core knows the kinds of rule (`open`, `lacks`,
 `second_look`, `chain`) and refuses to load a type file whose rule is of another kind. The
-first release gives the rules of the question, the decision and the critical mark below, and the
-claim rule above, in the files of `question`, `decision`, `critical` and `claim`; the others come
+first release gives the rules of the question, the decision, the critical mark and the stage below, and the
+claim rule above, in the files of `question`, `decision`, `critical`, `stage` and `claim`; the others come
 with the type files of the later changes:
 
 - A question is open until an answer names it, a status drops it, or a later question replaces it.
@@ -159,6 +159,9 @@ with the type files of the later changes:
 - A decision whose `opened_by` record was replaced, and whose replacement was settled with another
   answer, waits for a second look until a status `kept` names it or a later decision replaces it.
   The second look is computed from the links at replay and is never written as a mark.
+- Each `stage` record goes into the list `stages`, in log order, and none leaves it. The record of the
+  last id is the stage of the run: the resume print and `context-send` read it from that list, and a
+  log with no `stage` record gives an empty list.
 - A proposal waits until a confirm names it (its type file names `confirm` as the type it waits
   for). A kept proposal counts as a record of the confirmed
   type, by `model`, confirmed by the owner. A proposal with no confirm counts for nothing.
@@ -332,7 +335,7 @@ check, a torn last line, two writers at once.
 
 ### The record command: context-record
 
-**What it does.** It is the one command an agent calls to write. One subcommand, `add`, writes a
+**What it does.** It is the command an agent calls to write a record of its own choosing; `context-send` writes the questions of a round and the `stage` records (see its section). One subcommand, `add`, writes a
 record of any type: the options of the type come from its type file, so a new type needs no new
 code here, as long as its fields use the field types the core knows (`artifact` brought `integer`). `answer` settles a question with the checks an answer needs. `check` checks the log, and
 the change folder against the log.
@@ -346,7 +349,8 @@ print).
 **Reads and writes.** Reads the log; `add` and `answer` append one record each. `check` writes
 nothing.
 
-**When it runs.** Whenever the agent asks, decides, records an owner's answer typed in the chat,
+**When it runs.** Whenever the agent decides, records an owner's answer typed in the chat, asks a
+question that no round sends (a question of a round is written and sent by `context-send ask`),
 starts or ends a step, links a thread, finds a lead, or marks a behaviour critical; `check` at the
 write stage and at the start of the first slice.
 
@@ -899,7 +903,7 @@ One YAML file per type in `skills/context/context_core/types/`. The core reads e
   - `second_look`: the record is in the list when the record its field `link` names was replaced, and the newest replacement was settled by a record of the type `settled_by` whose label (the first set field of `label`) differs from the newest one on the replaced record (or that one had none); unless its newest state is in `states`, or (with `replaced: true`) a later record of its type replaces it.
   - `chain`: a record that holds the field `field` sets the map at the first record of its chain (the records of its type that name each other) to that value.
 
-  An unknown kind refuses the load: `types()` raises an error that names the file and the kind. The first release holds these rules: `question` keeps `open_questions` (open until an `answer`, `dropped` or replaced) and `needs_why` (the newest answer by owner picks another label than `recommended` with no `why`); `decision` keeps `second_looks` (link `opened_by`, settled by `answer`, label `choice` then `other`, ended by `kept` or a replacement); `critical` keeps `critical` (open until `dropped`); `claim` keeps the map `marks` (field `mark`).
+  An unknown kind refuses the load: `types()` raises an error that names the file and the kind. The first release holds these rules: `question` keeps `open_questions` (open until an `answer`, `dropped` or replaced) and `needs_why` (the newest answer by owner picks another label than `recommended` with no `why`); `decision` keeps `second_looks` (link `opened_by`, settled by `answer`, label `choice` then `other`, ended by `kept` or a replacement); `critical` keeps `critical` (open until `dropped`); `claim` keeps the map `marks` (field `mark`). `stage` keeps `stages` (an `open` rule with no `until`, `states` or `replaced`: every `stage` record, in log order).
 - `State` gives each list and map by its name as an attribute (`state.open_questions`), with every name that a rule of a loaded type file names, empty when no record fills it. It also gives `states` (id to the newest state a status set), `waiting`, `named` (id to the records that name it, by type, in log order) and `replaced_by` (id to the id of the newest record of its type that replaces it).
 
 ### Record command: context-record
@@ -1278,10 +1282,9 @@ No step asks the agent to copy a message id or a key.
    release".
 2. The agent runs `context-record answer <question id> --by owner --choice "A key in the service
    config" --why "The count changes more often than we release." --quote "<the owner's words>"`.
-3. When the question was sent to the Inbox, the agent closes its card with the Inbox tool's
-   `answered_in_reply`, so the card shows the owner's words. The agent answers the owner in the
-   chat, with no message to the thread for that answer, and the chat line says that the next
-   question goes to the thread.
+3. The agent answers the owner in the chat, with no message to the thread for that answer, and the
+   chat line says that the next question goes to the thread. When the question was sent to the
+   Inbox, its card stays open there: no skill closes it and the send command has no option to.
 4. The `async` hook gave the same words to the proposer. The proposer saw the open question and
    proposed nothing for the answer.
 

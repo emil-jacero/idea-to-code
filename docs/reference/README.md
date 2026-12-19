@@ -290,8 +290,8 @@ holds every field, command and exit code.
   meets the need of a why.
 - **Cards:** a question of the kind `multi` is a *card*, a question that the owner answers with
   none, one or several picks ([Glossary and decision
-  records](idea.md#glossary-and-decision-records)). `context-record add question --kind multi`
-  writes it, with one `--choice` and one `--detail` for each box and `--recommended-picks` for
+  records](idea.md#glossary-and-decision-records)). `context-send ask` writes it, as an item of its JSON file with `"kind": "multi"`, with
+  one object of `choice` (a `label` and an optional `detail`) for each box and `recommended_picks` for
   each recommended label or `None of these`; the agent writes no box `None of these`, and a label
   holds no mark of the recommendation. `context-record answer --pick` writes the answer, once for
   each ticked box or `--pick none`, and a card needs no why. `context-print cards` prints the card

@@ -350,8 +350,8 @@ check of Program design is side work too ([The library check](#the-library-check
 >
 > Every card has a last box, `None of these`, that `context-send ask` sends after the boxes (the same block as `context-print cards` prints). A level that ends with both
 > cards sends them in one message, and the next level or the write stage waits until each card is
-> answered. The agent writes a card to the log before it shows it, with `context-record add
-> question --kind multi` ([The log](README.md#the-log)). In the Inbox the card is a
+> answered. The agent writes a card as an item of the file of `context-send ask`, with
+> `"kind": "multi"`, and that one call writes it to the log and sends it ([The log](README.md#the-log)). In the Inbox the card is a
 > `:::question-multi` block. The owner's answer holds the ticked labels, and the owner's note, if
 > any, word for word, as `note`; the reader writes both. An answer that the owner types in the chat
 > is written with `context-record answer --pick`, once for each ticked box.

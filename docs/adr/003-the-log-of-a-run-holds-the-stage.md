@@ -7,7 +7,7 @@ In the context of the log of a run and the command that sends its messages, faci
 
 ## Context and Problem Statement
 
-A phase of the flow runs in named stages: the Idea phase in eight, the build in six, verify in five, ship in four. The log of a run holds its phase, as the step of its newest started event, and nothing on the stage inside the phase. The owner wants each stage to open with a diagram of the stages with the current one marked, and a checklist that follows the run. The command that sends, the resume print and the hooks all read the log. Where does the knowledge of the current stage live?
+A phase of the flow runs in named stages: the Idea phase in eight, the build in six, verify in five, ship in four. The log of a run holds its phase, as the step of its newest started event, and nothing on the stage inside the phase. The owner wants a diagram of the stages, with the current one marked, at the start of each design level of the Idea phase, of each pass of verify, of the build and of Ship, and a checklist that follows the run. The command that sends, the resume print and the hooks all read the log. Where does the knowledge of the current stage live?
 
 ## Decision Drivers
 
@@ -35,4 +35,4 @@ Chosen option: "The log holds the stage: a record of its own type for each stage
 
 ### Confirmation
 
-The tests of the record command write a stage and read the newest stage of a run from the replay, and refuse a name that the phase does not hold. A review checks that each step skill calls the command at the start of each stage that the docs name.
+The tests of the record command write a stage and refuse a name that the phase does not hold, and the tests of the core read the newest stage of a run from the replay. A review checks that each step skill calls the command at the start of each stage that the docs name.

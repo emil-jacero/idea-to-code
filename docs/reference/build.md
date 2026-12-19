@@ -285,8 +285,9 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
 > `doing` while the newest `stage` record names the slice, `todo` otherwise. A step holds no commit
 > hash. A fix slice that the build adds to `design.md` and `tasks.md` gets a step of its own. A list
 > that would pass the twelve steps that Plannotator takes is folded around the slice in work, never
-> into one step `Build`: first Verify and Ship into `Verify and ship`, then the done slices into one
-> step `Build: S<first> to S<last>` whose note holds a progress line such as
+> into one step `Build`: first Verify and Ship into `Verify and ship`, then each run of two or more done slices in a row
+> into a step of its own, `Build: S<first> to S<last>` (a lone done slice keeps its own step, and done
+> slices split by an open slice give two or more such steps), the note of the last such step holding a progress line such as
 > `S2 of 4 done · 7/16 tasks`, then the open slices furthest ahead into one last step. The message
 > of each closed slice is sent with `context-send say`
 > ([The checklist of the thread](README.md#the-checklist-of-the-thread)).
