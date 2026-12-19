@@ -1,0 +1,14 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "assumption",
+      "contract"
+    ],
+    "reason": "The plan rests on choices of the agent that no answer of the owner settles, such as the limits of each part of a question and the terse lines of an opener. It makes the four answers a required input of two commands that every skill that asks the owner calls.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-19T20:22:22Z"
+  }
+}
