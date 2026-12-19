@@ -7,11 +7,11 @@ TBD - created by archiving change context-reconcile. Update Purpose after archiv
 ## Requirements
 
 ### Requirement: The skill idea-to-code:context is the one home of the rules
-The skill `skills/context/SKILL.md` SHALL hold the eight rules that an agent follows to write and read the log: a question before it is shown, a decision for every choice, an owner answer typed in the chat, a want, like or correction said plainly, a note in the log for each lead that Verify puts in the debt log, the start and the end of a step, the link of the thread, and the read of the Inbox before it acts on a reply. The prose files of the grill SHALL point at it and restate no form of the old ledger.
+The skill `skills/context/SKILL.md` SHALL hold the nine rules of the log, each with its command: a round asked with `context-send ask`, a decision for every choice, an owner answer typed in the chat, a plain want, like or correction, a note for each lead of Verify, the start and the end of a step, the start of a stage with `context-send stage`, the link of the thread, and the read of the Inbox before a reply. The prose files of the grill SHALL point at it and restate no form of the old ledger.
 
 #### Scenario: The skill names each rule
 - **WHEN** the text of `skills/context/SKILL.md` is read
-- **THEN** it names each of the eight rules with the command that follows it
+- **THEN** it names each of the nine rules with the command that follows it
 
 #### Scenario: The prose files of the grill restate no form
 - **WHEN** `skills/grilling/LEDGER.md`, if it stands, and `skills/grilling/RUN.md` are read
@@ -102,17 +102,6 @@ The owner gates SHALL read the decisions of a change from `decisions.md` and the
 #### Scenario: The owner corrects a critical mark
 - **WHEN** the same text is read for an owner correction at the plan gate
 - **THEN** it writes the correction through `context-record add`, and prints `decisions.md` again in the same plan commit
-
-### Requirement: The Inbox skill uses the card print and the reader
-The text of `skills/inbox/SKILL.md` SHALL send the body that `context-print cards` prints, with the key it prints on standard error, and SHALL link the thread of the run with an `event` of the kind `thread` on the first send. It SHALL name `context-inbox read` where it used to name `cards`, `place` and `pull`.
-
-#### Scenario: A round of questions
-- **WHEN** the text of `skills/inbox/SKILL.md` is read
-- **THEN** it runs `context-print cards`, sends its output with the idempotency key, and names no `ledger.py cards`, `place` or `pull`
-
-#### Scenario: The thread is linked
-- **WHEN** the same text is read for the first send of a run
-- **THEN** it writes `context-record add event --kind thread` with the thread id and the name
 
 ### Requirement: Verify notes each lead of the debt log in the run's log
 The text of the verify skill SHALL keep `findings.py`, `findings.yaml` and the debt log as the Verify change built them: a record of the kind lead or outside gets its debt entry from `findings.py`. For each debt entry that the report of a pass names under `## Leads` or `## Outside the change`, the text SHALL tell the agent to write one `lead` record in the run's log with `context-record add lead`, holding the why of the record as its text, its place as its file, its check as its `found_by`, the id of the debt entry in `debt`, and, when its place names a line, the commit of the pass as `read_at`. The same SHALL hold for a finding that the owner keeps after the third fix round, which gets its debt entry from `findings.py set --outcome kept`: every debt entry that Verify makes gets one note. A lead note SHALL take no status: the debt log holds the state of the lead.
@@ -207,3 +196,14 @@ The change SHALL hold a record of one live trial of a whole run on the new comma
 #### Scenario: The trial record names each part
 - **WHEN** `evidence/trial.md` of the change folder is read
 - **THEN** it names each of the six parts of the trial, A grill round, An answer typed in the chat, A resumed session, The write stage prints the decisions, A lead in Verify and The Verify end report, on one line with its verdict
+
+### Requirement: The Inbox skill asks through the send command and reads with the reader
+The text of `skills/inbox/SKILL.md` SHALL ask a round with `context-send ask`, and SHALL name no send of the output of `context-print cards`. It SHALL link the thread of the run with an `event` of the kind `thread` on the first send, which the session makes itself, and SHALL name `context-inbox read` as the read of the owner's answers.
+
+#### Scenario: A round of questions
+- **WHEN** the text of `skills/inbox/SKILL.md` is read
+- **THEN** it runs `context-send ask` for a round, and names no send of the output of `context-print cards` and no `ledger.py cards`, `place` or `pull`
+
+#### Scenario: The thread is linked
+- **WHEN** the same text is read for the first send of a run
+- **THEN** it writes `context-record add event --kind thread` with the thread id and the name, before the first `context-send` of the run

@@ -372,3 +372,14 @@ A decision in `context-print decisions` whose answer holds a `note` SHALL carry 
 #### Scenario: A decision with a note
 - **WHEN** the owner settled a question of the kind `single` from the Inbox with a label other than the recommended one and a note, and a session runs `context-print decisions`
 - **THEN** the decision holds the label as its decision, by `owner`, and a `**Note:**` line with the note after its `**Why:**` line
+
+### Requirement: The resume print shows the stage of the run
+`context-print resume` SHALL print the stage of the run: the name of the newest `stage` record, with its slice when it holds one. For a run that holds no `stage` record it SHALL print no line of a stage.
+
+#### Scenario: The stage of the run
+- **WHEN** the newest `stage` record of the run holds the name `Tests first` and the slice `S2`
+- **THEN** `resume` shows one line of the stage that holds `Tests first` and `S2`
+
+#### Scenario: A run with no stage
+- **WHEN** the log of a run holds no `stage` record, as the log of a run from before this record type
+- **THEN** `resume` exits 0 and its output holds no line of a stage
