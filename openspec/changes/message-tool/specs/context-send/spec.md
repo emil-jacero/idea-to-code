@@ -126,7 +126,7 @@ On every call the command SHALL name the session of the shell to Plannotator, wi
 - **THEN** the stand-in was run with the arguments `inbox call --session s-1 send_message -`
 
 ### Requirement: say sends a free message
-`context-send say --run <run folder> --file <text file>` SHALL send the text of the file as the body of one message, unchanged, and SHALL write no record. A free message is the road of each message whose words the agent writes itself, an action item included.
+`context-send say --run <run folder> --file <text file>` SHALL send the text of the file as the body of one message, unchanged, and SHALL write no record. A free message is the road of each message whose words the agent writes itself, an action item included. `--done <message id>/<key>` and `--supersedes <message id>/<key>`, each as often as needed, SHALL reach Plannotator as the lists `done` and `supersedes` of the message.
 
 #### Scenario: A free message
 - **WHEN** a session runs `say --file note.md` in a run with a thread and Plannotator on
@@ -143,6 +143,10 @@ On every call the command SHALL name the session of the shell to Plannotator, wi
 #### Scenario: A free message with Plannotator off
 - **WHEN** a session runs `say --file note.md` in a repo with `global.plannotator: off`
 - **THEN** standard output holds the text of `note.md` and the exit code is 0
+
+#### Scenario: A free message that closes an item
+- **WHEN** a session runs `say --file note.md --done msg_1/a-1 --supersedes msg_1/q-2 --supersedes msg_2`
+- **THEN** Plannotator received one message whose `done` is the list of `msg_1/a-1` and whose `supersedes` is the list of `msg_1/q-2` and `msg_2`, in that order
 
 ### Requirement: stage records the stage of a run
 `context-send stage <stage name> --run <run folder>` SHALL write one `stage` record with that name, in the phase of the newest `started` event of the run. It SHALL refuse a name that the phase does not hold, before it writes. On a run with no `started` event, which has no phase, it SHALL write nothing and exit 1. A stage that has no opener SHALL send no message.
@@ -210,11 +214,23 @@ Every message that the command sends SHALL carry the whole checklist of the thre
 - **THEN** the send holds seven steps: `Idea` done, `Build: S1` to `Build: S4` to do, and `Verify` and `Ship` to do
 
 ### Requirement: A refused checklist never stops a message
-When Plannotator refuses the list of a message with an error that names `agent_session`, the command SHALL send the message again with no list, SHALL write one line on standard error that says the checklist was refused, and SHALL treat the message as sent.
+When Plannotator refuses a message that carries the list with a `validation_error`, the command SHALL send the message again with no list. When Plannotator takes that send, the command SHALL write one line on standard error that says the checklist was refused, and SHALL treat the message as sent. When Plannotator refuses that send too, the send has failed. A refusal of another kind SHALL not be sent again.
 
 #### Scenario: Plannotator refuses the checklist of a message
 - **WHEN** the command sends a free message and Plannotator answers the call that holds `steps` with an error that names `agent_session`
 - **THEN** Plannotator received a second call with the same message and no `steps`, standard error says that the checklist was refused, standard output holds the line of the message, and the exit code is 0
+
+#### Scenario: Plannotator refuses a list for its size
+- **WHEN** the command sends a free message and Plannotator answers the call that holds `steps` with a `validation_error` that names a step
+- **THEN** Plannotator received a second call with the same message and no `steps`, standard error says that the checklist was refused, and the exit code is 0
+
+#### Scenario: The message is refused with and without the list
+- **WHEN** Plannotator answers the call that holds `steps` and the call with no `steps` each with a `validation_error`
+- **THEN** Plannotator received two calls, standard error holds the error of the second call and no line on a refused checklist, and the exit code is 1
+
+#### Scenario: A refusal of another kind
+- **WHEN** Plannotator answers the call that holds `steps` with an error whose code is not `validation_error`
+- **THEN** Plannotator received one call and the exit code is 1
 
 ### Requirement: stage updates the checklist of the thread
 At a stage that has no opener, `stage` SHALL replace the checklist of the thread with the list that the command builds, with the action `steps` of Plannotator and no message, after it writes the record. It SHALL do so only with Plannotator on, a session in the shell, a thread of the run and no `--print`. A refused or failed update SHALL not fail the call: the command SHALL write one line on standard error and exit 0.
@@ -244,7 +260,7 @@ The command SHALL read the slices from the change folder `openspec/changes/<name
 
 
 ### Requirement: A checklist past twelve steps folds around the open slices
-When the steps would pass twelve, the command SHALL fold them in this order, and stop when twelve hold them: `Verify` and `Ship` into one step `Verify and ship`; the slices that are done into one step `Build: S<first> to S<last>`, with the progress line of the build in its note; the open slices furthest ahead into one last step of that form. The slice in work and the open slices next to it SHALL each keep a step of their own.
+When the steps would pass twelve, the command SHALL fold them in this order, and stop when twelve hold them: `Verify` and `Ship` into one step `Verify and ship`; each run of two or more done slices in a row into one step `Build: S<first> to S<last>`, with the progress line of the build in the note of the last such step; the open slices furthest ahead into one last step of that form. The slice in work and the open slice right after it SHALL each keep a step of their own.
 
 #### Scenario: A build of eleven slices
 - **WHEN** the command sends a message in a build of a change with eleven slices and forty tasks, the first three slices done with nine ticked boxes, and the newest `stage` record names `S4`
@@ -258,6 +274,14 @@ When the steps would pass twelve, the command SHALL fold them in this order, and
 #### Scenario: A build of fourteen slices with none done
 - **WHEN** the command sends a message in a build of a change with fourteen slices, none of them done
 - **THEN** the send holds twelve steps: `Idea`, `Build: S1` to `Build: S9`, `Build: S10 to S14` to do, and `Verify and ship`
+
+#### Scenario: Done slices after an open slice
+- **WHEN** the command sends a message in a build of a change with fourteen slices, `S1` open, `S2` to `S12` done, and the newest `stage` record names `S13`
+- **THEN** the send holds six steps: `Idea`, `Build: S1` to do, `Build: S2 to S12` done, `Build: S13` doing, `Build: S14` to do, and `Verify and ship`
+
+#### Scenario: The open slice after the slice in work
+- **WHEN** the command builds the list of a build of a change with fourteen slices, none of them done, and the newest `stage` record names `S9`
+- **THEN** the list holds `Build: S9` doing, `Build: S10` to do as a step of its own, and `Build: S11 to S14` to do
 
 ### Requirement: The tests of the send command run with and without plannotator
 The tests of the send command SHALL run its command line on a temporary run folder with a stand-in program for Plannotator, named by `CONTEXT_PLANNOTATOR`, in every environment. On a machine where the real `plannotator` is installed, one test SHALL also send a round into a scratch Inbox of the real `plannotator` and read it back with `context-inbox read`, and SHALL write nothing to the Inbox of the person.

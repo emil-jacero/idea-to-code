@@ -23,7 +23,9 @@ With no answer file it says so on standard error and exits 2, so a test that for
 An answer may also hold `"refuse_steps": {"code": "<code>", "message": "<text>"}`: a call whose JSON on standard
 input holds the key `steps` then prints nothing on standard output, `<code>: <text>` on standard error, and
 exits 1, while a call with no `steps` is answered as above. A test uses it to stand for Plannotator that
-refuses the checklist of a call that names no agent session, and takes the same message with no list.
+refuses the checklist of a message (for its session or its size) and takes the same message with no list;
+beside `"exit"`, `"code"` and `"message"` it stands for Plannotator that refuses the call with the list with
+one error and the call with no list with another.
 
 An answer may also hold `"run": [[<word>, ...], ...]`: the stand-in runs each list of words, with no shell, after
 it has recorded the call and before it answers, and stops with exit 2 when one of them fails. A test uses it to

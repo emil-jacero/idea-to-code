@@ -791,6 +791,22 @@ class WordsBeforeTheCardsTest(RoundBase):
         body = self.bodies()[0]
         self.assertLess(body.index(INTRO.strip()), body.index(":::question"), body)
 
+    def test_an_intro_with_a_home_path_and_blocks_with_none_is_sent(self):
+        # Scenario: The words before the cards (the edge of the requirement ask checks a round before it
+        # writes or sends: the refusal of a home path covers the blocks of a round, not its intro)
+        # Fails when: a round whose `--intro-file` text holds a path under the home folder, and whose blocks
+        # hold none, is refused, is not sent as one message with the intro before its block, or gets no
+        # `status` `sent`.
+        self.ready()
+        nights = os.path.join(self.home, "traps", "nights.log")
+        done = self.send("ask", "--run", self.run_dir, "--file", self.round_file([ITEM]),
+                         "--intro-file", self.intro_file("The trap writes its nights to %s.\n" % nights))
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        bodies = self.bodies()
+        self.assertEqual(len(bodies), 1, bodies)
+        self.assertLess(bodies[0].index(nights), bodies[0].index(":::question"), bodies[0])
+        self.assertEqual([s["about"] for s in self.sent_statuses()], [self.question_ids()])
+
 
 class ItemThatTheChecksRefuseTest(RoundBase):
     def assert_refused_and_nothing_written(self, done, before, ask_of_item):
@@ -964,14 +980,17 @@ class RoundIsSentAgainTest(RoundBase):
         self.answer(REFUSED)
         first = self.ask([ITEM, ITEM_TWO])
         self.assertEqual(first.returncode, 1, first.stdout + first.stderr)
+        # A `validation_error` on the call with the list is tried again with no list, so the refused send
+        # may be two calls; the send again is the one call after them.
+        refused = len(self.calls())
         self.answer({"result": result([ASK, ASK_TWO])})
         again = self.send("ask", "--run", self.run_dir)
         self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
         calls = [self.sent_json(c) for c in self.calls()]
-        self.assertEqual(len(calls), 2, calls)
-        self.assertEqual(blocks_of(calls[1]["body"]), blocks_of(calls[0]["body"]))
-        self.assertEqual(len(blocks_of(calls[1]["body"])), 2, calls[1]["body"])
-        self.assertEqual(calls[1]["idempotency_key"], calls[0]["idempotency_key"])
+        self.assertEqual(len(calls), refused + 1, calls)
+        self.assertEqual(blocks_of(calls[-1]["body"]), blocks_of(calls[0]["body"]))
+        self.assertEqual(len(blocks_of(calls[-1]["body"])), 2, calls[-1]["body"])
+        self.assertEqual(calls[-1]["idempotency_key"], calls[0]["idempotency_key"])
         self.assertEqual(sorted(s["about"][0] for s in self.sent_statuses()), sorted(self.question_ids()))
 
     def test_done_when_a_round_of_three_kinds_is_refused_then_sent_under_the_same_key(self):
@@ -987,13 +1006,14 @@ class RoundIsSentAgainTest(RoundBase):
         self.assertEqual(first.returncode, 1, first.stdout + first.stderr)
         self.assertEqual(len(self.question_ids()), 3, self.records("question"))
         self.assertEqual(self.sent_statuses(), [])
+        refused = len(self.calls())
         self.answer({"result": result([ASK, MULTI_ASK, TEXT_ASK])})
         again = self.send("ask", "--run", self.run_dir)
         self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
         calls = [self.sent_json(c) for c in self.calls()]
-        self.assertEqual(len(calls), 2, calls)
-        self.assertEqual(first_lines(calls[1]["body"]), [ASK, MULTI_ASK, TEXT_ASK], calls[1]["body"])
-        self.assertEqual(calls[1]["idempotency_key"], calls[0]["idempotency_key"])
+        self.assertEqual(len(calls), refused + 1, calls)
+        self.assertEqual(first_lines(calls[-1]["body"]), [ASK, MULTI_ASK, TEXT_ASK], calls[-1]["body"])
+        self.assertEqual(calls[-1]["idempotency_key"], calls[0]["idempotency_key"])
         self.assertEqual(len(self.sent_statuses()), 3, self.sent_statuses())
 
 
@@ -1424,6 +1444,42 @@ class ReplyAttachmentAndPullTest(SayBase):
         self.assertEqual(sent.get("reply_to"), REPLY_TO)
         self.assertIn("plan.md", sent.get("attachments") or [])
         self.assertIn(PULL, sent.get("pulls") or [])
+
+    def test_say_passes_done_and_supersedes_as_lists_in_their_order(self):
+        # Scenario: A free message that closes an item
+        # Fails when: `say --done msg_1/a-1 --supersedes msg_1/q-2 --supersedes msg_2` is refused, or its
+        # message does not hold `done` as the list of `msg_1/a-1` and `supersedes` as the list of
+        # `msg_1/q-2` and `msg_2`, in that order.
+        self.say_ready()
+        done = self.say("--done", "msg_1/a-1", "--supersedes", "msg_1/q-2", "--supersedes", "msg_2")
+        self.assertEqual(len(self.calls()), 1, done.stdout + done.stderr)
+        sent = self.one_send()
+        self.assertEqual(sent.get("done"), ["msg_1/a-1"], sent)
+        self.assertEqual(sent.get("supersedes"), ["msg_1/q-2", "msg_2"], sent)
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_say_passes_each_done_as_often_as_given(self):
+        # Scenario: A free message that closes an item (the rule: each option as often as needed)
+        # Fails when: `say` with two `--done` passes on only the last item to close, or adds a list
+        # `supersedes` that no option gave.
+        self.say_ready()
+        done = self.say("--done", "msg_1/a-1", "--done", "msg_2/a-3")
+        self.assertEqual(len(self.calls()), 1, done.stdout + done.stderr)
+        sent = self.one_send()
+        self.assertEqual(sent.get("done"), ["msg_1/a-1", "msg_2/a-3"], sent)
+        self.assertNotIn("supersedes", sent)
+
+    def test_say_with_neither_option_sends_neither_list(self):
+        # Scenario: A free message that closes an item (the other side: no option, no list)
+        # Guard: `say` sends neither key today; the test holds it while the two options are added.
+        # Fails when: `say` with no `--done` and no `--supersedes` sends a message that holds the key `done`
+        # or the key `supersedes`, even as an empty list.
+        self.say_ready()
+        done = self.say()
+        self.assertEqual(len(self.calls()), 1, done.stdout + done.stderr)
+        sent = self.one_send()
+        self.assertNotIn("done", sent)
+        self.assertNotIn("supersedes", sent)
 
     def test_say_passes_each_attachment_and_each_pull_request_as_often_as_given(self):
         # Scenario: A reply, an attachment and a pull request
@@ -2086,9 +2142,9 @@ class EveryMessageCarriesTheChecklistTest(ChecklistBase):
 
 # The fold of a checklist past twelve steps (the requirement "A checklist past twelve steps folds around the
 # open slices" of the delta spec context-send). The expected lists follow the order of the folds that the
-# requirement gives: `Verify` and `Ship` into `Verify and ship`, then the done slices into one step
-# `Build: S<first> to S<last>`, then the open slices furthest ahead into one last step of that form, each
-# fold only while the list still passes twelve steps.
+# requirement gives: `Verify` and `Ship` into `Verify and ship`, then each run of two or more done slices in a
+# row into one step `Build: S<first> to S<last>`, then the open slices furthest ahead into one last step of
+# that form, each fold only while the list still passes twelve steps.
 #
 # Assumptions:
 # - The progress line in the note of the step of the done slices has the form
@@ -2233,6 +2289,75 @@ class AllThreeFoldsTest(FoldBase):
         # slices of fifty tasks, ten done with twenty boxes and one more box ticked in the slice in work.
         done = self.build_of(self.TWENTY, "S11")
         self.assertIn("S10 of 20 done · 21/50 tasks", self.note_of(done, "Build: S1 to S10"))
+
+
+class FoldAroundTheOpenSlicesTest(FoldBase):
+    """The fold of the done slices wherever they stand, and the open slice right after the slice in work
+    (findings F55, F56 and F57 of verify).
+
+    Assumptions:
+    - The progress line in the note of the last step of done slices is read up to its `S<n>`, which the
+      spec leaves open when an open slice stands before done ones: the test asks for
+      ` of <total> done · <done>/<all> tasks`.
+    - "The progress line in the note of the last such step" is read as in that step only: an earlier step
+      of done slices holds no progress line.
+    """
+
+    def first_list(self, done):
+        """The steps of the first call that holds `steps`, as `(step, status)` pairs: the list that the
+        command builds, whatever Plannotator then does with it."""
+        holding = [self.sent_json(c) for c in self.message_calls() if "steps" in self.sent_json(c)]
+        self.assertTrue(holding, "no call holds a list `steps`: %s" % (done.stdout + done.stderr))
+        return [(s.get("step"), s.get("status")) for s in holding[0]["steps"]]
+
+    def test_done_slices_after_an_open_slice_fold_into_one_step(self):
+        # Scenario: Done slices after an open slice
+        # Fails when: in a build of fourteen slices with S1 open, S2 to S12 done and S13 in work, the done
+        # slices are not folded because they do not start at S1, so the send holds other than the six steps
+        # `Idea`, `Build: S1` to do, `Build: S2 to S12` done, `Build: S13` doing, `Build: S14` to do and
+        # `Verify and ship`.
+        done = self.build_of([(0, 2)] + [(2, 2)] * 11 + [(1, 2), (0, 2)], "S13")
+        self.assert_steps(done, [("Idea", "done"), ("Build: S1", "todo"), ("Build: S2 to S12", "done"),
+                                 ("Build: S13", "doing"), ("Build: S14", "todo"), ("Verify and ship", "todo")])
+
+    def test_the_step_of_done_slices_after_an_open_slice_holds_the_progress_line(self):
+        # Scenario: Done slices after an open slice (the progress line in the note of the step of the done
+        # slices)
+        # Fails when: the note of `Build: S2 to S12`, in a build of fourteen slices and twenty-eight tasks
+        # with twenty-three boxes ticked, does not hold the progress line ` of 14 done · 23/28 tasks`.
+        done = self.build_of([(0, 2)] + [(2, 2)] * 11 + [(1, 2), (0, 2)], "S13")
+        self.assertRegex(self.note_of(done, "Build: S2 to S12"), r"S\d+ of 14 done · 23/28 tasks")
+
+    def test_a_run_of_two_done_slices_folds_and_one_done_slice_alone_keeps_its_step(self):
+        # Scenario: Done slices after an open slice (the edge: a run of two done slices folds, one done slice
+        # alone does not)
+        # Fails when: in a build of sixteen slices with S1 done, S2 open, S3 and S4 done and S5 in work, S1
+        # is folded or renamed, S3 and S4 are not folded into `Build: S3 to S4`, or the open slices furthest
+        # ahead are folded other than into `Build: S11 to S16`.
+        done = self.build_of([(2, 2), (0, 2), (2, 2), (2, 2), (1, 3)] + [(0, 3)] * 11, "S5")
+        self.assert_steps(done, [("Idea", "done"), ("Build: S1", "done"), ("Build: S2", "todo"),
+                                 ("Build: S3 to S4", "done"), ("Build: S5", "doing")] + slice_steps(6, 10)
+                          + [("Build: S11 to S16", "todo"), ("Verify and ship", "todo")])
+
+    def test_two_runs_of_done_slices_put_the_progress_line_in_the_note_of_the_last(self):
+        # Scenario: Done slices after an open slice (the rule: the progress line in the note of the last
+        # step of done slices)
+        # Fails when: in a build of sixteen slices with S1 and S2 done, S3 open, S4 and S5 done and S6 in
+        # work, the step `Build: S4 to S5` is missing or holds no progress line ` of 16 done · 9/43 tasks`,
+        # or the step `Build: S1 to S2` holds it too.
+        done = self.build_of([(2, 2), (2, 2), (0, 2), (2, 2), (2, 2), (1, 3)] + [(0, 3)] * 10, "S6")
+        self.assertRegex(self.note_of(done, "Build: S4 to S5"), r"S\d+ of 16 done · 9/43 tasks")
+        self.assertNotIn("tasks", self.note_of(done, "Build: S1 to S2"))
+
+    def test_the_open_slice_after_the_slice_in_work_keeps_its_own_step(self):
+        # Scenario: The open slice after the slice in work
+        # Fails when: in a build of fourteen slices with none done and S9 in work, the list that the command
+        # builds folds S10 with the open slices furthest ahead, or is not `Idea`, `Build: S1` to `Build: S8`,
+        # `Build: S9` doing, `Build: S10` to do, `Build: S11 to S14` to do and `Verify and ship`.
+        done = self.build_of([(0, 2)] * 14, "S9")
+        self.assertEqual(self.first_list(done), [("Idea", "done")] + slice_steps(1, 8)
+                         + [("Build: S9", "doing"), ("Build: S10", "todo"), ("Build: S11 to S14", "todo"),
+                            ("Verify and ship", "todo")])
 
 
 
@@ -2504,6 +2629,17 @@ class ChecklistFollowsTheSliceTest(OpenerOfAPhaseBase):
 AGENT_SESSION = {"code": "validation_error",
                  "message": "agent_session: steps belong to an agent session (the connection fills it)."}
 STEPS_REFUSED = {"exit": 1, "code": AGENT_SESSION["code"], "message": AGENT_SESSION["message"]}
+# A list past twelve steps, or a step or a note past 80 characters, is refused with `validation_error` and a
+# message that names the step (evidence/plannotator-script-command/help.md, section steps); the words are made up.
+TOO_LONG = {"code": "validation_error",
+            "message": "steps[2].step: \"Build: S2 to S12 and the slices after them\" is past 80 characters"}
+# A refusal of the message itself, on the call with no list; the words are made up.
+BODY_REFUSED = {"exit": 1, "code": "validation_error", "message": "subject: one line of plain text"}
+# Codes other than `validation_error` that the real program names (section Scripting the Inbox).
+SESSION_MISMATCH = {"exit": 1, "code": "session_mismatch",
+                    "message": "--session is not the session this shell names; nothing was sent"}
+AMBIGUOUS_NAMING_AGENT_SESSION = {"code": "session_ambiguous",
+                                  "message": "agent_session: this shell carries two sessions; pass --session"}
 
 
 def stderr_lines(done):
@@ -2563,14 +2699,25 @@ class RefusedChecklistOfAMessageTest(SayBase):
 
 
 class RefusedChecklistEdgesTest(SayBase):
-    def test_a_refusal_that_names_no_agent_session_is_not_sent_again(self):
-        # Scenario: Plannotator refuses the checklist of a message (the edge: an error that names no
-        # `agent_session` is a refused send, not a refused list)
-        # Guard: the command sends again only on an error that names `agent_session` today.
-        # Fails when: a send that Plannotator refuses with an error that names no `agent_session` is sent a
-        # second time, or exits other than 1.
+    def test_a_refusal_of_another_code_is_not_sent_again(self):
+        # Scenario: A refusal of another kind
+        # Guard: the command sends again only on an error that names `agent_session` today, and a
+        # `session_mismatch` names none.
+        # Fails when: a send that Plannotator refuses with the code `session_mismatch`, on the call with the
+        # list and on any other, is sent a second time, or exits other than 1.
         self.say_ready()
-        self.answer(REFUSED)
+        self.answer(SESSION_MISMATCH)
+        done = self.say()
+        self.assertEqual(len(self.calls()), 1, self.calls())
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+
+    def test_a_refusal_of_the_list_with_another_code_is_not_sent_again(self):
+        # Scenario: A refusal of another kind (the edge: the code of the error decides, not its words)
+        # Fails when: a call with the list that Plannotator refuses with the code `session_ambiguous`, whose
+        # message names `agent_session`, is sent again with no list, though a call with no list would be
+        # taken, or the send exits other than 1.
+        self.say_ready()
+        self.answer({"result": result([], message=SAY_MESSAGE), "refuse_steps": AMBIGUOUS_NAMING_AGENT_SESSION})
         done = self.say()
         self.assertEqual(len(self.calls()), 1, self.calls())
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
@@ -2589,12 +2736,75 @@ class RefusedChecklistEdgesTest(SayBase):
         self.assertRegex(done.stderr.lower(), r"checklist[^\n]*refus|refus[^\n]*checklist", done.stderr)
 
 
+class RefusedListForItsSizeTest(SayBase):
+    """Scenario Plannotator refuses a list for its size: a free message, and the stand-in refuses the call
+    that holds `steps` with a `validation_error` that names a step, and takes the same message with none."""
+
+    def setUp(self):
+        super().setUp()
+        self.say_ready()
+        self.answer({"result": result([], message=SAY_MESSAGE), "refuse_steps": TOO_LONG})
+        self.done = self.say()
+
+    def test_a_list_refused_for_its_size_goes_again_with_no_steps(self):
+        # Scenario: Plannotator refuses a list for its size
+        # Fails when: a message whose list Plannotator refuses with a `validation_error` that names a step
+        # and no `agent_session` is not sent a second time with the same body and thread and no `steps`,
+        # prints no line `say <message id>`, or exits other than 0.
+        calls = [self.sent_json(c) for c in self.message_calls()]
+        self.assertEqual(len(calls), 2, self.done.stdout + self.done.stderr)
+        self.assertIn("steps", calls[0])
+        self.assertNotIn("steps", calls[1])
+        self.assertEqual((calls[1]["body"], calls[1]["reply_to"]), (NOTE, THREAD))
+        self.assertEqual(self.done.stdout.split(), ["say", SAY_MESSAGE], self.done.stdout + self.done.stderr)
+        self.assertEqual(self.done.returncode, 0, self.done.stderr)
+
+    def test_a_list_refused_for_its_size_is_named_on_standard_error(self):
+        # Scenario: Plannotator refuses a list for its size
+        # Fails when: a list refused for its size leaves standard error with other than one line, or with a
+        # line that does not say that the checklist was refused.
+        self.assertEqual(self.done.returncode, 0, self.done.stdout + self.done.stderr)
+        lines = stderr_lines(self.done)
+        self.assertEqual(len(lines), 1, self.done.stderr)
+        self.assertRegex(lines[0].lower(), r"checklist", self.done.stderr)
+        self.assertRegex(lines[0].lower(), r"refus", self.done.stderr)
+
+
+class MessageRefusedWithAndWithoutTheListTest(SayBase):
+    def refused_twice(self, first):
+        """A free message whose call with the list Plannotator refuses with `first`, and whose call with no
+        list it refuses with BODY_REFUSED."""
+        self.say_ready()
+        self.answer(dict(BODY_REFUSED, refuse_steps=first))
+        return self.say()
+
+    def test_a_message_refused_with_and_without_the_list_fails_with_the_second_error(self):
+        # Scenario: The message is refused with and without the list
+        # Fails when: a message whose call with the list and whose call with no list Plannotator both refuse
+        # with a `validation_error` is not tried twice, exits other than 1, or its standard error lacks the
+        # code and the message of the second call.
+        done = self.refused_twice(TOO_LONG)
+        self.assertEqual(len(self.message_calls()), 2, self.calls())
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("%s: %s" % (BODY_REFUSED["code"], BODY_REFUSED["message"]), done.stderr)
+
+    def test_a_message_refused_twice_says_nothing_of_a_refused_checklist(self):
+        # Scenario: The message is refused with and without the list
+        # Fails when: the line that says the checklist was refused is written though the send with no list
+        # failed too, as when that line goes out before the second call is answered.
+        done = self.refused_twice(AGENT_SESSION)
+        self.assertEqual(len(self.message_calls()), 2, self.calls())
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn(BODY_REFUSED["message"], done.stderr)
+        self.assertNotRegex(done.stderr.lower(), r"checklist", done.stderr)
+
+
 class StageUpdatesTheChecklistTest(ChecklistBase):
     """Requirement stage updates the checklist of the thread, its scenarios and the edges of its rule: the
     update goes out only at a stage with no opener, with Plannotator on, a session in the shell, a thread of
     the run and no `--print`."""
 
-    def tests_first_of_s3(self, *extra, env=None):
+    def stage_tests_first_of_s3(self, *extra, env=None):
         """A build of four slices whose run has a thread, S1 and S2 done, then `stage "Tests first" --slice
         S3`."""
         self.build_started()
@@ -2608,7 +2818,7 @@ class StageUpdatesTheChecklistTest(ChecklistBase):
         # Fails when: `stage "Tests first" --slice S3` in a build whose run has a thread makes no call of
         # the action `steps`, more than one call, a call with other words than
         # `inbox call --session <session> steps -`, sends a message, or exits other than 0.
-        done = self.tests_first_of_s3()
+        done = self.stage_tests_first_of_s3()
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         calls = self.calls()
         self.assertEqual(len(calls), 1, calls)
@@ -2619,7 +2829,7 @@ class StageUpdatesTheChecklistTest(ChecklistBase):
         # Fails when: the call of the action `steps` names another thread than that of the run, holds a
         # `body`, or its list is not `Idea` done, `Build: S1` and `Build: S2` done, `Build: S3` doing,
         # `Build: S4` to do, and `Verify` and `Ship` to do.
-        done = self.tests_first_of_s3()
+        done = self.stage_tests_first_of_s3()
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         calls = [c for c in self.calls() if c.get("action") == "steps"]
         self.assertEqual(len(calls), 1, self.calls())
@@ -2693,7 +2903,7 @@ class StageUpdatesTheChecklistTest(ChecklistBase):
         # Guard: the code calls no Plannotator at a stage with no opener today.
         # Fails when: `stage "Tests first" --slice S3` in a run with a thread, in a shell with no
         # CLAUDE_CODE_SESSION_ID, calls Plannotator or exits other than 0.
-        done = self.tests_first_of_s3(env=self.no_session_env())
+        done = self.stage_tests_first_of_s3(env=self.no_session_env())
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assert_not_called()
 

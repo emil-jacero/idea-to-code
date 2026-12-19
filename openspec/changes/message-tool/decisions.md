@@ -70,12 +70,6 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 **Doubt:** A message that needs a field of the Inbox that no option names, such as a picture choice or an approval of a file, cannot be sent; the option list will grow.
 
-### What does context-send do when it cannot send?
-
-> With the switch off or no session it prints and exits 0; a failed send prints the chat form, names the cause and exits 1
-
-**Doubt:** Exit 1 with a printed chat form is two signals at once; a session may show the chat form and never send the round again.
-
 ### What does a stage record hold, and where do the stage names live?
 
 > The name and the slice in the record; the names of each phase as data in the type file
@@ -94,12 +88,6 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 **Doubt:** S1 and S2 change skill text that S3 changes again, so the same sentences of the inbox skill are edited in three slices.
 
-### What is the checklist that the command builds?
-
-> One step for each phase, and in the build one step for each slice, from the log and the task file
-
-**Doubt:** The fold of the open slices furthest ahead is the session's addition for a list that still does not fit; the owner saw it beside the question.
-
 ### What are the parts of change 1, the change message-tool?
 
 > Five parts: the command context-send, the record type stage, the Inbox reader, the text of the skills, and the specs with the reference docs
@@ -112,18 +100,36 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 **Doubt:** In a Claude Code session the shell holds PLANNOTATOR_SESSION_TAG, so the option changes nothing there; it matters where that variable is missing.
 
-## Changed in the build
+### What does context-send do when it cannot send?
+
+> With the switch off or no session it prints and exits 0; a failed send prints the chat form, names the cause and exits 1
+
+**Doubt:** A free message or an opener can carry a home path to the Inbox; the Inbox is on the owner's own machine.
 
 ### What is the checklist that the command builds?
 
-- **Before:** One step for each phase, and in the build one step for each slice, from the log and the task file
-- **Now:** One step for each phase, and in the build one step for each slice, from the log and the task file
-- **Decided by:** agent
+> One step for each phase, and in the build one step for each slice, from the log and the task file
+
+**Doubt:** A build that runs its slices out of order can still hold more than twelve steps after the three folds; its messages then go out with no checklist.
+
+## Changed in the build
 
 ### What are the parts of change 1, the change message-tool?
 
 - **Before:** Five parts: the command context-send, the record type stage, the Inbox reader, the text of the skills, and the specs with the reference docs
 - **Now:** Five parts: the command context-send, the record type stage, the Inbox reader, the text of the skills, and the specs with the reference docs
+- **Decided by:** agent
+
+### What does context-send do when it cannot send?
+
+- **Before:** With the switch off or no session it prints and exits 0; a failed send prints the chat form, names the cause and exits 1
+- **Now:** With the switch off or no session it prints and exits 0; a failed send prints the chat form, names the cause and exits 1
+- **Decided by:** agent
+
+### What is the checklist that the command builds?
+
+- **Before:** One step for each phase, and in the build one step for each slice, from the log and the task file
+- **Now:** One step for each phase, and in the build one step for each slice, from the log and the task file
 - **Decided by:** agent
 
 ## Product design
@@ -913,17 +919,18 @@ The context tool printed this file from the log. Do not edit it: the next print 
 | What are the file names and the layout of the new text and code? | The new skill is the folder skills/writing-for-owner with SKILL.md, QUESTIONS.md and MESSAGES.md, text only. A slice summary is slices/S<n>.md in the change folder, and the brief of its drafter is a section of the briefs of the build. The folder of the message tool, the file of its stage names and the names of the test files are settled at the refine, because they depend on where the Ledger/Capture system puts the record of a run. | agent |
 | What is the command called that sends? | One command, context-send, with a word for each kind | owner |
 | What does a caller of context-send type, and what does it get? | Three words with few options: ask, stage and say; one line back for each record and each send | agent |
-| What does context-send do when it cannot send? | With the switch off or no session it prints and exits 0; a failed send prints the chat form, names the cause and exits 1 | agent |
 | What does a stage record hold, and where do the stage names live? | The name and the slice in the record; the names of each phase as data in the type file | agent |
 | How does a send of the command reach the log so that the reader writes no second status? | The command writes the sent status with the card id as ref, and the reader skips a card whose question holds that ref | agent |
 | Where does the command find the thread, the switch, the session and the command of Plannotator? | The thread from the log, the switch from the config files, the session and the command from the environment | agent |
 | Which stages have an opener? | The four design levels of the Idea phase, the first stage of a build, the first stage of each pass of verify, and the first stage of ship | agent |
 | Which files does change 1 add and move? | The command and one shared module beside the context commands, a type file, and a stand-in program under the fixtures | agent |
 | Which libraries does change 1 add? | None | agent |
-| What is the checklist that the command builds? | One step for each phase, and in the build one step for each slice, from the log and the task file | agent |
 | When Plannotator refuses the checklist of a message, does the message still go out? | The message goes out with no checklist, and the command says so | owner |
 | Two error cases that the plan does not name: do they stay as built? | Keep both as built, and write each into the spec | owner |
 | How does the command name its session to Plannotator? | With the option --session and the value of CLAUDE_CODE_SESSION_ID on every call | agent |
+| How does a session close the open item of a gate, now that the command sends its messages? | The word say takes the two fields as options | owner |
+| What does context-send do when it cannot send? | With the switch off or no session it prints and exits 0; a failed send prints the chat form, names the cause and exits 1 | agent |
+| What is the checklist that the command builds? | One step for each phase, and in the build one step for each slice, from the log and the task file | agent |
 
 ### How does design.md refer to the summaries?
 
@@ -1035,19 +1042,6 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 ---
 
-### What does context-send do when it cannot send?
-
-> With the switch off or no session it prints and exits 0; a failed send prints the chat form, names the cause and exits 1
-
-**Why:** Exit 0: sent, or printed because the switch of Plannotator is off, the shell names no session, or --print was given; a printed round is the lettered chat form with the switch off and the Inbox body with its key otherwise, and no sent status is written. Exit 1: the core refused a record, the text holds a home path, the run holds no thread, or Plannotator refused or failed the send; then the questions stay written and not sent, standard error holds the code and the message of Plannotator, and standard output holds the chat form. Exit 2: a wrong call, no run folder, a file that does not parse, a stage name that the phase does not hold. A record is written before the send, so a failed send loses nothing.
-
-**Not chosen:**
-
-- A failed send exits 0 with the chat form: A session would not notice that the Inbox is down and would go on as if the owner had the message.
-- A failed send prints nothing and exits 1: Issue 78 asks for the chat form when the send fails, so that the question can still be asked.
-
----
-
 ### What does a stage record hold, and where do the stage names live?
 
 > The name and the slice in the record; the names of each phase as data in the type file
@@ -1105,18 +1099,6 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 ---
 
-### What is the checklist that the command builds?
-
-> One step for each phase, and in the build one step for each slice, from the log and the task file
-
-**Why:** Each send carries the whole list. Before the build it holds Idea, Build, Verify and Ship; from the first stage of the build it holds Idea, one step Build: S<n> for each slice, Verify and Ship. A list that would pass twelve steps never folds the slices into one step Build, as the owner answered: it folds Verify and Ship into one step, then the done slices into one step with the progress line, then the open slices furthest ahead into one step. The earlier record folded every slice into one step Build, against the owner's answer of the Idea phase; the test writer of the fifth slice found it, and the owner confirmed the answer in the build.
-
-**Not chosen:**
-
-- The session passes the steps: The session would type the list at every send, which is the cost that the command removes.
-
----
-
 ### When Plannotator refuses the checklist of a message, does the message still go out?
 
 > The message goes out with no checklist, and the command says so
@@ -1152,6 +1134,43 @@ The context tool printed this file from the log. Do not edit it: the next print 
 **Not chosen:**
 
 - Leave it to the shell, which holds PLANNOTATOR_SESSION_TAG in a Claude Code session: A shell without that variable sends every message with no checklist, and a stage can update no checklist at all.
+
+---
+
+### How does a session close the open item of a gate, now that the command sends its messages?
+
+> The word say takes the two fields as options
+
+**Why:** 
+
+**Not chosen:**
+
+- That message stays with the session, as a fourth hand send: One more exception to the rule that the command sends every message, and the decision record must change to name it.
+
+---
+
+### What does context-send do when it cannot send?
+
+> With the switch off or no session it prints and exits 0; a failed send prints the chat form, names the cause and exits 1
+
+**Why:** As the earlier record, with three corrections from verify. The refusal of a path under the home folder holds for the blocks of a round of ask alone: the words before the cards, a free message and an opener are not checked, because only the text of a question goes into the decisions file of the repo. After a failed send only ask prints on standard output, the round in the chat form; say and stage print nothing there, and the cause stands on standard error. Exit 1 also covers a round that Plannotator took with an answer that names no card for a question, and a stage on a run with no started event, both kept on the owner's answer.
+
+**Not chosen:**
+
+- A failed send exits 0 with the chat form: A session would not notice that the Inbox is down and would go on as if the owner had the message.
+- A failed send prints nothing and exits 1: Issue 78 asks for the chat form when the send fails, so that the question can still be asked.
+
+---
+
+### What is the checklist that the command builds?
+
+> One step for each phase, and in the build one step for each slice, from the log and the task file
+
+**Why:** As the earlier record, made exact by the second pass of verify. A message carries the whole list; a stage with no opener replaces the list with no message, on the owner's answer. A list that would pass twelve steps never folds the slices into one step Build: it folds Verify and Ship into one step, then each run of two or more done slices in a row into one step, with the progress line in the note of the last such step, then the open slices furthest ahead into one step. The slice in work and the open slice right after it each keep a step of their own. A list that Plannotator refuses, for its size or for any other fault of the list, never stops a message: the message goes again with no list and one line on standard error says so, on the owner's answer.
+
+**Not chosen:**
+
+- The session passes the steps: The session would type the list at every send, which is the cost that the command removes.
 
 ## Slices and tests
 
