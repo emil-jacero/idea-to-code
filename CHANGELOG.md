@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.0](https://github.com/emil-jacero/idea-to-code/compare/v0.15.0...v0.16.0) (2026-12-19)
+
+
+### Features
+
+* **context:** send each message of a run with one command ([#87](https://github.com/emil-jacero/idea-to-code/issues/87)) ([24a9875](https://github.com/emil-jacero/idea-to-code/commit/24a98759883698577a68b3ed176727f52a2a3ee9))
+
 ## [0.15.0](https://github.com/emil-jacero/idea-to-code/compare/v0.14.2...v0.15.0) (2026-12-18)
 
 
