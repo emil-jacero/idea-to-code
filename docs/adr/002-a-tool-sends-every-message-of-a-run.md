@@ -3,7 +3,7 @@
 Status: Accepted
 Date: 2026-12-18
 
-In the context of how a run of the flow talks to its owner through the Plannotator Inbox, facing the cost in tokens of messages that an agent types by hand and rules of form that fade over a long session, we decided for one command that builds, sends and records every message of a run, and neglected a command that only prints and a command that sends only the fixed kinds of message, to achieve a low cost for each message and one form for each kind, accepting that the flow now rests on the script command of Plannotator and that a message that the command does not know needs a change of the command.
+In the context of how a run of the flow talks to its owner through the Plannotator Inbox, facing the cost in tokens of messages that an agent types by hand and rules of form that fade over a long session, we decided for one command that builds, sends and records every message of a run, and neglected a command that only prints and a command that sends only the fixed kinds of message, to achieve a low cost for each message and one form for each kind, accepting that the flow now rests on the script command of Plannotator and that a message of a kind that the command does not build, apart from the agent's own words that go from a text file, needs a change of the command.
 
 ## Context and Problem Statement
 
@@ -28,11 +28,11 @@ Chosen option: "A command that builds, sends and records every message of a run"
 
 ### Consequences
 
-* Good, because a session gives each fact once and gets one line back, so the body of a message never enters its context.
+* Good, because a session gives each fact once and gets one line back, so the body of a message that the command sends never enters its context; only a body that the command prints does.
 * Good, because the form of each kind of message stands in one place, the command, and a test holds it.
 * Good, because the send and its record are one call: a question cannot be sent without its record or recorded without its send.
 * Bad, because the flow rests on the script command of Plannotator and on the form of its answer, which the project does not control.
-* Bad, because the command sends only where the shell names the session; elsewhere, and with Plannotator off, it prints, so two paths stay to test.
+* Bad, because the command sends only where the shell names the session; elsewhere, with `--print` and with Plannotator off it prints, so two paths stay to test, and a printed body enters the context of the session, which sends it by hand only where its shell names no session.
 * Bad, because the review of a gate and the first message that starts a thread stay outside the command, so "every message" has two named exceptions.
 
 ### Confirmation

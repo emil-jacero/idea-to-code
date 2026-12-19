@@ -195,9 +195,11 @@ A session sends each message through the command of the log, `context-send`: `as
 questions, `stage` for the start of a stage, and `say` for a message whose words the session writes
 itself, from a text file. Three sends stay with the session, which sends them with the Inbox tool of
 its harness: the first message of a thread, the review of a gate (a guided review that the session submits), and every send of the
-debt skill. When a shell names no session (no `CLAUDE_CODE_SESSION_ID`), or with `--print`, the
-command sends nothing and prints the body of the message; the session then sends it with the tool
-of its harness, under the idempotency key that the command prints on standard error.
+debt skill. `--print` shows a message and sends nothing: the command prints the body of the message
+and the session sends nothing from it. When a shell names no session (no `CLAUDE_CODE_SESSION_ID`),
+the command also prints the body of the message and sends nothing; only there does the session send
+the printed body by hand, with the tool of its harness. For a round (`ask`) the command prints the
+idempotency key on standard error, to pass to that send; `say` and `stage` print no key.
 
 > [!NOTE]
 > **Example:** The running example is a made-up change in a small web service that stores
@@ -401,14 +403,19 @@ last two as often as they are given. `--print` prints the message and sends noth
 `--reply-to` answers a message in place of the thread of the run. The thread is the one that the
 newest `event` of the kind `thread` names.
 
-The command sends through the script command of Plannotator, `plannotator inbox call send_message
--`, with the message as JSON on standard input, so the text of a question never stands on a command
+The command sends through the script command of Plannotator, `plannotator inbox call --session
+<session> send_message -`, with the message as JSON on standard input, so the text of a question never stands on a command
 line. The variable `CONTEXT_PLANNOTATOR` names another program in its place, split as a shell
 splits it (a test sets it to a stub). For each message sent the command prints one line: the word,
 the message id, and the id of each record that it wrote. It sends nothing, and exits 0, in three
-cases: `global.plannotator` is off, the shell names no session, and `--print`. A send that
-Plannotator refused or that could not run exits 1, with the words of the failure on standard
-error. Exit 2 is a wrong call: an unknown word or option, a missing run folder or file, a name that
+cases: `global.plannotator` is off, the shell names no session, and `--print`. Every call of
+Plannotator names the session of the shell: `plannotator inbox call --session <value of
+CLAUDE_CODE_SESSION_ID> <action> -`. After a failed send, `say` and `stage` print nothing on
+standard output; `ask` still prints the round in the chat form. Exit 1 is a send that Plannotator
+refused or that could not run, with the words of the failure on standard error; a round that
+Plannotator took with an answer that names no card for a question (the question is sent and not
+recorded); a stage on a run with no `started` event; and a round whose text holds a path under the
+home folder (a stage opener holds no such check). Exit 2 is a wrong call: an unknown word or option, a missing run folder or file, a name that
 is no stage of the phase, or a slice that is not `S<n>`. Each word, option and exit code is in
 [`REFERENCE.md`](../../skills/context/REFERENCE.md#511-context-send).
 
@@ -425,7 +432,7 @@ only writes its record.
 
 #### The checklist of the thread
 
-With Plannotator on, every message that `context-send` sends carries the checklist of the thread,
+With Plannotator on, a message that `context-send` sends carries the checklist of the thread,
 which the command builds at the send from the log and from the change folder
 (`openspec/changes/<name of the run>/`). The session writes none of it. The checklist starts with
 one step for each phase: Idea, Build, Verify and Ship, each `doing` from the newest `started`
@@ -437,8 +444,19 @@ accepts at most twelve steps. A list that would pass twelve is folded, each fold
 still passes twelve: first Verify and Ship into one step `Verify and ship`; then the slices that
 are done in a row from the first into one step `Build: S<first> to S<last>`, with a progress line
 (`S<n> of <total> done · <done>/<all> tasks`) in its note; then the open slices furthest ahead into
-one last step of that form. The slice in work always keeps a step of its own, so the checklist
-never falls back to one step Build. With no change folder, the list holds the four phases alone.
+one last step of that form. These are the only folds. The slice in work always keeps a step of its
+own, so the checklist never falls back to one step Build. With no change folder, the list holds the
+four phases alone. When Plannotator refuses the checklist of a message with an error that names
+`agent_session`, the command sends the message again with no checklist, writes one line on
+standard error that the checklist was refused, and counts the message as sent; a message that the
+command prints carries no checklist.
+
+At a stage that has no opener the command sends no message, but it still keeps the checklist
+current: `context-send stage` replaces the checklist of the thread with the action `steps` of
+Plannotator, with no message. It does so only with Plannotator on, a session in the shell, a
+thread of the run and no `--print`. A refused or failed update writes one line on standard error,
+and the call still exits 0. So the step of a slice shows `doing` from its first stage, also in a
+build that sends no message at a tests commit.
 
 ### The run folder
 

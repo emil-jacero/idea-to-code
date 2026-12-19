@@ -277,8 +277,10 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
 > owner.
 
 > [!NOTE]
-> With Plannotator on, `context-send` builds the checklist of the thread at every send, and the
-> session writes none of it. From the first `stage` record of the build it holds one step
+> With Plannotator on, `context-send` builds the checklist of the thread at every send (a message
+> goes with no checklist only when Plannotator refuses it), and at a stage that sends no message it
+> replaces the checklist with no message, so the step of a slice shows `doing` from its first
+> stage; the session writes none of it. From the first `stage` record of the build it holds one step
 > `Build: S<n>` per slice: `done` when every box of the slice's section of `tasks.md` is ticked,
 > `doing` while the newest `stage` record names the slice, `todo` otherwise. A step holds no commit
 > hash. A fix slice that the build adds to `design.md` and `tasks.md` gets a step of its own. A list

@@ -383,7 +383,7 @@ The reader:
 
 | Plannotator change | Record |
 | --- | --- |
-| A question of a linked thread whose first line matches an open question of the run | `status` `sent`, with `<message id>/<key>` in `ref` |
+| A question of a linked thread whose first line matches an open question of the run, when no `status` `sent` with that card id names the question yet | `status` `sent`, with `<message id>/<key>` in `ref` (`context-send ask` writes one for every round it sends, so the reader writes no second one) |
 | An answer sent on such a question (`sent_reply_id` set) | `answer`, by `owner`, with the note as `why` and `quote`; source `inbox` |
 | An answer sent on a card whose question the run settled already (in the chat, or by a drop or a replace) | `interaction` `late-answer` that names the question; and, when its pick differs from the answer that settled it, a `status` fault that names both |
 | An answer sent on a card of the phase-end batch | `confirm` on its proposal (change 4) |
@@ -397,7 +397,7 @@ The reader:
 5. writes the new cursor.
 
 A pick that the owner saved and did not send is a draft, not an answer, and gets no `answer`
-record; the card's `status` `sent` is still written when it matches an open question. A skipped
+record; the card's `status` `sent` is still written when it matches an open question, unless a `status` `sent` with that card id already names the question, as one that `context-send ask` wrote does. A skipped
 question stays open.
 
 **How a card is matched.** Plannotator keys each question by its kind and its first line, with case,
@@ -647,7 +647,7 @@ the log.
 
 | Print | Holds | Reader |
 | --- | --- | --- |
-| `resume` | The idea; the last event, with its note; the autonomy; the linked threads; the open questions, with where each was sent; the decisions that wait for a second look; the decisions with their why; the proposals that wait; the leads that Verify noted; what the Inbox brought after the run's newest event (the answers, with their question, the interactions by kind, and the statuses by their state, a fault with its why), the last Inbox `seq` read, or the line `The Inbox was not read.` when the run has no `inbox-cursor.json` | A session that starts or resumes a step |
+| `resume` | The idea; the last event, with its note; the line `Stage: <name> (<slice>)` from the newest `stage` record, with the slice only when the record holds one, and no such line for a run with no `stage` record; the autonomy; the linked threads; the open questions, with where each was sent; the decisions that wait for a second look; the decisions with their why; the proposals that wait; the leads that Verify noted; what the Inbox brought after the run's newest event (the answers, with their question, the interactions by kind, and the statuses by their state, a fault with its why), the last Inbox `seq` read, or the line `The Inbox was not read.` when the run has no `inbox-cursor.json` | A session that starts or resumes a step |
 | `decisions` | `decisions.md`, in the sections of today: Least confident, Changed in the build, Product design, Architecture design, Program design, Slices and tests, with the block `### Critical behaviours` at the end of Product design; with the table columns Decision, Decided and By, and a `**Kept:**` line on a decision that a status `kept` names | The write stage, the plan gate, the writer briefs, Verify's decisions check and Ship's final review |
 | `cards` | One Inbox message body with a question block for each open question not yet sent, in the form of the `idea-to-code:inbox` skill; or the lettered chat form with `--chat` | The session, to ask |
 | `batch` | One card per waiting proposal of the phase, for the phase-end batch | The owner |
@@ -673,7 +673,7 @@ Every print checks its output for a home path before it writes, as Privacy says.
 `May repeat` line of `batch`; `i2c.yaml` files
 for `autonomy`. Writes only to standard output, or to the file of `--out`.
 
-**When it runs.** `resume` at the start of each step; `cards` in each question round; `batch` at the
+**When it runs.** `resume` at the start of each step; `cards` for the chat form of a question round (a round that goes to the Inbox is built by `context-send ask` from the module `context_cards`, which runs no `context-print cards`); `batch` at the
 end of each phase; `decisions` at the write stage and after a change of a decision in Build.
 
 **Tested through.** Its command line on fixture logs, compared with expected files: decisions,
@@ -697,10 +697,14 @@ session types no question block, no diagram and no checklist. It has three words
   marked. An opener stops nothing.
 - `say` sends the text of a file, unchanged, as one message. It writes no record.
 
-Every message that it sends carries the checklist of the thread, built from the log and from the
-change folder at the send. A list past twelve steps, the limit of Plannotator, is folded around the
-slice in work and never into one step `Build`. The command sends through the script command of
-Plannotator (`plannotator inbox call send_message -`, the message as JSON on standard input;
+A message that it sends carries the checklist of the thread, built from the log and from the
+change folder at the send; when Plannotator refuses the list with an error that names
+`agent_session`, the message goes again with no checklist and counts as sent. At a stage that has no
+opener it replaces the checklist with the action `steps` of Plannotator and sends no message. A
+list past twelve steps, the limit of Plannotator, is folded in three ways only (`Verify` and
+`Ship` into one step, the slices done in a row from the first, the open slices furthest ahead),
+around the slice in work, and never into one step `Build`. The command sends through the script command of
+Plannotator (`plannotator inbox call --session <value of CLAUDE_CODE_SESSION_ID> send_message -`, the message as JSON on standard input;
 `CONTEXT_PLANNOTATOR` names another program in a test). With `global.plannotator` off, with
 `--print` or in a shell that names no session, it sends nothing and prints the message. Three
 sends stay with the session and its harness tool: the first message of a thread, the review of a
@@ -843,7 +847,7 @@ Every command but `context-capture` ends with one of three exit codes:
 | Code | Means |
 | --- | --- |
 | 0 | Done. |
-| 1 | Refused, or a check failed. The files are unchanged. Standard error says why, one line per cause. |
+| 1 | Refused, or a check failed. Standard error says why, one line per cause. The files are unchanged, except for `context-send`, which exits 1 with records written: the questions of a round whose send failed, the `stage` record of a stage with no thread or a failed send, and the statuses of a send whose answer names no card for a question. |
 | 2 | A wrong call (an unknown subcommand, type or option, a bad value form) or a missing file or folder. |
 
 ### Core library
@@ -1166,8 +1170,9 @@ context-send say   --run <run folder> --file <text file> [--print] [--reply-to <
   prints the message, and exits 0.
 - The variable `CONTEXT_PLANNOTATOR` names the program that sends, default `plannotator`.
 - Exit 0: sent, printed, or nothing waited. Exit 1: an item that the checks of a question refuse, a run
-  with no thread, a run with no `started` event (`stage`), or a send that Plannotator refused or that
-  could not run. Exit 2: an unknown word or option, no run folder, a missing file, a file that is no
+  with no thread, a run with no `started` event (`stage`), a round whose blocks hold a path under the
+  home folder, a round that Plannotator took with an answer that names no card for a question, or a
+  send that Plannotator refused or that could not run. Exit 2: an unknown word or option, no run folder, a missing file, a file that is no
   JSON list, a name that is no stage of the phase, or a slice that is not `S<n>`.
 
 Every field, option and exit code is in section 5.11 of
@@ -1249,8 +1254,9 @@ It hides the map from the old entry forms to records.
    and sends nothing.
 4. The owner answers the cards and presses Send. Plannotator writes the answers to its own log.
 5. The Plannotator plugin wakes the session with the reply. The `prompt` hook runs the reader: it
-   matches each card to its question by the card's first line, writes a `status` `sent` and an
-   `answer` with the owner's note as the why, records reactions, comments, verdicts and attachments,
+   matches each card to its question by the card's first line, writes a `status` `sent` for a card
+   that no `status` `sent` names yet (the one that `context-send ask` wrote in step 3 stands, and the
+   reader writes no second one) and an `answer` with the owner's note as the why, records reactions, comments, verdicts and attachments,
    and adds one line of context naming what it recorded.
 6. The `async` hook hands the owner's own words to the proposer, which drops what answers an open
    question and proposes the rest.
