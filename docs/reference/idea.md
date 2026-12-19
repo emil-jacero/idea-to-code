@@ -7,6 +7,12 @@ A change folder comes out, committed on the change's own branch, with the decisi
 printed in `decisions.md`. The log and the run folder are in the overview: [The log](README.md#the-log) and
 [The run folder](README.md#the-run-folder).
 
+The idea command holds five files in `skills/idea/`: [`SKILL.md`](../../skills/idea/SKILL.md), the
+steps of the grill; [`LEVELS.md`](../../skills/idea/LEVELS.md), the four levels;
+[`SECTIONS.md`](../../skills/idea/SECTIONS.md), the sections of a design;
+[`WRITE.md`](../../skills/idea/WRITE.md), the write stage; and
+[`REFINE.md`](../../skills/idea/REFINE.md), the rules of a refine.
+
 The phase has two parts and no stop between them. First the *grill* settles every decision through
 the four levels of the design, and writes only the run folder. When the grill's stop rule ends the
 questions, the *write stage* starts in the same session
@@ -130,7 +136,7 @@ The refine appends `started` to the log of the run folder named after the change
 only for the owner's new input, each open question and each decision that waits for a second look. It
 replaces the decision that the flaw names at its own level ([The grill](#the-grill)) and goes on
 there. It rewrites the change files, commits them on the change's own branch and applies the plan gate again
-([`skills/idea/SKILL.md`](../../skills/idea/SKILL.md)).
+([`skills/idea/REFINE.md`](../../skills/idea/REFINE.md)).
 
 ## Stage 2: Facts
 
@@ -758,10 +764,10 @@ nothing else. The slice's code commit ticks its boxes
 6. When the plan gate has its outcome, at every outcome and every autonomy, the session pushes the
    branch and opens a *draft pull request* that holds only the change folder and the files
    written from captures
-   ([`skills/owner-gate/SKILL.md`](../../skills/owner-gate/SKILL.md)). The push is the exception
+   ([Push and draft](../../skills/owner-gate/PLAN-GATE.md#push-and-draft) in `skills/owner-gate/PLAN-GATE.md`). The push is the exception
    to the rule that nothing is pushed before the result gate has its outcome. For the plan gate of a
-   part-built refine, see [Push and draft](../../skills/owner-gate/SKILL.md#push-and-draft) of the
-   `idea-to-code:owner-gate` skill.
+   part-built refine, see [Push and draft](../../skills/owner-gate/PLAN-GATE.md#push-and-draft) in
+   `PLAN-GATE.md` of the `idea-to-code:owner-gate` skill.
 7. At `run`, the gate carries one question beside its review: build now, or park. An unanswered
    question counts as build now, and the agent withdraws it when the verdict arrives. A *parked change* stays on its pushed branch with its draft pull
    request, starts no build, and waits for any session to pick it up

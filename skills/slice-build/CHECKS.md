@@ -61,7 +61,7 @@ When the tests commits that the working branch ends in carry different values, o
 
 The record of the build is `build-record.md` in the run folder, outside the repo: no commit carries it, and the change folder holds none.
 
-- The record is the build report in the making. It has the headings of the build report (SKILL.md, After the last slice), and each item goes under its heading.
+- The record is the build report in the making. It has the headings of the build report ([AFTER-LAST-SLICE.md](AFTER-LAST-SLICE.md), The report), and each item goes under its heading.
 - After each part of a slice, (a) to (g), add what the part produced to the record: assumptions, bugs, disputed tests, guard tests, failed checks with their slice and their round, and commits.
 - At each stop of the build, add the stop to the record, with its cause and the owner's answer, and leave the file as it is.
 - Keep each test that the test writer lists under `Added to the test list` in the record, under its slice. Pass each one with `--add <path>` in the runner line, at each run of the test list of that slice and at the rest of the slice.
@@ -213,7 +213,7 @@ Run the test command and the check command as `i2c.yaml` gives them, at every st
 
 ## Answers in the build report
 
-The fix round writes each owner's answer on a commit that the flow cannot change, and on a base failure, as one record line in `build-report.md`, under the heading `### Answers` in the `## Fix round` section of that round (SKILL.md, After verify, step 7). The build writes an answer on a base failure under the heading `### Answers` of the build report itself (SKILL.md, After the last slice). Each round appends its own section, and the records of every section count. One form serves every kind of answer:
+The fix round writes each owner's answer on a commit that the flow cannot change, and on a base failure, as one record line in `build-report.md`, under the heading `### Answers` in the `## Fix round` section of that round (SKILL.md, After verify, step 7). The build writes an answer on a base failure under the heading `### Answers` of the build report itself ([AFTER-LAST-SLICE.md](AFTER-LAST-SLICE.md), The report). Each round appends its own section, and the records of every section count. One form serves every kind of answer:
 
 ```text
 - Answer: <kind> | <full hash> | <choice> | <detail> | <UTC time>

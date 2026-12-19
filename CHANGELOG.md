@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.0](https://github.com/emil-jacero/idea-to-code/compare/v0.14.2...v0.15.0) (2026-12-18)
+
+
+### Features
+
+* **skills:** split five large skills by condition ([#80](https://github.com/emil-jacero/idea-to-code/issues/80)) ([0788852](https://github.com/emil-jacero/idea-to-code/commit/0788852e2b56295c97dd3355aee9978286aa9434))
+
 ## [0.14.2](https://github.com/emil-jacero/idea-to-code/compare/v0.14.1...v0.14.2) (2026-12-18)
 
 
