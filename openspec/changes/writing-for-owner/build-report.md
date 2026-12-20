@@ -274,3 +274,25 @@ Leads: 4 of pass 3 (F79, F80, F81, F87), each with its debt entry and a lead not
 
 Project rules: i2c.yaml repo.rules (commit titles only, a scope always), AGENTS.md ## Text rules.
 Check command: `python3 -I -B maintainer/check_tree.py`, 11 checks, 0 failed.
+
+### Round 4 (after verify pass 4, ordered by the owner)
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| F92 a decision named a line of a skill with no commit | Owner: fix in a fourth round; Fix (a decision that replaces the first and names the commit) | fixed (`3905dda5`) |
+| F93 the docstring of `context-send.py` counted three folds | Owner: fix; Fix | fixed (`3905dda5`) |
+| F97 the docstring of `context-print.py` and the design doc on the print of the cards | Owner: fix; Fix and Docs | fixed (`3905dda5`, `ce7a1709`) |
+| F94, F95 the output of a stage with the switch off and with `--print` | Owner: fix; Docs | fixed (`ce7a1709`) |
+| F96 the `Replaces:` line that only the send writes | Owner: fix; Docs | fixed (`ce7a1709`) |
+| F98, F99 the exits of `context-record add` | Owner: fix; Docs | fixed (`ce7a1709`) |
+
+Commits of the round: `3905dda5` fix(context): correct the help of the folds and of the cards (with `decisions.md` printed again); `ce7a1709` docs(context): correct the print of a stage and the replaced cards. No tests commit: no finding took the route Test first.
+
+Questions to the owner: one, whether a fourth round runs; answered with the recommendation.
+
+The first run of the test command of pass 4 failed once on a half-written temp file of `findings.yaml`; the second run passed (64 passed).
+
+Leads: 2 of pass 4 (F88, F89) and 2 items outside the change (F90, F100, both the line on the version of every type in `skills/context/REFERENCE.md`), each with its debt entry and a lead note in the log; one record answered (F91, the summary of a slice, which the owner asked for).
+
+Project rules: i2c.yaml repo.rules (commit titles only, a scope always), AGENTS.md ## Text rules.
+Check command: `python3 -I -B maintainer/check_tree.py`, 11 checks, 0 failed.

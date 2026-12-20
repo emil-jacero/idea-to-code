@@ -151,6 +151,55 @@ passes:
   - No dependency file in the diff; the Libraries section of design.md says none,
     which matches.
   - No committed record of the kind past, base or lock in build-report.md at HEAD.
+- number: 4
+  kind: full
+  base: origin/main
+  rules: openspec/verify.md
+  from: 6285c65fd65857942221069857f51e050231e7f2
+  to: 6352decc428c2f246174805a05adec75207f66ad
+  at: '2026-12-20T14:26:07Z'
+  ran:
+  - verify_rules
+  - smell
+  - openspec
+  - unasked
+  - code_review
+  - decisions
+  - docs
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - 'openspec/verify.md is still the template: no rule and no check in effect; the
+    template state stands as F1 (D299)'
+  - Only fix round 3 changed code since pass 3 (_is_absent in context_core, six tests
+    in test_context_core.py); F80 is fixed by _is_absent; leads of passes 1 to 3 still
+    stand and are not recorded again; no CWE Top 25 weakness.
+  - 45/45 tasks done; every ADDED and MODIFIED requirement of the nine delta specs
+    found in code or text, with scenarios covered by tests; design decisions and the
+    interface sheet followed; the fixes of F22, F72 and F84 still hold; no CRITICAL
+    and no WARNING; tests and checks left to the mechanical sub-agent
+  - Read the whole diff of the change; every behaviour of the code and the skill text
+    is asked by a requirement, a scenario, a task or a Done when line, but the slice
+    summary of the Build row, which the owner answered (F91)
+  - 'Project rules: i2c.yaml repo.rules.written_standards repo.rules.decision_records'
+  - 'no finding: the code and the skill text keep each decision of decisions.md; F34,
+    F35, F36, F59, F60 and F82 stay fixed'
+  - Read every doc the diff touched and searched the names of the four lists; counts,
+    skill docs, glossary, cut-run checklist, withdrawn cards and the fix-round-3 type-version
+    and empty-object text hold; the earlier docs fixes (F2-F11, F67-F77, F85, F86)
+    still hold; stale lines left in docstrings, the stage print text, the exit tables
+    and the same-body claim
+  - 'First run failed on one race: test_tree_check_old_tool read the half-written
+    temp file findings.yaml.pp7cf_3m.tmp of the readers. Second run through the runner
+    passed 64 of 64.'
+  - No committed record of kind past in build-report.md.
 findings:
 - id: F1
   pass: 1
@@ -1536,3 +1585,225 @@ findings:
   route: null
   outcome: null
   debt: D343
+- id: F88
+  pass: 4
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Repeated Switches: fix round 3 adds _is_absent, whose rule (value
+    == {} and field.get("type") == "answers") is one more branch on the field type
+    answers beside if kind == "answers" in _value_problems (line 361) and if field.get("type")
+    == "answers" and not why in _check (line 578), so the special case of the field
+    tests is spread over three switches of a generic checker.'
+  where: skills/context/context_core/__init__.py:528
+  introduced_by: 909d436f
+  type: code
+  route: null
+  outcome: null
+  debt: D344
+- id: F89
+  pass: 4
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: the four tests test_empty_object_in_doubt/scope/evidence/stakes_...
+    of EmptyObjectInAnOptionalFieldTest repeat the same four lines (before = self.seed();
+    message = self.refused(type, dict(base, field={})); assertIn("<field> must be
+    a <kind>", message); assertEqual(self.log_bytes(), before)) and differ only in
+    the type, the field and the word string or list, where one helper would hold the
+    shape.'
+  where: maintainer/test_context_core.py:1187
+  introduced_by: 6451ce08
+  type: test
+  route: null
+  outcome: null
+  debt: D345
+- id: F90
+  pass: 4
+  check: openspec
+  kind: outside
+  cites: null
+  why: The record types section of the context reference still says that every type
+    has version 1, a line the diff did not touch and that was stale before the change
+    (question was at version 2), while the same file now says that version 3 of question
+    added tests (lines 354, 379 and 446).
+  where: skills/context/REFERENCE.md:118
+  introduced_by: null
+  type: docs
+  route: null
+  outcome: null
+  debt: D346
+- id: F91
+  pass: 4
+  check: unasked
+  kind: answered
+  cites: 'Owner answers in decisions.md, Product design: ''Does the build send a summary
+    of each slice when the slice closes? Yes, at the code commit, at most 250 words
+    of prose, with a diagram or snippet'' and ''What counts toward the 250 words of
+    a slice summary? Prose only, with at most one diagram and one snippet of 15 lines,
+    neither counted''; searched: writing-for-owner spec, Requirement The skill fixes
+    the level of each phase; tasks 4.1; S4 Done when'
+  why: The Build row of the level table orders a short summary of each slice at its
+    code commit, at most 250 words of prose with one diagram and one snippet of 15
+    lines not counted, a moment and a length of a build message that no requirement,
+    scenario, task or Done when line asks for and that the proposal puts out of scope
+    (the messages of a build), but that the owner answered in Product design.
+  where: skills/writing-for-owner/SKILL.md:30
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F92
+  pass: 4
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md ## Interfaces: "A record that names a file and a line
+    also names the commit at which it was written, so the same lines can be found
+    again."'
+  why: The record of the decision How does the drafter of a slice summary run? names
+    a file and a line, slice-build SKILL.md:12, in its Why with no commit at which
+    the line was read, so the place drifts as the skill changes.
+  where: openspec/changes/writing-for-owner/decisions.md:668
+  introduced_by: da87ffe2
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F93
+  pass: 4
+  check: docs
+  kind: finding
+  cites: 'skills/context/context-send.py _fold_parts and _checklist: the parts that
+    ended and the parts to come fold before the three older folds; skills/context/REFERENCE.md
+    says after the five folds'
+  why: The module docstring still says that a list that passes twelve after the three
+    folds is built as it is, while the same docstring (lines 105-107) now adds the
+    two folds of the parts before them, so five folds run.
+  where: skills/context/context-send.py:100
+  introduced_by: 496ad2fb
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F94
+  pass: 4
+  check: docs
+  kind: finding
+  cites: 'skills/context/context-send.py stage: with the switch off it prints _chat_line,
+    then the settled text and the words, then the stage line; with --print or no session
+    it writes text, the diagram followed by the settled part and the words'
+  why: The stage paragraph says that with global.plannotator off the command prints
+    the line of the stage names and then its stage line, and that with --print the
+    list and the text of --file stand after the line of the stage names, but at Architecture
+    design, Program design and Slices and tests the switch-off print holds the list,
+    the fixed sentence and the words between those two lines, and the --print output
+    is the body of the message, diagram first, with no line of the stage names.
+  where: skills/context/REFERENCE.md:1300
+  introduced_by: 5af109cb
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F95
+  pass: 4
+  check: docs
+  kind: finding
+  cites: 'skills/context/context-send.py stage: the --print branch writes the diagram,
+    the settled part and the words (sys.stdout.write(text)); only the switch-off branch
+    prints _chat_line'
+  why: The stage opener section says that with no message sent (--print, or Plannotator
+    off) the list, the fixed sentence and the text of --file are printed under the
+    line of the stage names, but with --print the command prints the body of the message,
+    the Mermaid diagram first, and no line of the stage names.
+  where: docs/reference/README.md:480
+  introduced_by: 5af109cb
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F96
+  pass: 4
+  check: docs
+  kind: finding
+  cites: skills/context/context-send.py ask renders context_cards.render_round(waiting,
+    replaced=...), while skills/context/context-print.py cards calls render_round(waiting,
+    chat) with no replaced, so replaces_line adds the line only in the send
+  why: 'The ask paragraph says that context-print cards gives the same body as the
+    message of ask, but a question that replaces a question with a card goes out with
+    a Replaces: line in its block that the cards print never writes; skills/inbox/SKILL.md:55
+    (the cards print gives the same block) and docs/reference/README.md:394 (ask builds
+    its message from the same blocks) have the same gap.'
+  where: skills/context/REFERENCE.md:1294
+  introduced_by: c7106a32
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F97
+  pass: 4
+  check: docs
+  kind: finding
+  cites: skills/context/context-print.py:450 prints context_cards.render_round(waiting,
+    chat), which writes render_section and QUICK_HEADING (the gap that F71 fixed in
+    skills/context/REFERENCE.md)
+  why: 'The module docstring says that cards prints one Inbox question block for each
+    open question not yet sent, but cards now prints the round: the section of each
+    explained question above its block, then the heading Quick questions before the
+    quick ones; the cards row of docs/design/context-system.md:657 says the same.'
+  where: skills/context/context-print.py:28
+  introduced_by: d56fe840
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F98
+  pass: 4
+  check: docs
+  kind: finding
+  cites: skills/context/context_core/__init__.py same_first_line skips the question
+    that the body replaces; skills/context/context-record.py add returns wrong (exit
+    2) for a --shows-file that cannot be read; skills/context/REFERENCE.md:383 and
+    the --shows-file row
+  why: The exit table of context-record add gives exit 1 for a question whose first
+    line equals that of an open question with no exception, and its exit 2 row names
+    no unreadable --shows-file, while the same file now says the clash is allowed
+    for a question that replaces that open question and that a --shows-file path that
+    names no file exits 2.
+  where: skills/context/REFERENCE.md:620
+  introduced_by: c7106a32
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F99
+  pass: 4
+  check: docs
+  kind: finding
+  cites: 'skills/context/context_core/__init__.py same_first_line: no clash when the
+    body replaces the open question; skills/context/REFERENCE.md:383 (unless the question
+    replaces that open question)'
+  why: The design of context-record add lists a question with the same normalized
+    first line as an open question of the run as a cause of exit 1 with no exception,
+    but a question that replaces that open question is now written.
+  where: docs/design/context-system.md:943
+  introduced_by: c7106a32
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F100
+  pass: 4
+  check: docs
+  kind: outside
+  cites: null
+  why: 'The record types section says that every type has version: 1 and (line 116)
+    that fifteen types are built, but the type file of question was at version 2 before
+    this change and is at version 3 now, and sixteen type files are built, as the
+    same file and docs/reference/README.md list them.'
+  where: skills/context/REFERENCE.md:118
+  introduced_by: null
+  type: docs
+  route: null
+  outcome: null
+  debt: D347
