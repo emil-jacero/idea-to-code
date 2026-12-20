@@ -1,0 +1,11 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "autonomy",
+    "criteria": [],
+    "reason": "The plan gate shows the plan at autonomy run. The choices of Product design were the agent's own, and the owner reviewed them in the guided review.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-20T17:32:16Z"
+  }
+}
