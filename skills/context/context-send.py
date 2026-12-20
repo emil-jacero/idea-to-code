@@ -855,25 +855,25 @@ def _settled_lines(records, scope):
 
 
 def _settled(run, records, name, sent=True):
-    """What the opener of a design level holds after the diagram, as `(text, path)`: the heading and the lines
-    of what the level before settled, else the sentence that nothing new was settled, else (past twelve lines)
-    the sentence of the count, with the lines written to `openers/<stage name in kebab form>.md` under the run
-    folder, `path` being that file; then the fixed sentence on what the level settles. Where no message goes out
-    (`sent` false) the heading and every line stand in place of the sentence of the count, and no file is written."""
+    """What the opener of a design level holds after the diagram, as `(text, path, content)`: the heading and the
+    lines of what the level before settled, else the sentence that nothing new was settled, else (past twelve
+    lines) the sentence of the count, with `path` the file `openers/<stage name in kebab form>.md` under the run
+    folder and `content` the heading and the lines for it; then the fixed sentence on what the level settles.
+    This function writes no file: the file is the attachment of a message, so `stage` writes it only once the
+    thread is checked and removes it again when the send fails. Where no message goes out (`sent` false) the
+    heading and every line stand in place of the sentence of the count, and `path` and `content` are None."""
     before, scope, sentence = SETTLED[name]
     lines = _settled_lines(records, scope)
-    heading, path = "### Settled at %s" % before, None
+    heading, path, content = "### Settled at %s" % before, None, None
     if not lines:
         text = "Nothing new was settled at %s." % before
     elif len(lines) <= LIMIT_OF_LINES or not sent:
         text = "\n".join([heading, ""] + lines)
     else:
         path = os.path.join(os.path.abspath(run), "openers", name.lower().replace(" ", "-") + ".md")
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as handle:
-            handle.write("\n".join([heading, ""] + lines) + "\n")
+        content = "\n".join([heading, ""] + lines) + "\n"
         text = "%d decisions were settled at %s; the list is attached." % (len(lines), before)
-    return "%s\n\n%s" % (text, sentence), path
+    return "%s\n\n%s" % (text, sentence), path, content
 
 
 def stage(args):
@@ -916,8 +916,8 @@ def stage(args):
         return 0
     prints = args.print or not os.environ.get("CLAUDE_CODE_SESSION_ID")
     sent = context_key.plannotator_on(os.getcwd()) and not prints
-    settled, path = _settled(run, context_core.read(run)[0], args.name, sent) if args.name in SETTLED and \
-        phase == "idea" else ("", None)
+    settled, path, content = _settled(run, context_core.read(run)[0], args.name, sent) if args.name in SETTLED and \
+        phase == "idea" else ("", None, None)
     parts = [_diagram(stages, args.name)] + [p for p in (settled, words.strip()) if p]
     text = "\n\n".join(parts)
     if not context_key.plannotator_on(os.getcwd()):
@@ -940,8 +940,18 @@ def stage(args):
         message["attachments"] = list(args.attach) + ([path] if path else [])
     if args.pull:
         message["pulls"] = list(args.pull)
+    if path:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(content)
     result, why = _send(_program(), message, run)
     if why:
+        if path:
+            os.remove(path)
+            try:
+                os.rmdir(os.path.dirname(path))
+            except OSError:
+                pass
         print(why, file=sys.stderr)
         return 1
     print("stage %s %s" % (result["message_id"], record["id"]))
