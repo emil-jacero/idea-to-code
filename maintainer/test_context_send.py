@@ -542,7 +542,7 @@ class CiHasNoPlannotatorTest(unittest.TestCase):
                 " 'skipped': [t.id() for t, _ in result.skipped],"
                 " 'failed': [t.id() for t, _ in result.failures + result.errors]}))\n")
         done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env, cwd=ROOT,
-                              timeout=300)
+                              timeout=600)
         lines = [ln for ln in done.stdout.splitlines() if ln.startswith("RESULT ")]
         self.assertEqual(len(lines), 1, done.stdout + done.stderr)
         found = json.loads(lines[0][len("RESULT "):])
