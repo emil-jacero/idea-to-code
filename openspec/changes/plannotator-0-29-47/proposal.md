@@ -17,6 +17,12 @@ The findings and the runs are in `evidence/01-sandbox/`.
 
 Out of scope: an install or version check of Plannotator, and a cap of the checklist at 12 steps.
 
+## User stories
+
+- As the owner who answers in the Inbox, I want the close of a review to reach me even when I ticked a choice without pressing Send, so that the review does not stay open.
+- As the owner, I want a message to arrive when its checklist is refused, so that a long build still reports to me.
+- As a session that sends with context-send, I want a refused `supersedes` or checklist to be handled and named on standard error, so that I know what was not withdrawn.
+
 ## Capabilities
 
 ### New Capabilities

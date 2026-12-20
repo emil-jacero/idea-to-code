@@ -65,7 +65,7 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 **Not chosen:**
 
-- Send again with the @revision ref: throws away a pick the owner made
+- Send again with the revision ref that the refusal offers: throws away a pick the owner made
 - Fail as now: the close of a review at the plan gate is lost
 
 ### Critical behaviours

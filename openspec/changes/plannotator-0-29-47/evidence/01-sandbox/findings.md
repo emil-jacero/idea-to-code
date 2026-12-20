@@ -25,8 +25,8 @@ Installed today: 0.29.30. Checked: 0.29.47, released 2026-12-19.
 
 Since 0.29.38 (#5618), a `supersedes` ref that names a question the owner has picked but not sent is refused, with `invalid_supersedes`, and nothing is sent. 0.29.30 replaced the card.
 
-Where it hits us: at the plan gate, the message that closes a review carries `--done` and `--supersedes` on the build-or-park question (`skills/inbox/SKILL.md:74`). If the owner ticked a choice there without pressing Send, the whole message is refused. `context-send say` then exits 1, and the close of the review is not sent either. The refusal text says to reply without `supersedes`, or to use the ref `<id>/<key>@<revision>` to replace the card on purpose.
+Where it hits us: at the plan gate, the message that closes a review carries `--done` and `--supersedes` on the build-or-park question (`skills/inbox/SKILL.md:74` (at commit 6285c65f)). If the owner ticked a choice there without pressing Send, the whole message is refused. `context-send say` then exits 1, and the close of the review is not sent either. The refusal text says to reply without `supersedes`, or to use the ref `<id>/<key>@<revision>` to replace the card on purpose.
 
 ## Older bug, present in both versions
 
-`context-send` resends a message without its checklist only on `validation_error`, which `skills/inbox/SKILL.md:122` documents. Both versions refuse a list of more than 12 steps with `invalid_arguments`, so the fallback never fires for an oversize list. The message then fails.
+`context-send` resends a message without its checklist only on `validation_error`, which `skills/inbox/SKILL.md:122` (at commit 6285c65f) documents. Both versions refuse a list of more than 12 steps with `invalid_arguments`, so the fallback never fires for an oversize list. The message then fails.

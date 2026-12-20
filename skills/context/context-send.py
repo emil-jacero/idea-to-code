@@ -81,7 +81,7 @@ right after it keep a step of their own, and a list that still passes twelve aft
 as it is. With no change folder, or a file of it that does not parse, the list holds the steps of the phases
 alone. A message that the command prints carries no checklist. When Plannotator refuses a message that
 carries the list with the code `validation_error`, or with the code `invalid_arguments` and a message that
-names `steps` (its failure line is `<code>: <message>` on standard error), the message goes again with no list; when Plannotator refuses a message that carries `supersedes` with the
+holds `steps:` (its failure line is `<code>: <message>` on standard error), the message goes again with no list; when Plannotator refuses a message that carries `supersedes` with the
 code `invalid_supersedes` (the person ticked the card that the message withdraws), the message goes again with
 no `supersedes`, after the fallback of the list. When Plannotator takes the last send, one line on standard error
 for each fallback says that the checklist was refused, or names the refs not withdrawn, and the message counts
@@ -397,18 +397,20 @@ def _code_of(why):
 
 def _list_refused(why):
     """True when the failure line refuses the list `steps`: the code `validation_error`, or the code
-    `invalid_arguments` with a message that names `steps` (the refusal of the inbox call command)."""
+    `invalid_arguments` with a message that holds the field prefix `steps:` (the refusal of the inbox call command)."""
     code = _code_of(why)
     if code == "validation_error":
         return True
-    return code == "invalid_arguments" and re.search(r"\bsteps\b", why.splitlines()[0].split(":", 1)[1]) is not None
+    if code != "invalid_arguments":
+        return False
+    return "steps:" in why.splitlines()[0].split(":", 1)[1]
 
 
 def _send(command, message, run):
     """Run the program with `inbox call --session <session> send_message -` and the message, with the
     checklist of the run as its list `steps`, on standard input. Neither the checklist nor the refs of
     `supersedes` stop a message. When Plannotator refuses the message with the code `validation_error`, or
-    with the code `invalid_arguments` and a message that names `steps`, the message goes again with no
+    with the code `invalid_arguments` and a message that holds `steps:`, the message goes again with no
     list; this comes first. When it refuses the message with the code `invalid_supersedes` (a card that the
     person ticked and did not send is never replaced), the message goes again with no `supersedes`, the
     rest unchanged. When a send is taken after such a fallback, one line on standard error for each says
