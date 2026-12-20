@@ -394,7 +394,7 @@ The prints that the flow reads:
   questions, the proposals that wait, the leads, the decisions and what the Inbox brought.
 - **`cards`:** the open questions of the run, as Inbox blocks (`:::question`, and
   `:::question-multi` for a card) or, with `--chat`, as lettered text. `context-send ask` builds
-  its message from the same blocks.
+  its message from the same blocks, and adds the line `Replaces: <card>` to the block of a question that replaces another, which the print never writes.
 - **`batch`:** the proposals that wait, as one Inbox message for the end of a phase.
 - **`decisions`:** `decisions.md` of the change, whose source is the log ([Stage 7:
   Write](idea.md#stage-7-write)); no one edits it.
@@ -476,8 +476,7 @@ pick or the answer, the picks of a card are joined with `; `, and a record that 
 replaced has no line. A level that settled nothing new has the sentence that nothing new was settled
 in place of the list. A list past twelve lines goes into the file `openers/<stage name in kebab form>.md` (such as
 `openers/architecture-design.md`) under the run folder, which the message attaches, and the body holds the count. One fixed sentence on what the
-level settles follows, then the text of `--file`. With no message sent (`--print`, or Plannotator off) the command prints the heading and every line of the
-list, whatever its length, or the sentence, the fixed sentence and the text of `--file` under the line of the stage names; it writes no file under `openers/` and prints no path. The
+level settles follows, then the text of `--file`. With no message sent the list is whole, whatever its length, and the command writes no file under `openers/` and prints no path. With Plannotator off it prints the line of the stage names, then (at Architecture design, Program design and Slices and tests) the list or the sentence, the fixed sentence and the text of `--file`. With `--print` it prints the body of the message: the diagram first, then the same parts, and no line of the stage names. The
 stages that have an opener are Product design, Architecture
 design, Program design and Slices and tests of the Idea phase, Intake of the build, Mechanical
 checks of verify (so that each pass of verify opens), and Final review of Ship. Every other stage

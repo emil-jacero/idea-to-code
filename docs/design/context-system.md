@@ -654,7 +654,7 @@ the log.
 | --- | --- | --- |
 | `resume` | The idea; the last event, with its note; the line `Stage: <name> (<slice>)` from the newest `stage` record, with the slice only when the record holds one, and no such line for a run with no `stage` record; the autonomy; the linked threads; the open questions, with where each was sent; the decisions that wait for a second look; the decisions with their why; the proposals that wait; the leads that Verify noted; what the Inbox brought after the run's newest event (the answers, with their question, the interactions by kind, and the statuses by their state, a fault with its why), the last Inbox `seq` read, or the line `The Inbox was not read.` when the run has no `inbox-cursor.json` | A session that starts or resumes a step |
 | `decisions` | `decisions.md`, in the sections of today: Least confident, Changed in the build, Product design, Architecture design, Program design, Slices and tests, with the block `### Critical behaviours` at the end of Product design; with the table columns Decision, Decided and By, and a `**Kept:**` line on a decision that a status `kept` names | The write stage, the plan gate, the writer briefs, Verify's decisions check and Ship's final review |
-| `cards` | One Inbox message body with a question block for each open question not yet sent, in the form of the `idea-to-code:inbox` skill; or the lettered chat form with `--chat` | The session, to ask |
+| `cards` | One Inbox message body with the round of the open questions not yet sent (the section of each explained question above its block, then the heading `Quick questions` before the quick ones), in the form of the `idea-to-code:inbox` skill; or the lettered chat form with `--chat` | The session, to ask |
 | `batch` | One card per waiting proposal of the phase, for the phase-end batch | The owner |
 | `autonomy` | The autonomy of the run and where it came from: the run's newest `autonomy` event, then the workspace `i2c.yaml` (when it holds the block `workspace`), then the repo `i2c.yaml` (whatever blocks it holds), then `step` | Every step that decides whether to stop for the owner |
 
@@ -941,7 +941,7 @@ context-record check --run <run folder> [--claims] [--settled] [--change <change
 - Exit 1: a required field is missing; a value is not allowed; an `about` id names no record of the
   project, or a record of a type the type file does not allow; a status sets a state that the named
   record's type does not list; a `stopped` event has no note; a question has the same normalized first
-  line as an open question of the run; a decision's `pick` or a question's `recommended` is not one of
+  line as an open question of the run, unless it replaces that open question; a decision's `pick` or a question's `recommended` is not one of
   its labels.
 - Exit 2: an unknown type or field; no run folder; a bad `--source` form; a body file that is missing
   or not a JSON object.
