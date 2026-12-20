@@ -253,3 +253,24 @@ Leads: 21 of pass 2, each with its debt entry and a lead note in the log. The sm
 
 Project rules: i2c.yaml repo.rules (commit titles only, a scope always), AGENTS.md ## Text rules.
 Check command: `python3 -I -B maintainer/check_tree.py`, 11 checks, 0 failed.
+
+### Round 3 (after verify pass 3)
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| F83 an empty object counted as absent in every field | Test first | fixed (`6451ce08`, `909d436f`) |
+| F82 the slice summary of the Build row had no length | Fix | fixed (`909d436f`) |
+| F84 the spec delta and the design started the settled list at an `Intake` of any phase | Fix: the words follow the owner's decision (the Idea phase); no question | fixed (`909d436f`) |
+| F86 the docstring of `context-send.py` on the ids a send prints | Fix | fixed (`909d436f`) |
+| F85 the design doc on what a type version adds | Docs | fixed (`cce90c57`) |
+
+Commits of the round: `6451ce08` test(context): cover an empty object in an optional field (`Tests-For: verify`); `909d436f` fix(context): refuse an empty object outside the tests of a question (with the spec edits of F84); `cce90c57` docs(context): correct the rule of a type version and of an empty object.
+
+Questions to the owner: none.
+
+The first run of the test command of pass 3 failed once on a half-written temp file of `findings.yaml`; the second run passed (64 passed).
+
+Leads: 4 of pass 3 (F79, F80, F81, F87), each with its debt entry and a lead note in the log. F80 (the rule of an empty field written twice) is gone with the fix of F83: `_check` and `_form_of` share `_is_absent`.
+
+Project rules: i2c.yaml repo.rules (commit titles only, a scope always), AGENTS.md ## Text rules.
+Check command: `python3 -I -B maintainer/check_tree.py`, 11 checks, 0 failed.
