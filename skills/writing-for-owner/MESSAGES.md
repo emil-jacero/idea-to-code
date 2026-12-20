@@ -33,7 +33,7 @@ and where the text lives. Each card says what it is about.
 
 ## An answer to a question of the owner
 
-Answer in the thread, in the words of the owner's question, before anything else.
+Answer in the words of the owner's question, before anything else, where the owner asked. The `idea-to-code:inbox` skill says where each message goes.
 
 ```text
 **Answer to your question about the retry count. Nothing to answer here.**

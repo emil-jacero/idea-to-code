@@ -1,12 +1,12 @@
 # Questions to the owner
 
-Read this before you write a question. A question holds the answers of four tests, and each yes adds a part. The commands that carry them are `context-send ask` (the fields of an item) and `context-record add question` (the options), as the `REFERENCE.md` of the `idea-to-code:context` skill gives them.
+Read this before you write a question. A question holds the answers of four tests, and each yes adds a part of the question. The commands that carry them are `context-send ask` (the fields of an item) and `context-record add question` (the options), as the `REFERENCE.md` of the `idea-to-code:context` skill gives them.
 
 ## The four tests
 
 Answer each test honestly, as the owner would. Give four no's only for a question that truly needs no context.
 
-| Test | The question it asks | The part a yes adds |
+| Test | The question it asks | The part of the question that a yes adds |
 | --- | --- | --- |
 | `new` | Does the question name something that the thread has not shown? | `topic`: what the question is about, at most three sentences. |
 | `shape` | Does the question have a flow, a structure, or a before and an after? | `shows_file`: a file of one fenced block (a Mermaid diagram or a snippet), kept as `shows`. |

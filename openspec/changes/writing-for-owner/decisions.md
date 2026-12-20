@@ -168,6 +168,12 @@ The context tool printed this file from the log. Do not edit it: the next print 
 - **Now:** One step for each phase, and in the build one step for each slice, from the log and the task file
 - **Decided by:** agent
 
+### Which terms of change 2 go into the glossary, now that part has two meanings?
+
+- **Before:** Explained question; Quick question; Part
+- **Now:** Explained question; Quick question; Part of a run; Part of a question
+- **Decided by:** owner
+
 ## Product design
 
 | Decision | Decided | By |
@@ -202,6 +208,9 @@ The context tool printed this file from the log. Do not edit it: the next print 
 | When the checklist of a build would pass twelve steps, which steps fold? | Never fold the slices, as you answered | owner |
 | In a build with no message at the tests commit, when does the checklist show a slice as in work? | The stage call updates the checklist, with no message | owner |
 | Which of the four things found during change 1 go into change 2? | The checklist of a run cut into several changes; A question answered in the chat is marked answered in the Inbox; One home for the question which run; The result gate and the verify report | owner |
+| Should the new skill keep the rule that the documents of a guided review come as attached files? | Keep the rule and add it to the requirements | owner |
+| The word "part" now means two things. Which name should each thing get? | Two named terms: Part of a run and Part of a question | owner |
+| Which terms of change 2 go into the glossary, now that part has two meanings? | Explained question; Quick question; Part of a run; Part of a question | owner |
 
 ### Does the build send a summary of each slice when the slice closes?
 
@@ -565,6 +574,43 @@ The context tool printed this file from the log. Do not edit it: the next print 
 > The checklist of a run cut into several changes; A question answered in the chat is marked answered in the Inbox; One home for the question which run; The result gate and the verify report
 
 **Note:** The owner gave no note.
+
+---
+
+### Should the new skill keep the rule that the documents of a guided review come as attached files?
+
+> Keep the rule and add it to the requirements
+
+**Why:** 
+
+**Not chosen:**
+
+- Take the rule out of the skill: Until then, agents may send a review with no files, and you have to ask again.
+
+---
+
+### The word "part" now means two things. Which name should each thing get?
+
+> Two named terms: Part of a run and Part of a question
+
+**Why:** 
+
+**Not chosen:**
+
+- A new word for questions: each yes adds a piece: Many sentences change, and the requirements of the change are reworded.
+- Keep it as it is: The glossary and the texts stay in conflict; the finding goes to the debt log.
+
+---
+
+### Which terms of change 2 go into the glossary, now that part has two meanings?
+
+> Explained question; Quick question; Part of a run; Part of a question
+
+**Why:** Answered in the thread on the question of the word part, msg_01MA9E91W6PVXNRVDH8RS405KE
+
+**Not chosen:**
+
+- Explained question; Quick question; Part: One term with two meanings
 
 ### Critical behaviours
 
@@ -1074,10 +1120,10 @@ The context tool printed this file from the log. Do not edit it: the next print 
 | What are the file names and the layout of change 2? | The new skill is the folder skills/writing-for-owner with SKILL.md (the reader, the level of each phase, when to draw, the length), QUESTIONS.md (the four tests and the part of each) and MESSAGES.md (one form for each kind of message of a run). The checks of the four tests stand in the type file of the question, which gets a new version; the section is built in skills/context/context_cards.py; the opener list, the checklist of a cut run and the withdrawn cards are built in skills/context/context-send.py. The tests go into the test files of those commands under maintainer/, and the fixtures under maintainer/fixtures/context/. The rule for a plan of more than eight slices stands in skills/grilling/CUT.md, the one home of the question which run in skills/grilling/RUN.md, and the sentence on the verify report in skills/owner-gate/RESULT-GATE.md | agent |
 | Which libraries does change 2 add? | None | agent |
 | What do the counts of skills become? | The folder skills/ holds twenty-five folders and the plugin eighteen method skills: the tree check, its test and its spec, the README, the credits file, the setup reference and the description of both plugin manifests change together, and the two counts that are already wrong (the failure message of the tree check and the context-log spec) are set right in the same slice | agent |
-| Which terms of change 2 go into the glossary? | Explained question; Quick question; Part | owner |
 | Which sends of a run that reach the owner through other commands also get the four tests? | Only a question that a session writes with context-record add question or with context-send ask. The cards that context-print batch builds from the suggestions of the capture hook, and a question that the converter writes from an old ledger, hold no answers and print as plain cards | agent |
 | Under which name does a caller give the part of the test new, now that the name about is taken? | Another name: the field and the option topic | agent |
 | What does a caller of the question tool add for the four tests? | An item of the file of context-send ask holds tests, an object with the four keys new, shape, weight and fork, each yes or no, and one part for each yes: topic (a text) for new, shows_file (the path of a file with one fenced block, kept in the record as shows) for shape, cost (a text) for weight, and leads on each choice for fork. context-record add question takes the same as --test <key>=<yes\|no> four times, --topic, --shows-file, --cost, and --leads after a --choice. Both refuse, with exit 1 and nothing written: a question with fewer than the four answers or another key or value, a yes with no part, a part whose test is no, a file of shows that holds no fenced block or more than one, and a yes for fork on a card or on a text question, which have no choice to lead from. Each refusal names the test in words and the part that is missing. A question from before the change holds no answers and still passes the check of a log | agent |
+| May a program other than the two commands still write a question with no answers to the four tests? | Keep it, and write it into the requirements | owner |
 
 ### How does design.md refer to the summaries?
 
@@ -1406,14 +1452,6 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 ---
 
-### Which terms of change 2 go into the glossary?
-
-> Explained question; Quick question; Part
-
-**Note:** The owner gave no note.
-
----
-
 ### Which sends of a run that reach the owner through other commands also get the four tests?
 
 > Only a question that a session writes with context-record add question or with context-send ask. The cards that context-print batch builds from the suggestions of the capture hook, and a question that the converter writes from an old ledger, hold no answers and print as plain cards
@@ -1450,6 +1488,18 @@ The context tool printed this file from the log. Do not edit it: the next print 
 - The option --about means the text on a question: A question could no longer be linked with --about, a requirement of the record command would change, and one record would hold two things under one name
 - The field about, given only through a body file: A caller of add question would write a JSON file for one line of text
 - One field size with quick, standard or full: The owner chose four tests with a yes or a no over a size that the agent picks
+
+---
+
+### May a program other than the two commands still write a question with no answers to the four tests?
+
+> Keep it, and write it into the requirements
+
+**Why:** 
+
+**Not chosen:**
+
+- Make every writer give the four answers: The converter must invent four answers for every old question, and the fixtures change.
 
 ## Slices and tests
 

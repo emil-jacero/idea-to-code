@@ -27,7 +27,7 @@ No config key sets a level: the phase sets it.
 | Phase | Level |
 | --- | --- |
 | Idea | Explain each term and each reason as to a junior developer, as verify does. |
-| Build | Stay quiet and let the agents work: the checklist shows the progress, and the thread gets no message at a tests commit or a code commit, only the summaries of a build. |
+| Build | Stay quiet and let the agents work: the checklist shows the progress, and the thread gets no message at a tests commit, and a short summary of a slice when its code commit is made. |
 | Verify | Explain each term and each reason as to a junior developer, with context and a diagram for a question the owner must decide. |
 | Ship | Explain each gate as verify does. |
 
@@ -36,12 +36,12 @@ No config key sets a level: the phase sets it.
 - A flow, a structure, or a before and an after is shown as one Mermaid diagram or one snippet, in a message and in the `shows` part of a question. Use a diagram when the owner asks, and when you present information that has such a shape.
 - Write prose only for what the diagram does not say.
 - A thing with no shape gets no diagram.
-- A guided review in the Inbox does not draw Mermaid in its read mode. A document with a diagram that the owner must read beside a guided review goes as an attached file, with a link for each file, beside the review.
+- A guided review in the Inbox does not draw Mermaid in its read mode. A document with a diagram that the owner must read beside a guided review goes to the thread as an attached file, with a labelled link for each file, beside the review, at every review and at a fix review too.
 
 ## The length
 
 - A message outside a round stays near 300 words.
-- Each part of a question has a limit of its own: at most three sentences on what the question is about, one shown block, one sentence on what a wrong pick costs, and one sentence for each choice on what it leads to.
+- Each part of a question (`topic`, `shows`, `cost`, `leads`) has a limit of its own: at most three sentences on what the question is about, one shown block, one sentence on what a wrong pick costs, and one sentence for each choice on what it leads to.
 - A longer explanation goes into an attached file. The message holds a short summary and names the file.
 
 ## The two other files
