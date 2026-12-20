@@ -80,8 +80,8 @@ step; the open slices furthest ahead into one last step of that form. The slice 
 right after it keep a step of their own, and a list that still passes twelve after the three folds is built
 as it is. With no change folder, or a file of it that does not parse, the list holds the steps of the phases
 alone. A message that the command prints carries no checklist. When Plannotator refuses a message that
-carries the list with the code `validation_error` (its failure line is `<code>: <message>` on standard
-error), the message goes again with no list; when Plannotator takes that send, one line on standard error
+carries the list with the code `validation_error`, or with the code `invalid_arguments` and a message that
+names `steps` (its failure line is `<code>: <message>` on standard error), the message goes again with no list; when Plannotator takes that send, one line on standard error
 says that the checklist was refused and the message counts as sent; when it refuses that send too, the send
 has failed, with the error of the second call on standard error and no line on a refused checklist. A refusal
 with another code is not sent again.
@@ -393,16 +393,26 @@ def _code_of(why):
     return first.split(":", 1)[0].strip() if ":" in first else None
 
 
+def _list_refused(why):
+    """True when the failure line refuses the list `steps`: the code `validation_error`, or the code
+    `invalid_arguments` with a message that names `steps` (the refusal of the inbox call command)."""
+    code = _code_of(why)
+    if code == "validation_error":
+        return True
+    return code == "invalid_arguments" and re.search(r"\bsteps\b", why.splitlines()[0].split(":", 1)[1]) is not None
+
+
 def _send(command, message, run):
     """Run the program with `inbox call --session <session> send_message -` and the message, with the
     checklist of the run as its list `steps`, on standard input. The checklist never stops a message: when
-    Plannotator refuses the message with the code `validation_error`, the message goes again with no list;
+    Plannotator refuses the message with the code `validation_error`, or with the code `invalid_arguments`
+    and a message that names `steps`, the message goes again with no list;
     when that send is taken, one line on standard error says that the checklist was refused and the message
     counts as sent; when it is refused too, the send has failed with the error of the second call. A refusal
     with another code is not sent again. Returns `(result, None)` or `(None, why)`."""
     message = dict(message, steps=_checklist(run, context_core.read(run)[0]))
     result, why = _call(command, "send_message", message)
-    if why and _code_of(why) == "validation_error":
+    if why and _list_refused(why):
         refusal = why.splitlines()[0]
         message.pop("steps")
         result, why = _call(command, "send_message", message)

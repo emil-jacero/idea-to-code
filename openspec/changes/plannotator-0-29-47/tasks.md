@@ -5,9 +5,9 @@
 Seam: context-send through the made-up Inbox
 Evidence: evidence/01-sandbox/findings.md (the refusal codes of 0.29.30 and 0.29.47, outside tool)
 
-- [ ] 1.1 Add tests in `maintainer/test_context_send.py` for the scenarios The inbox call command refuses a list for its size and A refusal of another kind
-- [ ] 1.2 In `skills/context/context-send.py`, count `invalid_arguments` whose message names `steps` as a refusal of the list, beside `validation_error`
-- [ ] 1.3 Load the `writing-for-agents` skill, then name both codes in the checklist rule of `skills/inbox/SKILL.md` and in the section of `context-send` in `skills/context/REFERENCE.md`
+- [x] 1.1 Add tests in `maintainer/test_context_send.py` for the scenarios The inbox call command refuses a list for its size and A refusal of another kind
+- [x] 1.2 In `skills/context/context-send.py`, count `invalid_arguments` whose message names `steps` as a refusal of the list, beside `validation_error`
+- [x] 1.3 Load the `writing-for-agents` skill, then name both codes in the checklist rule of `skills/inbox/SKILL.md` and in the section of `context-send` in `skills/context/REFERENCE.md`
 
 ## 2. Refused supersedes refs go again with none
 
