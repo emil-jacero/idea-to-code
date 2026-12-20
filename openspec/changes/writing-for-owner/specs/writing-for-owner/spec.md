@@ -56,6 +56,13 @@ The skill SHALL say that a document with a diagram that the owner must read besi
 - **WHEN** a session sends the owner a guided review of a plan whose `design.md` holds a Mermaid diagram
 - **THEN** by the rule of the skill the thread holds a message with `design.md` attached as a file and a link to it, beside the review
 
+### Requirement: A label of a choice says what happens to what
+The skill SHALL say that the label of each choice of a question names the act and the thing it acts on, in words that cannot be read as an act on something else, and that such a label is kept even when it is longer than a short one.
+
+#### Scenario: A label that names what it closes
+- **WHEN** an agent words a choice that closes one card of a question answered in the chat
+- **THEN** by the rule of the skill its label names the card, such as "An answer typed in the chat closes only the card", and not "closes in the thread", which reads as closing the whole thread
+
 ### Requirement: The skill holds the length of a message
 The skill SHALL hold the length of a message: a message outside a round stays near 300 words, each part of a question has a limit of its own, and a longer explanation goes into an attached file that the message names.
 

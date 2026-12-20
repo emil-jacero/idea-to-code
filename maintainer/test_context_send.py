@@ -3657,6 +3657,52 @@ class ListOfTwelveAndThirteenLinesTest(SettledBase):
             self.assertEqual(settled_lines(f.read(), "Program design"), lines)
 
 
+class ListPastTwelveLinesWithNoMessageTest(SettledBase):
+    """Finding F102 of verify: the file of a list past twelve lines is the attachment of a message that goes out,
+    so a stage whose message does not go out (a run with no thread, a send that Plannotator refuses) leaves no
+    file under `openers/` of the run folder."""
+
+    def opener_files(self):
+        """The files under `openers/` of the run folder, from the folder down; none when it does not exist."""
+        folder = os.path.join(self.run_dir, "openers")
+        return sorted(os.path.relpath(os.path.join(top, name), folder)
+                      for top, _, names in os.walk(folder) for name in names)
+
+    def test_a_run_with_no_thread_leaves_no_file_of_the_list(self):
+        # Scenario: A list past twelve lines goes into an attached file (requirement "The opener of a design level
+        # says what the level before settled": the file is the attachment of a message that goes out; here a run
+        # with no thread, so no message)
+        # Fails when: with Plannotator on and a session in the shell, `stage "Slices and tests"` with fourteen
+        # decisions of the scope `program-design` in a run that has no `thread` event exits other than 1, calls
+        # Plannotator, or leaves a file under `openers/` of the run folder.
+        self.start()
+        self.answer({"result": result([], message=STAGE_MESSAGE)})
+        self.intake()
+        self.many_decisions(14)
+        done = self.stage("Slices and tests")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(self.message_calls(), [], "a message was sent from a run with no thread")
+        self.assertEqual(self.opener_files(), [],
+                         "a stage with no thread, which sends no message, left the file of the list")
+
+    def test_a_send_that_plannotator_refuses_leaves_no_file_of_the_list(self):
+        # Scenario: A list past twelve lines goes into an attached file (requirement "The opener of a design level
+        # says what the level before settled": the file is the attachment of a message that goes out; here a send
+        # that Plannotator refuses, so no message)
+        # Fails when: with Plannotator on, a session in the shell and a thread, `stage "Slices and tests"` with
+        # fourteen decisions of the scope `program-design`, whose send Plannotator refuses, exits other than 1, or
+        # leaves a file under `openers/` of the run folder.
+        self.stage_ready()
+        self.answer(REFUSED)
+        self.intake()
+        self.many_decisions(14)
+        done = self.stage("Slices and tests")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn(REFUSED["message"], done.stderr)
+        self.assertEqual(self.opener_files(), [],
+                         "a stage whose send Plannotator refused left the file of the list")
+
+
 class OpenerWithPlannotatorOffPrintsTheListTest(SettledBase):
     def setUp(self):
         super().setUp()
