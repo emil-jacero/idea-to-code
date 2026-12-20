@@ -296,3 +296,23 @@ Leads: 2 of pass 4 (F88, F89) and 2 items outside the change (F90, F100, both th
 
 Project rules: i2c.yaml repo.rules (commit titles only, a scope always), AGENTS.md ## Text rules.
 Check command: `python3 -I -B maintainer/check_tree.py`, 11 checks, 0 failed.
+
+### Round 5 (after verify pass 5, ordered by the owner)
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| F102 a refused stage left the file of a long opener list | Owner: fix in a fifth round; Test first | fixed (`486f1eda`, `c34ed007`) |
+| F103 the rule that a label says what happens to what | Owner: keep, written into the delta spec `writing-for-owner` as "A label of a choice says what happens to what" | answered |
+| F104 the form of the `Replaces:` line in the reference | Owner: fix; Docs | fixed (`ad9a877d`) |
+| F105, F106 the sentence on no file where no message goes out | Owner: fix; Docs | fixed (`ad9a877d`) |
+
+Commits of the round: `486f1eda` test(context): cover an opener list with no message sent (`Tests-For: verify`, with the spec edit of F103); `c34ed007` fix(context): write the opener file only when the message goes out; `ad9a877d` docs(context): correct the replaced card and the opener with no send.
+
+Questions to the owner: two in the thread, a fifth round and the label rule, and one in the chat, the time limit of the rerun test; all answered with the recommendation.
+
+The whole suite failed four times in five on the timeout of `CiHasNoPlannotatorTest`, which runs `test_context_send` again inside a limit of 300 seconds: in the suite, with 15 other files beside it, that rerun had 10 to 50 seconds of room before this round, and the two new tests used it up (the file without that test, alone: 225 seconds before the round, 247 after). The owner answered in the chat to raise the limit to 600 seconds: tests commit `9eb11da7` (`Tests-For: verify`).
+
+Leads: 1 of pass 5 (F101), with its debt entry and a lead note in the log.
+
+Project rules: i2c.yaml repo.rules (commit titles only, a scope always), AGENTS.md ## Text rules.
+Check command: `python3 -I -B maintainer/check_tree.py`, 11 checks, 0 failed.

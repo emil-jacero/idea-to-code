@@ -200,6 +200,62 @@ passes:
     temp file findings.yaml.pp7cf_3m.tmp of the readers. Second run through the runner
     passed 64 of 64.'
   - No committed record of kind past in build-report.md.
+- number: 5
+  kind: full
+  base: origin/main
+  rules: openspec/verify.md
+  from: 6285c65fd65857942221069857f51e050231e7f2
+  to: 456200491bf4f8c9de0d3dfd39b94f450e79fbe7
+  at: '2026-12-20T15:30:12Z'
+  ran:
+  - verify_rules
+  - smell
+  - openspec
+  - unasked
+  - decisions
+  - docs
+  - code_review
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - openspec/verify.md holds no active rule or check; the unedited template stands
+    as recorded in an earlier pass (outside, docs)
+  - full pass; earlier leads F15-F89 still stand as recorded and were not recorded
+    again; no CWE Top 25 weakness
+  - 45/45 tasks done; every ADDED and MODIFIED requirement of the nine delta specs
+    found in code or text; design decisions and interface sheet followed; fixes of
+    F22, F72 and F84 hold; no CRITICAL or WARNING issue
+  - Read the whole diff from 6285c65; two behaviours found that no requirement, scenario,
+    task or Done when line asks for; earlier unasked findings F8, F14, F43, F83 stay
+    fixed, F12, F13, F91 stay answered
+  - 'Held the whole diff to decisions.md: the four tests, the round, the opener list,
+    the cut-run checklist, the withdrawn cards, the counts of skills, the five roads
+    and the three rules in words follow their decisions; F34, F35, F36, F59, F60 and
+    F82 stay fixed'
+  - Read the four doc lists of the design and every doc that names a changed command,
+    flag, key or file; earlier fixes F2-F99 hold; no new lead recorded (F78, F87,
+    F90, F100 still stand as recorded)
+  - 'Project rules: i2c.yaml repo.rules.written_standards repo.rules.decision_records'
+  - mechanical check, pass 5 full, no finding
+  - mechanical check, pass 5 full, no finding
+  - mechanical check, pass 5 full, no finding
+  - findings.py docs --base origin/main exit 0, no line
+  - findings.py docs --base origin/main exit 0, no line
+  - 'no finding: 125 added tests all carry Scenario and Fails when, no duplicate;
+    no dependency file changed; no past record'
+  - 'no finding: 125 added tests all carry Scenario and Fails when, no duplicate;
+    no dependency file changed; no past record'
+  - 'no finding: 125 added tests all carry Scenario and Fails when, no duplicate;
+    no dependency file changed; no past record'
+  - 'no finding: 125 added tests all carry Scenario and Fails when, no duplicate;
+    no dependency file changed; no past record'
 findings:
 - id: F1
   pass: 1
@@ -1807,3 +1863,111 @@ findings:
   route: null
   outcome: null
   debt: D347
+- id: F101
+  pass: 5
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Long Function that mixes a query with a modifier: _settled(run, records,
+    name, sent=True) both builds the text of the opener and writes openers/<stage>.md
+    (os.makedirs, open(path, "w")), and stage calls it at line 919 before its check
+    if thread is None at line 934, so a stage refused for a run with no thread (exit
+    1, no message) still leaves the file that the flag sent was added to avoid.'
+  where: skills/context/context-send.py:857
+  introduced_by: 5af109cb
+  type: code
+  route: null
+  outcome: null
+  debt: D348
+- id: F102
+  pass: 5
+  check: unasked
+  kind: finding
+  cites: 'Searched: context-send spec, Scenario A list past twelve lines goes into
+    an attached file (the message carries the file) and Scenario An opener with Plannotator
+    off; Requirement A stage opener goes out where the phase has one; tasks 5.3 and
+    5.4; S5 Done when'
+  why: With the switch on and a session in the shell, stage writes openers/<stage>.md
+    under the run folder for a list past twelve lines before it checks the thread,
+    so a run with no thread (exit 1, nothing sent) or a refused send still leaves
+    the file, a write where no message goes out that no requirement, scenario, task
+    or Done when line asks for and that docs/reference/README.md:479 and skills/context/REFERENCE.md:1300
+    deny (the fix of F14 covered only the switch off and --print).
+  where: skills/context/context-send.py:919
+  introduced_by: 5af109cb
+  type: code
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F103
+  pass: 5
+  check: unasked
+  kind: finding
+  cites: 'Searched: writing-for-owner spec, Requirement One skill holds how an agent
+    writes to the owner (read cold: say what a thing is before its name) and Requirement
+    The skill holds the four tests of a question (the forms of one pick, several picks
+    and text); tasks 4.1 and 4.2 (one case: a plain card that named things the thread
+    had not shown); S4 Done when; decisions.md holds no record on the wording of a
+    label'
+  why: 'The skill adds a rule on how a label is phrased (a label says what happens
+    to what, in words that cannot be read as an act on something else, and beats a
+    short one; QUESTIONS.md:33, SKILL.md:21 and the case at QUESTIONS.md:39), which
+    no requirement, scenario, task or Done when line of the change asks for: they
+    ask only that an unshown thing is said in words before its name.'
+  where: skills/writing-for-owner/QUESTIONS.md:33
+  introduced_by: 44d52151
+  type: docs
+  route: owner
+  outcome: answered
+  debt: null
+- id: F104
+  pass: 5
+  check: docs
+  kind: finding
+  cites: 'skills/context/context_cards.py:19 replaces_line writes Replaces: <card>,
+    and context-send.py passes the card <message id>/<key> of the replaced question
+    (spec context-send: Replaces: msg_1/q-1)'
+  why: 'The ask paragraph says that the line the send adds to the block of a replacing
+    question is Replaces: <first line of the question replaced>, but the send writes
+    the card of the replaced question, Replaces: <message id>/<key>, as the same file
+    says six lines below.'
+  where: skills/context/REFERENCE.md:1294
+  introduced_by: ce7a1709
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F105
+  pass: 5
+  check: docs
+  kind: finding
+  cites: 'skills/context/context-send.py:917-946: sent = plannotator_on and not prints,
+    _settled(..., sent) writes the file, then a run with no thread returns 1 and a
+    failed _send returns 1'
+  why: The stage paragraph says that where no message goes out the list is whole and
+    the command writes no file under openers/, but with Plannotator on and a session
+    in the shell a run with no thread, or a send that Plannotator refused, sends no
+    message yet writes the file openers/<stage>.md for a list past twelve lines, because
+    the list is built before the thread check and the send.
+  where: skills/context/REFERENCE.md:1300
+  introduced_by: ce7a1709
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F106
+  pass: 5
+  check: docs
+  kind: finding
+  cites: 'skills/context/context-send.py:917-946: the file is written by _settled
+    with sent true before the thread check and the send'
+  why: The stage opener section says that with no message sent the list is whole and
+    the command writes no file under openers/, but a run with no thread or a refused
+    send, with Plannotator on and a session in the shell, sends no message and still
+    writes openers/<stage>.md for a list past twelve lines.
+  where: docs/reference/README.md:479
+  introduced_by: ce7a1709
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
