@@ -2840,6 +2840,27 @@ class InvalidArgumentsNotNamingStepsTest(SayBase):
         self.assertEqual(len(self.calls()), 1, self.calls())
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
 
+    def test_invalid_arguments_of_another_field_that_uses_the_word_steps_is_not_sent_again(self):
+        # Scenario: A refusal of another kind
+        # Fails when: a call with the list that Plannotator refuses with `invalid_arguments` whose message
+        # names the field `subject` and holds the bare word steps in its text, but not the field prefix
+        # `steps:`, is sent again with no list, or the send exits other than 1 (finding F1: the word steps
+        # anywhere in the message counts as a refusal of the list).
+        self.say_ready()
+        self.answer({"result": result([], message=SAY_MESSAGE), "refuse_steps": INBOX_CALL_WORD_STEPS})
+        done = self.say()
+        self.assertEqual(len(self.calls()), 1, self.calls())
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+
+
+# Fix round 1 of plannotator-0-29-47, finding F1: an `invalid_arguments` refusal counts as a refusal of the
+# list only when its message holds the field prefix `steps:` (decisions.md, Program design: "Where does the
+# test of a refused list read its code?"). The refusal names another field and uses the word steps in its
+# text; its words are made up, in the form of the inbox call command.
+INBOX_CALL_WORD_STEPS = {"code": "invalid_arguments",
+                         "message": "Input validation error: Invalid arguments for tool send_message: subject: "
+                                    "too many steps in the title"}
+
 
 class MessageRefusedWithAndWithoutTheListTest(SayBase):
     def refused_twice(self, first):
