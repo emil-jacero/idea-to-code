@@ -3965,5 +3965,529 @@ class PartsFoldTest(CutRunBase):
             self.assertIn(step, steps)
 
 
+# writing-for-owner S7 tests (appended): the cards that the command withdraws. The seam is The send command of
+# the seam map: the command line of `context-send`, run on a temporary run folder, with the stand-in program for
+# Plannotator. Expected values come from the delta spec context-send of the change (The command withdraws the card
+# of a question that was settled outside the Inbox; A refused withdrawal never stops a message; A question that
+# replaces an open question names its card) and from the block The send command of its interface sheet, the part
+# of the withdrawn cards. The form of a refusal (`<code>: <message>` on standard error, exit 1) comes from
+# evidence/01-plannotator-supersedes/help.md; the words of each refusal are made up.
+#
+# Assumptions:
+# - The card of a question is the `ref` of its `status` `sent`, `<message id>/<key>`; the tests write that status
+#   with `context-record add status`, as the send command writes it (by `tool`, source `tool:context-send`), and
+#   use the card ids of the spec, `msg_1/q-1` and `msg_1/q-2`, as made-up ids.
+# - An answer that the session recorded from the chat is one of `context-record answer` in a shell that names a
+#   session (source `chat:<session>`). An answer that `context-inbox read` wrote from the card is written with
+#   `context-record answer --source inbox:<message id>/<key>#<seq>`, the source that the reader writes
+#   (skills/context/context-inbox.py), so that the test needs no Inbox data folder.
+# - A dropped question is one with a `status` `dropped` written by `context-record add status`.
+# - The `status` `withdrawn` of a question is a `status` record whose `state` is `withdrawn` and whose `about`
+#   names the question; "one new status" is counted over the whole log, which held none before the send.
+# - A message that withdraws nothing holds no key `supersedes`, as a `say` with no option holds none today
+#   (test_say_with_neither_option_sends_neither_list).
+# - The one line on standard error after a refused withdrawal holds a word that starts with `withdr` and one that
+#   starts with `refus`, as the line of a refused checklist holds `checklist` and `refus`.
+# - The stand-in refuses the first call and takes the second with the `run` list of its answer, which it already
+#   runs before it answers: the list writes the answer of the second call into its answer file, while the first
+#   call answers with the refusal that it read before. The stand-in itself is not changed.
+# - The log of each class is written once, in a run folder of the class, and copied into the run folder of each
+#   test, to keep the file quick.
+CARD_ONE = "msg_1/q-1"
+CARD_TWO = "msg_1/q-2"
+CARD_THREE = "msg_1/q-3"
+CALLER_CARD = "msg_2/q-9"
+ASK_THREE = "Which night does the count start?"
+ASK_FOUR = "Which ranger reads the weekly sum?"
+INVALID_SUPERSEDES = {"exit": 1, "code": "invalid_supersedes",
+                      "message": "msg_1/q-1 names no open question of this thread; its open questions: msg_3/q-4"}
+# The program that the `run` list of the stand-in runs: it writes its second word into the file of its first.
+WRITE_ANSWER = "import sys\nwith open(sys.argv[1], 'w', encoding='utf-8') as f:\n    f.write(sys.argv[2])\n"
+
+
+class WithdrawBase(SayBase):
+    """A run whose log the classmethod `build` writes once for the class, with the helpers below; each test gets
+    a copy of that log in its own run folder, and the stand-in set to take one free message."""
+
+    @classmethod
+    def build(cls):
+        pass
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        base = os.path.realpath(tmp.name)
+        cls.seed_env = {k: v for k, v in os.environ.items() if k not in UNSET}
+        cls.seed_env.update(HOME=os.path.join(base, "home"), CLAUDE_CODE_SESSION_ID=SESSION)
+        cls.seed_run = os.path.join(base, "home", ".i2c", "runs", "-withdraw", "my-run")
+        os.makedirs(cls.seed_run)
+        cls.seed_cwd = base
+        cls.ids = {}
+        cls.seed(*START_IDEA)
+        cls.seed(*THREAD_EVENT)
+        cls.build()
+        with open(os.path.join(cls.seed_run, "log.jsonl"), "rb") as f:
+            cls.seed_log = f.read()
+
+    @classmethod
+    def seed(cls, *args):
+        done = subprocess.run([sys.executable, RECORD, *args, "--run", cls.seed_run], capture_output=True,
+                              text=True, env=cls.seed_env, cwd=cls.seed_cwd)
+        if done.returncode != 0:
+            raise AssertionError("%s: %s" % (args, done.stderr))
+        return done.stdout.strip()
+
+    @classmethod
+    def seed_question(cls, name, ask):
+        cls.ids[name] = cls.seed("add", "question", "--ask", ask, "--background", ITEM["background"],
+                                 "--choice", "A file", "--choice", "A table", "--recommended", "A file", *FOUR_NO)
+        return cls.ids[name]
+
+    @classmethod
+    def seed_sent(cls, name, card, source="tool:context-send"):
+        cls.seed("add", "status", "--state", "sent", "--ref", card, "--about", cls.ids[name], "--by", "tool",
+                 "--source", source)
+
+    @classmethod
+    def seed_chat_answer(cls, name):
+        cls.seed("answer", cls.ids[name], "--by", "owner", "--choice", "A file", "--quote", "A file, one writer")
+
+    @classmethod
+    def seed_inbox_answer(cls, name, card):
+        cls.seed("answer", cls.ids[name], "--by", "owner", "--choice", "A file", "--quote", "A file, one writer",
+                 "--source", "inbox:%s#4" % card)
+
+    @classmethod
+    def seed_dropped(cls, name):
+        cls.seed("add", "status", "--state", "dropped", "--about", cls.ids[name])
+
+    def setUp(self):
+        super().setUp()
+        with open(self.log, "wb") as f:
+            f.write(self.seed_log)
+        self.take_message()
+
+    def switch_on(self):
+        with open(os.path.join(self.repo, "i2c.yaml"), "w", encoding="utf-8") as f:
+            f.write("global:\n  plannotator: on\n")
+
+    def withdrawn(self, name=None):
+        """The `status` records `withdrawn` of the log, of the question `name` when given."""
+        return [r for r in self.records("status") if r["body"].get("state") == "withdrawn"
+                and (name is None or r.get("about") == [self.ids[name]])]
+
+    def sent_messages(self):
+        return [self.sent_json(c) for c in self.message_calls()]
+
+    def said(self, *extra, env=None):
+        """`say` that Plannotator takes: the JSON of the one message that it sent."""
+        before = len(self.message_calls())
+        done = self.say(*extra, env=env)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        sent = self.sent_messages()
+        self.assertEqual(len(sent), before + 1, done.stdout + done.stderr)
+        return sent[-1]
+
+
+class AnsweredInTheChatTest(WithdrawBase):
+    """A question of the run sent as the card `msg_1/q-1`, and an answer that the session recorded from the chat."""
+
+    @classmethod
+    def build(cls):
+        cls.seed_question("one", ASK)
+        cls.seed_sent("one", CARD_ONE)
+        cls.seed_chat_answer("one")
+
+    def test_the_message_names_the_card_in_supersedes(self):
+        # Scenario: A question answered in the chat
+        # Fails when: the message of `say --file note.md`, after the answer from the chat of a question sent as
+        # the card `msg_1/q-1`, does not hold `msg_1/q-1` in its list `supersedes`, so that the card stays open
+        # in the Inbox.
+        self.assertEqual(self.said().get("supersedes"), [CARD_ONE])
+
+    def test_the_log_holds_one_new_withdrawn_status_for_the_question(self):
+        # Scenario: A question answered in the chat
+        # Fails when: after the send that Plannotator took, the log holds no `status` `withdrawn` for the
+        # question, or more than one.
+        self.said()
+        self.assertEqual(len(self.withdrawn("one")), 1, self.records("status"))
+
+    def test_the_withdrawn_status_holds_the_card_in_ref(self):
+        # Scenario: A question answered in the chat
+        # Fails when: the `status` `withdrawn` of the question does not hold the card `msg_1/q-1` in `ref` (the
+        # interface sheet: with the card in `ref`).
+        self.said()
+        self.assertEqual([s["body"].get("ref") for s in self.withdrawn("one")], [CARD_ONE])
+
+    def test_a_round_of_ask_names_the_card(self):
+        # Scenario: A question answered in the chat
+        # Edge: Every message of each of the three words.
+        # Fails when: a round of `ask` sent after the answer from the chat does not name `msg_1/q-1` in its list
+        # `supersedes`, or writes no `status` `withdrawn` for the question.
+        self.answer({"result": result([ASK_TWO])})
+        done = self.ask([ITEM_TWO])
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        sent = self.sent_messages()
+        self.assertEqual(len(sent), 1, self.calls())
+        self.assertEqual(sent[0].get("supersedes"), [CARD_ONE])
+        self.assertEqual(len(self.withdrawn("one")), 1, self.records("status"))
+
+    def test_an_opener_names_the_card(self):
+        # Scenario: A question answered in the chat
+        # Edge: Every message of each of the three words.
+        # Fails when: the opener that `stage "Product design"` sends after the answer from the chat does not
+        # name `msg_1/q-1` in its list `supersedes`.
+        done = self.send("stage", "Product design", "--run", self.run_dir)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        sent = self.sent_messages()
+        self.assertEqual(len(sent), 1, self.calls())
+        self.assertEqual(sent[0].get("supersedes"), [CARD_ONE])
+
+    def test_a_failed_send_withdraws_nothing_and_the_next_send_names_the_card(self):
+        # Scenario: A question answered in the chat
+        # Edge: Only a send that Plannotator took writes the status.
+        # Fails when: a send that Plannotator refused with another code than `invalid_supersedes` writes a
+        # `status` `withdrawn`, so that the next message that Plannotator takes no longer names `msg_1/q-1`.
+        self.answer(SESSION_MISMATCH)
+        failed = self.say()
+        self.assertEqual(failed.returncode, 1, failed.stdout + failed.stderr)
+        self.assertEqual(self.withdrawn(), [], self.records("status"))
+        self.take_message()
+        self.assertEqual(self.said().get("supersedes"), [CARD_ONE])
+
+    def test_an_update_of_the_checklist_withdraws_nothing(self):
+        # Scenario: A question answered in the chat
+        # Edge: An update of the checklist is no message.
+        # Fails when: `stage Facts`, which updates the checklist of the thread with no message, names the card
+        # in its call or writes a `status` `withdrawn`, so that the next message no longer names `msg_1/q-1`.
+        done = self.send("stage", "Facts", "--run", self.run_dir)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.actions(), ["steps"], self.calls())
+        self.assertNotIn("supersedes", self.sent_json(self.calls()[0]))
+        self.assertEqual(self.withdrawn(), [], self.records("status"))
+        self.assertEqual(self.said().get("supersedes"), [CARD_ONE])
+
+
+class SettledAndOpenQuestionsTest(WithdrawBase):
+    """Beside the question answered in the chat (`msg_1/q-1`): an open question sent as `msg_1/q-2`, a question sent
+    as `msg_1/q-3` whose answer came from the Inbox, and a question answered in the chat that was never sent."""
+
+    @classmethod
+    def build(cls):
+        cls.seed_question("one", ASK)
+        cls.seed_sent("one", CARD_ONE)
+        cls.seed_chat_answer("one")
+        cls.seed_question("open", ASK_TWO)
+        cls.seed_sent("open", CARD_TWO)
+        cls.seed_question("inbox", ASK_THREE)
+        cls.seed_sent("inbox", CARD_THREE)
+        cls.seed_inbox_answer("inbox", CARD_THREE)
+        cls.seed_question("unsent", ASK_FOUR)
+        cls.seed_chat_answer("unsent")
+
+    def test_an_open_question_keeps_its_card(self):
+        # Scenario: A question answered in the chat
+        # Edge: A question with a card and no answer is still open.
+        # Fails when: the message names the card `msg_1/q-2` of a question that is still open in `supersedes`,
+        # or writes a `status` `withdrawn` for it, so that the owner can no longer answer it; or it does not
+        # name `msg_1/q-1`.
+        sent = self.said()
+        self.assertIn(CARD_ONE, sent.get("supersedes") or [], sent)
+        self.assertNotIn(CARD_TWO, sent.get("supersedes") or [], sent)
+        self.assertEqual(self.withdrawn("open"), [], self.records("status"))
+
+    def test_an_answer_from_the_inbox_beside_a_chat_answer_is_left_out(self):
+        # Scenario: An answer that came from the Inbox withdraws nothing
+        # Fails when: the message names `msg_1/q-3`, the card of a question whose answer `context-inbox read`
+        # wrote from that card, in `supersedes`, or writes a `status` `withdrawn` for it; or it does not name
+        # `msg_1/q-1`.
+        sent = self.said()
+        self.assertIn(CARD_ONE, sent.get("supersedes") or [], sent)
+        self.assertNotIn(CARD_THREE, sent.get("supersedes") or [], sent)
+        self.assertEqual(self.withdrawn("inbox"), [], self.records("status"))
+
+    def test_the_list_holds_the_one_card_of_the_chat_answer(self):
+        # Scenario: A question answered in the chat
+        # Fails when: the list `supersedes` holds other than `msg_1/q-1` alone, a question with no `status`
+        # `sent` gets an entry or a `status` `withdrawn`, or the log holds other than one `status` `withdrawn`.
+        sent = self.said()
+        self.assertEqual(sent.get("supersedes"), [CARD_ONE])
+        self.assertEqual([s["about"] for s in self.withdrawn()], [[self.ids["one"]]])
+
+
+class DroppedQuestionTest(WithdrawBase):
+    """A question of the run sent as the card `msg_1/q-2` and then dropped."""
+
+    @classmethod
+    def build(cls):
+        cls.seed_question("dropped", ASK_TWO)
+        cls.seed_sent("dropped", CARD_TWO)
+        cls.seed_dropped("dropped")
+
+    def opener(self):
+        self.answer({"result": result([], message=STAGE_MESSAGE)})
+        done = self.send("stage", "Product design", "--run", self.run_dir)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        sent = self.sent_messages()
+        self.assertEqual(len(sent), 1, self.calls())
+        return sent[0]
+
+    def test_the_opener_names_the_card_in_supersedes(self):
+        # Scenario: A dropped question
+        # Fails when: the opener of the stage, sent after the question sent as `msg_1/q-2` was dropped, does not
+        # hold `msg_1/q-2` in its list `supersedes`.
+        self.assertEqual(self.opener().get("supersedes"), [CARD_TWO])
+
+    def test_the_log_holds_one_new_withdrawn_status_for_the_question(self):
+        # Scenario: A dropped question
+        # Fails when: after the opener that Plannotator took, the log holds no `status` `withdrawn` for the
+        # dropped question, or more than one.
+        self.opener()
+        self.assertEqual(len(self.withdrawn("dropped")), 1, self.records("status"))
+
+
+class CallerIdsGoWithTheListTest(WithdrawBase):
+    @classmethod
+    def build(cls):
+        cls.seed_question("one", ASK)
+        cls.seed_sent("one", CARD_ONE)
+        cls.seed_chat_answer("one")
+
+    def test_the_message_holds_the_card_and_the_id_of_the_caller(self):
+        # Scenario: The ids of the caller go with the list
+        # Fails when: `say --supersedes msg_2/q-9` after the answer from the chat of the card `msg_1/q-1` sends
+        # a list `supersedes` that lacks either id, holds one twice, or holds another, so that the ids of the
+        # caller replace the list of the command or the other way round.
+        sent = self.said("--supersedes", CALLER_CARD)
+        self.assertEqual(sorted(sent.get("supersedes") or []), [CARD_ONE, CALLER_CARD], sent)
+
+
+class PrintedMessageWithdrawsNothingTest(WithdrawBase):
+    @classmethod
+    def build(cls):
+        cls.seed_question("one", ASK)
+        cls.seed_sent("one", CARD_ONE)
+        cls.seed_chat_answer("one")
+
+    def test_a_printed_message_withdraws_nothing_and_the_next_message_names_the_card(self):
+        # Scenario: A printed message withdraws nothing
+        # Fails when: `say --file note.md --print` calls Plannotator or writes a `status` `withdrawn`, or the
+        # next message that is sent does not name the card `msg_1/q-1` in its list `supersedes`.
+        printed = self.say("--print")
+        self.assertEqual(printed.returncode, 0, printed.stdout + printed.stderr)
+        self.assert_not_called()
+        self.assertEqual(self.withdrawn(), [], self.records("status"))
+        self.assertEqual(self.said().get("supersedes"), [CARD_ONE])
+
+    def test_a_message_printed_with_the_switch_off_withdraws_nothing(self):
+        # Scenario: A printed message withdraws nothing
+        # Edge: The switch off prints too.
+        # Fails when: `say` with `global.plannotator: off` writes a `status` `withdrawn`, so that the next
+        # message sent with the switch on no longer names `msg_1/q-1`.
+        self.switch_off()
+        printed = self.say()
+        self.assertEqual(printed.returncode, 0, printed.stdout + printed.stderr)
+        self.assertEqual(self.withdrawn(), [], self.records("status"))
+        self.switch_on()
+        self.assertEqual(self.said().get("supersedes"), [CARD_ONE])
+
+    def test_a_message_printed_in_a_shell_with_no_session_withdraws_nothing(self):
+        # Scenario: A printed message withdraws nothing
+        # Edge: A shell that names no session prints too.
+        # Fails when: `say` in a shell with no CLAUDE_CODE_SESSION_ID writes a `status` `withdrawn`, so that the
+        # next message sent from a session no longer names `msg_1/q-1`.
+        printed = self.say(env=self.no_session_env())
+        self.assertEqual(printed.returncode, 0, printed.stdout + printed.stderr)
+        self.assertEqual(self.withdrawn(), [], self.records("status"))
+        self.assertEqual(self.said().get("supersedes"), [CARD_ONE])
+
+
+class CardWithdrawnOnlyOnceTest(WithdrawBase):
+    @classmethod
+    def build(cls):
+        cls.seed_question("one", ASK)
+        cls.seed_sent("one", CARD_ONE)
+        cls.seed_chat_answer("one")
+
+    def test_a_second_message_holds_no_list(self):
+        # Scenario: A card is withdrawn only once
+        # Fails when: the second message of `say`, after a first message that named `msg_1/q-1` in
+        # `supersedes`, holds the key `supersedes` again, so that the command names a withdrawn card twice.
+        first = self.said()
+        self.assertEqual(first.get("supersedes"), [CARD_ONE])
+        second = self.said()
+        self.assertNotIn("supersedes", second)
+
+    def test_the_log_holds_no_second_withdrawn_status(self):
+        # Scenario: A card is withdrawn only once
+        # Fails when: after two messages the log holds other than one `status` `withdrawn` for the question.
+        self.said()
+        self.said()
+        self.assertEqual(len(self.withdrawn("one")), 1, self.records("status"))
+
+
+class AnswerFromTheInboxTest(WithdrawBase):
+    """A question sent as the card `msg_1/q-1` by the send command, and an answer that `context-inbox read` wrote
+    from that card."""
+
+    @classmethod
+    def build(cls):
+        cls.seed_question("inbox", ASK)
+        cls.seed_sent("inbox", CARD_ONE)
+        cls.seed_inbox_answer("inbox", CARD_ONE)
+
+    def test_the_message_holds_no_list_and_the_log_no_withdrawn_status(self):
+        # Scenario: An answer that came from the Inbox withdraws nothing
+        # Guard: the command names no card in `supersedes` today; the test holds it while the list of the command
+        # is added, against a list that takes every answered question with a card.
+        # Fails when: the message sent after an answer that came from the Inbox holds the key `supersedes`, or the
+        # log holds a `status` `withdrawn`.
+        sent = self.said()
+        self.assertNotIn("supersedes", sent)
+        self.assertEqual(self.withdrawn(), [], self.records("status"))
+
+
+class RefusedWithdrawalTest(WithdrawBase):
+    """Scenario Plannotator refuses the list of withdrawn cards: the stand-in refuses the first message with
+    `invalid_supersedes` and takes the second."""
+
+    @classmethod
+    def build(cls):
+        cls.seed_question("one", ASK)
+        cls.seed_sent("one", CARD_ONE)
+        cls.seed_chat_answer("one")
+
+    def setUp(self):
+        super().setUp()
+        taken = json.dumps({"result": result([], message=SAY_MESSAGE)})
+        self.answer(dict(INVALID_SUPERSEDES, run=[[sys.executable, "-c", WRITE_ANSWER,
+                                                   os.path.join(self.state, "answer.json"), taken]]))
+        self.done = self.say()
+
+    def test_the_message_goes_again_with_no_list_and_the_exit_code_is_0(self):
+        # Scenario: Plannotator refuses the list of withdrawn cards
+        # Fails when: after the refusal with `invalid_supersedes` the command sends no second message, a second
+        # one that still holds `supersedes` or holds another body or thread, or exits other than 0.
+        sent = self.sent_messages()
+        self.assertEqual(len(sent), 2, self.done.stdout + self.done.stderr)
+        self.assertEqual(sent[0].get("supersedes"), [CARD_ONE])
+        self.assertNotIn("supersedes", sent[1])
+        self.assertEqual((sent[1]["body"], sent[1]["reply_to"]), (NOTE, THREAD))
+        self.assertEqual(self.done.returncode, 0, self.done.stderr)
+
+    def test_one_line_on_standard_error_says_that_the_withdrawal_was_refused(self):
+        # Scenario: Plannotator refuses the list of withdrawn cards
+        # Fails when: the command says nothing on standard error after the refused list, writes other than one
+        # line there, or that line does not say that the withdrawal was refused.
+        lines = stderr_lines(self.done)
+        self.assertEqual(len(lines), 1, self.done.stderr)
+        self.assertRegex(lines[0].lower(), r"withdr", self.done.stderr)
+        self.assertRegex(lines[0].lower(), r"refus", self.done.stderr)
+
+    def test_the_log_holds_one_withdrawn_status_whose_ref_says_refused(self):
+        # Scenario: Plannotator refuses the list of withdrawn cards
+        # Fails when: after the refused list the log holds no `status` `withdrawn` for the question, more than
+        # one, or one whose `ref` does not start with `refused:`.
+        refs = [s["body"].get("ref") or "" for s in self.withdrawn("one")]
+        self.assertEqual(len(refs), 1, self.records("status"))
+        self.assertTrue(refs[0].startswith("refused:"), refs)
+
+    def test_a_later_send_names_the_card_no_more(self):
+        # Scenario: Plannotator refuses the list of withdrawn cards
+        # Fails when: a message sent after the refused list names `msg_1/q-1` in `supersedes` again, so that each
+        # later send is refused and sent twice.
+        self.assertEqual(self.done.returncode, 0, self.done.stdout + self.done.stderr)
+        self.take_message()
+        self.assertNotIn("supersedes", self.said())
+
+
+class ReplacingQuestionTest(WithdrawBase):
+    """An open question sent as the card `msg_1/q-1`, and `ask` with one item whose `replaces` names it, with the
+    same first line."""
+
+    @classmethod
+    def build(cls):
+        cls.seed_question("old", ASK)
+        cls.seed_sent("old", CARD_ONE)
+
+    def replace(self):
+        self.answer({"result": result([ASK])})
+        done = self.ask([dict(ITEM, replaces=self.ids["old"])])
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        sent = self.sent_messages()
+        self.assertEqual(len(sent), 1, self.calls())
+        return sent[0]
+
+    def test_the_exit_code_is_0_and_the_block_holds_the_replaces_line(self):
+        # Scenario: The block of a replacing question
+        # Fails when: `ask` with an item whose `replaces` names the open question of the card `msg_1/q-1`, with its
+        # first line, exits other than 0 (the first-line check refuses it), or the block of the new question
+        # holds no line `Replaces: msg_1/q-1`.
+        blocks = blocks_of(self.replace()["body"])
+        self.assertEqual(len(blocks), 1, blocks)
+        self.assertIn("Replaces: %s" % CARD_ONE, blocks[0].splitlines(), blocks[0])
+
+    def test_the_log_holds_one_withdrawn_status_for_the_replaced_question(self):
+        # Scenario: The block of a replacing question
+        # Fails when: after the round that Plannotator took, the log holds no `status` `withdrawn` for the replaced
+        # question, or more than one.
+        self.replace()
+        self.assertEqual(len(self.withdrawn("old")), 1, self.records("status"))
+
+
+class ReplacingQuestionWithNoCardTest(WithdrawBase):
+    """An open question that was never sent, and `ask` with one item whose `replaces` names it, with the same first
+    line."""
+
+    @classmethod
+    def build(cls):
+        cls.seed_question("old", ASK)
+
+    def test_the_block_holds_no_replaces_line(self):
+        # Scenario: The block of a replacing question
+        # Edge: A replaced question with no card.
+        # Fails when: `ask` with an item that replaces an open question with no `status` `sent`, with its first
+        # line, exits other than 0, or the block of the new question holds a line `Replaces:`, which names no
+        # card of the thread.
+        self.answer({"result": result([ASK])})
+        done = self.ask([dict(ITEM, replaces=self.ids["old"])])
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        blocks = blocks_of(self.sent_messages()[0]["body"])
+        self.assertEqual(len(blocks), 1, blocks)
+        self.assertEqual([ln for ln in blocks[0].splitlines() if ln.startswith("Replaces:")], [], blocks[0])
+
+
+class DoneWhenWithdrawTest(WithdrawBase):
+    """A question answered in the chat (`msg_1/q-1`) and an open question (`msg_1/q-2`)."""
+
+    @classmethod
+    def build(cls):
+        cls.seed_question("one", ASK)
+        cls.seed_sent("one", CARD_ONE)
+        cls.seed_chat_answer("one")
+        cls.seed_question("open", ASK_TWO)
+        cls.seed_sent("open", CARD_TWO)
+
+    def test_done_when_the_card_is_withdrawn_once_and_a_replacing_question_names_its_card(self):
+        # Scenario: Done when
+        # Done when: the next message after a question was answered in the chat names its card in `supersedes`
+        # and the log holds one `withdrawn` status for it, a second message names it no more, and a replacing
+        # question with the same first line goes out with a `Replaces:` line.
+        # Fails when: the first `say` does not name `msg_1/q-1`, the log then holds other than one `status`
+        # `withdrawn` for it, the second `say` holds `supersedes`, or the round that replaces the open question of
+        # `msg_1/q-2` with its first line is refused or its block holds no line `Replaces: msg_1/q-2`.
+        self.assertEqual(self.said().get("supersedes"), [CARD_ONE])
+        self.assertEqual(len(self.withdrawn("one")), 1, self.records("status"))
+        self.assertNotIn("supersedes", self.said())
+        self.answer({"result": result([ASK_TWO])})
+        done = self.ask([dict(ITEM_TWO, replaces=self.ids["open"])])
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        blocks = blocks_of(self.sent_messages()[-1]["body"])
+        self.assertEqual(len(blocks), 1, blocks)
+        self.assertIn("Replaces: %s" % CARD_TWO, blocks[0].splitlines(), blocks[0])
+
+
 if __name__ == "__main__":
     unittest.main()

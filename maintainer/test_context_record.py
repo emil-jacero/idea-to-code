@@ -1783,3 +1783,54 @@ class EveryPartOfAQuestionTest(S3Base):
                             "--choice", LABEL_A, "--pro", "p1", "--con", "c1", "--leads", LEADS_A,
                             "--choice", LABEL_B, "--pro", "p2", "--con", "c2", *answers(fork="yes"))
         self.assert_refused(done, before, "fork", "leads")
+
+
+# writing-for-owner S7 tests (appended): a question that replaces an open one keeps its first line. The seam is
+# The question record of the seam map: the command line of `context-record add question`, run on a temporary run
+# folder. Expected values come from the delta spec context-record of the change (the requirement A question and
+# a decision carry groups of choices) and from the block The send command of the interface sheet (a replacing
+# question may keep the first line of the open question that it replaces).
+# Assumptions: a question replaces another with `--replaces <id>`, the field `replaces` of the type file of the
+# question; the replay is `context_core.replay` of the log that the command wrote, as the S6 tests read it.
+PORT_ASK = "Which port does the service open?"
+
+
+class ReplacingQuestionKeepsItsFirstLineTest(S6Base):
+    def test_a_question_that_replaces_the_open_one_with_its_first_line_is_written(self):
+        """Scenario: A question that replaces an open one keeps its first line
+        Fails when: `add question` with `--replaces` set to the id of an open question and the same first line
+        as that question is refused by the first-line check, or exits other than 0.
+        """
+        old = self.ask()
+        done = self.command("add", "question", "--ask", "Where does the key live?", "--background", "b2", *TWO,
+                            *FOUR_NO, "--replaces", old)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    def test_the_replay_lists_the_new_question_as_open_and_the_replaced_one_not(self):
+        """Scenario: A question that replaces an open one keeps its first line
+        Fails when: after the replacing question is written, the replay does not list it as open, or still
+        lists the question that it replaced as open.
+        """
+        old = self.ask()
+        done = self.command("add", "question", "--ask", "Where does the key live?", "--background", "b2", *TWO,
+                            *FOUR_NO, "--replaces", old)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.state().open_questions, [done.stdout.strip()])
+
+    def test_a_question_that_replaces_another_open_question_is_still_refused(self):
+        """Scenario: A question that replaces an open one keeps its first line
+        Edge: the first line of an open question that the new question does not replace.
+        Guard: the first-line check refuses this question today; the test holds the refusal while the check
+        learns to pass a question that replaces the open question of that first line.
+        Fails when: a question with the first line of one open question and `--replaces` set to the id of
+        another open question is written, exits other than 1, or standard error does not name the open
+        question of that first line.
+        """
+        same = self.ask()
+        other = self.ask(ask=PORT_ASK)
+        before = self.log_bytes()
+        done = self.command("add", "question", "--ask", "Where does the key live?", "--background", "b2", *TWO,
+                            *FOUR_NO, "--replaces", other)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn(same, done.stderr)
+        self.assertEqual(self.log_bytes(), before)
