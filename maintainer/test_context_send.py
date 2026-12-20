@@ -3427,6 +3427,39 @@ class ArchitectureDesignListsProductDesignTest(SettledBase):
         body = self.opened("Architecture design")
         self.assertEqual(settled_lines(body, "Product design"), [AGENT_LINE], body)
 
+    def test_an_intake_of_the_build_after_the_idea_intake_keeps_what_product_design_settled(self):
+        # Scenario: The opener of Architecture design lists what Product design settled
+        # Fix round 1 after verify, finding F36: the start of the list is the newest Intake of the Idea phase.
+        # Fails when: the list starts at the newest `stage` record `Intake` of any phase, so that an `Intake` of
+        # the build written after the Idea `Intake` (a resume of a design level with no new Idea `Intake`) moves
+        # the start past the answer and the decision of Product design, and the opener says that nothing new was
+        # settled at Product design, or lists one of the two no more.
+        self.stage_ready()
+        self.product_settled()
+        self.record("add", "event", "--kind", "started", "--step", "build")
+        self.record("add", "stage", "--name", "Intake")
+        self.record("add", "event", "--kind", "started", "--step", "idea")
+        self.assertEqual([(r["body"].get("name"), r["phase"]) for r in self.records("stage")],
+                         [("Intake", "idea"), ("Intake", "build")])
+        body = self.opened("Architecture design")
+        self.assertEqual(settled_lines(body, "Product design"), [OWNER_LINE, AGENT_LINE], body)
+
+    def test_an_intake_of_verify_after_the_idea_intake_keeps_what_product_design_settled(self):
+        # Scenario: The opener of Architecture design lists what Product design settled
+        # Edge: the other later phase with a stage `Intake`; fix round 1 after verify, finding F36.
+        # Fails when: an `Intake` of verify written after the Idea `Intake` moves the start of the list, so that
+        # the opener of Architecture design, in an Idea phase started again with no new Idea `Intake`, no longer
+        # lists the answer and the decision of Product design.
+        self.stage_ready()
+        self.product_settled()
+        self.record("add", "event", "--kind", "started", "--step", "verify")
+        self.record("add", "stage", "--name", "Intake")
+        self.record("add", "event", "--kind", "started", "--step", "idea")
+        self.assertEqual([(r["body"].get("name"), r["phase"]) for r in self.records("stage")],
+                         [("Intake", "idea"), ("Intake", "verify")])
+        body = self.opened("Architecture design")
+        self.assertEqual(settled_lines(body, "Product design"), [OWNER_LINE, AGENT_LINE], body)
+
     def test_a_record_of_another_scope_is_left_out(self):
         # Scenario: The opener of Architecture design lists what Product design settled
         # Fails when: the opener of Architecture design lists a decision of the scope `architecture` (the level
@@ -4487,6 +4520,75 @@ class DoneWhenWithdrawTest(WithdrawBase):
         blocks = blocks_of(self.sent_messages()[-1]["body"])
         self.assertEqual(len(blocks), 1, blocks)
         self.assertIn("Replaces: %s" % CARD_TWO, blocks[0].splitlines(), blocks[0])
+
+
+# Fix round 1 after verify, finding F35: the send command withdraws only the cards of the thread of the run.
+#
+# Assumptions:
+# - A card belongs to the thread of the run when its `status` `sent` was written for a message of that thread; the
+#   thread of the run is the one of the newest `event` of the kind `thread`. The log is written by the command
+#   itself: a round of `ask` while an older thread was the thread of the run, then a new `thread` event, then a
+#   round of `ask` to the new thread, so that each `status` `sent` is the one that the send command writes.
+# - Both questions are answered from the chat after the second round, so that neither round names a card.
+OLD_MESSAGE = "msg_01HXSENDOLDROUND0000000"
+OLD_KEY = "q-00000a01"
+NEW_KEY = "q-00000b02"
+OLD_CARD = "%s/%s" % (OLD_MESSAGE, OLD_KEY)
+NEW_CARD = "%s/%s" % (MESSAGE, NEW_KEY)
+
+
+class CardOfAnOlderThreadTest(SayBase):
+    """A question sent as a card of an older thread that the run linked, then a question sent as a card of the
+    thread of the run, both answered in the chat."""
+
+    def setUp(self):
+        super().setUp()
+        self.start()
+        self.link(OLD_THREAD, "Wombat count, the first thread")
+        self.answer({"result": dict(result([ASK], message=OLD_MESSAGE, keys=[OLD_KEY]), thread_id=OLD_THREAD)})
+        first = self.ask([ITEM])
+        self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+        self.link()
+        self.answer({"result": result([ASK_TWO], message=MESSAGE, keys=[NEW_KEY])})
+        second = self.ask([ITEM_TWO])
+        self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
+        self.assertEqual([self.sent_json(c)["reply_to"] for c in self.message_calls()], [OLD_THREAD, THREAD])
+        self.ids = {r["body"]["ask"]: r["id"] for r in self.records("question")}
+        self.assertEqual({s["body"]["ref"]: s["about"] for s in self.sent_statuses()},
+                         {OLD_CARD: [self.ids[ASK]], NEW_CARD: [self.ids[ASK_TWO]]})
+        self.record("answer", self.ids[ASK], "--by", "owner", "--choice", "A file", "--quote", "A file")
+        self.record("answer", self.ids[ASK_TWO], "--by", "owner", "--choice", "The camera clock",
+                    "--quote", "the camera clock")
+        self.take_message()
+
+    def said(self):
+        before = len(self.message_calls())
+        done = self.say()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        sent = [self.sent_json(c) for c in self.message_calls()]
+        self.assertEqual(len(sent), before + 1, done.stdout + done.stderr)
+        return sent[-1]
+
+    def withdrawn(self, ask):
+        return [r for r in self.records("status") if r["body"].get("state") == "withdrawn"
+                and r.get("about") == [self.ids[ask]]]
+
+    def test_the_message_names_only_the_card_of_the_thread_of_the_run(self):
+        # Scenario: A question answered in the chat
+        # Fails when: the message names in its list `supersedes` the card of a question that was sent in an older
+        # thread that the run linked, so that Plannotator refuses the list with `invalid_supersedes` and the due
+        # card of the thread of the run is marked refused and never named again; or it does not name the card of
+        # the thread of the run, answered in the chat, alone.
+        self.assertEqual(self.said().get("supersedes"), [NEW_CARD])
+
+    def test_the_card_of_the_older_thread_gets_no_withdrawn_status(self):
+        # Scenario: A question answered in the chat
+        # Fails when: after the send that Plannotator took, the log holds a `status` `withdrawn` for the question
+        # of the older thread (a card that no message of the thread of the run can withdraw), or other than one
+        # `status` `withdrawn`, with the card in `ref`, for the question of the thread of the run.
+        self.said()
+        self.assertEqual(self.withdrawn(ASK), [], self.records("status"))
+        self.assertEqual([s["body"].get("ref") for s in self.withdrawn(ASK_TWO)], [NEW_CARD])
 
 
 if __name__ == "__main__":
