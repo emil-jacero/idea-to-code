@@ -3753,5 +3753,217 @@ class DoneWhenSettledTest(SettledBase):
         self.assertLess(done.stdout.index(sentence), done.stdout.index(SETTLED_PROGRAM), done.stdout)
 
 
+# writing-for-owner S6 tests (appended): the checklist of a run cut into parts. The seam is The send command of
+# the seam map: the command line of `context-send say` on a temporary run folder, with the stand-in program for
+# Plannotator, whose list `steps` of the JSON on standard input is the checklist. Expected values come from the
+# delta spec context-send of the change (The checklist of a cut run names its parts; The parts of a cut run
+# fold before the slices; The command builds the checklist of the thread), from the block The send command of
+# its interface sheet (what a caller must know, of the checklist), and, for the folds of the slices that still
+# follow, from the requirement A checklist past twelve steps folds around the open slices of the main spec.
+#
+# Assumptions:
+# - The log of a cut run is written in the order of The rename at the write stage of
+#   skills/grilling/RUN.md: the `started` event of `idea`, then the move of the run folder to the change name,
+#   the `rename` event and the `part` event, then the other events of the part. So the name of the change of
+#   an ended part stands alike in its `rename` event, in the `run` of its `part` event and in the `after` of
+#   the next `part` event; the tests do not pin which one the command reads, only that the newer name of the
+#   run folder does not replace it.
+# - The part in work is one more than the count of the parts that ended (decisions.md, How does the command
+#   build the checklist of a run that is cut into parts?), and the parts to come run from the next number to
+#   the `of` of the newest `part` event.
+# - The log of a class is written once with `context-record add` and copied into the run folder of each test
+#   of the class, to keep the file quick; the copy goes into a run folder of the name of the part in work.
+# - With nine slices and five parts, the folds of the slices that follow the fold of the parts are those of
+#   the main spec, in its order, with the steps of the parts counted toward twelve: `Verify and ship`, then
+#   the open slices furthest ahead into one step.
+START_IDEA = ("add", "event", "--kind", "started", "--step", "idea")
+THREAD_EVENT = ("add", "event", "--kind", "thread", "--thread", THREAD, "--name", "Wombat count")
+
+
+def phase_event(kind, step):
+    return ("add", "event", "--kind", kind, "--step", step)
+
+
+def part_written(number, of, change, after=None):
+    """The rename at the write stage of a part: the move of the run folder, its `rename` and `part` events."""
+    return [("rename", change),
+            ("add", "event", "--kind", "part", "--number", str(number), "--of", str(of))
+            + (("--after", after) if after else ())]
+
+
+def part_ends(build=()):
+    """The rest of a part after its write stage, through the `ended` event of `ship`."""
+    return ([phase_event("ended", "idea"), phase_event("started", "build"), *build, phase_event("ended", "build")]
+            + [phase_event(kind, step) for step in ("verify", "ship") for kind in ("started", "ended")])
+
+
+def part_steps_named(steps):
+    """The steps of a single part: `Part <n>` with or without the name of its change."""
+    return [s for s in steps if re.match(r"Part \d", s[0] or "")]
+
+
+class CutRunBase(ChecklistBase):
+    """A run cut into parts, whose log `WRITES` gives in order: `("rename", <change>)` moves the run folder and
+    writes its `rename` event, every other entry holds the words of `context-record` before `--run`."""
+    WRITES = ()
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        base = os.path.realpath(tmp.name)
+        env = {k: v for k, v in os.environ.items() if k not in UNSET}
+        env.update(HOME=os.path.join(base, "home"), CLAUDE_CODE_SESSION_ID=SESSION)
+        runs = os.path.join(base, "home", ".i2c", "runs", "-cut-run")
+        run = os.path.join(runs, "my-run")
+        os.makedirs(run)
+        for write in cls.WRITES:
+            if write[0] == "rename":
+                os.rename(run, os.path.join(runs, write[1]))
+                run = os.path.join(runs, write[1])
+                write = ("add", "event", "--kind", "rename", "--name", write[1])
+            done = subprocess.run([sys.executable, RECORD, *write, "--run", run], capture_output=True,
+                                  text=True, env=env, cwd=base)
+            if done.returncode != 0:
+                raise AssertionError("%s: %s" % (write, done.stderr))
+        with open(os.path.join(run, "log.jsonl"), "rb") as f:
+            cls.cut_log = f.read()
+        cls.run_name = os.path.basename(run)
+
+    def setUp(self):
+        super().setUp()
+        os.rmdir(self.run_dir)
+        self.run_dir = os.path.join(os.path.dirname(self.run_dir), self.run_name)
+        os.makedirs(self.run_dir)
+        self.log = os.path.join(self.run_dir, "log.jsonl")
+        with open(self.log, "wb") as f:
+            f.write(self.cut_log)
+        self.take_message()
+
+
+class LaterPartOfACutRunTest(CutRunBase):
+    WRITES = ([START_IDEA, THREAD_EVENT] + part_written(1, 3, "first-change") + part_ends() + [START_IDEA])
+
+    def test_the_idea_of_part_two_of_three_holds_six_steps(self):
+        # Scenario: A later part of a cut run
+        # Fails when: in the Idea phase of part 2 of 3, after part 1 `first-change` ended, the send does not
+        # hold exactly `Part 1: first-change` done, `Idea` doing, `Build`, `Verify` and `Ship` to do and
+        # `Part 3` to do, in that order (the phases of part 1 still count, or a part step is missing).
+        self.assert_steps(self.say(), [("Part 1: first-change", "done"), ("Idea", "doing"), ("Build", "todo"),
+                                       ("Verify", "todo"), ("Ship", "todo"), ("Part 3", "todo")])
+
+
+class StagesOfAnEndedPartTest(CutRunBase):
+    WRITES = ([START_IDEA, THREAD_EVENT] + part_written(1, 3, "first-change")
+              + part_ends(build=[("add", "stage", "--name", "Intake"),
+                                 ("add", "stage", "--name", "Tests first", "--slice", "S2")])
+              + [START_IDEA])
+
+    def test_the_stage_records_of_the_build_of_part_one_add_no_slice_to_part_two(self):
+        # Scenario: A later part of a cut run
+        # Fails when: the `stage` records of the build of part 1, before the newest `ended` event of `ship`,
+        # still count in the Idea phase of part 2, so that the send holds a step `Build: S<n>` of the change
+        # folder in place of the step `Build` of the part in work.
+        self.change_folder([(0, 2)] * 4, name="first-change")
+        self.assert_steps(self.say(), [("Part 1: first-change", "done"), ("Idea", "doing"), ("Build", "todo"),
+                                       ("Verify", "todo"), ("Ship", "todo"), ("Part 3", "todo")])
+
+
+class BuildOfALaterPartTest(CutRunBase):
+    WRITES = ([START_IDEA, THREAD_EVENT] + part_written(1, 3, "first-change") + part_ends() + [START_IDEA]
+              + part_written(2, 3, "second-change", after="first-change")
+              + [phase_event("ended", "idea"), phase_event("started", "build"), ("add", "stage", "--name", "Intake")])
+
+    def test_the_build_of_part_two_holds_its_slices_between_the_two_other_parts(self):
+        # Scenario: A later part of a cut run
+        # Fails when: in the build of part 2 of 3, whose run folder is now `second-change`, the send does not
+        # hold `Part 1: first-change` done, the steps of the build of `second-change` (`Idea` done, one step
+        # per slice to do, `Verify`, `Ship`) and `Part 3` to do, or names part 1 by the newer folder name.
+        self.change_folder([(0, 2)] * 3, name="second-change")
+        self.assert_steps(self.say(), [("Part 1: first-change", "done"), ("Idea", "done"), ("Build: S1", "todo"),
+                                       ("Build: S2", "todo"), ("Build: S3", "todo"), ("Verify", "todo"),
+                                       ("Ship", "todo"), ("Part 3", "todo")])
+
+
+class RunWithNoPartEventTest(ChecklistBase):
+    def test_a_run_with_no_part_event_holds_the_four_steps_of_before(self):
+        # Scenario: A run with no part event keeps its list
+        # Fails when: a run whose log holds no `part` event and one `started` event of `idea` gets a step of
+        # a part, or a list other than `Idea` doing and `Build`, `Verify` and `Ship` to do.
+        self.say_ready()
+        done = self.say()
+        self.assert_steps(done, FOUR_PHASES_IDEA_DOING)
+        self.assertEqual(part_steps_named(self.steps_of(done)), [])
+
+    def test_an_ended_ship_with_no_part_event_starts_no_part(self):
+        # Scenario: A run with no part event keeps its list
+        # Fails when: a run with no `part` event whose `ship` ended and whose `idea` started again is read as
+        # a cut run: it gets a step of a part, or `Build`, `Verify` and `Ship` lose the state `done` that
+        # their `ended` events gave them before the change.
+        self.start()
+        self.link()
+        self.take_message()
+        for step in ("idea", "build", "verify", "ship"):
+            if step != "idea":
+                self.event("started", step)
+            self.event("ended", step)
+        self.start()
+        done = self.say()
+        self.assert_steps(done, [("Idea", "doing"), ("Build", "done"), ("Verify", "done"), ("Ship", "done")])
+
+
+class PartsFoldTest(CutRunBase):
+    WRITES = ([START_IDEA, THREAD_EVENT] + part_written(1, 5, "first-change") + part_ends() + [START_IDEA]
+              + part_written(2, 5, "second-change", after="first-change") + part_ends() + [START_IDEA]
+              + part_written(3, 5, "third-change", after="second-change")
+              + [phase_event("ended", "idea"), phase_event("started", "build"), ("add", "stage", "--name", "Intake")])
+
+    def build_of(self, count):
+        self.change_folder([(0, 2)] * count, name="third-change")
+        done = self.say()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        return self.steps_of(done)
+
+    def test_part_three_of_five_with_nine_open_slices_folds_the_parts_before_and_after(self):
+        # Scenario: A cut run past twelve steps folds its parts
+        # Fails when: in the build of part 3 of 5 with nine slices none done, the send does not hold the step
+        # `Parts 1 to 2` done and the step `Parts 4 to 5` to do, or still holds a step of a single other part.
+        steps = self.build_of(9)
+        self.assertIn(("Parts 1 to 2", "done"), steps)
+        self.assertIn(("Parts 4 to 5", "todo"), steps)
+        self.assertEqual(part_steps_named(steps), [])
+
+    def test_the_folds_of_the_slices_follow_the_fold_of_the_parts_while_the_list_passes_twelve(self):
+        # Scenario: A cut run past twelve steps folds its parts
+        # Fails when: after the fold of the parts the list of fourteen steps is not brought to twelve by the
+        # folds of the slices in their order (`Verify and ship`, then the open slices furthest ahead), or the
+        # parts are folded after the slices, or the steps of the parts are left out of the count of twelve.
+        steps = self.build_of(9)
+        self.assertEqual(steps, [("Parts 1 to 2", "done"), ("Idea", "done")] + slice_steps(1, 7)
+                         + [("Build: S8 to S9", "todo"), ("Verify and ship", "todo"), ("Parts 4 to 5", "todo")])
+
+    def test_a_cut_run_of_twelve_steps_folds_nothing(self):
+        # Scenario: A cut run past twelve steps folds its parts
+        # Fails when: the build of part 3 of 5 with five slices, whose list holds twelve steps and so does not
+        # pass twelve, folds its parts or any other step.
+        steps = self.build_of(5)
+        self.assertEqual(steps, [("Part 1: first-change", "done"), ("Part 2: second-change", "done"),
+                                 ("Idea", "done")] + slice_steps(1, 5)
+                         + [("Verify", "todo"), ("Ship", "todo"), ("Part 4", "todo"), ("Part 5", "todo")])
+
+    def test_a_cut_run_of_thirteen_steps_folds_its_parts_before_verify_and_ship(self):
+        # Scenario: A cut run past twelve steps folds its parts
+        # Fails when: the build of part 3 of 5 with six slices, whose list would hold thirteen steps, does not
+        # fold the parts that ended into `Parts 1 to 2` done, keeps a step of part 1 or part 2, or folds
+        # `Verify` and `Ship` or a slice in place of the parts.
+        steps = self.build_of(6)
+        self.assertLessEqual(len(steps), 12, steps)
+        self.assertIn(("Parts 1 to 2", "done"), steps)
+        self.assertEqual([s for s in part_steps_named(steps) if re.match(r"Part [12]\b", s[0])], [], steps)
+        for step in slice_steps(1, 6) + [("Idea", "done"), ("Verify", "todo"), ("Ship", "todo")]:
+            self.assertIn(step, steps)
+
+
 if __name__ == "__main__":
     unittest.main()
