@@ -3260,5 +3260,498 @@ class RoundOfAnExplainedAndTwoQuickQuestionsTest(ShowsFileBase):
         self.assertEqual(printed.stdout.strip(), body.strip())
 
 
+# writing-for-owner S5 tests (appended): what the level before settled, in the opener of a design level. The seam
+# is The send command of the seam map: the command line of `context-send stage` on a temporary run folder, with the
+# stand-in program for Plannotator. Expected values come from the delta spec context-send of the change (The opener
+# of a design level says what the level before settled) and from the block The send command of its interface
+# sheet: after the diagram, the heading `### Settled at <level before>`, then one line for each decision and each
+# answered question of the scope of that level (`product`, `architecture`, `program-design`) since the newest
+# `stage` record `Intake`, in the order of the log, in the form `- <first line of the question>: <the pick or the
+# answer, cut at 160 characters> (you)` for an answer of the owner and `(the agent)` for a decision of the agent; a
+# record that a later record replaced is left out; the picks of a card are joined with `; `; with no such record
+# the sentence `Nothing new was settled at <level before>.`; past twelve lines the sentence `<n> decisions were
+# settled at <level before>; the list is attached.` and one attachment, `openers/<stage name in kebab form>.md`
+# under the run folder, which holds the heading and every line; then one fixed sentence for the level; then the
+# text of `--file`. The records of the log are made up, and are written with `context-record add` and
+# `context-record answer`.
+#
+# Assumptions:
+# - `<n>` of the sentence past twelve lines is written in digits (`14 decisions were settled ...`), as the
+#   placeholder of the interface sheet reads.
+# - The lines of the list stand one under the other with no blank line between them; one blank line or more may
+#   stand between the diagram, the heading, the list, the fixed sentence and the text of `--file`.
+# - A line cut at 160 characters holds the first 160 characters of the pick or the answer and not the 161st; the
+#   test does not say what, if anything, marks the cut.
+# - The attachment is a path in the list `attachments` of the JSON on standard input of the stand-in, as `--attach`
+#   gives it, and a relative path is read from the working folder of the command.
+# - The `stage` record `Intake`, the decisions, the questions and the answers are written with `context-record`
+#   in the phase `idea` of the run, in the order of the test, so that the order of the log is the order of the
+#   test; each question is answered right after it is written.
+SETTLED_ARCH = "Architecture design settles the parts of the change and the seam that the tests of each part go through."
+SETTLED_PROGRAM = ("Program design settles what a caller of each part types and gets: the interfaces, the errors, "
+                   "the libraries and the names.")
+SETTLED_SLICES = ("Slices and tests settles the cut of the change into slices, the tests of each slice and what the "
+                  "docs must learn.")
+OWNER_ASK = "Who reads the night report first?"
+OWNER_PICK = "The ranger"
+AGENT_ASK = "Which nights does the report cover?"
+AGENT_PICK = "Every night since the last report"
+OWNER_LINE = "- Who reads the night report first?: The ranger (you)"
+AGENT_LINE = "- Which nights does the report cover?: Every night since the last report (the agent)"
+CARD_ASK = "Which sensors does the first camera trap carry?"
+CARD_LINE = "- Which sensors does the first camera trap carry?: A heat sensor; A rain gauge (you)"
+PICK_160 = ("A file per night under the folder of the trap, named by the date of the night, which the report reads "
+            "in the order of the dates, never writes again: kept a year")
+PICK_161 = ("A file per night under the folder of the trap, named by the date of the night, which the report reads "
+            "in the order of the dates, never writes again: kept 9 years")
+PICK_161_CUT = ("A file per night under the folder of the trap, named by the date of the night, which the report reads "
+                "in the order of the dates, never writes again: kept 9 year")
+LONG_ASK = "Where does the trap keep its nights?"
+
+
+def settled_lines(text, before):
+    """The lines of the list under the heading `### Settled at <before>` of a text: the lines that start with `- `
+    right after the heading and its blank lines. None when the text holds no such heading."""
+    lines = text.splitlines()
+    heading = "### Settled at %s" % before
+    if heading not in lines:
+        return None
+    rest = lines[lines.index(heading) + 1:]
+    while rest and not rest[0].strip():
+        rest = rest[1:]
+    found = []
+    for line in rest:
+        if not line.startswith("- "):
+            break
+        found.append(line)
+    return found
+
+
+def after_the_diagram(body):
+    """The text of a body after the closing fence of its first Mermaid block, or None."""
+    fence = re.search(r"(?ms)^```mermaid[ \t]*\n.*?^```[ \t]*$", body)
+    return body[fence.end():] if fence else None
+
+
+class SettledBase(StageBase):
+    def intake(self):
+        self.record("add", "stage", "--name", "Intake")
+
+    def decision(self, ask, pick, scope, replaces=None):
+        """One decision of the agent with the pick `pick` in the scope `scope`; its id."""
+        return self.record("add", "decision", "--ask", ask, "--choice", pick, "--choice", "Some other way",
+                           "--pick", pick, "--reason", "It is the plain way.", "--scope", scope,
+                           *(["--replaces", replaces] if replaces else []))
+
+    def question(self, ask, pick, scope):
+        """One question of one pick in the scope `scope`, with `pick` as its recommended choice; its id."""
+        return self.record("add", "question", "--ask", ask, "--background", "The report reads the nights.",
+                           "--choice", pick, "--pro", "p1", "--con", "c1",
+                           "--choice", "Some other way", "--pro", "p2", "--con", "c2",
+                           "--recommended", pick, *FOUR_NO, "--scope", scope)
+
+    def owner_answered(self, ask, pick, scope):
+        question = self.question(ask, pick, scope)
+        self.record("answer", question, "--by", "owner", "--choice", pick, "--quote", pick)
+        return question
+
+    def card_answered(self, scope):
+        """A card of three boxes in the scope `scope` that the owner answered with the first and the third box."""
+        card = self.record("add", "question", "--ask", CARD_ASK, "--background", "Each sensor costs battery.",
+                           "--kind", "multi", "--choice", "A heat sensor", "--detail", "Wakes the camera",
+                           "--choice", "A light sensor", "--detail", "Stops the flash",
+                           "--choice", "A rain gauge", "--detail", "Marks the wet nights",
+                           "--recommended-picks", "A heat sensor", *FOUR_NO, "--scope", scope)
+        self.record("answer", card, "--by", "owner", "--pick", "A heat sensor", "--pick", "A rain gauge",
+                    "--quote", "the heat sensor and the rain gauge")
+        return card
+
+    def product_settled(self):
+        """Since an Intake record: one question of the scope `product` that the owner answered, then one decision
+        of the agent of that scope."""
+        self.intake()
+        self.owner_answered(OWNER_ASK, OWNER_PICK, "product")
+        self.decision(AGENT_ASK, AGENT_PICK, "product")
+
+    def many_decisions(self, count, scope="program-design"):
+        lines = []
+        for number in range(1, count + 1):
+            ask = "Which name does part %d of the trap take?" % number
+            self.decision(ask, "Part %d" % number, scope)
+            lines.append("- %s: Part %d (the agent)" % (ask, number))
+        return lines
+
+    def opened(self, name, *extra):
+        done = self.stage(name, *extra)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        return self.opener_body(done)
+
+    def one_message(self, done):
+        calls = self.message_calls()
+        self.assertEqual(len(calls), 1, done.stdout + done.stderr)
+        return self.sent_json(calls[0])
+
+
+class ArchitectureDesignListsProductDesignTest(SettledBase):
+    def test_the_heading_and_the_two_lines_stand_right_after_the_diagram(self):
+        # Scenario: The opener of Architecture design lists what Product design settled
+        # Fails when: the opener of Architecture design holds no heading `### Settled at Product design` right
+        # after the diagram, or under it not the line of the owner's answer then the line of the agent's
+        # decision, each with the first line of its question, its answer or pick, and who decided.
+        self.stage_ready()
+        self.product_settled()
+        rest = after_the_diagram(self.opened("Architecture design"))
+        self.assertRegex(rest, r"^\n+### Settled at Product design\n+%s\n%s\n" % (
+            re.escape(OWNER_LINE), re.escape(AGENT_LINE)))
+
+    def test_the_sentence_on_what_architecture_design_settles_follows_the_list(self):
+        # Scenario: The opener of Architecture design lists what Product design settled
+        # Fails when: the opener holds no sentence on what Architecture design settles, or holds it before the
+        # last line of the list.
+        self.stage_ready()
+        self.product_settled()
+        body = self.opened("Architecture design")
+        self.assertIn(SETTLED_ARCH, body)
+        self.assertIn(AGENT_LINE, body)
+        self.assertLess(body.index(AGENT_LINE), body.index(SETTLED_ARCH), body)
+
+    def test_a_record_before_the_newest_intake_is_left_out(self):
+        # Scenario: The opener of Architecture design lists what Product design settled
+        # Fails when: a decision of the scope `product` written before the newest `stage` record `Intake` (a
+        # refine starts the Idea phase again) stands in the list, or one written after it is left out.
+        self.stage_ready()
+        self.intake()
+        self.decision("Which camera counts first?", "The creek camera", "product")
+        self.intake()
+        self.decision(AGENT_ASK, AGENT_PICK, "product")
+        body = self.opened("Architecture design")
+        self.assertEqual(settled_lines(body, "Product design"), [AGENT_LINE], body)
+
+    def test_a_record_of_another_scope_is_left_out(self):
+        # Scenario: The opener of Architecture design lists what Product design settled
+        # Fails when: the opener of Architecture design lists a decision of the scope `architecture` (the level
+        # that opens) or `flow`, and not only those of the scope `product`.
+        self.stage_ready()
+        self.intake()
+        self.decision("Which part writes the sightings?", "The trap part", "architecture")
+        self.decision(AGENT_ASK, AGENT_PICK, "product")
+        self.decision("Which step reads the report?", "The build", "flow")
+        body = self.opened("Architecture design")
+        self.assertEqual(settled_lines(body, "Product design"), [AGENT_LINE], body)
+
+
+class WhatALineOfTheListHoldsTest(SettledBase):
+    def setUp(self):
+        super().setUp()
+        self.stage_ready()
+        self.intake()
+        old = self.decision("Which nights does the report count?", "The nights with a sighting", "product")
+        self.decision(AGENT_ASK, AGENT_PICK, "product", replaces=old)
+        self.question("Which colour marks a wet night?", "Blue", "product")
+        self.card_answered("product")
+        self.body = self.opened("Architecture design")
+
+    def test_the_list_holds_the_later_decision_and_not_the_replaced_one_or_the_open_question(self):
+        # Scenario: What a line of the list holds
+        # Fails when: the list holds a line for the decision that a later decision replaced or for the question
+        # that is still open, or holds no line, or more than one, for the later decision.
+        lines = settled_lines(self.body, "Product design")
+        self.assertIsNotNone(lines, self.body)
+        self.assertEqual([ln for ln in lines if "report c" in ln or "wet night" in ln], [AGENT_LINE], self.body)
+        self.assertNotIn("Which nights does the report count?", self.body)
+        self.assertNotIn("Which colour marks a wet night?", self.body)
+
+    def test_the_line_of_the_card_holds_both_picks_joined_with_a_semicolon(self):
+        # Scenario: What a line of the list holds
+        # Fails when: the line of the card that the owner answered with two picks does not hold both picks, in
+        # the order of the boxes, with `; ` between them, or does not name the owner.
+        self.assertEqual(settled_lines(self.body, "Product design"), [AGENT_LINE, CARD_LINE], self.body)
+
+
+class LineOfTheListEdgesTest(SettledBase):
+    def test_a_pick_of_160_characters_stands_whole(self):
+        # Scenario: What a line of the list holds
+        # Fails when: a pick of exactly 160 characters, the last length that is not cut, is cut or changed in
+        # its line.
+        self.assertEqual(len(PICK_160), 160)
+        self.stage_ready()
+        self.intake()
+        self.decision(LONG_ASK, PICK_160, "product")
+        body = self.opened("Architecture design")
+        self.assertEqual(settled_lines(body, "Product design"), ["- %s: %s (the agent)" % (LONG_ASK, PICK_160)],
+                         body)
+
+    def test_a_pick_of_161_characters_is_cut_at_160(self):
+        # Scenario: What a line of the list holds
+        # Fails when: a pick of 161 characters, the first length past the limit, stands whole in its line, or its
+        # line does not hold its first 160 characters and who decided.
+        self.assertEqual(len(PICK_161), 161)
+        self.stage_ready()
+        self.intake()
+        self.decision(LONG_ASK, PICK_161, "product")
+        body = self.opened("Architecture design")
+        lines = settled_lines(body, "Product design")
+        self.assertEqual(len(lines or []), 1, body)
+        self.assertTrue(lines[0].startswith("- %s: %s" % (LONG_ASK, PICK_161_CUT)), lines[0])
+        self.assertNotIn(PICK_161, lines[0])
+        self.assertTrue(lines[0].endswith("(the agent)"), lines[0])
+
+    def test_a_line_holds_the_first_line_of_its_question_alone(self):
+        # Scenario: What a line of the list holds
+        # Fails when: the line of a decision whose question has two lines holds the second line, or not the
+        # first line of the question.
+        self.stage_ready()
+        self.intake()
+        self.decision(AGENT_ASK + "\nThe trap writes one sighting a night.", AGENT_PICK, "product")
+        body = self.opened("Architecture design")
+        self.assertEqual(settled_lines(body, "Product design"), [AGENT_LINE], body)
+        self.assertNotIn("The trap writes one sighting a night.", body)
+
+
+class LevelBeforeSettledNothingNewTest(SettledBase):
+    def setUp(self):
+        super().setUp()
+        self.stage_ready()
+        # A decision of the scope `architecture` before the newest Intake, and one of the scope `product` after
+        # it: neither is new at Architecture design.
+        self.decision("Which part writes the sightings?", "The trap part", "architecture")
+        self.intake()
+        self.decision(AGENT_ASK, AGENT_PICK, "product")
+        self.body = self.opened("Program design")
+
+    def test_one_sentence_says_that_nothing_new_was_settled_and_no_list_stands(self):
+        # Scenario: A level before that settled nothing new
+        # Fails when: the opener of Program design holds, after the diagram, no sentence `Nothing new was settled
+        # at Architecture design.`, or holds a heading `### Settled at` or a line of a list.
+        rest = after_the_diagram(self.body)
+        self.assertRegex(rest, r"^\n+Nothing new was settled at Architecture design\.\n", self.body)
+        self.assertNotIn("### Settled at", self.body)
+        self.assertEqual([ln for ln in self.body.splitlines() if ln.startswith("- ")], [], self.body)
+
+    def test_the_sentence_on_what_program_design_settles_follows(self):
+        # Scenario: A level before that settled nothing new
+        # Fails when: the opener of Program design holds no sentence on what Program design settles after the
+        # sentence that nothing new was settled.
+        sentence = "Nothing new was settled at Architecture design."
+        self.assertIn(sentence, self.body)
+        self.assertIn(SETTLED_PROGRAM, self.body)
+        self.assertLess(self.body.index(sentence), self.body.index(SETTLED_PROGRAM), self.body)
+
+
+class ListPastTwelveLinesTest(SettledBase):
+    def setUp(self):
+        super().setUp()
+        self.stage_ready()
+        self.intake()
+        self.lines = self.many_decisions(14)
+        self.done = self.stage("Slices and tests")
+        self.assertEqual(self.done.returncode, 0, self.done.stdout + self.done.stderr)
+        self.sent = self.one_message(self.done)
+
+    def attachment(self):
+        attachments = self.sent.get("attachments") or []
+        self.assertEqual(len(attachments), 1, self.sent)
+        return os.path.realpath(os.path.join(self.repo, attachments[0]))
+
+    def test_the_body_holds_the_count_and_no_line_of_the_list(self):
+        # Scenario: A list past twelve lines goes into an attached file
+        # Fails when: the opener of Slices and tests with fourteen decisions does not say, after the diagram, that
+        # 14 decisions were settled at Program design and that the list is attached, or holds the heading or a
+        # line of the list.
+        body = self.sent["body"]
+        rest = after_the_diagram(body)
+        self.assertRegex(rest, r"^\n+14 decisions were settled at Program design; the list is attached\.\n", body)
+        self.assertNotIn("### Settled at", body)
+        self.assertEqual([ln for ln in self.lines if ln in body], [], body)
+
+    def test_the_message_carries_one_attachment_under_the_run_folder(self):
+        # Scenario: A list past twelve lines goes into an attached file
+        # Fails when: the message carries no attachment or more than one, or its attachment is not the file
+        # `openers/slices-and-tests.md` of the run folder, or no such file exists.
+        path = self.attachment()
+        self.assertEqual(path, os.path.join(self.run_dir, "openers", "slices-and-tests.md"))
+        self.assertTrue(os.path.isfile(path), path)
+
+    def test_the_attached_file_holds_the_heading_and_the_fourteen_lines(self):
+        # Scenario: A list past twelve lines goes into an attached file
+        # Fails when: the attached file does not hold the heading `### Settled at Program design` and under it the
+        # fourteen lines, in the order of the log.
+        with open(self.attachment(), encoding="utf-8") as f:
+            text = f.read()
+        self.assertEqual(settled_lines(text, "Program design"), self.lines, text)
+
+    def test_the_sentence_on_what_slices_and_tests_settles_follows_the_count(self):
+        # Scenario: A list past twelve lines goes into an attached file
+        # Fails when: the opener of Slices and tests holds no sentence on what Slices and tests settles after the
+        # sentence of the count.
+        body = self.sent["body"]
+        count = "14 decisions were settled at Program design; the list is attached."
+        self.assertIn(count, body)
+        self.assertIn(SETTLED_SLICES, body)
+        self.assertLess(body.index(count), body.index(SETTLED_SLICES), body)
+
+
+class ListOfTwelveAndThirteenLinesTest(SettledBase):
+    def test_twelve_lines_stand_in_the_body_with_no_attachment(self):
+        # Scenario: A list past twelve lines goes into an attached file
+        # Fails when: a list of twelve lines, the last count that stays in the body, is not in the body under its
+        # heading, or the message carries an attachment.
+        self.stage_ready()
+        self.intake()
+        lines = self.many_decisions(12)
+        done = self.stage("Slices and tests")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        sent = self.one_message(done)
+        self.assertEqual(settled_lines(sent["body"], "Program design"), lines, sent["body"])
+        self.assertFalse(sent.get("attachments"), sent)
+
+    def test_thirteen_lines_go_into_the_attached_file(self):
+        # Scenario: A list past twelve lines goes into an attached file
+        # Fails when: a list of thirteen lines, the first count past twelve, stands in the body, the body does not
+        # say that 13 decisions were settled, or the message does not carry the one file of the list.
+        self.stage_ready()
+        self.intake()
+        lines = self.many_decisions(13)
+        done = self.stage("Slices and tests")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        sent = self.one_message(done)
+        self.assertIn("13 decisions were settled at Program design; the list is attached.", sent["body"])
+        self.assertIsNone(settled_lines(sent["body"], "Program design"), sent["body"])
+        attachments = sent.get("attachments") or []
+        self.assertEqual([os.path.realpath(os.path.join(self.repo, a)) for a in attachments],
+                         [os.path.join(self.run_dir, "openers", "slices-and-tests.md")], sent)
+        with open(os.path.join(self.run_dir, "openers", "slices-and-tests.md"), encoding="utf-8") as f:
+            self.assertEqual(settled_lines(f.read(), "Program design"), lines)
+
+
+class OpenerWithPlannotatorOffPrintsTheListTest(SettledBase):
+    def setUp(self):
+        super().setUp()
+        self.stage_ready()
+        self.product_settled()
+        self.switch_off()
+        self.done = self.stage("Architecture design", "--file", self.note_file(WORDS, name="words.md"))
+        self.assertEqual(self.done.returncode, 0, self.done.stdout + self.done.stderr)
+
+    def test_the_stage_names_then_the_list_then_the_words(self):
+        # Scenario: An opener with Plannotator off prints the list and the words
+        # Fails when: standard output does not hold the line of the stage names with Architecture design in square
+        # brackets, then the heading `### Settled at Product design` with the two lines, then the text of
+        # words.md, in that order.
+        out = self.done.stdout
+        names = [ln for ln in out.splitlines() if all(s in ln for s in IDEA_STAGES)]
+        self.assertEqual(len(names), 1, out)
+        self.assertEqual(re.findall(r"\[([^\]]*)\]", names[0]), ["Architecture design"], names[0])
+        self.assertEqual(settled_lines(out, "Product design"), [OWNER_LINE, AGENT_LINE], out)
+        words = WORDS.strip()
+        self.assertIn(words, out)
+        places = [out.index(names[0]), out.index("### Settled at Product design"), out.index(AGENT_LINE),
+                  out.index(words)]
+        self.assertEqual(places, sorted(places), out)
+
+    def test_the_sentence_on_what_architecture_design_settles_stands_before_the_words(self):
+        # Scenario: An opener with Plannotator off prints the list and the words
+        # Fails when: standard output holds no sentence on what Architecture design settles between the list and
+        # the text of words.md.
+        out = self.done.stdout
+        self.assertIn(SETTLED_ARCH, out)
+        self.assertIn(AGENT_LINE, out)
+        places = [out.index(AGENT_LINE), out.index(SETTLED_ARCH), out.index(WORDS.strip())]
+        self.assertEqual(places, sorted(places), out)
+
+
+class OpenersWithNoListTest(SettledBase):
+    def test_the_opener_of_product_design_holds_the_diagram_alone(self):
+        # Scenario: The opener of Architecture design lists what Product design settled
+        # Guard: the opener of Product design, the design level before the first one that lists, stays the
+        # diagram alone (the interface sheet: as before the change), with records of the scope `product` in the
+        # log.
+        # Fails when: the opener of Product design holds anything after its diagram: a list, a sentence that
+        # nothing new was settled, or a sentence on what a level settles.
+        self.stage_ready()
+        self.product_settled()
+        rest = after_the_diagram(self.opened("Product design"))
+        self.assertEqual(rest.strip(), "")
+
+    def test_the_opener_of_the_build_holds_the_diagram_alone(self):
+        # Scenario: The opener of Architecture design lists what Product design settled
+        # Guard: the opener of the build stays the diagram alone (the interface sheet: as before the change), with
+        # records of the three scopes of the design levels in the log.
+        # Fails when: the opener of Intake of the build holds anything after its diagram.
+        self.stage_ready()
+        self.product_settled()
+        self.decision("Which part writes the sightings?", "The trap part", "architecture")
+        self.decision("Which name does the trap part take?", "trap", "program-design")
+        self.record("add", "event", "--kind", "ended", "--step", "idea")
+        self.record("add", "event", "--kind", "started", "--step", "build")
+        rest = after_the_diagram(self.opened("Intake"))
+        self.assertEqual(rest.strip(), "")
+
+
+class DoneWhenSettledTest(SettledBase):
+    LEVELS = (("Architecture design", "Product design", SETTLED_ARCH, AGENT_LINE),
+              ("Program design", "Architecture design", SETTLED_PROGRAM,
+               "- Which part writes the sightings?: The trap part (the agent)"),
+              ("Slices and tests", "Program design", SETTLED_SLICES,
+               "- Which name does the trap part take?: trap (the agent)"))
+
+    def settled_at_each_level(self):
+        self.stage_ready()
+        self.intake()
+        self.decision(AGENT_ASK, AGENT_PICK, "product")
+        self.decision("Which part writes the sightings?", "The trap part", "architecture")
+        self.decision("Which name does the trap part take?", "trap", "program-design")
+
+    def assert_level(self, text, before, sentence, line):
+        self.assertEqual(settled_lines(text, before), [line], text)
+        self.assertIn(sentence, text)
+        self.assertLess(text.index(line), text.index(sentence), text)
+
+    def test_done_when_each_design_level_after_product_design_lists_the_level_before_with_plannotator_on(self):
+        # Scenario: Done when (the opener of each design level after Product design holds the list of what the
+        # level before settled since Intake and the sentence on what the level settles, with Plannotator on)
+        # Fails when: the opener of Architecture design, Program design or Slices and tests does not list the one
+        # decision of the scope of the level before, lists one of another scope, or lacks the fixed sentence of
+        # its level after the list.
+        self.settled_at_each_level()
+        for name, before, sentence, line in self.LEVELS:
+            done = self.stage(name)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            with self.subTest(level=name):
+                self.assert_level(self.sent_json(self.message_calls()[-1])["body"], before, sentence, line)
+
+    def test_done_when_each_design_level_after_product_design_lists_the_level_before_with_plannotator_off(self):
+        # Scenario: Done when (the opener of each design level after Product design holds the list of what the
+        # level before settled since Intake and the sentence on what the level settles, with Plannotator off)
+        # Fails when: with `global.plannotator: off`, standard output of `stage` at Architecture design, Program
+        # design or Slices and tests does not list the one decision of the scope of the level before, or lacks
+        # the fixed sentence of its level after the list.
+        self.settled_at_each_level()
+        self.switch_off()
+        for name, before, sentence, line in self.LEVELS:
+            done = self.stage(name)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            with self.subTest(level=name):
+                self.assert_level(done.stdout, before, sentence, line)
+
+    def test_done_when_a_level_that_settled_nothing_new_says_so_with_plannotator_off(self):
+        # Scenario: Done when (the sentence that nothing new was settled, and the sentence on what the level
+        # settles, with Plannotator off)
+        # Fails when: with `global.plannotator: off` and no record of the scope `architecture` since Intake,
+        # standard output of `stage "Program design"` does not say that nothing new was settled at Architecture
+        # design, holds a list, or lacks the sentence on what Program design settles after it.
+        self.stage_ready()
+        self.intake()
+        self.decision(AGENT_ASK, AGENT_PICK, "product")
+        self.switch_off()
+        done = self.stage("Program design")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        sentence = "Nothing new was settled at Architecture design."
+        self.assertIn(sentence, done.stdout)
+        self.assertIsNone(settled_lines(done.stdout, "Architecture design"), done.stdout)
+        self.assertIn(SETTLED_PROGRAM, done.stdout)
+        self.assertLess(done.stdout.index(sentence), done.stdout.index(SETTLED_PROGRAM), done.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
