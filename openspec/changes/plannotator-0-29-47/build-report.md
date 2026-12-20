@@ -119,3 +119,22 @@ The session dropped one proposal of the capture hook that repeated the verdict o
 Project rules: i2c.yaml repo.rules.release (no `repo.rules.commit`), AGENTS.md ## Text rules
 
 Check command: python3 -I -B maintainer/check_tree.py, passed (11 checks, 0 failed)
+
+### Round 2, after pass 2
+
+| Finding | Check | Route | Outcome |
+| --- | --- | --- | --- |
+| F16: a doc still said the build-or-park question is always withdrawn | docs | docs | fixed |
+| F18: the cites text of record F9 held a bare at sign twice | code_review | fix | fixed |
+| F19: the why text of record F9 held a bare at sign | code_review | fix | fixed |
+
+Commits of the round:
+
+- `fd8fea75` docs(openspec): write the at sign of the findings in words. It rewords records F9, F18 and F19 in `findings.yaml`, and two lines of this report that held the sign in a code span. No code changed, so only the check command ran before it (11 checks, 0 failed).
+- `521d5902` docs(reference): keep a ticked build-or-park question at the plan gate, in `docs/reference/idea.md` and `docs/reference/optional-parts.md`. The whole suite ran after it, and it covers both commits of the round. Result: 64 of 64 passed.
+
+No question went to the owner in this round. No test changed.
+
+New leads, not fixed: F14 (D355), F15 (D356), F17 (D357). Outside the change: F13 (D354).
+
+Check command: python3 -I -B maintainer/check_tree.py, passed (11 checks, 0 failed)

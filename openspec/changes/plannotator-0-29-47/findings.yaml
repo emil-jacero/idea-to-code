@@ -219,10 +219,10 @@ findings:
   pass: 1
   check: code_review
   kind: finding
-  cites: 'AGENTS.md ## Text rules, Mentions: no at sign before a word; glue the at sign to a word
-    or drop it'
-  why: The text writes `@revision` with the at sign before a word and glued to none, which
-    the Mentions rule forbids.
+  cites: 'AGENTS.md ## Text rules, Mentions: no at sign before a word; glue the at
+    sign to a word or drop it'
+  why: The text writes `@revision` with the at sign before a word and glued to none,
+    which the Mentions rule forbids.
   where: openspec/changes/plannotator-0-29-47/decisions.md:68
   introduced_by: 4e6ca958
   type: docs
@@ -334,7 +334,7 @@ findings:
   introduced_by: e62d4643
   type: docs
   route: docs
-  outcome: null
+  outcome: fixed
   debt: null
 - id: F17
   pass: 2
@@ -356,24 +356,25 @@ findings:
   check: code_review
   kind: finding
   cites: 'AGENTS.md ## Text rules, Mentions: glue the at sign to a word or drop it'
-  why: The cites text of record F9 writes a bare at sign twice ('no at sign before a word', 'glue
-    the at sign to a word'), glued to no word, which the Mentions rule forbids.
+  why: The cites text of record F9 writes a bare at sign twice ('no at sign before
+    a word', 'glue the at sign to a word'), glued to no word, which the Mentions rule
+    forbids.
   where: openspec/changes/plannotator-0-29-47/findings.yaml:172
   introduced_by: 98852b21
   type: docs
   route: fix
-  outcome: null
+  outcome: fixed
   debt: null
 - id: F19
   pass: 2
   check: code_review
   kind: finding
   cites: 'AGENTS.md ## Text rules, Mentions: glue the at sign to a word or drop it'
-  why: The why text of record F9 writes a bare at sign ('with the at sign before a word'), glued
-    to no word, which the Mentions rule forbids.
+  why: The why text of record F9 writes a bare at sign ('with the at sign before a
+    word'), glued to no word, which the Mentions rule forbids.
   where: openspec/changes/plannotator-0-29-47/findings.yaml:174
   introduced_by: 98852b21
   type: docs
   route: fix
-  outcome: null
+  outcome: fixed
   debt: null
