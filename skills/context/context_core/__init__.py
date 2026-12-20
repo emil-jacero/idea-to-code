@@ -525,6 +525,12 @@ def _picks_problems(name, target, fields, value, body):
     return problems
 
 
+def _is_absent(field, value):
+    """A field is absent when it is missing, null, an empty string or an empty list; an empty object counts
+    as absent only for an `answers` field, whose check then names the four tests."""
+    return value is None or value == "" or value == [] or (value == {} and field.get("type") == "answers")
+
+
 def _check(spec, run, body, by, phase, source, about, version=None):
     """Every cause that a record is refused for, one string each.
 
@@ -547,7 +553,7 @@ def _check(spec, run, body, by, phase, source, about, version=None):
     # call, and an old reader keeps the fields of a newer line.
     for name, field in fields.items():
         value = body.get(name)
-        absent = value is None or value == "" or value == [] or value == {}
+        absent = _is_absent(field, value)
         needed = field.get("required", False)
         if field.get("required_from") and version >= field["required_from"]:
             needed = True
@@ -623,7 +629,7 @@ def _form_of(spec, body):
         return version
     for name, field in spec["fields"].items():
         floor = field.get("required_from")
-        if floor and body.get(name) in (None, "", [], {}):
+        if floor and _is_absent(field, body.get(name)):
             version = min(version, floor - 1)
     return version
 

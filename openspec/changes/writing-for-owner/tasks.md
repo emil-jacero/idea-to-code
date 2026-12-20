@@ -40,7 +40,7 @@
 ## 5. What the level before settled, in the opener
 
 - [x] 5.1 Add tests in `maintainer/test_context_send.py` for the scenarios The opener of Architecture design lists what Product design settled, What a line of the list holds, A level before that settled nothing new, A list past twelve lines goes into an attached file, and An opener with Plannotator off prints the list and the words
-- [x] 5.2 Build the list of what the level before settled in `context-send stage`: one line for each decision and each answered question of the scope of that level since the newest `stage` record `Intake`, or the sentence that nothing new was settled, then the fixed sentence of the level, between the diagram and the text of `--file`
+- [x] 5.2 Build the list of what the level before settled in `context-send stage`: one line for each decision and each answered question of the scope of that level since the newest `stage` record `Intake` of the Idea phase, or the sentence that nothing new was settled, then the fixed sentence of the level, between the diagram and the text of `--file`
 - [x] 5.3 Write a list past twelve lines to a file under the run folder and attach it, with the count in the body
 - [x] 5.4 Print the list, the fixed sentence and the text of `--file` under the line of the stage names when `global.plannotator` is off
 - [x] 5.5 Describe the list in the section of `stage` in `skills/context/REFERENCE.md`, and in the section The stage opener of `docs/reference/README.md` and the entry Stage opener of `GLOSSARY.md`

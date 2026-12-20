@@ -34,23 +34,23 @@
 - **THEN** Plannotator received one message whose body holds the text of `intro.md`, then the section of the second question, then the heading `Quick questions`, then the cards of the first and the third question
 
 ### Requirement: The opener of a design level says what the level before settled
-At Architecture design, Program design, and Slices and tests, the opener SHALL hold, after the diagram, the heading `Settled at <level before>` with one line for each decision and each answered question of the scope of that level that the log holds since the newest `stage` record `Intake` and that no later record replaced: the first line of its question, its pick or answer cut at 160 characters, and who decided. It SHALL then hold one fixed sentence on what the level settles.
+At Architecture design, Program design, and Slices and tests, the opener SHALL hold, after the diagram, the heading `Settled at <level before>` with one line for each decision and each answered question of the scope of that level that the log holds since the newest `stage` record `Intake` of the Idea phase and that no later record replaced: the first line of its question, its pick or answer cut at 160 characters, and who decided. It SHALL then hold one fixed sentence on what the level settles.
 
 #### Scenario: The opener of Architecture design lists what Product design settled
-- **WHEN** a session runs `stage "Architecture design"` in a run whose log holds, since its newest `stage` record `Intake`, one question of the scope `product` that the owner answered and one decision of the agent of that scope
+- **WHEN** a session runs `stage "Architecture design"` in a run whose log holds, since its newest `stage` record `Intake` of the Idea phase, one question of the scope `product` that the owner answered and one decision of the agent of that scope
 - **THEN** the body of the opener holds the diagram, then the heading `Settled at Product design` with two lines, one that names the owner and one that names the agent, each with the first line of its question and its answer or pick
 - **AND** the body then holds the sentence on what Architecture design settles
 
 #### Scenario: What a line of the list holds
-- **WHEN** the log holds, since its newest `stage` record `Intake` and in the scope `product`, a decision that a later decision replaced, a question that is still open, and a card that the owner answered with two picks, and a session runs `stage "Architecture design"`
+- **WHEN** the log holds, since its newest `stage` record `Intake` of the Idea phase and in the scope `product`, a decision that a later decision replaced, a question that is still open, and a card that the owner answered with two picks, and a session runs `stage "Architecture design"`
 - **THEN** the list holds one line for the later decision and none for the replaced decision or for the open question, and the line of the card holds both picks with `; ` between them
 
 #### Scenario: A level before that settled nothing new
-- **WHEN** a session runs `stage "Program design"` in a run whose log holds no decision and no answered question of the scope `architecture` since its newest `stage` record `Intake`
+- **WHEN** a session runs `stage "Program design"` in a run whose log holds no decision and no answered question of the scope `architecture` since its newest `stage` record `Intake` of the Idea phase
 - **THEN** the body of the opener holds, after the diagram, one sentence that says that nothing new was settled at Architecture design, and no list
 
 #### Scenario: A list past twelve lines goes into an attached file
-- **WHEN** a session runs `stage "Slices and tests"` in a run whose log holds fourteen decisions of the scope `program-design` since its newest `stage` record `Intake`
+- **WHEN** a session runs `stage "Slices and tests"` in a run whose log holds fourteen decisions of the scope `program-design` since its newest `stage` record `Intake` of the Idea phase
 - **THEN** the body of the opener says that fourteen decisions were settled and holds no line of the list, and the message carries one attachment, a file under the run folder that holds the fourteen lines
 
 #### Scenario: An opener with Plannotator off prints the list and the words

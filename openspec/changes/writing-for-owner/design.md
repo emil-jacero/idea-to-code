@@ -144,7 +144,7 @@ The names that a caller uses: `context-send stage "<stage name>" --run <run fold
 
 What a caller must know, of the opener:
 
-- At `Architecture design`, `Program design`, and `Slices and tests`, the body holds the diagram, then the heading `### Settled at <level before>`, then one line for each decision and each answered question of the scope of that level (`product`, `architecture`, `program-design`) since the newest `stage` record `Intake`, in the order of the log: `- <first line of the question>: <the pick or the answer, cut at 160 characters> (you)` for an answer of the owner, and `(the agent)` for a decision of the agent. A record that a later record replaced is left out. The picks of a card are joined with `; `.
+- At `Architecture design`, `Program design`, and `Slices and tests`, the body holds the diagram, then the heading `### Settled at <level before>`, then one line for each decision and each answered question of the scope of that level (`product`, `architecture`, `program-design`) since the newest `stage` record `Intake` of the Idea phase, in the order of the log: `- <first line of the question>: <the pick or the answer, cut at 160 characters> (you)` for an answer of the owner, and `(the agent)` for a decision of the agent. A record that a later record replaced is left out. The picks of a card are joined with `; `.
 - With no such record, the body holds the sentence `Nothing new was settled at <level before>.` in place of the heading and the list.
 - Past twelve lines, the body holds the sentence `<n> decisions were settled at <level before>; the list is attached.`, and the message carries one attachment: the file `openers/<stage name in kebab form>.md` under the run folder, which holds the heading and every line.
 - One fixed sentence follows: `Architecture design settles the parts of the change and the seam that the tests of each part go through.`, `Program design settles what a caller of each part types and gets: the interfaces, the errors, the libraries and the names.`, or `Slices and tests settles the cut of the change into slices, the tests of each slice and what the docs must learn.`
@@ -250,7 +250,7 @@ Delivers: The opener of Architecture design lists what Product design settled; W
 Seam: The send command
 May affect: maintainer/test_context_send.py, maintainer/test_reference_docs.py
 Depends on: none
-Done when: the opener of each design level after Product design holds the list of what the level before settled since Intake, or the sentence that nothing new was settled, and the sentence on what the level settles, with Plannotator on and off.
+Done when: the opener of each design level after Product design holds the list of what the level before settled since the newest Intake of the Idea phase, or the sentence that nothing new was settled, and the sentence on what the level settles, with Plannotator on and off.
 Evidence: none
 
 ### S6: The checklist of a run cut into parts

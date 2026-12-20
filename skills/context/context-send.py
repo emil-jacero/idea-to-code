@@ -37,7 +37,7 @@ so that `ask` with no `--file` sends the same round under the same key. A send t
 replay writes no second `status` for a question that holds one.
 
 For each message sent it prints one line: the word, the message id, then the id of each question written
-and of each status written. The program that sends is the value of CONTEXT_PLANNOTATOR, split as a shell
+and of each `status` `sent` written; a `status` `withdrawn` that a send writes prints no id. The program that sends is the value of CONTEXT_PLANNOTATOR, split as a shell
 splits it, else `plannotator`; it runs as a list of arguments with no shell (`inbox call --session <session> send_message -`, the session
 being the value of CLAUDE_CODE_SESSION_ID, which the command names on every call), and the message goes to
 it as JSON on standard input.
