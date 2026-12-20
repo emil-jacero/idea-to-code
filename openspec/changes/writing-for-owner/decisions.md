@@ -4,12 +4,6 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 ## Least confident
 
-### How does the drafter of a slice summary run?
-
-> A fresh sub-agent at the size medium, in the foreground, after the code commit and before the next slice
-
-**Doubt:** A foreground drafter adds 1 to 2 minutes a slice; if builds feel slower, a background drafter would be better.
-
 ### What does a caller of the findings tool add for the plain explanation?
 
 > add takes --plain <text> or --plain-file <path>: what is wrong and why it matters, in two to four sentences, for a junior developer who has not seen the code. A record of the kind finding needs one of the two, and the tool refuses the call without it, with exit 2. The other kinds may hold one. explain --change <name> --pass <n> prints the explained file of the pass in Markdown: for each finding a heading with its number and its check in plain words, the plain explanation, the place with the code lines around it at the last commit of the pass, what its route or its outcome means in plain words where the record holds one, and the exact record; then the leads, the items outside the change and the answered records, each with its plain explanation where it holds one. report prints as today. A record from before the change holds no plain explanation, and explain prints its one-sentence why in that place.
@@ -148,6 +142,12 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 **Doubt:** Every new question needs four answers, also a quick one in a fix round, and an agent may answer four no's to save the work; no test sees that.
 
+### How does the drafter of a slice summary run?
+
+> A fresh sub-agent at the size medium, in the foreground, after the code commit and before the next slice
+
+**Doubt:** A foreground drafter adds 1 to 2 minutes a slice; if builds feel slower, a background drafter would be better.
+
 ## Changed in the build
 
 ### What are the parts of change 1, the change message-tool?
@@ -173,6 +173,12 @@ The context tool printed this file from the log. Do not edit it: the next print 
 - **Before:** Explained question; Quick question; Part
 - **Now:** Explained question; Quick question; Part of a run; Part of a question
 - **Decided by:** owner
+
+### How does the drafter of a slice summary run?
+
+- **Before:** A fresh sub-agent at the size medium, in the foreground, after the code commit and before the next slice
+- **Now:** A fresh sub-agent at the size medium, in the foreground, after the code commit and before the next slice
+- **Decided by:** agent
 
 ## Product design
 
@@ -211,6 +217,7 @@ The context tool printed this file from the log. Do not edit it: the next print 
 | Should the new skill keep the rule that the documents of a guided review come as attached files? | Keep the rule and add it to the requirements | owner |
 | The word "part" now means two things. Which name should each thing get? | Two named terms: Part of a run and Part of a question | owner |
 | Which terms of change 2 go into the glossary, now that part has two meanings? | Explained question; Quick question; Part of a run; Part of a question | owner |
+| Should a fourth fix round fix the eight findings of pass 4, or should they go to the debt log so Ship can start? | Fix them in a fourth round | owner |
 
 ### Does the build send a summary of each slice when the slice closes?
 
@@ -612,6 +619,18 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 - Explained question; Quick question; Part: One term with two meanings
 
+---
+
+### Should a fourth fix round fix the eight findings of pass 4, or should they go to the debt log so Ship can start?
+
+> Fix them in a fourth round
+
+**Why:** 
+
+**Not chosen:**
+
+- Keep them as debt and start Ship: The change merges with eight known untrue or incomplete sentences.
+
 ### Critical behaviours
 
 | Behaviour | Criterion | Why | Marked by |
@@ -624,7 +643,6 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 | Decision | Decided | By |
 | --- | --- | --- |
-| How does the drafter of a slice summary run? | A fresh sub-agent at the size medium, in the foreground, after the code commit and before the next slice | agent |
 | What path does the summary file of a slice take, and which commit carries it? | slices/S<n>.md in the change folder, carried by the next commit of the build (the next slice's first commit; for the last slice, the build report commit), linked from build-report.md and from the slice block in design.md | agent |
 | Where do the rules on how to write to the owner live? | In a separate skill for style and communication | owner |
 | Does a tool hold the new rules on diagrams and questions, or do words in the skill hold them alone? | A tool draws the diagrams, and the question tool asks the four tests | owner |
@@ -660,18 +678,7 @@ The context tool printed this file from the log. Do not edit it: the next print 
 | What does the checklist show in a run that is cut into several changes? | The phases and the slices of the part in work, and one step for each other part of the run: done for a part that ended, to do for a part to come. The events and the stage records from before the end of the part before count for no phase of the part in work | agent |
 | How does the new skill reach an agent that is about to write to the owner? | By five roads: the inbox skill orders the load before the first message of a run; each of the four step commands names the skill at its start; the worker skill and the chief-of-staff skill name it, because both write to the owner; and the brief of the sub-agent that writes the guide of the result gate orders the load | agent |
 | Which behaviours of change 2 does no seam catch? | The wording of the new skill and of each pointer to it, that a session loads the skill and writes at the level it sets, that an agent answers the four tests honestly, the proposal of parts above eight slices, the one home of the question which run, and the sentence of the result gate on the verify report. Each is text that an agent follows and is not proven by a test | agent |
-
-### How does the drafter of a slice summary run?
-
-> A fresh sub-agent at the size medium, in the foreground, after the code commit and before the next slice
-
-**Why:** Writers run in the foreground (slice-build SKILL.md:12), and medium is Sonnet (MODELS.md), as the owner picked. Recommended: A fresh sub-agent at the size medium, in the foreground, after the code commit and before the next slice
-
-**Not chosen:**
-
-- In the background while the next slice starts: The session waits on writers in the foreground and may not see the drafter's result until the next slice ends
-
----
+| How does the drafter of a slice summary run? | A fresh sub-agent at the size medium, in the foreground, after the code commit and before the next slice | agent |
 
 ### What path does the summary file of a slice take, and which commit carries it?
 
@@ -1087,6 +1094,18 @@ The context tool printed this file from the log. Do not edit it: the next print 
 **Not chosen:**
 
 - A test that searches the skill files for the new sentences: The spec of the repo bans a word test
+
+---
+
+### How does the drafter of a slice summary run?
+
+> A fresh sub-agent at the size medium, in the foreground, after the code commit and before the next slice
+
+**Why:** Writers run in the foreground (skills/slice-build/SKILL.md:12 at aee3266, Start each writer in the foreground), and medium is Sonnet (skills/grilling/MODELS.md), as the owner picked. This record replaces the first one only to name the commit of the line it cites (verify finding F92).
+
+**Not chosen:**
+
+- In the background while the next slice starts: The session waits on writers in the foreground and may not see the drafter's result until the next slice ends
 
 ## Program design
 

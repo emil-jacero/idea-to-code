@@ -97,8 +97,8 @@ past twelve steps is folded, each fold only while the list still passes twelve: 
 `Verify and ship`; each run of two or more done slices in a row into one step `Build: S<first> to
 S<last>`, with the progress line `S<n> of <total> done · <done>/<all> tasks` in the note of the last such
 step; the open slices furthest ahead into one last step of that form. The slice in work and the open slice
-right after it keep a step of their own, and a list that still passes twelve after the three folds is built
-as it is. With no change folder, or a file of it that does not parse, the list holds the steps of the phases
+right after it keep a step of their own, and a list that still passes twelve after the five folds (the two
+folds of the parts, then these three) is built as it is. With no change folder, or a file of it that does not parse, the list holds the steps of the phases
 alone. In a run cut into parts (a `part` event in the log) the list holds one step `Part <n>: <name of the
 change>`, `done`, for each part that ended (an `ended` event of `ship` after the first `part` event), then
 the steps above for the part in work, from the records after the newest such `ended` event, then one step
