@@ -88,6 +88,46 @@ passes:
   - checked by the mechanical sub-agent, no finding
   - checked by the mechanical sub-agent, no finding
   - checked by the mechanical sub-agent, no finding
+- number: 3
+  kind: full
+  base: main
+  rules: openspec/verify.md
+  from: 6285c65fd65857942221069857f51e050231e7f2
+  to: 3e4cd2bcf9cdf925e260c773bbe3bc2914db4f2a
+  at: '2026-12-20T20:30:04Z'
+  ran:
+  - verify_rules
+  - decisions
+  - unasked
+  - openspec
+  - smell
+  - docs
+  - code_review
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - 'openspec/verify.md is the unedited template: no active check or repo rule; its
+    commented-out user-story check is already logged as D354'
+  - all 11 decisions held by the code at 3e4cd2bc; no Changed in the build entries
+  - each behaviour of the diff maps to a requirement, scenario or task of context-send
+    or plannotator-inbox
+  - 6/6 tasks done; 3 requirements (1 modified, 2 added), 9 scenarios mapped to code
+    and tests; Design Adherence not applicable in practice (no design.md, a small
+    change); no critical or warning issue
+  - the leads F2, F3, F4, F5, F14 and F15 of passes 1 and 2 still stand unchanged
+    and were not recorded again; fix round 2 touched docs only
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - 'findings: the change plannotator-0-29-47 holds no design (exit 2, no design.md,
+    no ## Docs section)'
+  - 'findings: the change plannotator-0-29-47 holds no design (exit 2, no design.md,
+    no ## Docs section)'
 findings:
 - id: F1
   pass: 1
@@ -221,7 +261,7 @@ findings:
   kind: finding
   cites: 'AGENTS.md ## Text rules, Mentions: no at sign before a word; glue the at
     sign to a word or drop it'
-  why: The text writes `@revision` with the at sign before a word and glued to none,
+  why: The text writes the revision ref that starts with an at sign with the at sign before a word and glued to none,
     which the Mentions rule forbids.
   where: openspec/changes/plannotator-0-29-47/decisions.md:68
   introduced_by: 4e6ca958
@@ -377,4 +417,53 @@ findings:
   type: docs
   route: fix
   outcome: fixed
+  debt: null
+- id: F20
+  pass: 3
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code and Shotgun Surgery (Comments): the whole fallback
+    rule ("validation_error, or invalid_arguments and a message that holds steps:
+    ... invalid_supersedes ... one line on standard error for each fallback ... A
+    refusal with another code is not sent again") is written out in full in the module
+    docstring (lines 82-89) and again in the _send docstring (lines 410-419), so each
+    fix (7d010e5c, f8db9c76, 4b9b311c) had to reword both; the module docstring could
+    point to _send, or _send keep only what its code does not say.'
+  where: skills/context/context-send.py:410
+  introduced_by: f8db9c76
+  type: code
+  route: null
+  outcome: null
+  debt: D358
+- id: F21
+  pass: 3
+  check: docs
+  kind: finding
+  cites: 'skills/context/context-send.py _send: after the list fallback, a refusal
+    with invalid_supersedes sends the message again with no supersedes (commit f8db9c76);
+    skills/context/REFERENCE.md:1284 says only a say with supersedes goes on'
+  why: The checklist rule still says that when Plannotator refuses the send with no
+    checklist too, the send has failed, but a say with supersedes whose second refusal
+    is invalid_supersedes now goes a third time and counts as sent; REFERENCE.md,
+    README.md and context-system.md name that exception and the inbox skill does not.
+  where: skills/inbox/SKILL.md:122
+  introduced_by: f8db9c76
+  type: docs
+  route: docs
+  outcome: null
+  debt: null
+- id: F22
+  pass: 3
+  check: code_review
+  kind: finding
+  cites: 'AGENTS.md ## Text rules, Mentions: no at sign before a word, code spans
+    included; glue it to a word or drop it'
+  why: The why text of record F9 still writes the revision ref that starts with an at sign, an at sign before a word
+    and glued to none, which fd8fea75 (the fix of F19) left in place.
+  where: openspec/changes/plannotator-0-29-47/findings.yaml:224
+  introduced_by: 98852b21
+  type: docs
+  route: fix
+  outcome: null
   debt: null
