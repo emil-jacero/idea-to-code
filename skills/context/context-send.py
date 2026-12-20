@@ -67,7 +67,7 @@ error and writes nothing; a run with no `started` event exits 1. At a stage that
 Build; Mechanical checks in Verify; Final review in Ship) it then sends one opener to the thread of the
 run: a Mermaid diagram of the stages of the phase in order, the stages before the named one marked as done
 and the named one as current; at Architecture design, Program design and Slices and tests then the list of what
-the level before settled since the newest `stage` record `Intake` (the heading `### Settled at <level before>` and one
+the level before settled since the newest `stage` record `Intake` of the Idea phase (the heading `### Settled at <level before>` and one
 line for each decision and each answered question of its scope, or the sentence that nothing new was settled, or past
 twelve lines the count with the list in `openers/<stage name in kebab form>.md` under the run folder, attached) and
 the fixed sentence of the level; then the text of `--file` when given. An opener stops nothing. At any other
@@ -77,7 +77,7 @@ replaces the checklist of the thread with the list that the command builds, with
 message; a refused or failed update writes one line on standard error and the call still exits 0. It prints `stage <message id> <record id>`, or `stage <record id>` where
 nothing was sent. With `global.plannotator` off it prints one line of the stage names with the current one
 in square brackets, at a design level that lists then the same list or sentence, the fixed sentence and the text of
-`--file` (and the path of the file of a long list), then its line `stage <record id>`; with `--print` or in a shell that names no session it
+`--file` (the whole list, whatever its length, and no file), then its line `stage <record id>`; with `--print` or in a shell that names no session it
 prints the body of the message, then its line `stage <record id>`; a stage with no opener prints its line
 alone. A run with no thread and the switch on is
 refused with exit 1 after the record is written; a send that failed exits 1 with the record kept, its cause on standard error and
@@ -511,24 +511,30 @@ def _code_of(why):
 
 def _cards(records):
     """What the log says of the cards of the questions: `{question id: (card, withdrawn, settled)}` for each
-    question with a card of the thread, the `ref` `<message id>/<key>` of its newest `status` `sent`. `withdrawn`
+    question with a card of the thread of the run (the newest thread that an `event` of the kind `thread` names; a
+    card that was sent while an older thread was linked is no card of it), the `ref` `<message id>/<key>` of its
+    newest `status` `sent`. `withdrawn`
     is true when a `status` `withdrawn` names the question; `settled` is true when the question was dropped
     (a `status` `dropped`) or its newest `answer` came from outside the Inbox (a source that does not start with
     `inbox:`)."""
     cards, withdrawn, dropped, answered = {}, set(), set(), {}
+    current = None  # the thread that was linked when a card was sent
     for record in records:
         kind, body = record.get("type"), context_core.body_of(record)
+        if kind == "event" and body.get("kind") == "thread" and body.get("thread"):
+            current = body["thread"]
         for target in record.get("about") or []:
             if kind == "status" and body.get("state") == "sent" and "/" in str(body.get("ref") or ""):
-                cards[target] = body["ref"]
+                cards[target] = (body["ref"], current)
             elif kind == "status" and body.get("state") == "withdrawn":
                 withdrawn.add(target)
             elif kind == "status" and body.get("state") == "dropped":
                 dropped.add(target)
             elif kind == "answer":
                 answered[target] = str(record.get("source") or "")
+    thread = _thread_of(records)
     return {q: (card, q in withdrawn, q in dropped or (q in answered and not answered[q].startswith("inbox:")))
-            for q, card in cards.items()}
+            for q, (card, sent_in) in cards.items() if sent_in == thread}
 
 
 def _due(records, skip=()):
@@ -814,14 +820,15 @@ def _line_of(record, ask, given):
 
 
 def _settled_lines(records, scope):
-    """The lines of what the level of `scope` settled since the newest `stage` record `Intake` (the start of the
-    log with none), in the order of the log: one for each decision of the scope that no later record replaced,
+    """The lines of what the level of `scope` settled since the newest `stage` record `Intake` of the Idea phase (the
+    start of the log with none), in the order of the log: one for each decision of the scope that no later record replaced,
     and one for each question of the scope that no later record replaced and that was answered since, at the
     place of its newest answer."""
     replaced = context_core.replay(records).replaced_by
     start = 0
     for number, record in enumerate(records):
-        if record.get("type") == "stage" and context_core.body_of(record).get("name") == "Intake":
+        if record.get("type") == "stage" and record.get("phase") == "idea" \
+                and context_core.body_of(record).get("name") == "Intake":
             start = number
     questions = {r.get("id"): r for r in records if r.get("type") == "question"}
     placed = []
@@ -847,17 +854,18 @@ def _settled_lines(records, scope):
     return [line for _, line in sorted(placed)]
 
 
-def _settled(run, records, name):
+def _settled(run, records, name, sent=True):
     """What the opener of a design level holds after the diagram, as `(text, path)`: the heading and the lines
     of what the level before settled, else the sentence that nothing new was settled, else (past twelve lines)
     the sentence of the count, with the lines written to `openers/<stage name in kebab form>.md` under the run
-    folder, `path` being that file; then the fixed sentence on what the level settles."""
+    folder, `path` being that file; then the fixed sentence on what the level settles. Where no message goes out
+    (`sent` false) the heading and every line stand in place of the sentence of the count, and no file is written."""
     before, scope, sentence = SETTLED[name]
     lines = _settled_lines(records, scope)
     heading, path = "### Settled at %s" % before, None
     if not lines:
         text = "Nothing new was settled at %s." % before
-    elif len(lines) <= LIMIT_OF_LINES:
+    elif len(lines) <= LIMIT_OF_LINES or not sent:
         text = "\n".join([heading, ""] + lines)
     else:
         path = os.path.join(os.path.abspath(run), "openers", name.lower().replace(" ", "-") + ".md")
@@ -906,17 +914,16 @@ def stage(args):
             _update_steps(_program(), run, thread)
         print(line)
         return 0
-    settled, path = _settled(run, context_core.read(run)[0], args.name) if args.name in SETTLED and \
+    prints = args.print or not os.environ.get("CLAUDE_CODE_SESSION_ID")
+    sent = context_key.plannotator_on(os.getcwd()) and not prints
+    settled, path = _settled(run, context_core.read(run)[0], args.name, sent) if args.name in SETTLED and \
         phase == "idea" else ("", None)
     parts = [_diagram(stages, args.name)] + [p for p in (settled, words.strip()) if p]
     text = "\n\n".join(parts)
-    prints = args.print or not os.environ.get("CLAUDE_CODE_SESSION_ID")
     if not context_key.plannotator_on(os.getcwd()):
         print(_chat_line(stages, args.name))
         if settled:
             print("\n" + "\n\n".join(p for p in (settled, words.strip()) if p))
-            if path:
-                print(path)
         print(line)
         return 0
     if prints:

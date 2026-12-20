@@ -27,7 +27,7 @@ No config key sets a level: the phase sets it.
 | Phase | Level |
 | --- | --- |
 | Idea | Explain each term and each reason as to a junior developer, as verify does. |
-| Build | Stay quiet and let the agents work: a short message at the tests commit and at the code commit of a slice, and the checklist. |
+| Build | Stay quiet and let the agents work: the checklist shows the progress, and the thread gets no message at a tests commit or a code commit, only the summaries of a build. |
 | Verify | Explain each term and each reason as to a junior developer, with context and a diagram for a question the owner must decide. |
 | Ship | Explain each gate as verify does. |
 

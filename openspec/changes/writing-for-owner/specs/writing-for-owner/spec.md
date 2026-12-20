@@ -49,6 +49,13 @@ The file `MESSAGES.md` of the skill SHALL hold one form for each kind of message
 - **WHEN** a session writes a message that reports a result and asks nothing
 - **THEN** by the form of the file its first line says what the message is and that nothing is asked
 
+### Requirement: The documents of a guided review come as attached files
+The skill SHALL say that a document with a diagram that the owner must read beside a guided review goes to the thread as an attached file, with a labelled link for each file, at every review and at a fix review too, because the read mode of a guided review draws no Mermaid diagram.
+
+#### Scenario: A review of a plan with a design
+- **WHEN** a session sends the owner a guided review of a plan whose `design.md` holds a Mermaid diagram
+- **THEN** by the rule of the skill the thread holds a message with `design.md` attached as a file and a link to it, beside the review
+
 ### Requirement: The skill holds the length of a message
 The skill SHALL hold the length of a message: a message outside a round stays near 300 words, each part of a question has a limit of its own, and a longer explanation goes into an attached file that the message names.
 

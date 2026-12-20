@@ -18,7 +18,7 @@ Answer each test honestly, as the owner would. Give four no's only for a questio
 
 ## The background
 
-The owner has not seen your plan, reports or records. The background of every question reads in plain English for that reader.
+The owner has not seen your plan, reports or records. The background of every question is one to three sentences in plain English for that reader.
 
 - Describe a decision, a review, a task or a change in words. Never name it by an id.
 - Name a file, a field or a command only when the owner will touch it.

@@ -45,6 +45,13 @@
 - **WHEN** `context-record check` runs on a log whose questions were written before the change and hold no answer of a test
 - **THEN** the check names no fault for those questions, and the replay lists them as it did before
 
+### Requirement: Only the two commands require the four tests
+The four tests of a question SHALL be required of a question that `context-record add question` or `context-send ask` writes, at the newest version of the type of a question. A program that appends a question through the core at an older version of that type, such as the converter of an old ledger or a test fixture, SHALL write it with no answer of a test, and `context-record check` SHALL name no fault for it.
+
+#### Scenario: The converter writes a question of an old ledger
+- **WHEN** the converter turns an old ledger with an open question into a log
+- **THEN** the log holds the question with no answer of a test, and `context-record check` exits 0 on that log
+
 ## MODIFIED Requirements
 
 ### Requirement: A question and a decision carry groups of choices
