@@ -14,7 +14,7 @@ list, so the list below skips some:
      three files that the reference documents link to (LINK_TARGETS); each of the three is
      linked from at least one document of docs/reference/
   9  the layout and the leak grep: no `PLUGIN.md`, no `commands/` folder, `profiles/` holds
-     only `TEMPLATE.md`, `skills/` holds exactly the twenty-four skill folders; the generic
+     only `TEMPLATE.md`, `skills/` holds exactly the twenty-five skill folders; the generic
      leak patterns (a local path, an email address) and the private words, with an allow
      list of hits that were read (the address of the attribution line,
      `noreply@anthropic.com`, is no leak)
@@ -106,6 +106,7 @@ PRIVATE = HERE / "private-words.txt"
 SKILLS = [
     "chief-of-staff", "code-review", "codebase-design", "commit", "debt", "diagnosing-bugs", "domain-modeling",
     "grilling", "inbox", "library-check", "owner-gate", "pr", "prototype", "research", "slice-build", "tdd", "tracking", "worker",
+    "writing-for-owner",
 ]
 
 # The four step commands. Each one is a skill folder whose `name:` is the folder name. The folder

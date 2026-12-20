@@ -21,10 +21,10 @@
 
 ## 3. The new skill in the list of skills
 
-- [ ] 3.1 Add tests in `maintainer/test_tree_check_ship.py` for the scenarios The repo tree as it stands, and A tree without the folder of the new skill
-- [ ] 3.2 Add `writing-for-owner` to the list of skill folders of `maintainer/check_tree.py`, so that the check holds twenty-five folders
-- [ ] 3.3 Load the `writing-for-agents` skill, then add `skills/writing-for-owner/SKILL.md` with its frontmatter and an opening that says what the skill is for
-- [ ] 3.4 Set the counts right in `README.md`, `skills/CREDITS.md`, `docs/reference/setup.md`, `.claude-plugin/plugin.json` and `.antigravity-plugin/plugin.json`: eighteen method skills, with the new skill in the table of the method skills and in the list of the local skills
+- [x] 3.1 Add tests in `maintainer/test_tree_check_ship.py` for the scenarios The repo tree as it stands, and A tree without the folder of the new skill
+- [x] 3.2 Add `writing-for-owner` to the list of skill folders of `maintainer/check_tree.py`, so that the check holds twenty-five folders
+- [x] 3.3 Load the `writing-for-agents` skill, then add `skills/writing-for-owner/SKILL.md` with its frontmatter and an opening that says what the skill is for
+- [x] 3.4 Set the counts right in `README.md`, `skills/CREDITS.md`, `docs/reference/setup.md`, `.claude-plugin/plugin.json` and `.antigravity-plugin/plugin.json`: eighteen method skills, with the new skill in the table of the method skills and in the list of the local skills
 
 ## 4. The text of the skill on writing for the owner
 
