@@ -227,3 +227,29 @@ Leads: 17 of pass 1 (F15 to F21, F23 to F32), each with its debt entry and a lea
 
 Project rules: i2c.yaml repo.rules (commit titles only, a scope always), AGENTS.md ## Text rules.
 Check command: `python3 -I -B maintainer/check_tree.py`, 11 checks, 0 failed.
+
+### Round 2 (after verify pass 2)
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| F43, F59 the form of an answer sent every answer to the thread | Fix | fixed (`974883d5`) |
+| F60 the Build row gave the summary of a slice no moment | Fix | fixed (`974883d5`) |
+| F72 the rule of the documents beside a guided review was weaker than its requirement | Fix | fixed (`974883d5`) |
+| F61 to F66 the word part with two meanings | Owner: two named terms, Part of a run and Part of a question; then Fix (skill text) and Docs (glossary and reference) | fixed (`974883d5`, `f2b6741f`); F66 left as it is in the code, clear in its own sentence |
+| F67, F68 the ids that a send prints | Docs | fixed (`f2b6741f`) |
+| F69 the card of the thread | Docs | fixed (`f2b6741f`) |
+| F70 the start of the settled list | Docs | fixed (`f2b6741f`) |
+| F71 the print of the cards | Docs | fixed (`f2b6741f`) |
+| F73, F74, F75, F76 the version of a record and the keys of a type file | Docs | fixed (`f2b6741f`) |
+| F77 the grilling row of the credits | Docs | fixed (`f2b6741f`) |
+
+Commits of the round: `974883d5` fix(skills): answer where asked and name the part of a question (with `decisions.md` printed again for the owner's answer); `f2b6741f` docs(glossary): split part and correct the reference of the sends. No tests commit: no finding took the route Test first.
+
+Questions to the owner: one, on the word part; answered with the recommendation.
+
+The first run of the test command of pass 2 failed once on a copy of the tree, because a reader wrote `findings.yaml` while the suite ran; the run again with the tree quiet passed (64 passed).
+
+Leads: 21 of pass 2, each with its debt entry and a lead note in the log. The smell check recorded the smells of pass 1 again, so D318 to D338 (but D330) repeat entries of pass 1; one item outside the change (F58).
+
+Project rules: i2c.yaml repo.rules (commit titles only, a scope always), AGENTS.md ## Text rules.
+Check command: `python3 -I -B maintainer/check_tree.py`, 11 checks, 0 failed.
