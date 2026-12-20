@@ -87,3 +87,35 @@ None.
 Project rules: i2c.yaml repo.rules.release (no `repo.rules.commit`), AGENTS.md ## Text rules
 
 Check command: python3 -I -B maintainer/check_tree.py, passed (11 checks, 0 failed) Last run after the docs commit: test command 64 of 64, check command 11 checks, 0 failed.
+
+## Fix round
+
+### Round 1, after pass 1
+
+| Finding | Check | Route | Outcome |
+| --- | --- | --- | --- |
+| F1: the list refusal matched the bare word `steps`, not the field `steps:` | decisions | test first | fixed |
+| F6: the `say` paragraph named the error of the second call | docs | docs | fixed |
+| F7: three docs said a refused second send always fails | docs | docs | fixed |
+| F9: a bare `@` in `decisions.md` | code_review | fix | fixed |
+| F10: a file-and-line reference with no commit in the evidence | code_review | fix | fixed |
+| F11: a second such reference | code_review | fix | fixed |
+| F12: the proposal had no user stories | code_review | fix | fixed |
+
+Commits of the round:
+
+- `3568d647` test(context): count only the steps field as a refused list (trailer `Tests-For: verify`). Red check, by hand, by class: the new test fails on its assertion (two calls where one is wanted).
+- `4b9b311c` fix(context): count only the steps field as a refused list. Also carries the user stories (F12), the commit beside each reference of the evidence (F10, F11) and `decisions.md` printed again (F9: the decision record that held the bare `@` is replaced by one in plain words, with the same pick and doubt). The test lock held against `3568d647`; the whole suite passed (64 of 64).
+- `8adbbc6d` docs(context): say a refused send can take a third call, in `skills/context/REFERENCE.md`, `docs/reference/README.md`, `docs/design/context-system.md` and `skills/inbox/SKILL.md`.
+
+The code writer first left the module docstring of `context-send.py` with the old wording; the session sent it back once, and the same writer corrected it.
+
+No question went to the owner in this round. No disputed test, no bug left.
+
+Leads, not fixed: F2 (D349), F3 (D350), F4 (D351), F5 (D352). Outside the change: F8 (D353).
+
+The session dropped one proposal of the capture hook that repeated the verdict of the plan gate.
+
+Project rules: i2c.yaml repo.rules.release (no `repo.rules.commit`), AGENTS.md ## Text rules
+
+Check command: python3 -I -B maintainer/check_tree.py, passed (11 checks, 0 failed)

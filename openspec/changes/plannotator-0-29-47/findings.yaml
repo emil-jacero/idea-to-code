@@ -1,0 +1,224 @@
+passes:
+- number: 1
+  kind: full
+  base: main
+  rules: openspec/verify.md
+  from: 6285c65fd65857942221069857f51e050231e7f2
+  to: 867e7f6c3f010b7703e5324316ff0e8bcf90cd7f
+  at: '2026-12-20T19:17:05Z'
+  ran:
+  - verify_rules
+  - unasked
+  - openspec
+  - decisions
+  - smell
+  - docs
+  - code_review
+  - retired_name
+  - removed_link
+  - test
+  - check
+  - test_lock
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - 'openspec/verify.md is the unedited template: no active check, no repo rule; the
+    proposal has no User stories list'
+  - each behaviour of context-send.py and the stand-in maps to a requirement of specs/context-send
+    or tasks 1.2, 2.1, 2.2; docs edits restate them
+  - 6/6 tasks; 2 MODIFIED/ADDED reqs of context-send and 1 ADDED of plannotator-inbox
+    implemented and covered; design adherence not applicable (no design.md, small
+    change)
+  - 'four leads, no CWE weakness: subprocess calls take word lists with no shell'
+  - 'docs read: REFERENCE.md, inbox SKILL.md, docs/reference/README.md, docs/design/context-system.md,
+    context-send.py docstrings, fixture header; main spec openspec/specs/context-send
+    syncs at archive'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - 'findings: the change plannotator-0-29-47 holds no design (exit 2, no design.md)'
+  - 'findings: the change plannotator-0-29-47 holds no design (exit 2, no design.md)'
+findings:
+- id: F1
+  pass: 1
+  check: decisions
+  kind: finding
+  cites: 'Program design: Where does the test of a refused list read its code? A helper
+    _list_refused(why): validation_error, or invalid_arguments whose message holds
+    steps: (agent)'
+  why: '_list_refused matches the bare word steps anywhere in the message, where the
+    Program design decision says an invalid_arguments refusal counts only when its
+    message holds steps: (the field prefix of the inbox call CLI), so other invalid_arguments
+    refusals that mention steps also get resent.'
+  where: skills/context/context-send.py:404
+  introduced_by: 7d010e5c
+  type: null
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F2
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code and Message Chains: _list_refused re-parses the failure
+    line with why.splitlines()[0].split(":", 1)[1] right after _code_of parsed the
+    same line, so the split rule lives in two places; a helper returning (code, message)
+    would hold it once, and the bare \bsteps\b search matches any message that mentions
+    the word, not only one whose field is steps.'
+  where: skills/context/context-send.py:404
+  introduced_by: 7d010e5c
+  type: code
+  route: null
+  outcome: null
+  debt: D349
+- id: F3
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: InboxCallRefusesListForItsSizeTest repeats
+    RefusedListForItsSizeTest (line 2739) line for line, setUp and both tests, with
+    only the refusal constant (INBOX_CALL_TOO_BIG vs TOO_LONG) changed; a shared base
+    or subTest over the two refusals would hold the assertions once.'
+  where: maintainer/test_context_send.py:2794
+  introduced_by: 3fe87755
+  type: test
+  route: null
+  outcome: null
+  debt: D350
+- id: F4
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Assertion Roulette and Eager Test: test_three_calls_the_last_with_neither_steps_nor_supersedes
+    makes six assertIn/assertNotIn checks on calls[0..2] with no message, so a failure
+    does not say which call or key broke, and it checks call count, each call shape,
+    body, done and exit code in one test.'
+  where: maintainer/test_context_send.py:3033
+  introduced_by: 28490c57
+  type: test
+  route: null
+  outcome: null
+  debt: D351
+- id: F5
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Conditional Test Logic and Lazy Test: test_no_call_replaces_the_ticked_card
+    loops "for call in calls[1:]" after asserting exactly two calls, so the loop runs
+    once, and its assertNotIn("supersedes", call) repeats a check of test_the_message_goes_again_with_the_same_body_and_done_and_no_supersedes;
+    only the msg_1/q-2@ check is new.'
+  where: maintainer/test_context_send.py:2954
+  introduced_by: 28490c57
+  type: test
+  route: null
+  outcome: null
+  debt: D352
+- id: F6
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/context/context-send.py _send: the loop drops steps, then supersedes,
+    and returns the error of the last call (spec scenario The list and the refs are
+    both refused: three calls)'
+  why: The say paragraph says that when the send with no supersedes is refused too,
+    the error of the second call is on standard error; when the list fallback fired
+    first, that send is the third call, and the error shown is that of the last call.
+  where: skills/context/REFERENCE.md:1286
+  introduced_by: e62d4643
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F7
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/context/context-send.py _send: after the list fallback, an invalid_supersedes
+    refusal pops supersedes and sends again'
+  why: The checklist paragraph still says that when the send with no list is refused
+    too the send has failed with the error of the second call; for a say with supersedes,
+    an invalid_supersedes on that second call now leads to a third call that can be
+    taken (exit 0); the same unqualified sentence stands in docs/reference/README.md:467-468
+    and docs/design/context-system.md:710-711.
+  where: skills/context/REFERENCE.md:1284
+  introduced_by: e62d4643
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F8
+  pass: 1
+  check: docs
+  kind: outside
+  cites: null
+  why: The comment says a list past twelve steps is refused with validation_error;
+    the evidence of this change (evidence/01-sandbox) shows the inbox call command
+    refuses it with invalid_arguments naming steps, so the comment above TOO_LONG
+    is now stale.
+  where: maintainer/test_context_send.py:2632
+  introduced_by: null
+  type: test
+  route: null
+  outcome: null
+  debt: D353
+- id: F9
+  pass: 1
+  check: code_review
+  kind: finding
+  cites: 'AGENTS.md ## Text rules, Mentions: no @ before a word; glue the @ to a word
+    or drop it'
+  why: The text writes `@revision` with the @ before a word and glued to none, which
+    the Mentions rule forbids.
+  where: openspec/changes/plannotator-0-29-47/decisions.md:68
+  introduced_by: 4e6ca958
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F10
+  pass: 1
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md ## Interfaces: a record that names a file and a line
+    also names the commit at which it was written'
+  why: The evidence names skills/inbox/SKILL.md:74 by file and line with no commit
+    at which it was read.
+  where: openspec/changes/plannotator-0-29-47/evidence/01-sandbox/findings.md:28
+  introduced_by: 4e6ca958
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F11
+  pass: 1
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md ## Interfaces: a record that names a file and a line
+    also names the commit at which it was written'
+  why: The evidence names skills/inbox/SKILL.md:122 by file and line with no commit
+    at which it was read.
+  where: openspec/changes/plannotator-0-29-47/evidence/01-sandbox/findings.md:32
+  introduced_by: 4e6ca958
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F12
+  pass: 1
+  check: code_review
+  kind: finding
+  cites: 'openspec/config.yaml rules.proposal: add a ## User stories list; only a
+    change with no user-visible behaviour has none'
+  why: The proposal has no User stories list, though the change has behaviour a caller
+    and the owner observe (a refused message now goes, with a line on standard error
+    and exit 0).
+  where: openspec/changes/plannotator-0-29-47/proposal.md:1
+  introduced_by: 4e6ca958
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
