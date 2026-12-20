@@ -2770,6 +2770,77 @@ class RefusedListForItsSizeTest(SayBase):
         self.assertRegex(lines[0].lower(), r"refus", self.done.stderr)
 
 
+# Slice S1 of plannotator-0-29-47: a list refused by the inbox call command goes again with no list.
+#
+# Expected values come from the delta spec context-send of plannotator-0-29-47 (the requirement "A refused
+# checklist never stops a message", the scenarios "The inbox call command refuses a list for its size" and
+# "A refusal of another kind"). The refusal of a 13-step list is the text that the sandbox runs printed for
+# 0.29.30 and 0.29.47 alike (evidence/01-sandbox/refusals.md).
+#
+# Assumptions of S1:
+# - The stand-in prints the refusal as `<code>: <message>`, so INBOX_CALL_TOO_BIG prints the exact line of
+#   the spec: `invalid_arguments: Input validation error: Invalid arguments for tool send_message: steps:
+#   Too big: expected array to have <=12 items`.
+# - An `invalid_arguments` whose message does not name `steps` is one that names another field of the call
+#   (`subject`) in the same form; its words are made up.
+INBOX_CALL_TOO_BIG = {"code": "invalid_arguments",
+                      "message": "Input validation error: Invalid arguments for tool send_message: steps: "
+                                 "Too big: expected array to have <=12 items"}
+INBOX_CALL_OTHER_FIELD = {"code": "invalid_arguments",
+                          "message": "Input validation error: Invalid arguments for tool send_message: subject: "
+                                     "Too big: expected string to have <=120 characters"}
+
+
+class InboxCallRefusesListForItsSizeTest(SayBase):
+    """Scenario The inbox call command refuses a list for its size: a free message, and the stand-in refuses
+    the call that holds `steps` with the `invalid_arguments` of the inbox call command, and takes the same
+    message with none."""
+
+    def setUp(self):
+        super().setUp()
+        self.say_ready()
+        self.answer({"result": result([], message=SAY_MESSAGE), "refuse_steps": INBOX_CALL_TOO_BIG})
+        self.done = self.say()
+
+    def test_a_list_refused_with_invalid_arguments_goes_again_with_no_steps(self):
+        # Scenario: The inbox call command refuses a list for its size
+        # Fails when: a message whose list the inbox call command refuses with `invalid_arguments` naming
+        # `steps` is not sent a second time with the same body and thread and no `steps`, or exits other
+        # than 0 (the fallback fires only on `validation_error`).
+        calls = [self.sent_json(c) for c in self.message_calls()]
+        self.assertEqual(len(calls), 2, self.done.stdout + self.done.stderr)
+        self.assertIn("steps", calls[0])
+        self.assertNotIn("steps", calls[1])
+        self.assertEqual((calls[1]["body"], calls[1]["reply_to"]), (NOTE, THREAD))
+        self.assertEqual(self.done.returncode, 0, self.done.stdout + self.done.stderr)
+
+    def test_a_list_refused_with_invalid_arguments_is_named_on_standard_error(self):
+        # Scenario: The inbox call command refuses a list for its size
+        # Fails when: a list refused with `invalid_arguments` naming `steps` leaves standard error with other
+        # than one line, or with a line that does not say that the checklist was refused, or the send exits
+        # other than 0.
+        self.assertEqual(self.done.returncode, 0, self.done.stdout + self.done.stderr)
+        lines = stderr_lines(self.done)
+        self.assertEqual(len(lines), 1, self.done.stderr)
+        self.assertRegex(lines[0].lower(), r"checklist", self.done.stderr)
+        self.assertRegex(lines[0].lower(), r"refus", self.done.stderr)
+
+
+class InvalidArgumentsNotNamingStepsTest(SayBase):
+    def test_invalid_arguments_that_names_no_steps_is_not_sent_again(self):
+        # Scenario: A refusal of another kind
+        # Guard: the command sends again only on `validation_error` today, so an `invalid_arguments` is not
+        # sent again; the test holds that while `invalid_arguments` naming `steps` is added.
+        # Fails when: a call with the list that Plannotator refuses with `invalid_arguments` whose message
+        # names `subject` and not `steps` is sent again with no list, though a call with no list would be
+        # taken, or the send exits other than 1.
+        self.say_ready()
+        self.answer({"result": result([], message=SAY_MESSAGE), "refuse_steps": INBOX_CALL_OTHER_FIELD})
+        done = self.say()
+        self.assertEqual(len(self.calls()), 1, self.calls())
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+
+
 class MessageRefusedWithAndWithoutTheListTest(SayBase):
     def refused_twice(self, first):
         """A free message whose call with the list Plannotator refuses with `first`, and whose call with no
