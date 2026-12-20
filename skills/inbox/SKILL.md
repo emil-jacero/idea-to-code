@@ -30,6 +30,7 @@ Load the `idea-to-code:writing-for-owner` skill before the first message of a ru
 - With the switch `on`, every question, gate and report of a run goes only to the thread of the run, also when the owner types in the chat.
 - The chat gets one line for each message that went to the thread: what went there, and the link of the thread, with no copy of the message.
 - Words that the owner types in the chat are answered in the chat, with no message to the thread for that answer. The next question of the run goes to the thread, and the chat line says so.
+- The send command withdraws the card of a question that was answered in the chat or dropped, and the card of a question that a new question replaces (with a `Replaces:` line in its block), so the session sends no message for it. A message that the session writes with `context-send say` needs no `--supersedes` for these cards.
 - A worker session is exempt from the two rules above: it answers the owner in its thread.
 - With the switch `off`, the session asks in the chat, with lettered options in the form of the `idea-to-code:grilling` skill.
 - With the switch `off`, the session sends no Inbox message and calls no Inbox tool.

@@ -44,9 +44,16 @@ it as JSON on standard input.
 
 say sends the text of the file, unchanged, as the body of one message to the thread of the run (or to
 `--reply-to`), with each `--attach` and each `--pull`. `--done <message id>/<key>` and `--supersedes <message id>/<key>`, each as
-often as needed, reach Plannotator as the lists `done` and `supersedes` of the message, in the order given;
-with neither option the message holds neither key, and only `say` takes them. It writes no record and
-carries no idempotency key, and prints one line: the word `say` and the message id. With `global.plannotator` off (a run with no thread
+often as needed, reach Plannotator as the lists `done` and `supersedes` of the message, in the order given
+(only `say` takes them); the command adds to `supersedes`, in every message it sends, the card `<message id>/<key>`
+of each question that holds a `status` `sent` with a card and no `status` `withdrawn`, and that was dropped or
+answered outside the Inbox (an `answer` whose source does not start with `inbox:`), and after a send that
+Plannotator took it writes one `status` `withdrawn` for each, with the card in `ref`. A refusal with the code
+`invalid_supersedes` sends the message again with no list, with one line on standard error and, for the cards
+the command named, a `status` `withdrawn` whose `ref` is `refused: <card>`. An item of `ask` whose `replaces`
+names a question with such a card gets the line `Replaces: <card>` in its block, and the replaced question gets
+the `status` `withdrawn` after the send. With neither list the message holds neither key. It writes no other
+record and carries no idempotency key, and prints one line: the word `say` and the message id. With `global.plannotator` off (a run with no thread
 is no refusal), with `--print`, or in a shell that names no session, it prints the text on standard output,
 calls no program and exits 0. A run with no thread and the switch on is refused with exit 1; a send that
 Plannotator refused or that could not run exits 1, with the words of the failure on standard error and
@@ -242,23 +249,18 @@ def _read_shows_files(items):
     return found, None, 0
 
 
-def _open_keys(records):
-    """The first-line keys of the open questions of the log, with the id of each."""
-    open_ids = set(context_core.replay(records).open_questions)
-    found = {}
-    for record in records:
-        if record.get("id") in open_ids:
-            key = context_core.first_line_key(context_core.body_of(record).get("ask", ""))
-            found.setdefault(key, record["id"])
-    return found
-
-
 def _problems(run, items):
     """The checks of `context-record add question` on every item, before a write: the problems, each naming
     its item, or an empty list."""
     spec = context_core.types()["question"]
     phase = context_core._newest_started_step(run)
-    taken = _open_keys(context_core.read(run)[0])
+    records = context_core.read(run)[0]
+    open_ids = set(context_core.replay(records).open_questions)
+    taken = {}  # first-line key -> the id of the open question, or the item, that holds it
+    for record in records:
+        if record.get("id") in open_ids:
+            taken.setdefault(context_core.first_line_key(context_core.body_of(record).get("ask", "")),
+                             record["id"])
     found = []
     for number, item in enumerate(items, 1):
         body = dict(item)
@@ -270,7 +272,7 @@ def _problems(run, items):
         found += ["item %d: %s" % (number, p) for p in problems]
         if isinstance(body.get("ask"), str):
             key = context_core.first_line_key(body["ask"])
-            if key in taken:
+            if key in taken and body.get("replaces") != taken[key]:
                 found.append("item %d: an open question of this run has the same first line: %s"
                              % (number, taken[key]))
             taken.setdefault(key, "item %d" % number)
@@ -285,13 +287,11 @@ def _write_question(run, item):
     refusal = context_core.widen_allowed(spec, body)
     if refusal:
         raise context_core.Refused(refusal)
-    key = context_core.first_line_key(body["ask"]) if isinstance(body.get("ask"), str) else None
     session = os.environ.get("CLAUDE_CODE_SESSION_ID")
 
     def guard(records):
-        if key is not None and key in _open_keys(records):
-            return "an open question of this run has the same first line: %s" % _open_keys(records)[key]
-        return None
+        clash = context_core.same_first_line(records, body)
+        return "an open question of this run has the same first line: %s" % clash if clash else None
 
     record = context_core.append(run, "question", body, by="agent", version=spec["version"],
                                  source="chat:%s" % session if session else SOURCE, guard=guard)
@@ -509,22 +509,99 @@ def _code_of(why):
     return first.split(":", 1)[0].strip() if ":" in first else None
 
 
-def _send(command, message, run):
+def _cards(records):
+    """What the log says of the cards of the questions: `{question id: (card, withdrawn, settled)}` for each
+    question with a card of the thread, the `ref` `<message id>/<key>` of its newest `status` `sent`. `withdrawn`
+    is true when a `status` `withdrawn` names the question; `settled` is true when the question was dropped
+    (a `status` `dropped`) or its newest `answer` came from outside the Inbox (a source that does not start with
+    `inbox:`)."""
+    cards, withdrawn, dropped, answered = {}, set(), set(), {}
+    for record in records:
+        kind, body = record.get("type"), context_core.body_of(record)
+        for target in record.get("about") or []:
+            if kind == "status" and body.get("state") == "sent" and "/" in str(body.get("ref") or ""):
+                cards[target] = body["ref"]
+            elif kind == "status" and body.get("state") == "withdrawn":
+                withdrawn.add(target)
+            elif kind == "status" and body.get("state") == "dropped":
+                dropped.add(target)
+            elif kind == "answer":
+                answered[target] = str(record.get("source") or "")
+    return {q: (card, q in withdrawn, q in dropped or (q in answered and not answered[q].startswith("inbox:")))
+            for q, card in cards.items()}
+
+
+def _due(records, skip=()):
+    """The `(question id, card)` of each question that was settled outside the Inbox or dropped, that holds a card
+    of the thread and no `status` `withdrawn`, in log order, but for the ids in `skip`."""
+    held = _cards(records)
+    order = [r["id"] for r in records if r.get("type") == "question" and r.get("id") in held]
+    return [(q, held[q][0]) for q in order if held[q][2] and not held[q][1] and q not in skip]
+
+
+def _replaced_cards(records, waiting):
+    """The question that each waiting question replaces, `{question id: (replaced question id, card)}`, for a
+    replaced question that holds a card of the thread and no `status` `withdrawn`."""
+    held = _cards(records)
+    found = {}
+    for question in waiting:
+        target = context_core.body_of(question).get("replaces")
+        if target in held and not held[target][1]:
+            found[question["id"]] = (target, held[target][0])
+    return found
+
+
+def _withdraw(run, pairs, ref=None):
+    """Write one `status` `withdrawn` for each `(question id, card)`, with the card in `ref` (`refused: <card>` when
+    `ref` says so), once for a question that holds one."""
+    seen = {q for q, (_, gone, _) in _cards(context_core.read(run)[0]).items() if gone}
+    for question, card in pairs:
+        if question in seen:
+            continue
+        seen.add(question)
+        context_core.append(run, "status", {"state": "withdrawn", "ref": ref % card if ref else card}, by="tool",
+                            source=SOURCE, about=[question])
+
+
+def _send(command, message, run, replaced=()):
     """Run the program with `inbox call --session <session> send_message -` and the message, with the
-    checklist of the run as its list `steps`, on standard input. The checklist never stops a message: when
-    Plannotator refuses the message with the code `validation_error`, the message goes again with no list;
-    when that send is taken, one line on standard error says that the checklist was refused and the message
-    counts as sent; when it is refused too, the send has failed with the error of the second call. A refusal
-    with another code is not sent again. Returns `(result, None)` or `(None, why)`."""
-    message = dict(message, steps=_checklist(run, context_core.read(run)[0]))
+    checklist of the run as its list `steps` and the cards that the command withdraws in its list `supersedes`
+    (after the ids of the caller), on standard input. The checklist never stops a message: when Plannotator
+    refuses the message with the code `validation_error`, the message goes again with no list; the list
+    `supersedes` never stops it either: when Plannotator refuses it with `invalid_supersedes`, the message goes
+    again with no list. When the send that follows is taken, one line on standard error says what was refused and
+    the message counts as sent; when it is refused too, the send has failed with the error of the second call.
+    A refusal with another code is not sent again. After a send that was taken the command writes a `status`
+    `withdrawn` for each card it named (`refused: <card>` in `ref` when the list was refused) and for each pair
+    `(question id, card)` of `replaced`, the questions whose cards the blocks of the message name in `Replaces:`.
+    Returns `(result, None)` or `(None, why)`."""
+    records = context_core.read(run)[0]
+    due = _due(records, skip={q for q, _ in replaced})
+    asked = list(message.get("supersedes") or [])
+    named = asked + [card for _, card in due if card not in asked]
+    message = dict(message, steps=_checklist(run, records))
+    if named:
+        message["supersedes"] = named
+    notes = []
     result, why = _call(command, "send_message", message)
-    if why and _code_of(why) == "validation_error":
-        refusal = why.splitlines()[0]
-        message.pop("steps")
+    for _ in range(2):
+        code = _code_of(why) if why else None
+        if code == "validation_error" and "steps" in message:
+            notes.append("the checklist was refused by Plannotator (%s); the message goes with no checklist"
+                         % why.splitlines()[0])
+            message.pop("steps")
+        elif code == "invalid_supersedes" and "supersedes" in message:
+            notes.append("the withdrawal of the cards was refused by Plannotator (%s); the message goes with no "
+                         "list of withdrawn cards" % why.splitlines()[0])
+            message.pop("supersedes")
+        else:
+            break
         result, why = _call(command, "send_message", message)
-        if not why:
-            print("the checklist was refused by Plannotator (%s); the message goes with no checklist"
-                  % refusal, file=sys.stderr)
+    if not why:
+        for note in notes:
+            print(note, file=sys.stderr)
+        _withdraw(run, due, None if "supersedes" in message or not named else "refused: %s")
+        _withdraw(run, list(replaced))
     return result, why
 
 
@@ -623,7 +700,8 @@ def ask(args):
     waiting = context_cards.unsent_questions(records)
     if not waiting:
         return 0
-    cards = context_cards.render_round(waiting)
+    replaced = _replaced_cards(records, waiting)
+    cards = context_cards.render_round(waiting, replaced={q: card for q, (_, card) in replaced.items()})
     chat = context_cards.render_round(waiting, chat=True)
     body = "%s\n\n%s" % (intro, cards) if intro else cards
     key = context_cards.round_key(waiting)
@@ -642,7 +720,7 @@ def ask(args):
         message["attachments"] = list(args.attach)
     if args.pull:
         message["pulls"] = list(args.pull)
-    result, why = _send(_program(), message, run)
+    result, why = _send(_program(), message, run, list(replaced.values()))
     if why:
         print(why, file=sys.stderr)
         sys.stdout.write("%s\n\n%s" % (intro, chat) if intro else chat)

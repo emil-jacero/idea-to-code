@@ -84,8 +84,8 @@ fields:
   predicted:
     type: string
     not_when: {kind: multi}
-states: [sent, dropped, kept]
+states: [sent, dropped, kept, withdrawn]
 replace_field: replaces
 replay:
-  - {rule: open, list: open_questions, until: [answer], states: [dropped], replaced: true}
+  - {rule: open, list: open_questions, until: [answer], states: [dropped, withdrawn], replaced: true}
   - {rule: lacks, list: needs_why, of: answer, by: owner, field: choice, differs_from: recommended, lacks: [why, note]}

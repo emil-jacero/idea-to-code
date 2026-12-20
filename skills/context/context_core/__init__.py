@@ -754,6 +754,20 @@ def first_line_key(ask):
     return " ".join(text.lower().split()).rstrip(" ?!.:;,")
 
 
+def same_first_line(records, body):
+    """The id of the open question of `records` whose first line equals that of the question `body`, unless
+    `body` replaces that question (its field `replaces` names it); else None."""
+    if not isinstance(body.get("ask"), str):
+        return None
+    key = first_line_key(body["ask"])
+    open_ids = set(replay(records).open_questions)
+    for record in records:
+        if (record.get("id") in open_ids and record.get("id") != body.get("replaces")
+                and first_line_key(body_of(record).get("ask", "")) == key):
+            return record["id"]
+    return None
+
+
 # The six choices of a batch card, in the order of the spec (A batch card holds the six choices), each with the
 # `output` that a keep of it gives on the `confirm`; `drop` gives none. `context-print batch` prints the card and
 # `context-inbox` reads its answer, so both take the card from here.

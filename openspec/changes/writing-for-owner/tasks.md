@@ -54,13 +54,13 @@
 
 ## 7. The cards that the command withdraws
 
-- [ ] 7.1 Add tests in `maintainer/test_context_send.py` for the scenarios A question answered in the chat, A dropped question, The ids of the caller go with the list, A printed message withdraws nothing, A card is withdrawn only once, An answer that came from the Inbox withdraws nothing, Plannotator refuses the list of withdrawn cards, and The block of a replacing question
-- [ ] 7.2 Add a test in `maintainer/test_context_record.py` for the scenario A question that replaces an open one keeps its first line
-- [ ] 7.3 Add the state `withdrawn` to the type file of the question, and let the first-line check pass a question that replaces the open question with that first line
-- [ ] 7.4 Name in the list `supersedes` of each message the card of each question that was settled outside the Inbox or dropped and holds no `withdrawn` status, and write that status after a send that Plannotator took
-- [ ] 7.5 Write the line `Replaces: <message id>/<key>` into the block of a question that replaces a question with a card, and write the `withdrawn` status of the replaced question after the send
-- [ ] 7.6 Send a message again with no list when Plannotator refuses it with `invalid_supersedes`, with one line on standard error and a `withdrawn` status that says the withdrawal was refused
-- [ ] 7.7 Load the `writing-for-agents` skill, then say in `skills/inbox/SKILL.md` that the send command withdraws the card of a question that was answered in the chat and of a replaced question, so that a session sends no message for it; describe the state and the list in `skills/context/REFERENCE.md`
+- [x] 7.1 Add tests in `maintainer/test_context_send.py` for the scenarios A question answered in the chat, A dropped question, The ids of the caller go with the list, A printed message withdraws nothing, A card is withdrawn only once, An answer that came from the Inbox withdraws nothing, Plannotator refuses the list of withdrawn cards, and The block of a replacing question
+- [x] 7.2 Add a test in `maintainer/test_context_record.py` for the scenario A question that replaces an open one keeps its first line
+- [x] 7.3 Add the state `withdrawn` to the type file of the question, and let the first-line check pass a question that replaces the open question with that first line
+- [x] 7.4 Name in the list `supersedes` of each message the card of each question that was settled outside the Inbox or dropped and holds no `withdrawn` status, and write that status after a send that Plannotator took
+- [x] 7.5 Write the line `Replaces: <message id>/<key>` into the block of a question that replaces a question with a card, and write the `withdrawn` status of the replaced question after the send
+- [x] 7.6 Send a message again with no list when Plannotator refuses it with `invalid_supersedes`, with one line on standard error and a `withdrawn` status that says the withdrawal was refused
+- [x] 7.7 Load the `writing-for-agents` skill, then say in `skills/inbox/SKILL.md` that the send command withdraws the card of a question that was answered in the chat and of a replaced question, so that a session sends no message for it; describe the state and the list in `skills/context/REFERENCE.md`
 
 ## 8. Three rules in words
 

@@ -65,7 +65,8 @@ with its fence and no path; a file with no block or two exits 1, a path that nam
 part of `weight`) and `--leads <text>` after a `--choice` (the part of `fork`, on each choice). `fork` is yes only on a
 question of one pick: the kinds `multi` and `text` are refused for it.
 
-A question whose normalized first line equals that of an open question of the run is refused.
+A question whose normalized first line equals that of an open question of the run is refused, unless it replaces
+that question (`--replaces <id>`).
 Prints the new id. Exit 0 done, 1 refused, 2 a wrong call or a missing folder.
 """
 import json
@@ -212,15 +213,9 @@ def add(argv):
     by = by or "agent"
     guard = None
     if type_name == "question" and isinstance(body.get("ask"), str):
-        key = context_core.first_line_key(body["ask"])
-
         def guard(records):
-            open_ids = set(context_core.replay(records).open_questions)
-            for record in records:
-                if record.get("id") in open_ids and context_core.first_line_key(
-                        context_core.body_of(record).get("ask", "")) == key:
-                    return "an open question of this run has the same first line: %s" % record["id"]
-            return None
+            clash = context_core.same_first_line(records, body)
+            return "an open question of this run has the same first line: %s" % clash if clash else None
     if by == "owner" and "quote" in fields and not body.get("quote"):
         print("a record by owner needs a quote: give --quote", file=sys.stderr)
         return 1
