@@ -430,7 +430,7 @@ into a log once, by `context-convert` ([`SKILL.md`](../../skills/context/SKILL.m
   opener. `--slice S<n>` (the letter S and a whole number from 1) writes the slice into the record.
   `--file <text file>` adds a text to the opener.
 - **`say`** sends the text of `--file <text file>`, unchanged, as one message. It writes no record
-  and sets no idempotency key. `--done <message id>/<key>` and `--supersedes <message id>/<key>`,
+  but the status `withdrawn` of each card that it named, and sets no idempotency key. `--done <message id>/<key>` and `--supersedes <message id>/<key>`,
   each as often as needed, reach Plannotator as the lists `done` and `supersedes` of the message:
   a session closes the open item of a gate, and withdraws an open question, with such a message (the command withdraws the card of a question that was settled outside the Inbox on its own, as [The checklist of the thread](#the-checklist-of-the-thread) says).
   A report of verify goes the same way, as a file attached to a message of `say`, to the thread of
@@ -474,10 +474,10 @@ before>`, one line for each decision and each answered question of the scope of 
 `(the agent)` for a decision or an answer of the agent. A line holds at most 160 characters of the
 pick or the answer, the picks of a card are joined with `; `, and a record that a later record
 replaced has no line. A level that settled nothing new has the sentence that nothing new was settled
-in place of the list. A list past twelve lines goes into the file `openers/<stage name>.md` under the
-run folder, which the message attaches, and the body holds the count. One fixed sentence on what the
-level settles follows, then the text of `--file`. With Plannotator off the command prints the same
-list or sentence, the fixed sentence and the text of `--file` under the line of the stage names. The
+in place of the list. A list past twelve lines goes into the file `openers/<stage name in kebab form>.md` (such as
+`openers/architecture-design.md`) under the run folder, which the message attaches, and the body holds the count. One fixed sentence on what the
+level settles follows, then the text of `--file`. With no message sent (`--print`, or Plannotator off) the command prints the heading and every line of the
+list, whatever its length, or the sentence, the fixed sentence and the text of `--file` under the line of the stage names; it writes no file under `openers/` and prints no path. The
 stages that have an opener are Product design, Architecture
 design, Program design and Slices and tests of the Idea phase, Intake of the build, Mechanical
 checks of verify (so that each pass of verify opens), and Final review of Ship. Every other stage
@@ -495,12 +495,12 @@ build, one step `Build: S<n>` for each slice of `design.md` takes the place of t
 step of a slice is `done` when every box of its section of `tasks.md` is ticked, `doing` when the
 newest `stage` record names the slice, and `todo` otherwise. A step holds no commit hash. Plannotator
 accepts at most twelve steps. A list that would pass twelve is folded, each fold only while the list
-still passes twelve: first Verify and Ship into one step `Verify and ship`; then the slices that
+still passes twelve: first the parts that ended into one step `Parts <first> to <last>`, then the parts to come into one step of that form (one part alone never folds); then Verify and Ship into one step `Verify and ship`; then the slices that
 are done in a row, wherever the run stands, into one step `Build: S<first> to S<last>` (each run of
 two or more), with a progress line (`S<n> of <total> done · <done>/<all> tasks`) in the note of the
 last such step; then the open slices furthest ahead into one last step of that form. These are the
 only folds. The slice in work and the open slice right after it each keep a step of their own, so
-the checklist never falls back to one step Build. A list that still passes twelve after the three
+the checklist never falls back to one step Build. A list that still passes twelve after the five
 folds is sent as it is: Plannotator refuses it, and the message goes out with no checklist. With no
 change folder, the list holds the four phases alone. A run cut into several changes (its log holds
 a `part` event) has one step `Part <n>: <name of the change>`, `done`, before the steps above for each

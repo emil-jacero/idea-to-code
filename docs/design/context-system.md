@@ -699,7 +699,7 @@ session types no question block, no diagram and no checklist. It has three words
   four design levels of the Idea phase, Intake of the build, Mechanical checks of verify and Final
   review of Ship, sends a stage opener: a diagram of the stages of the phase with the current one
   marked; at Architecture design, Program design and Slices and tests it also lists what the level before settled. An opener stops nothing.
-- `say` sends the text of a file, unchanged, as one message. It writes no record. `--done
+- `say` sends the text of a file, unchanged, as one message. It writes no record but the status `withdrawn` of each card that it named. `--done
   <message id>/<key>` and `--supersedes <message id>/<key>`, each as often as needed, reach
   Plannotator as the lists `done` and `supersedes` of the message.
 
@@ -709,7 +709,7 @@ change folder at the send; when Plannotator refuses a message that carries the l
 it counts as sent (one line on standard error says that the checklist was refused); when that send
 is refused too, the send has failed, and a refusal with another code is not sent again. At a stage that has no
 opener it replaces the checklist with the action `steps` of Plannotator and sends no message. A
-list past twelve steps, the limit of Plannotator, is folded in three ways only (`Verify` and
+list past twelve steps, the limit of Plannotator, is folded in five ways only (the parts that ended into one step, the parts to come into one step, `Verify` and
 `Ship` into one step, each run of two or more done slices in a row, the open slices furthest ahead),
 around the slice in work and the open slice right after it, and never into one step `Build`; a
 list that still passes twelve is sent, refused, and the message goes out with no checklist. The command sends through the script command of
