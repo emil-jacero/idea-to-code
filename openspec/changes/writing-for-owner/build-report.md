@@ -198,3 +198,32 @@ Check command: `python3 -I -B maintainer/check_tree.py`, 11 checks, 0 failed, at
 | Set-up | 463.2 |
 | Whole suite and docs | 590.7 |
 | Whole suite and docs | 592.6 |
+
+## Fix round
+
+### Round 1 (after verify pass 1)
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| F2, F3 `say` described as writing no record | Docs | fixed (`52b41c3f`) |
+| F4, F5, F6, F7 the checklist described with three folds | Docs | fixed (`52b41c3f`) |
+| F9, F10 skill instructions that write a question with no answers of the tests (and the same fault in `skills/slice-build/FIX-ROUND.md`) | Docs | fixed (`52b41c3f`) |
+| F11 the name of the file of a long opener list | Docs | fixed (`52b41c3f`) |
+| F8, F34 the Build row of the new skill ordered a message at each commit | Fix | fixed (`41081658`) |
+| F14 a print of an opener wrote a file and printed a local path | Fix | fixed (`41081658`) |
+| F22 the length of the background of a question moved nowhere | Fix | fixed (`41081658`) |
+| F35 a card of an older linked thread in the list of withdrawn cards (also the `Replaces:` line) | Test first | fixed (`ee09f26c`, `41081658`) |
+| F36 the settled list started at an `Intake` of any phase | Test first | fixed (`ee09f26c`, `41081658`) |
+| F12 the rule of the documents beside a guided review | Owner: keep, written into the delta spec `writing-for-owner` | answered |
+| F13 a question appended through the core at an older version needs no answers | Owner: keep, written into the delta spec `context-record` | answered |
+
+Commits of the round: `ee09f26c` test(context): cover the thread of a card and the intake of a list (`Tests-For: verify`); `41081658` fix(context): withdraw only cards of the thread of the run (with the two spec edits); `52b41c3f` docs(skills): correct the folds, the say records and the four answers.
+
+Questions to the owner: two, in one message of the thread; both answered with the recommendation.
+
+Break check: the two tests of F35 (a critical behaviour) each failed on an assertion under their break.
+
+Leads: 17 of pass 1 (F15 to F21, F23 to F32), each with its debt entry and a lead note in the log; two items outside the change (F1, F33).
+
+Project rules: i2c.yaml repo.rules (commit titles only, a scope always), AGENTS.md ## Text rules.
+Check command: `python3 -I -B maintainer/check_tree.py`, 11 checks, 0 failed.

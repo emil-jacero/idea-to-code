@@ -1,0 +1,615 @@
+passes:
+- number: 1
+  kind: full
+  base: origin/main
+  rules: openspec/verify.md
+  from: 6285c65fd65857942221069857f51e050231e7f2
+  to: ec46bd8fa45958255d13a01a0b60981baa44ddd1
+  at: '2026-12-20T03:59:03Z'
+  ran:
+  - verify_rules
+  - docs
+  - unasked
+  - code_review
+  - openspec
+  - smell
+  - decisions
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - verify.md holds no active rule or check; nothing in the diff to apply it to
+  - Read the whole diff of the change; four behaviours found that no requirement,
+    scenario, task or Done when line asks for
+  - 'Project rules: i2c.yaml repo.rules.written_standards repo.rules.decision_records'
+  - 45/45 tasks done; every ADDED and MODIFIED requirement of the nine delta specs
+    found in code or text; design decisions followed; tests and checks left to the
+    mechanical sub-agent
+  - 'No CWE Top 25 weakness: subprocess calls take lists with no shell, file paths
+    come from the caller or fixed stage names.'
+  - 64 files, 64 passed, 0 failed, 0 errored (runner, full suite)
+  - 11 checks, 0 failed
+  - no OFFENCE, no UNCOMMITTED, no ANSWERED, no IGNORED RECORD
+  - findings.py docs --base origin/main exit 0, no line
+  - findings.py docs --base origin/main exit 0, no line
+  - '115 tests added: each has a Scenario line in its docstring'
+  - '115 tests added: each has a Fails when line; no two identical clauses'
+  - no dependency file changed; design.md Libraries section says none
+  - no committed past record in build-report.md
+findings:
+- id: F1
+  pass: 1
+  check: verify_rules
+  kind: outside
+  cites: null
+  why: 'openspec/verify.md is still the unedited template: its user-story check stays
+    commented out although the proposals of the repo hold a User stories list, so
+    verify never runs that check.'
+  where: openspec/verify.md:9
+  introduced_by: null
+  type: docs
+  route: null
+  outcome: null
+  debt: D299
+- id: F2
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/context/context-send.py and skills/context/REFERENCE.md (say): it
+    writes no record but the status withdrawn of a card that it named'
+  why: The bullet on say still says that it writes no record, but say now writes a
+    status withdrawn for each card that it withdraws.
+  where: docs/reference/README.md:432
+  introduced_by: c7106a32
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F3
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/context/context-send.py and skills/context/REFERENCE.md (say): it
+    writes no record but the status withdrawn of a card that it named'
+  why: The design doc says that say writes no record, but say now writes a status
+    withdrawn for each card that it withdraws.
+  where: docs/design/context-system.md:702
+  introduced_by: c7106a32
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F4
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/context/context-send.py _fold_parts and skills/context/REFERENCE.md:
+    the parts that ended and the parts to come fold first, before the folds of Verify
+    and Ship and of the slices'
+  why: The checklist section says that the three slice and phase folds are the only
+    folds and that a list is sent after the three folds, while the same paragraph
+    now adds two folds of the parts that come first.
+  where: docs/reference/README.md:501
+  introduced_by: 496ad2fb
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F5
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/context/context-send.py _fold_parts: the parts that ended and the
+    parts to come fold before the three older folds'
+  why: The checklist paragraph lists five folds, the two folds of the parts first,
+    and then ends with a list that still passes twelve after the three folds.
+  where: skills/context/REFERENCE.md:1299
+  introduced_by: 496ad2fb
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F6
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/context/context-send.py _fold_parts and skills/context/REFERENCE.md:
+    two folds of the parts come before the three older folds'
+  why: The design doc says that a checklist past twelve steps is folded in three ways
+    only, but the parts that ended and the parts to come now fold first.
+  where: docs/design/context-system.md:712
+  introduced_by: 496ad2fb
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F7
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/context/context-send.py _fold_parts and skills/context/REFERENCE.md:
+    two folds of the parts come before the three older folds'
+  why: The inbox skill says that the command folds a long checklist in three folds,
+    but it now folds the parts that ended and the parts to come first.
+  where: skills/inbox/SKILL.md:127
+  introduced_by: 496ad2fb
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F8
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'Searched: writing-for-owner spec, Requirement The skill fixes the level
+    of each phase (asks a level, Idea and verify equal, no config key); tasks 4.1;
+    S4 Done when; proposal Out of scope: the messages of a build; decisions.md: What
+    marks the tests commit of a slice to the owner'
+  why: The Build row of the level table orders a short message at the tests commit
+    and at the code commit of a slice, a rule on when a build sends messages that
+    no requirement, scenario, task or Done when line asks for, that the proposal puts
+    out of scope (the messages of a build belong to build-verify-reports), and that
+    the recorded decision 'What marks the tests commit of a slice to the owner? Nothing
+    in the thread' contradicts.
+  where: skills/writing-for-owner/SKILL.md:30
+  introduced_by: 44d52151
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F9
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/context/context_core/types/question.yaml version 3 (tests required_from
+    3) and skills/context/REFERENCE.md: a question with fewer than the four answers
+    is refused, exit 1'
+  why: The design-flaw step tells the build to write the question with context-record
+    add question and its --ask, --background, --choice and --recommended options,
+    a call that now exits 1 because it gives no answer of the four tests.
+  where: skills/slice-build/FAILURES.md:20
+  introduced_by: '97157064'
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F10
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/context/context_core/types/question.yaml version 3 (tests required
+    for every kind) and skills/context/REFERENCE.md (ask): a round with an item with
+    no tests exits 1'
+  why: The rule for the ADR and glossary cards lists the fields of a card item for
+    context-send ask with no tests, and such an item now exits 1.
+  where: skills/idea/LEVELS.md:152
+  introduced_by: '97157064'
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F11
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/context/context-send.py (openers path: name.lower().replace('' '',
+    ''-'')) and skills/context/REFERENCE.md: openers/<stage name in kebab form>.md'
+  why: The stage opener section names the attached file openers/<stage name>.md, but
+    the command writes the stage name in kebab form, such as openers/architecture-design.md.
+  where: docs/reference/README.md:477
+  introduced_by: 5af109cb
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F12
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'Searched: writing-for-owner spec, Requirement What has a shape is drawn
+    (a flow drawn, no diagram for a thing with no shape) and Requirement The skill
+    holds the four tests of a question (cases not named); tasks 4.1 and 4.2 (one case:
+    a plain card that named things the thread had not shown); S4 Done when'
+  why: 'The skill adds a rule that a document beside a guided review goes as an attached
+    file with a link each (and the case at QUESTIONS.md:40), which no requirement,
+    scenario, task or Done when line of this change asks for; the owner routed this
+    point to the Guided Review run (answer to ''How does the Guided Review run learn
+    of the two points on the plan review?'': post a note in the Guided Review thread).'
+  where: skills/writing-for-owner/SKILL.md:39
+  introduced_by: 44d52151
+  type: docs
+  route: owner
+  outcome: answered
+  debt: null
+- id: F13
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'Searched: context-record spec, Requirement A question takes the four tests
+    and a part for each yes (add question only) and Scenario A question from before
+    the change passes the check (questions written before the change); task 1.3 (a
+    question that a log already holds stays valid); S1 Done when'
+  why: context_core.append now picks the version of a new record from its body (_form_of),
+    so any caller other than the two commands writes a new question with no tests
+    at type version 2 and passes every check; no requirement, scenario, task or Done
+    when line asks for new records at an older version, only that a question a log
+    already holds stays valid.
+  where: skills/context/context_core/__init__.py:656
+  introduced_by: '97157064'
+  type: code
+  route: owner
+  outcome: answered
+  debt: null
+- id: F14
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'Searched: context-send spec, Scenario A list past twelve lines goes into
+    an attached file (a message carries the attachment) and Scenario An opener with
+    Plannotator off prints the list and the words (stage names, list, words.md); tasks
+    5.3 and 5.4; S5 Done when'
+  why: With Plannotator off (and with --print) a list past twelve lines is still written
+    to openers/<stage>.md under the run folder, and with the switch off the command
+    prints that local path after the words, while the body says the list is attached;
+    no requirement, scenario, task or Done when line asks for the file or the path
+    where no message is sent.
+  where: skills/context/context-send.py:918
+  introduced_by: 5af109cb
+  type: code
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F15
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Primitive Obsession: _cards returns positional tuples (card, withdrawn,
+    settled) that _due, _replaced_cards and _withdraw read as held[q][0], held[q][1],
+    held[q][2], and each of the three rebuilds the map from the log (_withdraw re-reads
+    it from disk), beside the older context_cards.sent_ref that scans the same status
+    sent records.'
+  where: skills/context/context-send.py:512
+  introduced_by: c7106a32
+  type: code
+  route: null
+  outcome: null
+  debt: D300
+- id: F16
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Primitive Obsession in a Long Function: _send passes a format string
+    as a flag, _withdraw(run, due, None if "supersedes" in message or not named else
+    "refused: %s"), and now mixes the checklist, the cards it withdraws, the replaced
+    cards and a two-round retry loop whose docstring needs eleven lines to say what
+    it does.'
+  where: skills/context/context-send.py:603
+  introduced_by: c7106a32
+  type: code
+  route: null
+  outcome: null
+  debt: D301
+- id: F17
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code: the change moved the open-question first-line match
+    into context_core.same_first_line, yet _problems inlines the same loop again (taken.setdefault(first_line_key(...),
+    record["id"]) over the open ids), and the guard closure with the text "an open
+    question of this run has the same first line: %s" stands word for word in context-send.py
+    _write_question and context-record.py add.'
+  where: skills/context/context-send.py:259
+  introduced_by: c7106a32
+  type: code
+  route: null
+  outcome: null
+  debt: D302
+- id: F18
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code: _read_shows_files in context-send.py and the --shows-file
+    branch of add in context-record.py:134 wrap context_core.shows_from_file in the
+    same try/except (OSError, UnicodeDecodeError) with the same "cannot read %s: %s"
+    % (path, getattr(error, "strerror", None) or error) text and the same print-the-problem-and-exit-1
+    path.'
+  where: skills/context/context-send.py:229
+  introduced_by: d56fe840
+  type: code
+  route: null
+  outcome: null
+  debt: D303
+- id: F19
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code: in_round_order and render_round each split the questions
+    into explained and quick with the same pair of comprehensions over render_section(q),
+    so the order that ask zips the card ids against is computed apart from the order
+    that the body is rendered in, and render_section runs up to three times per question.'
+  where: skills/context/context_cards.py:139
+  introduced_by: d56fe840
+  type: code
+  route: null
+  outcome: null
+  debt: D304
+- id: F20
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Lazy Element: render_card(question, replaces=None) has no caller
+    left in skills/ or maintainer/ since ask and cards both go through render_round,
+    yet the module docstring of context-send.py:23 still names it as the form of a
+    section.'
+  where: skills/context/context_cards.py:134
+  introduced_by: null
+  type: code
+  route: null
+  outcome: null
+  debt: D305
+- id: F21
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Speculative Generality: the type file declares a generic field type
+    answers with a map parts, but _parts_problems hard-codes the one user of it, reading
+    body["tests"] (the caller fakes it with dict(body, tests=value)), the group choice,
+    the part name leads and the kinds multi and text.'
+  where: skills/context/context_core/__init__.py:334
+  introduced_by: '97157064'
+  type: code
+  route: null
+  outcome: null
+  debt: D306
+- id: F22
+  pass: 1
+  check: openspec
+  kind: finding
+  cites: 'tasks.md 4.4: move the rules of that skill on the wording of a message (the
+    reader of a background, the length) into the new skill, with a pointer in their
+    place; spec writing-for-owner, The skill holds the four tests of a question: SHALL
+    hold the rule of the background of a question'
+  why: The inbox skill's rule that a block opens with a background of one to three
+    sentences was replaced by a pointer to writing-for-owner, but the background rule
+    of QUESTIONS.md holds no length and the limits of SKILL.md name only the four
+    parts, so the length of a background moved nowhere and stands only in the field
+    list of skills/grilling/LEDGER.md.
+  where: skills/writing-for-owner/QUESTIONS.md:21
+  introduced_by: 44d52151
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F23
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Long Function: the generic option loop of add gains two special branches,
+    name == "test" mapped by hand to the field tests and name == "shows_file" mapped
+    to shows, each with its own needs-a-value check, in a function that already runs
+    over 120 lines.'
+  where: skills/context/context-record.py:127
+  introduced_by: '97157064'
+  type: code
+  route: null
+  outcome: null
+  debt: D307
+- id: F24
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Data Clumps and Primitive Obsession: the parts of a cut run travel
+    as the triple (first, last, name) through _parts, _fold_parts, _part_step and
+    _checklist, beside the slice entries [first, last, status, note], and _parts keeps
+    six loop variables with an off-by-one map after[number - 1] read back as after.get(i
+    + 1).'
+  where: skills/context/context-send.py:312
+  introduced_by: 496ad2fb
+  type: code
+  route: null
+  outcome: null
+  debt: D308
+- id: F25
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Long Function: _checklist now builds the steps of the parts, the
+    phases, the slices, the progress line and the Verify and ship fold in one body
+    of about sixty lines, with the parts added at three return points (done + phases
+    + todo, and steps + todo).'
+  where: skills/context/context-send.py:445
+  introduced_by: 496ad2fb
+  type: code
+  route: null
+  outcome: null
+  debt: D309
+- id: F26
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Mysterious Name: CUT = 160 needs its comment ("the characters of
+    a pick or an answer that a line of the list keeps") to say what it holds, where
+    a name like LINE_TEXT_LIMIT beside LIMIT_OF_LINES would.'
+  where: skills/context/context-send.py:158
+  introduced_by: 5af109cb
+  type: code
+  route: null
+  outcome: null
+  debt: D310
+- id: F27
+  pass: 1
+  check: openspec
+  kind: lead
+  cites: null
+  why: The test weight in QUESTIONS.md asks only whether a wrong pick is hard to undo
+    and drops the half of the proposal's question 'or does later work rest on it?',
+    so an agent may answer no for a choice that later work rests on; the docs and
+    the glossary repeat the shorter form.
+  where: skills/writing-for-owner/QUESTIONS.md:13
+  introduced_by: 44d52151
+  type: docs
+  route: null
+  outcome: null
+  debt: D311
+- id: F28
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: the constant FOUR_NO ("--test", "new=no",
+    ... "fork=no") is defined word for word in seven test files (capture, card, inbox,
+    propose, record, send) with TESTS_NO or NO_TESTS beside it in three, and test_context_record.py
+    also has answers() at line 1387 that builds the same list, so a fifth test means
+    seven edits.'
+  where: maintainer/test_context_send.py:55
+  introduced_by: fdfa15bc
+  type: test
+  route: null
+  outcome: null
+  debt: D312
+- id: F29
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: assert_refused is defined twice with the same
+    body in FourTestsOfAQuestionTest (line 1394) and EveryPartOfAQuestionTest, and
+    in test_context_send.py the helpers QuestionWithOneYesTest.body (line 3045) and
+    ShowsFileBase.one_body (line 3126) repeat the same three assertions.'
+  where: maintainer/test_context_record.py:1582
+  introduced_by: 640caecf
+  type: test
+  route: null
+  outcome: null
+  debt: D313
+- id: F30
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: WithdrawBase.setUpClass repeats the shape
+    of CutRunBase.setUpClass (line 3811): a class temp folder, an env without UNSET
+    plus HOME and the session, a run folder under home/.i2c/runs, a context-record
+    subprocess per write that raises AssertionError on a non-zero exit, and the log
+    read back as bytes for each test to copy.'
+  where: maintainer/test_context_send.py:4017
+  introduced_by: 9b586c52
+  type: test
+  route: null
+  outcome: null
+  debt: D314
+- id: F31
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Conditional Test Logic: test_an_ended_ship_with_no_part_event_starts_no_part
+    builds its log in a loop with a branch, for step in (...): if step != "idea":
+    self.event("started", step), where four plain lines of events would show the log
+    that the test reads.'
+  where: maintainer/test_context_send.py:3908
+  introduced_by: 024c8328
+  type: test
+  route: null
+  outcome: null
+  debt: D315
+- id: F32
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Magic Number and Shotgun Surgery: the count of skill folders is a
+    bare 25 here and in test_tree_check_ship.py:223, beside the word twenty-five in
+    the docstring of check_tree.py and the list SKILLS, so the one new skill forced
+    edits of the count in four places (24 to 25), and the next one will again.'
+  where: maintainer/test_context_core.py:842
+  introduced_by: 978e306c
+  type: test
+  route: null
+  outcome: null
+  debt: D316
+- id: F33
+  pass: 1
+  check: smell
+  kind: outside
+  cites: null
+  why: 'Possible Insider Trading in lines the change did not touch: context-send.py
+    calls the private helpers context_core._check (line 271), context_core._newest_started_step
+    (lines 256 and 882) and context_key._checkout_root (line 462) of other modules.'
+  where: skills/context/context-send.py:271
+  introduced_by: null
+  type: code
+  route: null
+  outcome: null
+  debt: D317
+- id: F34
+  pass: 1
+  check: decisions
+  kind: finding
+  cites: 'Product design, owner: What does the thread get during a build? Summaries
+    only; In a build with no message at the tests commit, when does the checklist
+    show a slice as in work? The stage call updates the checklist, with no message;
+    agent: What marks the tests commit of a slice to the owner? Nothing in the thread'
+  why: The Build level of the new skill orders a short message at the tests commit
+    of each slice, against the owner's answer that the thread gets only summaries
+    during a build and the agent's choice that nothing marks the tests commit in the
+    thread (the checklist step turns to in work through the stage call, with no message).
+  where: skills/writing-for-owner/SKILL.md:30
+  introduced_by: 44d52151
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F35
+  pass: 1
+  check: decisions
+  kind: finding
+  cites: 'Program design, agent: How does the send command withdraw a card, and how
+    does it do so only once? names in its list supersedes the card of each question
+    of the run that holds a status sent with a card of the thread'
+  why: 'The withdrawn cards are every card of a sent status in the log, of any thread
+    that the run linked, while the decision names only the cards of the thread; a
+    card of an older linked thread makes Plannotator refuse the list (invalid_supersedes),
+    and the command then writes withdrawn with refused: for every named card, so the
+    cards of the current thread that were due stay open and are never named again.'
+  where: skills/context/context-send.py:523
+  introduced_by: c7106a32
+  type: code
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F36
+  pass: 1
+  check: decisions
+  kind: finding
+  cites: 'Program design, agent: What does the opener of a design level say on what
+    the level before settled? written since the newest stage record Intake of the
+    Idea phase'
+  why: The list of what the level before settled starts at the newest stage record
+    named Intake of any phase, while the decision names the newest Intake of the Idea
+    phase; an Intake of build or verify after the Idea Intake (a resume of a design
+    level with no new Idea Intake) moves the start and drops what the Idea phase settled
+    before it.
+  where: skills/context/context-send.py:824
+  introduced_by: 5af109cb
+  type: code
+  route: test-first
+  outcome: fixed
+  debt: null
