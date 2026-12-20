@@ -172,7 +172,7 @@ each question goes to the *log* first
 A question is an *explained question* or a *quick question*. Four tests decide which: `new` (the
 question names something that the thread has not shown), `shape` (it has a flow, a structure, or a
 before and an after), `weight` (a wrong pick is hard to undo) and `fork` (the choices lead to
-different work). Each yes adds a *part*: `topic` (what the question is about), `shows` (one fenced
+different work). Each yes adds a *part of a question*: `topic` (what the question is about), `shows` (one fenced
 block, a Mermaid diagram or a snippet), `cost` (what a wrong pick costs) and `leads` (what each
 choice leads to). A question with at least one yes is an explained question and is sent as a
 section above its block; a question with four no's is a quick question and is sent as a plain
@@ -370,7 +370,7 @@ holds every field, command and exit code.
 - **Events:** each step command appends an `event` of the kind `started` when it starts and
   `ended` when its last step is done, or `stopped`, with what the run waits for, when it ends
   early. The newest `thread` event holds the name and the id of the Inbox thread of the run, the
-  newest `part` event the place of a change that is one part of a cut run, and `autonomy` and
+  newest `part` event the place of a change that is one part of a run cut into several changes, and `autonomy` and
   `rename` events record a change of the autonomy and of the name.
 
 The commands, each `python3 <plugin root>/skills/context/<command>.py` with `--run <run folder>`:
@@ -403,7 +403,7 @@ The prints that the flow reads:
   remote branch, an active change folder or a run folder already holds (a change in the archive
   does not count).
 - **`block`:** the note box that starts the pull request of a run, from the newest `thread` event
-  and the newest `part` event; `--after-pr <number>` names the pull request before a part above 1
+  and the newest `part` event; `--after-pr <number>` names the pull request before a part of a run above 1
   ([Stage 2: Push and checks](ship.md#stage-2-push-and-checks)).
 
 The hooks of the plugin call `context-capture` when the owner sends a prompt, when a turn ends,
@@ -445,7 +445,7 @@ The command sends through the script command of Plannotator, `plannotator inbox 
 <session> send_message -`, with the message as JSON on standard input, so the text of a question never stands on a command
 line. The variable `CONTEXT_PLANNOTATOR` names another program in its place, split as a shell
 splits it (a test sets it to a stub). For each message sent the command prints one line: the word,
-the message id, and the id of each record that it wrote. It sends nothing, and exits 0, in three
+the message id, and the id of each record that it wrote and that the line can name: `ask` prints the id of each question and of each `sent` status, `stage` the id of its `stage` record, and `say` the message id alone. A `status` `withdrawn` that a send writes prints no id. It sends nothing, and exits 0, in three
 cases: `global.plannotator` is off, the shell names no session, and `--print`. Every call of
 Plannotator names the session of the shell: `plannotator inbox call --session <value of
 CLAUDE_CODE_SESSION_ID> <action> -`. After a failed send, `say` and `stage` print nothing on
@@ -469,7 +469,7 @@ stands among the stages of its phase. An opener stops nothing: the session goes 
 act and waits for no answer to it. At Architecture design, Program design and Slices and tests the
 opener holds, after the diagram, what the level before settled: under the heading `Settled at <level
 before>`, one line for each decision and each answered question of the scope of that level
-(`product`, `architecture`, `program-design`) since the newest `stage` record `Intake`, in the form
+(`product`, `architecture`, `program-design`) since the newest `stage` record `Intake` of the Idea phase (the build and verify have a stage `Intake` too, which does not count), in the form
 `- <first line of the question>: <the pick or the answer> (you)` for an answer of the owner and
 `(the agent)` for a decision or an answer of the agent. A line holds at most 160 characters of the
 pick or the answer, the picks of a card are joined with `; `, and a record that a later record
@@ -504,7 +504,7 @@ the checklist never falls back to one step Build. A list that still passes twelv
 folds is sent as it is: Plannotator refuses it, and the message goes out with no checklist. With no
 change folder, the list holds the four phases alone. A run cut into several changes (its log holds
 a `part` event) has one step `Part <n>: <name of the change>`, `done`, before the steps above for each
-part that ended, and one step `Part <n>`, `todo`, after them for each part to come. Only the events
+part of the run that ended, and one step `Part <n>`, `todo`, after them for each part to come. Only the events
 and `stage` records after the newest end of a part count for the part in work. A list past twelve
 steps folds the parts that ended into one step `Parts <first> to <last>` and the parts to come into
 one such step, before the folds above. When Plannotator refuses a message that
@@ -516,7 +516,8 @@ failed. A refusal with another code is not sent again. A message that the comman
 no checklist.
 
 A message that the command sends also withdraws the card of each question that the run settled
-outside the Inbox: a question that was dropped, or answered in the chat. The message names the
+outside the Inbox: a question that was dropped, or answered in the chat. Only a card that was sent
+while the newest thread of the run was linked counts; a card of an older thread is left alone. The message names the
 card in the list `supersedes`, and the command then writes the state `withdrawn` on the question,
 so that no later message names the card again. A question of `ask` that replaces a question
 with a card goes out with the line `Replaces: <message id>/<key>` as the last line of its block, and
@@ -553,7 +554,7 @@ and a run can stop after a phase and go on in a new session.
   one question: go on, or stop.
 - **Its thread and its part:** when Plannotator is on, the log holds an `event` of the kind
   `thread` (the name and the id of the Inbox thread of the run), and for a change that is one
-  part of a cut run an `event` of the kind `part` (its number, the total and the change before
+  part of a run an `event` of the kind `part` (its number, the total and the change before
   it). A later session reads them to write the box of the pull request ([Stage 2: Push and
   checks](ship.md#stage-2-push-and-checks)).
 - **Its other files:** the cursor of the Inbox reader, the copy of each linked Inbox thread, the

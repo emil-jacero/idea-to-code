@@ -152,6 +152,10 @@ _Avoid_: Complex question, long question
 A question to the owner that needs no context by the four tests of a question. It is sent as a plain card.
 _Avoid_: Simple question, tiny question
 
-**Part**:
+**Part of a run**:
 One change of a run that is cut into several changes, with its own pull request.
 _Avoid_: Phase, sub-change
+
+**Part of a question**:
+What a yes of one of the four tests adds to a question: one of `topic`, `shows`, `cost` and `leads`.
+_Avoid_: Field, section

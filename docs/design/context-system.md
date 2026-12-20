@@ -98,7 +98,7 @@ fields of its type sit in `body`, so a new type adds no envelope key.
 | `run` | The name of the run folder at the time of the write. |
 | `phase` | `idea`, `build`, `verify`, `ship` or `none`: the step of the run's newest `started` event when the writer gives none. |
 | `type` | The record type, one of the type files. |
-| `type_v` | The version of that type file at the time of the write. |
+| `type_v` | The version of the type file that the body fills: the version of the file, or an older one when the body lacks a field that the file requires from a later version (a question with no `tests` is written as version 2 under a type file of version 3). |
 | `by` | `owner`, `agent`, `model`, `rule` or `tool`. |
 | `source` | Where the record came from, as one string `<kind>:<ref>`: the kind (`chat`, `inbox`, `hook`, `transcript` or `tool`), a colon and the ref. |
 | `about` | The ids of every record that this record names, in a list. |
@@ -709,7 +709,7 @@ change folder at the send; when Plannotator refuses a message that carries the l
 it counts as sent (one line on standard error says that the checklist was refused); when that send
 is refused too, the send has failed, and a refusal with another code is not sent again. At a stage that has no
 opener it replaces the checklist with the action `steps` of Plannotator and sends no message. A
-list past twelve steps, the limit of Plannotator, is folded in five ways only (the parts that ended into one step, the parts to come into one step, `Verify` and
+list past twelve steps, the limit of Plannotator, is folded in five ways only (the parts of the run that ended into one step, the parts to come into one step, `Verify` and
 `Ship` into one step, each run of two or more done slices in a row, the open slices furthest ahead),
 around the slice in work and the open slice right after it, and never into one step `Build`; a
 list that still passes twelve is sent, refused, and the message goes out with no checklist. The command sends through the script command of
@@ -892,7 +892,7 @@ id form and the type check.
 
 One YAML file per type in `skills/context/context_core/types/`. The core reads every key below and names no type in its code. Its keys:
 
-- `name`, `version`, `about` (the types its `about` may name, or `any`), `fields` (each with `type`, `required`, `required_when`, `required_unless`, `allowed`, `label_of`, `names`), `states` (the states a status may set on it).
+- `name`, `version`, `about` (the types its `about` may name, or `any`), `fields` (each with `type`, `required`, `required_from` (the version of the type file from which the field is required), `required_when`, `required_unless`, `allowed`, `label_of`, `names`; the type `answers` also `keys`, `allowed` and `parts`, and a string may hold `one_fenced_block`), `states` (the states a status may set on it).
 - `state_field`, `part_field`, `part_states`: the type is a status. It sets the state in `state_field` on the records its `about` names, or notes the state of the part in `part_field`.
 - `waits_for`: a record waits until a record of that type names it.
 - `replace_field`: the field whose id names an earlier record that this one replaces (`replaces`): a record of any type whose type file holds a `replace_field`, so a question and a decision replace each other.
@@ -1173,8 +1173,10 @@ context-send say   --run <run folder> --file <text file> [--print] [--reply-to <
 ```
 
 - For each message sent it prints one line: the word, the message id, then the id of each record that
-  it wrote. `stage` prints `stage <message id> <record id>`, or `stage <record id>` where it sent
-  nothing; `say` prints `say <message id>`.
+  it wrote and that the line can name: `ask` prints the id of each question and of each `sent` status.
+  `stage` prints `stage <message id> <record id>` (the id of its `stage` record), or `stage <record id>`
+  where it sent nothing; `say` prints `say <message id>` and no record id. A `status` `withdrawn` that a
+  send writes (for a card that the send names, or for a replaced question) prints no id.
 - `--print`, no `global.plannotator`, or no `CLAUDE_CODE_SESSION_ID` in the shell: it sends nothing,
   prints the message, and exits 0.
 - The variable `CONTEXT_PLANNOTATOR` names the program that sends, default `plannotator`.
