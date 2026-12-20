@@ -38,6 +38,56 @@ passes:
   - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
   - 'findings: the change plannotator-0-29-47 holds no design (exit 2, no design.md)'
   - 'findings: the change plannotator-0-29-47 holds no design (exit 2, no design.md)'
+- number: 2
+  kind: full
+  base: main
+  rules: openspec/verify.md
+  from: 6285c65fd65857942221069857f51e050231e7f2
+  to: 98852b21611e21989c7d3d4274734b1b0d46608e
+  at: '2026-12-20T20:11:07Z'
+  ran:
+  - decisions
+  - unasked
+  - verify_rules
+  - openspec
+  - smell
+  - code_review
+  - docs
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - libraries
+  - scenario_line
+  - fails_when_line
+  - past_commits
+  notes:
+  - all 11 decisions held by the code; no Changed in the build entries
+  - each behaviour of the diff maps to a requirement or scenario of context-send or
+    plannotator-inbox, or to tasks 1.x and 2.x
+  - 'openspec/verify.md is the unedited template: no active check, no repo rule; the
+    proposal holds a User stories list since 4b9b311c, each story covered by a requirement'
+  - 6/6 tasks; 3 requirements and 9 scenarios mapped to context-send.py _send/_list_refused,
+    tests and skill text; design.md absent by choice (small change)
+  - 'two new leads on the fix round 1 commits; leads F2 to F5 of pass 1 stand in the
+    debt log (D349 to D352) and are not recorded again; no CWE weakness: subprocess
+    calls take word lists with no shell'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - 'docs read: REFERENCE.md, inbox SKILL.md, docs/reference/README.md, docs/design/context-system.md,
+    docs/reference/idea.md, docs/reference/build.md, PLAN-GATE.md, AUTONOMY.md, fixture
+    header; fixes of F6 and F7 hold'
+  - run through the runner, 64 passed, 0 failed
+  - 11 checks, 0 failed
+  - no OFFENCE, UNCOMMITTED or IGNORED RECORD line
+  - 'findings.py docs exits 2: the findings: the change plannotator-0-29-47 holds
+    no design'
+  - 'findings.py docs exits 2: the findings: the change plannotator-0-29-47 holds
+    no design'
+  - no dependency file in the diff, no library added or changed
+  - checked by the mechanical sub-agent, no finding
+  - checked by the mechanical sub-agent, no finding
+  - checked by the mechanical sub-agent, no finding
 findings:
 - id: F1
   pass: 1
@@ -169,9 +219,9 @@ findings:
   pass: 1
   check: code_review
   kind: finding
-  cites: 'AGENTS.md ## Text rules, Mentions: no @ before a word; glue the @ to a word
+  cites: 'AGENTS.md ## Text rules, Mentions: no at sign before a word; glue the at sign to a word
     or drop it'
-  why: The text writes `@revision` with the @ before a word and glued to none, which
+  why: The text writes `@revision` with the at sign before a word and glued to none, which
     the Mentions rule forbids.
   where: openspec/changes/plannotator-0-29-47/decisions.md:68
   introduced_by: 4e6ca958
@@ -221,4 +271,109 @@ findings:
   type: docs
   route: fix
   outcome: fixed
+  debt: null
+- id: F13
+  pass: 2
+  check: verify_rules
+  kind: outside
+  cites: null
+  why: openspec/verify.md is still the unedited template, so its user-story check
+    stays commented out although this proposal now holds a User stories list (added
+    in 4b9b311c); the three stories are each covered by a requirement, but no verify
+    rule checks that.
+  where: openspec/verify.md:7
+  introduced_by: null
+  type: docs
+  route: null
+  outcome: null
+  debt: D354
+- id: F14
+  pass: 2
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Primitive Obsession: the F1 fix "return \"steps:\" in why.splitlines()[0].split(\":\",
+    1)[1]" still tests a substring of free error text, so a refusal of another field
+    whose text holds "steps:" (such as "subject: too many steps: 13") or a field named
+    like "substeps:" counts as a refused list; matching the field prefix right after
+    "send_message: " would hold the rule F1 asked for.'
+  where: skills/context/context-send.py:406
+  introduced_by: 4b9b311c
+  type: code
+  route: null
+  outcome: null
+  debt: D355
+- id: F15
+  pass: 2
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: test_invalid_arguments_of_another_field_that_uses_the_word_steps_is_not_sent_again
+    repeats test_invalid_arguments_that_names_no_steps_is_not_sent_again line for
+    line with only the refusal constant changed, and its constant INBOX_CALL_WORD_STEPS
+    and the comment that explains it stand after the class (line 2860), away from
+    the test that reads them; a subTest over the two refusals with the constants above
+    the class would hold it once.'
+  where: maintainer/test_context_send.py:2843
+  introduced_by: 3568d647
+  type: test
+  route: null
+  outcome: null
+  debt: D356
+- id: F16
+  pass: 2
+  check: docs
+  kind: finding
+  cites: skills/inbox/SKILL.md:74 and specs/plannotator-inbox (A kept build-or-park
+    question gets no second message); skills/context/context-send.py _send drops refused
+    supersedes refs
+  why: The sentence says the agent withdraws the unanswered build-or-park question
+    when the verdict arrives, with no exception; the change makes a question the owner
+    ticked and did not send stay as the owner left it, with no second message.
+  where: docs/reference/idea.md:772
+  introduced_by: e62d4643
+  type: docs
+  route: docs
+  outcome: null
+  debt: null
+- id: F17
+  pass: 2
+  check: docs
+  kind: lead
+  cites: null
+  why: The Exit 0 list of context-send names a message that went out with no checklist
+    after a refused list but not a say that went out with no supersedes after refused
+    refs, while the Exit 1 list names a send that Plannotator refused; a reader may
+    take a refused supersedes for exit 1.
+  where: skills/context/REFERENCE.md:1292
+  introduced_by: null
+  type: docs
+  route: null
+  outcome: null
+  debt: D357
+- id: F18
+  pass: 2
+  check: code_review
+  kind: finding
+  cites: 'AGENTS.md ## Text rules, Mentions: glue the at sign to a word or drop it'
+  why: The cites text of record F9 writes a bare at sign twice ('no at sign before a word', 'glue
+    the at sign to a word'), glued to no word, which the Mentions rule forbids.
+  where: openspec/changes/plannotator-0-29-47/findings.yaml:172
+  introduced_by: 98852b21
+  type: docs
+  route: fix
+  outcome: null
+  debt: null
+- id: F19
+  pass: 2
+  check: code_review
+  kind: finding
+  cites: 'AGENTS.md ## Text rules, Mentions: glue the at sign to a word or drop it'
+  why: The why text of record F9 writes a bare at sign ('with the at sign before a word'), glued
+    to no word, which the Mentions rule forbids.
+  where: openspec/changes/plannotator-0-29-47/findings.yaml:174
+  introduced_by: 98852b21
+  type: docs
+  route: fix
+  outcome: null
   debt: null
