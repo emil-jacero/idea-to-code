@@ -2870,6 +2870,195 @@ class MessageRefusedWithAndWithoutTheListTest(SayBase):
         self.assertNotRegex(done.stderr.lower(), r"checklist", done.stderr)
 
 
+# Slice S2 of plannotator-0-29-47: refused supersedes refs go again with none.
+#
+# Expected values come from the delta spec context-send of plannotator-0-29-47 (the requirement "Refused
+# supersedes refs never stop a message" and its three scenarios). The refusal of a ref on a ticked, unsent
+# card follows the text that the sandbox run printed for 0.29.47 (evidence/01-sandbox/refusals.md), cut to
+# the words of the spec.
+#
+# Assumptions of S2:
+# - The stand-in answers a call that holds `supersedes` with the answer `refuse_supersedes`, and checks
+#   `refuse_steps` first, so a call that holds both meets the refusal of the list (the order of the fallbacks
+#   in decisions.md: the checklist first, then the supersedes refs).
+# - "Standard error names `msg_1/q-2` as not withdrawn" is one line that holds `msg_1/q-2` and a form of
+#   `withdraw`; with two refs, the one line names both, since the resend withdraws neither.
+# - "The rest unchanged": the second call holds every key of the first, with the same values, but
+#   `supersedes` (body, thread, `done`, `steps` and the key of the send).
+# - "Another error" on the call with no `supersedes` is a code that is neither `invalid_supersedes` nor a
+#   refusal of the list, so no fallback of the list can add a call; its words are made up.
+TICKED = {"code": "invalid_supersedes",
+          "message": "supersedes msg_1/q-2: the person has picked \"Build\" on msg_1/q-2 and it may still be "
+                     "sent, so it was not replaced."}
+THREAD_GONE = {"exit": 1, "code": "thread_not_found",
+               "message": "reply_to: no thread %s in this project; nothing was sent" % THREAD}
+SUPERSEDES_OTHER = {"code": "invalid_arguments",
+                    "message": "Input validation error: Invalid arguments for tool send_message: supersedes: "
+                               "expected <message id>/<key>"}
+
+
+def withdrawn_lines(done, *refs):
+    """The lines of standard error that hold each of `refs` and a form of `withdraw`."""
+    return [ln for ln in stderr_lines(done)
+            if all(r in ln for r in refs) and re.search(r"withdr", ln.lower())]
+
+
+class OwnerTickedTheWithdrawnCardTest(SayBase):
+    """Scenario The owner ticked the card that a message withdraws: `say --done msg_1/a-1 --supersedes
+    msg_1/q-2`, and the stand-in refuses the call that holds `supersedes` with `invalid_supersedes` and takes
+    the same message with none."""
+
+    def setUp(self):
+        super().setUp()
+        self.say_ready()
+        self.answer({"result": result([], message=SAY_MESSAGE), "refuse_supersedes": TICKED})
+        self.done = self.say("--done", "msg_1/a-1", "--supersedes", "msg_1/q-2")
+
+    def test_the_message_goes_again_with_the_same_body_and_done_and_no_supersedes(self):
+        # Scenario: The owner ticked the card that a message withdraws
+        # Fails when: after the refusal `invalid_supersedes` the command sends no second call, or a second
+        # call that still holds `supersedes`, or whose body, thread, `done` or other keys differ from those
+        # of the first call.
+        calls = [self.sent_json(c) for c in self.message_calls()]
+        self.assertEqual(len(calls), 2, self.done.stdout + self.done.stderr)
+        self.assertEqual(calls[0].get("supersedes"), ["msg_1/q-2"], calls[0])
+        self.assertNotIn("supersedes", calls[1])
+        self.assertEqual(calls[1]["body"], NOTE)
+        self.assertEqual(calls[1].get("done"), ["msg_1/a-1"], calls[1])
+        first = dict(calls[0])
+        first.pop("supersedes")
+        self.assertEqual(calls[1], first)
+
+    def test_the_message_counts_as_sent(self):
+        # Scenario: The owner ticked the card that a message withdraws
+        # Fails when: a message whose refs Plannotator refused and whose send with no refs it took prints no
+        # line `say <message id>`, or exits other than 0.
+        self.assertEqual(self.done.stdout.split(), ["say", SAY_MESSAGE], self.done.stdout + self.done.stderr)
+        self.assertEqual(self.done.returncode, 0, self.done.stderr)
+
+    def test_standard_error_names_the_ref_not_withdrawn_in_one_line(self):
+        # Scenario: The owner ticked the card that a message withdraws
+        # Fails when: standard error holds other than one line, or that line does not name `msg_1/q-2` as
+        # not withdrawn.
+        lines = stderr_lines(self.done)
+        self.assertEqual(len(lines), 1, self.done.stderr)
+        self.assertEqual(len(withdrawn_lines(self.done, "msg_1/q-2")), 1, self.done.stderr)
+
+    def test_no_call_replaces_the_ticked_card(self):
+        # Scenario: The owner ticked the card that a message withdraws (the rule: the command never replaces
+        # a card that the owner ticked)
+        # Fails when: a call after the refusal carries a `supersedes`, such as the `msg_1/q-2@1` that the
+        # refusal of Plannotator offers, or the message is not sent again at all.
+        calls = [self.sent_json(c) for c in self.message_calls()]
+        self.assertEqual(len(calls), 2, self.done.stdout + self.done.stderr)
+        for call in calls[1:]:
+            self.assertNotIn("supersedes", call)
+            self.assertNotIn("msg_1/q-2@", json.dumps(call), call)
+
+
+class TwoRefsNotWithdrawnTest(SayBase):
+    def test_standard_error_names_every_ref_that_the_resend_drops(self):
+        # Scenario: The owner ticked the card that a message withdraws (two refs: the resend withdraws
+        # neither)
+        # Fails when: `say --supersedes msg_1/q-2 --supersedes msg_2` refused with `invalid_supersedes` that
+        # names `msg_1/q-2` is not sent again with no `supersedes`, exits other than 0, or its line on
+        # standard error does not name both refs as not withdrawn.
+        self.say_ready()
+        self.answer({"result": result([], message=SAY_MESSAGE), "refuse_supersedes": TICKED})
+        done = self.say("--supersedes", "msg_1/q-2", "--supersedes", "msg_2")
+        calls = [self.sent_json(c) for c in self.message_calls()]
+        self.assertEqual(len(calls), 2, done.stdout + done.stderr)
+        self.assertNotIn("supersedes", calls[1])
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(len(withdrawn_lines(done, "msg_1/q-2", "msg_2")), 1, done.stderr)
+
+
+class MessageRefusedWithAndWithoutTheRefsTest(SayBase):
+    def setUp(self):
+        super().setUp()
+        self.say_ready()
+        self.answer(dict(THREAD_GONE, refuse_supersedes=TICKED))
+        self.done = self.say("--done", "msg_1/a-1", "--supersedes", "msg_1/q-2")
+
+    def test_a_message_refused_with_and_without_the_refs_fails_with_the_second_error(self):
+        # Scenario: The message is refused with and without the refs
+        # Fails when: a message whose call with `supersedes` Plannotator refuses with `invalid_supersedes`
+        # and whose call with none it refuses with another error is not tried exactly twice, exits other
+        # than 1, or its standard error lacks the code and the message of the second call.
+        calls = [self.sent_json(c) for c in self.message_calls()]
+        self.assertEqual(len(calls), 2, self.done.stdout + self.done.stderr)
+        self.assertNotIn("supersedes", calls[1])
+        self.assertEqual(self.done.returncode, 1, self.done.stdout + self.done.stderr)
+        self.assertIn("%s: %s" % (THREAD_GONE["code"], THREAD_GONE["message"]), self.done.stderr)
+
+    def test_a_message_refused_twice_says_nothing_of_refs_not_withdrawn(self):
+        # Scenario: The message is refused with and without the refs (the rule: the line on the refs is
+        # written only when Plannotator takes the send with none)
+        # Guard: the command writes no line on refs today; the test holds that while the fallback is added.
+        # Fails when: the line that names the refs not withdrawn is written though the send with no refs
+        # failed too, or the send prints a line `say <message id>`.
+        self.assertEqual(self.done.returncode, 1, self.done.stdout + self.done.stderr)
+        self.assertEqual(withdrawn_lines(self.done, "msg_1/q-2"), [], self.done.stderr)
+        self.assertNotIn(SAY_MESSAGE, self.done.stdout)
+
+
+class RefusalOfTheRefsOfAnotherKindTest(SayBase):
+    def test_a_call_with_supersedes_refused_with_another_code_is_not_sent_again(self):
+        # Scenario: The message is refused with and without the refs (the edge of the rule: only
+        # `invalid_supersedes` sends the message again with no refs)
+        # Guard: the command sends no message again on a refusal that is neither `invalid_supersedes` nor a
+        # refusal of the list today; the test holds that while the fallback of the refs is added.
+        # Fails when: a call with `supersedes` that Plannotator refuses with `invalid_arguments` naming
+        # `supersedes` and not `steps` is sent again with no refs, though a call with none would be taken,
+        # or the send exits other than 1.
+        self.say_ready()
+        self.answer({"result": result([], message=SAY_MESSAGE), "refuse_supersedes": SUPERSEDES_OTHER})
+        done = self.say("--supersedes", "msg_1/q-2")
+        self.assertEqual(len(self.calls()), 1, self.calls())
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+
+
+class ListAndRefsBothRefusedTest(SayBase):
+    """Scenario The list and the refs are both refused: the stand-in refuses the call that holds `steps` and
+    `supersedes` with the `invalid_arguments` of the inbox call command, the call with no `steps` with
+    `invalid_supersedes`, and takes the call with neither."""
+
+    def setUp(self):
+        super().setUp()
+        self.say_ready()
+        self.answer({"result": result([], message=SAY_MESSAGE), "refuse_steps": INBOX_CALL_TOO_BIG,
+                     "refuse_supersedes": TICKED})
+        self.done = self.say("--done", "msg_1/a-1", "--supersedes", "msg_1/q-2")
+
+    def test_three_calls_the_last_with_neither_steps_nor_supersedes(self):
+        # Scenario: The list and the refs are both refused
+        # Fails when: the command makes other than three calls, the second still holds `steps` or lacks
+        # `supersedes`, the last holds `steps` or `supersedes`, its body or `done` differ, or the send exits
+        # other than 0.
+        calls = [self.sent_json(c) for c in self.message_calls()]
+        self.assertEqual(len(calls), 3, self.done.stdout + self.done.stderr)
+        self.assertIn("steps", calls[0])
+        self.assertIn("supersedes", calls[0])
+        self.assertNotIn("steps", calls[1])
+        self.assertIn("supersedes", calls[1])
+        self.assertNotIn("steps", calls[2])
+        self.assertNotIn("supersedes", calls[2])
+        self.assertEqual((calls[2]["body"], calls[2].get("done")), (NOTE, ["msg_1/a-1"]))
+        self.assertEqual(self.done.returncode, 0, self.done.stdout + self.done.stderr)
+
+    def test_standard_error_holds_one_line_for_the_checklist_and_one_for_the_refs(self):
+        # Scenario: The list and the refs are both refused
+        # Fails when: standard error holds other than two lines, or not one that says the checklist was
+        # refused and one that names `msg_1/q-2` as not withdrawn, or the send prints no line `say <message
+        # id>`.
+        lines = stderr_lines(self.done)
+        self.assertEqual(len(lines), 2, self.done.stderr)
+        checklist = [ln for ln in lines if re.search(r"checklist", ln.lower()) and re.search(r"refus", ln.lower())]
+        self.assertEqual(len(checklist), 1, self.done.stderr)
+        self.assertEqual(len(withdrawn_lines(self.done, "msg_1/q-2")), 1, self.done.stderr)
+        self.assertEqual(self.done.stdout.split(), ["say", SAY_MESSAGE], self.done.stdout + self.done.stderr)
+
+
 class StageUpdatesTheChecklistTest(ChecklistBase):
     """Requirement stage updates the checklist of the thread, its scenarios and the edges of its rule: the
     update goes out only at a stage with no opener, with Plannotator on, a session in the shell, a thread of
