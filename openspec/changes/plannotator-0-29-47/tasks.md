@@ -14,6 +14,6 @@ Evidence: evidence/01-sandbox/findings.md (the refusal codes of 0.29.30 and 0.29
 Seam: context-send through the made-up Inbox
 Evidence: evidence/01-sandbox/findings.md (the refusal of a ticked card by 0.29.47 and its replacement by 0.29.30, outside tool)
 
-- [ ] 2.1 Add tests in `maintainer/test_context_send.py` for the scenarios The owner ticked the card that a message withdraws, The message is refused with and without the refs, and The list and the refs are both refused
-- [ ] 2.2 In `skills/context/context-send.py`, send a message refused with `invalid_supersedes` again with no `supersedes`, after the fallback of the list, with one line on standard error that names the refs not withdrawn
-- [ ] 2.3 Load the `writing-for-agents` skill, then say in the plan gate of `skills/inbox/SKILL.md` that a build-or-park question that Plannotator keeps stays as the owner left it and gets no second message, and add the refusal and its exit code to the section of `say` in `skills/context/REFERENCE.md`
+- [x] 2.1 Add tests in `maintainer/test_context_send.py` for the scenarios The owner ticked the card that a message withdraws, The message is refused with and without the refs, and The list and the refs are both refused
+- [x] 2.2 In `skills/context/context-send.py`, send a message refused with `invalid_supersedes` again with no `supersedes`, after the fallback of the list, with one line on standard error that names the refs not withdrawn
+- [x] 2.3 Load the `writing-for-agents` skill, then say in the plan gate of `skills/inbox/SKILL.md` that a build-or-park question that Plannotator keeps stays as the owner left it and gets no second message, and add the refusal and its exit code to the section of `say` in `skills/context/REFERENCE.md`

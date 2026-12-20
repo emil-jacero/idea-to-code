@@ -71,7 +71,7 @@ The one home of the rules on Plannotator. Every other skill points here where it
 
 - A review that takes the place of a review that still waits adds a `Replaces:` line after the `Watching:` line: `Replaces: <message id>/<key>`, the id of the open item of the review that waits, which the session reads from the thread. With no open item of that review in the thread, the item has no `Replaces:` line.
 - When the verdict arrives, whatever it is, the session closes the item in its next message to the thread, which goes with `context-send say --run <run folder> --file <text file> --done <message id>/<key>`, by the id and the key of the item of the review. A session that does not hold that id reads the thread first.
-- In that message the session also withdraws a build-or-park question of the plan gate that is still open, with `--supersedes <message id>/<key>`.
+- In that message the session also withdraws a build-or-park question of the plan gate that is still open, with `--supersedes <message id>/<key>`. When the owner ticked a choice on that question and did not send it, Plannotator keeps it and the message still goes; the question stays as the owner left it, and the session sends no second message on it, because the verdict of the review is the outcome of the gate.
 - A new review after Send feedback carries a new item.
 - A Done, a Can't do it or a Skip on the item is no verdict. The gate has no outcome and keeps waiting, the session says once in the thread that the verdict is still owed, and it sends no new item.
 - At the result gate the sub-agent that writes the guide writes the item into the note of its review, with the words that the session gives in its brief, and reports the id of the message of the review to the session.
