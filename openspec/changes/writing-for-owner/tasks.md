@@ -47,10 +47,10 @@
 
 ## 6. The checklist of a run cut into parts
 
-- [ ] 6.1 Add tests in `maintainer/test_context_send.py` for the scenarios A later part of a cut run, A run with no part event keeps its list, and A cut run past twelve steps folds its parts
-- [ ] 6.2 Build the checklist of a cut run in `context-send`: one step for each part that ended, the steps of the part in work from the events and the `stage` records after the newest `ended` event of the step `ship`, and one step for each part to come
-- [ ] 6.3 Fold the parts that ended and the parts to come before the folds of the slices when the list passes twelve steps
-- [ ] 6.4 Describe the checklist of a cut run in `skills/context/REFERENCE.md`
+- [x] 6.1 Add tests in `maintainer/test_context_send.py` for the scenarios A later part of a cut run, A run with no part event keeps its list, and A cut run past twelve steps folds its parts
+- [x] 6.2 Build the checklist of a cut run in `context-send`: one step for each part that ended, the steps of the part in work from the events and the `stage` records after the newest `ended` event of the step `ship`, and one step for each part to come
+- [x] 6.3 Fold the parts that ended and the parts to come before the folds of the slices when the list passes twelve steps
+- [x] 6.4 Describe the checklist of a cut run in `skills/context/REFERENCE.md`
 
 ## 7. The cards that the command withdraws
 

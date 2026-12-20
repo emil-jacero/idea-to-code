@@ -92,7 +92,13 @@ S<last>`, with the progress line `S<n> of <total> done · <done>/<all> tasks` in
 step; the open slices furthest ahead into one last step of that form. The slice in work and the open slice
 right after it keep a step of their own, and a list that still passes twelve after the three folds is built
 as it is. With no change folder, or a file of it that does not parse, the list holds the steps of the phases
-alone. A message that the command prints carries no checklist. When Plannotator refuses a message that
+alone. In a run cut into parts (a `part` event in the log) the list holds one step `Part <n>: <name of the
+change>`, `done`, for each part that ended (an `ended` event of `ship` after the first `part` event), then
+the steps above for the part in work, from the records after the newest such `ended` event, then one step
+`Part <n>`, `todo`, for each part to come, up to the `of` of the newest `part` event. Past twelve steps the
+parts that ended fold first into `Parts <first> to <last>`, then the parts to come into one step of that
+form, then the slices as above; one part alone never folds. A message that the command prints carries no
+checklist. When Plannotator refuses a message that
 carries the list with the code `validation_error` (its failure line is `<code>: <message>` on standard
 error), the message goes again with no list; when Plannotator takes that send, one line on standard error
 says that the checklist was refused and the message counts as sent; when it refuses that send too, the send
@@ -303,6 +309,54 @@ def _phase_states(records):
     return states
 
 
+def _parts(records):
+    """The parts of a cut run: `(cut, done, of)`. `cut` is the index of the first record of the part in work
+    (0 for a run with no `part` event or with no part ended), `done` the names of the parts that ended, in
+    order (an `ended` event of `ship` after the first `part` event ends a part), `of` the count of parts of
+    the newest `part` event (0 for a run with no `part` event). The name of an ended part is the newest
+    `rename` of the log at its end, else the `after` of the next `part` event, else None."""
+    cut, done, of, seen, name, after = 0, [], 0, False, None, {}
+    for at, r in enumerate(records):
+        if r.get("type") != "event":
+            continue
+        body = context_core.body_of(r)
+        kind = body.get("kind")
+        if kind == "rename" and isinstance(body.get("name"), str):
+            name = body["name"]
+        elif kind == "part":
+            seen = True
+            if isinstance(body.get("of"), int):
+                of = body["of"]
+            if isinstance(body.get("number"), int) and isinstance(body.get("after"), str):
+                after[body["number"] - 1] = body["after"]
+        elif kind == "ended" and body.get("step") == "ship" and seen:
+            done.append(name)
+            cut = at + 1
+    return cut, [n or after.get(i + 1) for i, n in enumerate(done)], of
+
+
+def _fold_parts(done, todo, others):
+    """The steps of the parts before and after the part in work, `done` and `todo` the lists of `(first, last,
+    name)`, folded while the list with the `others` steps passes twelve: first the parts that ended, then the
+    parts to come, a fold only of two or more parts."""
+    def fold(parts):
+        if len(parts) > 1:
+            return [(parts[0][0], parts[-1][1], None)]
+        return parts
+    if len(done) + len(todo) + others > LIMIT_OF_STEPS:
+        done = fold(done)
+    if len(done) + len(todo) + others > LIMIT_OF_STEPS:
+        todo = fold(todo)
+    return done, todo
+
+
+def _part_step(part, status):
+    first, last, name = part
+    if first != last:
+        return {"step": "Parts %d to %d" % (first, last), "status": status}
+    return {"step": "Part %d: %s" % (first, name) if name else "Part %d" % first, "status": status}
+
+
 def _change_slices(change):
     """The slices of a change folder: `(numbers, boxes)`, the numbers of the headings `### S<n>:` under
     `## Slices` of `design.md`, and `{n: (ticked, all)}` for the section `## <n>.` of `tasks.md`. None when
@@ -392,7 +446,14 @@ def _checklist(run, records):
     """The checklist of the thread of the run, the list of the objects `{step, status[, note]}` that goes
     into every message: the phases from the events of the log and, from the first `stage` record of the
     build, one step for each slice of the change folder of the run in the checkout of the working folder,
-    folded to twelve steps."""
+    folded to twelve steps. In a cut run, one step for each part that ended comes first and one for each
+    part to come last, and only the records after the newest `ended` event of `ship` count for the part in
+    work; the parts fold before the slices."""
+    cut, ended, of = _parts(records)
+    first = len(ended) + 1
+    done = [(n + 1, n + 1, name) for n, name in enumerate(ended)]
+    todo = [(n, n, None) for n in range(first + 1, of + 1)]
+    records = records[cut:]
     states = _phase_states(records)
     by_id = {r.get("id"): r for r in records}
     stages = [by_id[ident] for ident in context_core.replay(records).stages]
@@ -402,7 +463,10 @@ def _checklist(run, records):
         found = _change_slices(os.path.join(root, "openspec", "changes",
                                             os.path.basename(os.path.normpath(run))))
     if found is None:
-        return [{"step": name, "status": states[key]} for key, name in PHASES]
+        done, todo = _fold_parts(done, todo, len(PHASES))
+        return ([_part_step(p, "done") for p in done]
+                + [{"step": name, "status": states[key]} for key, name in PHASES]
+                + [_part_step(p, "todo") for p in todo])
     numbers, boxes = found
     current = context_core.body_of(stages[-1]).get("slice") if stages else None
     entries = []
@@ -415,13 +479,14 @@ def _checklist(run, records):
         entries.append([number, number, status, None])
     every = [boxes.get(n, (0, 0)) for n in numbers]
     finished = [n for n, e in zip(numbers, entries) if e[2] == "done"]
-    fixed = 3  # Idea, Verify, Ship
+    done, todo = _fold_parts(done, todo, len(entries) + 3)
+    fixed = 3 + len(done) + len(todo)  # Idea, Verify, Ship, and the steps of the parts
     both = len(entries) + fixed > LIMIT_OF_STEPS  # `Verify` and `Ship` fold first
     if both:
-        fixed = 2
+        fixed -= 1
     progress = {"fixed": fixed, "line": lambda last: "S%d of %d done \u00b7 %d/%d tasks" % (
         max(finished) if finished else last, len(numbers), sum(t for t, _ in every), sum(a for _, a in every))}
-    steps = [{"step": "Idea", "status": states["idea"]}]
+    steps = [_part_step(p, "done") for p in done] + [{"step": "Idea", "status": states["idea"]}]
     for first, last, status, note in _fold(entries, progress):
         step = {"step": _slice_name(first, last), "status": status}
         if note:
@@ -435,7 +500,7 @@ def _checklist(run, records):
         steps.append({"step": "Verify and ship", "status": state})
     else:
         steps += [{"step": "Verify", "status": states["verify"]}, {"step": "Ship", "status": states["ship"]}]
-    return steps
+    return steps + [_part_step(p, "todo") for p in todo]
 
 
 def _code_of(why):
