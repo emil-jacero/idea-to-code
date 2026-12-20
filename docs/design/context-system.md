@@ -187,7 +187,7 @@ command line.
 
 | Type | What it is | About | Body | States a status sets |
 | --- | --- | --- | --- | --- |
-| `question` | A question put to the owner, in the chat or the Inbox | The record that opened it; the question it replaces | **`ask`** (the first line of the card), **`background`**, **`choice`** (a group, each with **`label`**, `pro`, `con`; needed unless `kind` is `text`), `recommended` (a label), `why` (the reason for the recommendation, shown on the card), `kind` (`single`, `multi` or `text`), `stakes`, `stopped`, `holds_up`, `scope` (`product`, `architecture`, `program-design`, `flow` or `slices`), `opened_by`, `replaces`, `evidence` (paths of evidence folders), `predicted` (the label the agent expects) | `sent`, `dropped`, `kept` |
+| `question` | A question put to the owner, in the chat or the Inbox | The record that opened it; the question it replaces | **`ask`** (the first line of the card), **`background`**, **`choice`** (a group, each with **`label`**, `pro`, `con`; needed unless `kind` is `text`), `recommended` (a label), `why` (the reason for the recommendation, shown on the card), `kind` (`single`, `multi` or `text`), `stakes`, `stopped`, `holds_up`, `scope` (`product`, `architecture`, `program-design`, `flow` or `slices`), `opened_by`, `replaces`, `evidence` (paths of evidence folders), `predicted` (the label the agent expects), `tests` (the answers `new`, `shape`, `weight` and `fork` of the four tests of a question) with the part of each yes (`topic`, `shows`, `cost` and, on each choice, `leads`) | `sent`, `dropped`, `kept`, `withdrawn` |
 | `answer` | The answer to a question | The question | **`choice`** (a label of the question) or **`other`** (the owner's own words), `why`, `quote` (the owner's words as said), `note` (the owner's note from the Inbox), `doubt` (the agent's doubt about an answer it gave), `rule` (when by `rule`), `delegated` (true when the agent answered for the owner under the autonomy rule) | none |
 | `decision` | A choice that an agent or a rule made without asking | The record that opened it; the decision it replaces | **`ask`**, **`choice`** (a group, each with **`label`** and `con`), **`pick`** (a label), **`reason`**, `doubt` (what could make it wrong), `scope`, `opened_by`, `replaces`, `evidence`, `rule` (when by `rule`) | `kept` |
 | `claim` | A fact that was checked | The claim it updates | **`claim`**, **`mark`** (`true`, `false` or `open`), **`source`** (a path with a line, a URL or a command), `read_at` (the commit it was read at) | none |
@@ -698,7 +698,7 @@ session types no question block, no diagram and no checklist. It has three words
 - `stage <name>` writes a `stage` record in the phase of the newest `started` event and, at the
   four design levels of the Idea phase, Intake of the build, Mechanical checks of verify and Final
   review of Ship, sends a stage opener: a diagram of the stages of the phase with the current one
-  marked. An opener stops nothing.
+  marked; at Architecture design, Program design and Slices and tests it also lists what the level before settled. An opener stops nothing.
 - `say` sends the text of a file, unchanged, as one message. It writes no record. `--done
   <message id>/<key>` and `--supersedes <message id>/<key>`, each as often as needed, reach
   Plannotator as the lists `done` and `supersedes` of the message.

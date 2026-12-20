@@ -432,7 +432,7 @@ into a log once, by `context-convert` ([`SKILL.md`](../../skills/context/SKILL.m
 - **`say`** sends the text of `--file <text file>`, unchanged, as one message. It writes no record
   and sets no idempotency key. `--done <message id>/<key>` and `--supersedes <message id>/<key>`,
   each as often as needed, reach Plannotator as the lists `done` and `supersedes` of the message:
-  a session closes the open item of a gate, and withdraws an open question, with such a message.
+  a session closes the open item of a gate, and withdraws an open question, with such a message (the command withdraws the card of a question that was settled outside the Inbox on its own, as [The checklist of the thread](#the-checklist-of-the-thread) says).
   A report of verify goes the same way, as a file attached to a message of `say`, to the thread of
   the run when Plannotator is on.
 
@@ -502,13 +502,25 @@ last such step; then the open slices furthest ahead into one last step of that f
 only folds. The slice in work and the open slice right after it each keep a step of their own, so
 the checklist never falls back to one step Build. A list that still passes twelve after the three
 folds is sent as it is: Plannotator refuses it, and the message goes out with no checklist. With no
-change folder, the list holds the four phases alone. When Plannotator refuses a message that
+change folder, the list holds the four phases alone. A run cut into several changes (its log holds
+a `part` event) has one step `Part <n>: <name of the change>`, `done`, before the steps above for each
+part that ended, and one step `Part <n>`, `todo`, after them for each part to come. Only the events
+and `stage` records after the newest end of a part count for the part in work. A list past twelve
+steps folds the parts that ended into one step `Parts <first> to <last>` and the parts to come into
+one such step, before the folds above. When Plannotator refuses a message that
 carries the list with a `validation_error` (of any kind: no session named, a list past twelve
 steps, a step or a note past 80 characters), the command sends the message again with no list.
 When Plannotator takes that send, the command writes one line on standard error that the checklist
 was refused and counts the message as sent; when Plannotator refuses that send too, the send has
 failed. A refusal with another code is not sent again. A message that the command prints carries
 no checklist.
+
+A message that the command sends also withdraws the card of each question that the run settled
+outside the Inbox: a question that was dropped, or answered in the chat. The message names the
+card in the list `supersedes`, and the command then writes the state `withdrawn` on the question,
+so that no later message names the card again. A question of `ask` that replaces a question
+with a card goes out with the line `Replaces: <message id>/<key>` as the last line of its block, and
+Plannotator marks the old card as replaced.
 
 At a stage that has no opener the command sends no message, but it still keeps the checklist
 current: `context-send stage` replaces the checklist of the thread with the action `steps` of
