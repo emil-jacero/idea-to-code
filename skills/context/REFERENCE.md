@@ -113,7 +113,7 @@ Reading the log (`read`, `scan`) skips each line that is not UTF-8 or not a JSON
 
 ## 2. Record types
 
-Fifteen types are built, in name order. Field names are `snake_case` in the body and `--kebab-case` as options of `context-record add` (the `snake_case` form works there too). A field marked "list" takes its option once for each item. A boolean field is a flag with no value; it may also take a word `true` or `false` after it (`--keep true`). In the tables, "required" is the type file's `required` unless the meaning column says otherwise. An empty string, an empty list, a null and a missing key all count as absent.
+Fifteen types are built, in name order. Field names are `snake_case` in the body and `--kebab-case` as options of `context-record add` (the `snake_case` form works there too). A field marked "list" takes its option once for each item. A boolean field is a flag with no value; it may also take a word `true` or `false` after it (`--keep true`). In the tables, "required" is the type file's `required` unless the meaning column says otherwise. An empty string, an empty list, a null and a missing key all count as absent; an empty object counts as absent only for a field of the type `answers` (`tests` of a `question`), and every other field refuses `{}`.
 
 Every type has `version: 1`.
 

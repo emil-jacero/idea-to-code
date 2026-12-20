@@ -179,8 +179,9 @@ its version, its fields, which fields are required, the values each field allows
 words that search reads, the types its `about` may name, the states a status may set on it, and its
 replay rules. No name of a type stands in the code of the core. A new type is a new file and its tests.
 
-A type version only adds a field that is not required, or a value. Any other change is a new type.
-So an old line always reads under the newest file.
+A type version adds a field that is not required, or a value, or a field with `required_from` set to that
+version, which a line of an older version need not hold. Any other change is a new type. So an old line
+always reads under the newest file; version 3 of `question` added `tests` this way and kept the type name.
 
 Required fields are in bold. Field names are `snake_case` in the body and `--kebab-case` on the
 command line.
@@ -1449,12 +1450,14 @@ No decision settles these points. The design takes each as written; the plan gat
    the earlier one.
 6. **The second look.** It is computed at replay from `opened_by` and `replaces`, never stored; a keep
    is a `status` `kept` on the decision.
-7. **The fields of a question.** Only the ask, the background and the choices are required. The ledger's
+7. **The fields of a question.** Only the ask, the background and the choices are required (from version 3
+   also `tests`, through `required_from`; a question of an older version need not hold it). The ledger's
    `predicted_outcome`, `observed`, `thoughts` and `leads_to` are dropped (no reader used them);
    `thoughts` fold into `background`; the predicted answer stays as the optional `predicted`. An answer
    that the agent gave for the owner under the autonomy rule is by `agent` with `delegated: true`, since
    the envelope has no `delegated` value.
-8. **Type versions.** A new version of a type only adds a field that is not required, or a value.
+8. **Type versions.** A new version of a type adds a field that is not required, or a value, or a field
+   with `required_from` set to that version; any other change is a new type.
 9. **States.** The states a status may set are listed in the type file of the record it names.
 10. **The card match.** The reader matches a card by its normalized first line (the same rule by which
     Plannotator keys it) against every question of the run, open or settled, and every proposal and
