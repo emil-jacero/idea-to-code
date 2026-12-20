@@ -28,14 +28,14 @@
 
 ## 4. The text of the skill on writing for the owner
 
-- [ ] 4.1 Load the `writing-for-agents` skill, then write `skills/writing-for-owner/SKILL.md`: the reader of every message, a message that is read cold, the level of each phase with the Idea phase and verify at the same level, when a thing is drawn, and the length of a message
-- [ ] 4.2 Write `skills/writing-for-owner/QUESTIONS.md`: the four tests with the question that each asks and the part that a yes adds, the rule of the background, a case of a plain card that named things the thread had not shown, and when a question of one pick, of several picks and a text question fit
-- [ ] 4.3 Write `skills/writing-for-owner/MESSAGES.md`: one form for the words of a stage opener, for a report with its attached file, for the words before a round, for an answer to a question of the owner and for a message that says what the run waits for, each with a first line that says what the message is and whether it asks something
-- [ ] 4.4 Order the load of the skill in `skills/inbox/SKILL.md` before the first message of a run, and move the rules of that skill on the wording of a message (the reader of a background, the length) into the new skill, with a pointer in their place
-- [ ] 4.5 Point the background rule of `skills/grilling/SKILL.md` at `QUESTIONS.md` of the new skill, which becomes its one home
-- [ ] 4.6 Name the skill where the inbox skill is named at the start of `skills/idea/SKILL.md`, `skills/build/SKILL.md`, `skills/verify/SKILL.md` and `skills/ship/SKILL.md`, and in `skills/worker/SKILL.md` and `skills/chief-of-staff/SKILL.md`
-- [ ] 4.7 Say in `skills/owner-gate/RESULT-GATE.md` that the brief of the sub-agent that writes the guide of the result gate orders the load of the skill
-- [ ] 4.8 Describe the skill in `docs/reference/README.md`, with what it holds and who loads it, and rewrite the section How the agent asks a question there for the explained question and the quick question
+- [x] 4.1 Load the `writing-for-agents` skill, then write `skills/writing-for-owner/SKILL.md`: the reader of every message, a message that is read cold, the level of each phase with the Idea phase and verify at the same level, when a thing is drawn, and the length of a message
+- [x] 4.2 Write `skills/writing-for-owner/QUESTIONS.md`: the four tests with the question that each asks and the part that a yes adds, the rule of the background, a case of a plain card that named things the thread had not shown, and when a question of one pick, of several picks and a text question fit
+- [x] 4.3 Write `skills/writing-for-owner/MESSAGES.md`: one form for the words of a stage opener, for a report with its attached file, for the words before a round, for an answer to a question of the owner and for a message that says what the run waits for, each with a first line that says what the message is and whether it asks something
+- [x] 4.4 Order the load of the skill in `skills/inbox/SKILL.md` before the first message of a run, and move the rules of that skill on the wording of a message (the reader of a background, the length) into the new skill, with a pointer in their place
+- [x] 4.5 Point the background rule of `skills/grilling/SKILL.md` at `QUESTIONS.md` of the new skill, which becomes its one home
+- [x] 4.6 Name the skill where the inbox skill is named at the start of `skills/idea/SKILL.md`, `skills/build/SKILL.md`, `skills/verify/SKILL.md` and `skills/ship/SKILL.md`, and in `skills/worker/SKILL.md` and `skills/chief-of-staff/SKILL.md`
+- [x] 4.7 Say in `skills/owner-gate/RESULT-GATE.md` that the brief of the sub-agent that writes the guide of the result gate orders the load of the skill
+- [x] 4.8 Describe the skill in `docs/reference/README.md`, with what it holds and who loads it, and rewrite the section How the agent asks a question there for the explained question and the quick question
 
 ## 5. What the level before settled, in the opener
 

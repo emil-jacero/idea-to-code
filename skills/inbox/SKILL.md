@@ -7,6 +7,8 @@ description: "How a run of the flow reaches the owner through Plannotator: the s
 
 The one home of the rules on Plannotator. Every other skill points here where it asks, gates or reports. Plannotator's own guide, `plannotator inbox --help`, holds every form that this skill does not repeat.
 
+Load the `idea-to-code:writing-for-owner` skill before the first message of a run: it holds how a message is worded, which is its reader, its level, its length and the background of a question. This skill says where each message goes and which command sends it, and holds no rule on wording.
+
 ## The switch
 
 - `global.plannotator` in `i2c.yaml` at the root of the repo is `on` or `off`.
@@ -43,7 +45,7 @@ The one home of the rules on Plannotator. Every other skill points here where it
 - Before you act on a reply, run `context-inbox read --run <run folder>`: it copies the linked threads into the log, writes each answer of the owner as an `answer` and each sent card that holds no `status` `sent` yet as a `status` `sent`. With the hooks on it has already run, and it finds nothing new.
 - All questions of a round that can be asked now go in one Inbox message, one block each, and a question that waits on running work goes in a later message.
 - Each choice has a plain label with no letter in it.
-- A block opens with a background of one to three sentences in plain English for a reader who has seen nothing.
+- A block opens with a background, as the `idea-to-code:writing-for-owner` skill says.
 - A question holds the answers of the four tests `new`, `shape`, `weight` and `fork`, each `yes` or `no`, as `tests` of an item of `context-send ask` (`--test <key>=<yes|no>` of `context-record add question`). A `yes` for `new` needs its part `topic` (`--topic`); a question with a yes goes out as a section above its block, with the heading of its first line and one part for each yes (`topic`, `shows_file`, `cost`, `leads` on each choice); the questions with four answers of no stand together after the sections under `Quick questions`; the command writes both.
 - Under each choice stands a `Pros:` line and a `Cons:` line.
 - After the choices stand a `Recommended: <label>` line and a `Why:` line.
@@ -103,7 +105,7 @@ The one home of the rules on Plannotator. Every other skill points here where it
 
 ## The messages of a run
 
-With the switch `on` these messages go to the thread of the run, and with it `off` to the chat; each is short. A session sends each of them with `context-send say`, from a text file, and the command prints the text when the switch is `off`.
+With the switch `on` these messages go to the thread of the run, and with it `off` to the chat; the length of each is in the `idea-to-code:writing-for-owner` skill. A session sends each of them with `context-send say`, from a text file, and the command prints the text when the switch is `off`.
 
 - One message when a slice closes, with the slice, its commit and the progress line.
 - One message when a side step finishes, with its finding and its folder.

@@ -24,11 +24,7 @@ The text of a question holds facts too. An option, a background or a reason that
 
 ## The background rule
 
-The owner has not seen your plan, reports or records. The background of every question to the owner reads in plain English for that reader.
-
-- Describe a decision, a review, a task or a change in words: "the review of the empty-file-name change found a gap". Never name it by an id.
-- Name a file, a field or a command only when the owner will touch it.
-- Angle the background so the stake is clear: what exists today and why this choice matters.
+The background rule has one home: `QUESTIONS.md` of the `idea-to-code:writing-for-owner` skill. Load that skill and follow its rule for the background of every question, in the chat as in the Inbox.
 
 ## The question
 

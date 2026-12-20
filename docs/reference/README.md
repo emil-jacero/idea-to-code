@@ -169,6 +169,36 @@ missing input is asked in one plain sentence.
 each question goes to the *log* first
 ([The log](#the-log)).
 
+A question is an *explained question* or a *quick question*. Four tests decide which: `new` (the
+question names something that the thread has not shown), `shape` (it has a flow, a structure, or a
+before and an after), `weight` (a wrong pick is hard to undo) and `fork` (the choices lead to
+different work). Each yes adds a *part*: `topic` (what the question is about), `shows` (one fenced
+block, a Mermaid diagram or a snippet), `cost` (what a wrong pick costs) and `leads` (what each
+choice leads to). A question with at least one yes is an explained question and is sent as a
+section above its block; a question with four no's is a quick question and is sent as a plain
+card. A card of several picks is asked only when the owner truly picks several things: one
+recommendation that covers every box is one question of one pick. The tests, the background rule
+and the forms of a question are in
+[`skills/writing-for-owner/QUESTIONS.md`](../../skills/writing-for-owner/QUESTIONS.md).
+
+### How an agent writes to the owner
+
+The skill `idea-to-code:writing-for-owner`
+([`SKILL.md`](../../skills/writing-for-owner/SKILL.md)) is the one home of how a message to the
+owner is worded. It holds the reader (a junior developer who has seen only the thread of the run),
+the rule that a message is read cold, the level of each phase (the Idea phase and verify explain as
+to a junior developer, the build stays quiet), when a thing is drawn as one Mermaid diagram, and the
+length of a message (near 300 words outside a round, a longer explanation in an attached file). Two
+files go with it: [`QUESTIONS.md`](../../skills/writing-for-owner/QUESTIONS.md) holds the four
+tests of a question and when each form of question fits, and
+[`MESSAGES.md`](../../skills/writing-for-owner/MESSAGES.md) holds one form for each kind of message
+that a session words itself.
+
+Five roads lead to it: the inbox skill orders its load before the first message of a run, each of
+the four step commands names it beside the inbox skill, the worker skill and the chief-of-staff
+skill name it, and the brief of the sub-agent that writes the guide of the result gate orders its
+load. No config key sets a level.
+
 In a run, one call writes, sends and records a round: `context-send ask`
 ([The command `context-send`](#the-command-context-send)). The agent gives it the questions of the round as a JSON
 list, one object for each question with the fields of a `question` record. The command checks every
