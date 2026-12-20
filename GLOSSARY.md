@@ -133,7 +133,7 @@ The multi-choice question at the end of a design level that brought a new term. 
 _Avoid_: Term offer
 
 **Stage opener**:
-The first message of a stage of a run: a diagram of the stages of its phase with the current one marked.
+The first message of a stage of a run: a diagram of the stages of its phase with the current one marked. At Architecture design, Program design and Slices and tests it also lists what the level before settled.
 _Avoid_: Stage summary, level summary
 
 **Round**:

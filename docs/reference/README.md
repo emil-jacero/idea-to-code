@@ -466,7 +466,19 @@ At some stages `context-send stage` also sends a *stage opener* to the thread: a
 stages of the phase in order, with the stages before the named one marked as done and the named
 one marked as current, then the text of `--file` when one is given. It tells the owner where the run
 stands among the stages of its phase. An opener stops nothing: the session goes on with the next
-act and waits for no answer to it. The stages that have an opener are Product design, Architecture
+act and waits for no answer to it. At Architecture design, Program design and Slices and tests the
+opener holds, after the diagram, what the level before settled: under the heading `Settled at <level
+before>`, one line for each decision and each answered question of the scope of that level
+(`product`, `architecture`, `program-design`) since the newest `stage` record `Intake`, in the form
+`- <first line of the question>: <the pick or the answer> (you)` for an answer of the owner and
+`(the agent)` for a decision or an answer of the agent. A line holds at most 160 characters of the
+pick or the answer, the picks of a card are joined with `; `, and a record that a later record
+replaced has no line. A level that settled nothing new has the sentence that nothing new was settled
+in place of the list. A list past twelve lines goes into the file `openers/<stage name>.md` under the
+run folder, which the message attaches, and the body holds the count. One fixed sentence on what the
+level settles follows, then the text of `--file`. With Plannotator off the command prints the same
+list or sentence, the fixed sentence and the text of `--file` under the line of the stage names. The
+stages that have an opener are Product design, Architecture
 design, Program design and Slices and tests of the Idea phase, Intake of the build, Mechanical
 checks of verify (so that each pass of verify opens), and Final review of Ship. Every other stage
 sends no message: it writes its record and updates the checklist of the thread, as the next section

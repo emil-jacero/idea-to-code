@@ -59,13 +59,18 @@ error and writes nothing; a run with no `started` event exits 1. At a stage that
 (in the Idea phase Product design, Architecture design, Program design and Slices and tests; Intake in
 Build; Mechanical checks in Verify; Final review in Ship) it then sends one opener to the thread of the
 run: a Mermaid diagram of the stages of the phase in order, the stages before the named one marked as done
-and the named one as current, then the text of `--file` when given. An opener stops nothing. At any other
+and the named one as current; at Architecture design, Program design and Slices and tests then the list of what
+the level before settled since the newest `stage` record `Intake` (the heading `### Settled at <level before>` and one
+line for each decision and each answered question of its scope, or the sentence that nothing new was settled, or past
+twelve lines the count with the list in `openers/<stage name in kebab form>.md` under the run folder, attached) and
+the fixed sentence of the level; then the text of `--file` when given. An opener stops nothing. At any other
 stage, with `global.plannotator` on, a session in the shell, a thread of the run and no `--print`, it
 replaces the checklist of the thread with the list that the command builds, with `inbox call --session
 <session> steps -` and one JSON object on standard input that holds `thread_id` and `steps`, and no
 message; a refused or failed update writes one line on standard error and the call still exits 0. It prints `stage <message id> <record id>`, or `stage <record id>` where
 nothing was sent. With `global.plannotator` off it prints one line of the stage names with the current one
-in square brackets, then its line `stage <record id>`; with `--print` or in a shell that names no session it
+in square brackets, at a design level that lists then the same list or sentence, the fixed sentence and the text of
+`--file` (and the path of the file of a long list), then its line `stage <record id>`; with `--print` or in a shell that names no session it
 prints the body of the message, then its line `stage <record id>`; a stage with no opener prints its line
 alone. A run with no thread and the switch on is
 refused with exit 1 after the record is written; a send that failed exits 1 with the record kept, its cause on standard error and
@@ -123,6 +128,21 @@ OPENERS = {
     "verify": ("Mechanical checks",),
     "ship": ("Final review",),
 }
+# The design levels whose opener lists what the level before settled: the level before, the scope of its
+# decisions and questions in the log, and the fixed sentence on what the level settles.
+SETTLED = {
+    "Architecture design": ("Product design", "product",
+                            "Architecture design settles the parts of the change and the seam that the tests "
+                            "of each part go through."),
+    "Program design": ("Architecture design", "architecture",
+                       "Program design settles what a caller of each part types and gets: the interfaces, "
+                       "the errors, the libraries and the names."),
+    "Slices and tests": ("Program design", "program-design",
+                         "Slices and tests settles the cut of the change into slices, the tests of each slice "
+                         "and what the docs must learn."),
+}
+LIMIT_OF_LINES = 12  # a list past this many lines goes into an attached file
+CUT = 160  # the characters of a pick or an answer that a line of the list keeps
 
 
 class Parser(argparse.ArgumentParser):
@@ -642,6 +662,69 @@ def _chat_line(stages, current):
     return " > ".join("[%s]" % s if s == current else s for s in stages)
 
 
+def _line_of(record, ask, given):
+    """One line of the list: the first line of the question, the pick or the answer cut at 160 characters, and
+    who decided: `(you)` for the owner, `(the agent)` for the agent."""
+    first = (str(ask).strip().splitlines() or [""])[0].strip()
+    who = "you" if record.get("by") == "owner" else "the agent"
+    return "- %s: %s (%s)" % (first, str(given)[:CUT], who)
+
+
+def _settled_lines(records, scope):
+    """The lines of what the level of `scope` settled since the newest `stage` record `Intake` (the start of the
+    log with none), in the order of the log: one for each decision of the scope that no later record replaced,
+    and one for each question of the scope that no later record replaced and that was answered since, at the
+    place of its newest answer."""
+    replaced = context_core.replay(records).replaced_by
+    start = 0
+    for number, record in enumerate(records):
+        if record.get("type") == "stage" and context_core.body_of(record).get("name") == "Intake":
+            start = number
+    questions = {r.get("id"): r for r in records if r.get("type") == "question"}
+    placed = []
+    answered = {}  # question id -> the place of its newest answer
+    for number in range(start, len(records)):
+        record = records[number]
+        body = context_core.body_of(record)
+        if record.get("type") == "decision" and body.get("scope") == scope and body.get("pick") \
+                and record.get("id") not in replaced:
+            placed.append((number, _line_of(record, body.get("ask", ""), body["pick"])))
+        elif record.get("type") == "answer":
+            for target in record.get("about") or []:
+                if target in questions:
+                    answered[target] = number
+    for target, number in answered.items():
+        question = context_core.body_of(questions[target])
+        if question.get("scope") != scope or target in replaced:
+            continue
+        body = context_core.body_of(records[number])
+        picks = [p for p in body.get("picks") or [] if isinstance(p, str)]
+        given = "; ".join(picks) if picks else body.get("other") or body.get("choice") or ""
+        placed.append((number, _line_of(records[number], question.get("ask", ""), given)))
+    return [line for _, line in sorted(placed)]
+
+
+def _settled(run, records, name):
+    """What the opener of a design level holds after the diagram, as `(text, path)`: the heading and the lines
+    of what the level before settled, else the sentence that nothing new was settled, else (past twelve lines)
+    the sentence of the count, with the lines written to `openers/<stage name in kebab form>.md` under the run
+    folder, `path` being that file; then the fixed sentence on what the level settles."""
+    before, scope, sentence = SETTLED[name]
+    lines = _settled_lines(records, scope)
+    heading, path = "### Settled at %s" % before, None
+    if not lines:
+        text = "Nothing new was settled at %s." % before
+    elif len(lines) <= LIMIT_OF_LINES:
+        text = "\n".join([heading, ""] + lines)
+    else:
+        path = os.path.join(os.path.abspath(run), "openers", name.lower().replace(" ", "-") + ".md")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write("\n".join([heading, ""] + lines) + "\n")
+        text = "%d decisions were settled at %s; the list is attached." % (len(lines), before)
+    return "%s\n\n%s" % (text, sentence), path
+
+
 def stage(args):
     run = args.run
     if not os.path.isdir(run):
@@ -680,11 +763,17 @@ def stage(args):
             _update_steps(_program(), run, thread)
         print(line)
         return 0
-    text = "%s\n\n%s" % (_diagram(stages, args.name), words.strip()) if words.strip() else _diagram(
-        stages, args.name)
+    settled, path = _settled(run, context_core.read(run)[0], args.name) if args.name in SETTLED and \
+        phase == "idea" else ("", None)
+    parts = [_diagram(stages, args.name)] + [p for p in (settled, words.strip()) if p]
+    text = "\n\n".join(parts)
     prints = args.print or not os.environ.get("CLAUDE_CODE_SESSION_ID")
     if not context_key.plannotator_on(os.getcwd()):
         print(_chat_line(stages, args.name))
+        if settled:
+            print("\n" + "\n\n".join(p for p in (settled, words.strip()) if p))
+            if path:
+                print(path)
         print(line)
         return 0
     if prints:
@@ -697,8 +786,8 @@ def stage(args):
               file=sys.stderr)
         return 1
     message = {"body": text, "reply_to": args.reply_to or thread}
-    if args.attach:
-        message["attachments"] = list(args.attach)
+    if args.attach or path:
+        message["attachments"] = list(args.attach) + ([path] if path else [])
     if args.pull:
         message["pulls"] = list(args.pull)
     result, why = _send(_program(), message, run)
