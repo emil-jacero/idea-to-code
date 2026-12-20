@@ -705,9 +705,14 @@ session types no question block, no diagram and no checklist. It has three words
 
 A message that it sends carries the checklist of the thread, built from the log and from the
 change folder at the send; when Plannotator refuses a message that carries the list with a
-`validation_error`, the message goes again with no checklist, and when Plannotator takes that send
+`validation_error`, or with an `invalid_arguments` whose message names `steps` (a list past twelve
+steps), the message goes again with no checklist, and when Plannotator takes that send
 it counts as sent (one line on standard error says that the checklist was refused); when that send
-is refused too, the send has failed, and a refusal with another code is not sent again. At a stage that has no
+is refused too, the send has failed, and a refusal with another code is not sent again. A message
+that `say` sends with `supersedes` refs and that Plannotator refuses with `invalid_supersedes` (the
+person ticked a card that it withdraws and did not send it) goes again with no `supersedes`, after
+the fallback of the list; one line on standard error names the refs not withdrawn, and the message
+counts as sent. At a stage that has no
 opener it replaces the checklist with the action `steps` of Plannotator and sends no message. A
 list past twelve steps, the limit of Plannotator, is folded in three ways only (`Verify` and
 `Ship` into one step, each run of two or more done slices in a row, the open slices furthest ahead),

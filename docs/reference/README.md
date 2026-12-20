@@ -461,12 +461,16 @@ only folds. The slice in work and the open slice right after it each keep a step
 the checklist never falls back to one step Build. A list that still passes twelve after the three
 folds is sent as it is: Plannotator refuses it, and the message goes out with no checklist. With no
 change folder, the list holds the four phases alone. When Plannotator refuses a message that
-carries the list with a `validation_error` (of any kind: no session named, a list past twelve
-steps, a step or a note past 80 characters), the command sends the message again with no list.
+carries the list with a `validation_error` (of any kind: no session named, a step or a note past
+80 characters) or with an `invalid_arguments` whose message names `steps` (a list past twelve
+steps), the command sends the message again with no list.
 When Plannotator takes that send, the command writes one line on standard error that the checklist
 was refused and counts the message as sent; when Plannotator refuses that send too, the send has
 failed. A refusal with another code is not sent again. A message that the command prints carries
-no checklist.
+no checklist. When Plannotator refuses a message of `say` with `invalid_supersedes` (the person
+ticked a card that the message withdraws and did not send it), the command sends it again with no
+`supersedes`, after the fallback of the list; one line on standard error names the refs not
+withdrawn, and the message counts as sent. The ticked card stays as the person left it.
 
 At a stage that has no opener the command sends no message, but it still keeps the checklist
 current: `context-send stage` replaces the checklist of the thread with the action `steps` of
