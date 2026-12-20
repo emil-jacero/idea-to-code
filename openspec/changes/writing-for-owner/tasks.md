@@ -64,7 +64,7 @@
 
 ## 8. Three rules in words
 
-- [ ] 8.1 Load the `writing-for-agents` skill, then add to `skills/grilling/CUT.md` the rule for a cut of more than eight slices: one question to the owner before the write stage that proposes parts with the slices of each, and no question for a cut of eight slices or fewer
-- [ ] 8.2 Move the rule on the question which run from `skills/idea/SKILL.md` into `skills/grilling/RUN.md`, with the sentence that the question goes in the chat and gets no record, and leave a pointer in the idea skill
-- [ ] 8.3 Rewrite the sentence of step 2 of `skills/owner-gate/RESULT-GATE.md` on the verify report: the gate starts when the report of the pass that passed is shown where a report goes, which with Plannotator on is the thread of the run
-- [ ] 8.4 Add the rule for a plan of more than eight slices to `docs/reference/idea.md`
+- [x] 8.1 Load the `writing-for-agents` skill, then add to `skills/grilling/CUT.md` the rule for a cut of more than eight slices: one question to the owner before the write stage that proposes parts with the slices of each, and no question for a cut of eight slices or fewer
+- [x] 8.2 Move the rule on the question which run from `skills/idea/SKILL.md` into `skills/grilling/RUN.md`, with the sentence that the question goes in the chat and gets no record, and leave a pointer in the idea skill
+- [x] 8.3 Rewrite the sentence of step 2 of `skills/owner-gate/RESULT-GATE.md` on the verify report: the gate starts when the report of the pass that passed is shown where a report goes, which with Plannotator on is the thread of the run
+- [x] 8.4 Add the rule for a plan of more than eight slices to `docs/reference/idea.md`

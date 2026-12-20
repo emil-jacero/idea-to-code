@@ -540,7 +540,7 @@ repo, or into `CODING_STANDARDS.md` where that list is empty
 | Who acts | The agent: it cuts the change and takes the seam of each slice from the seam map. |
 | Checks | No script check. |
 | Comes out | The cut, one record of the scope `slices`; and for each slice the rows of the seam map that its tests go through. |
-| Stops for the owner | The glossary card of the level, when it brought a new term. This stage asks no seam question. |
+| Stops for the owner | The glossary card of the level, when it brought a new term, and one question on parts when the cut holds more than eight slices. This stage asks no seam question. |
 
 1. The agent makes the *cut*: slices that each make at least one scenario true and leave the tests
    green ([`skills/grilling/CUT.md`](../../skills/grilling/CUT.md)).
@@ -558,6 +558,12 @@ repo, or into `CODING_STANDARDS.md` where that list is empty
 5. Later, in the build, a fresh test writer loads `tdd`
    ([`skills/tdd/SKILL.md`](../../skills/tdd/SKILL.md)) and writes tests at the slice's Seam
    ([Stage 3: Tests first of build](build.md#stage-3-tests-first)).
+
+A cut of more than eight slices is one change that is hard to build and to review as a whole. Before
+the write stage the agent puts one question to the owner that proposes *parts*, each a change with
+its own pull request, and names the slices of each part. The owner picks the parts, or one change
+with all its slices; with one change the agent asks no second time. A cut of eight slices or fewer
+asks nothing on parts ([`skills/grilling/CUT.md`](../../skills/grilling/CUT.md)).
 
 ## Stage 7: Write
 

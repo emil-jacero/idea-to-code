@@ -16,7 +16,7 @@ The input of this command is the text that the owner typed after the command, if
 | The name of a written change | A refine: read [`REFINE.md`](REFINE.md) beside this file when the input names a written change. |
 | No input | The run is picked, as the next paragraph says. |
 
-With no input, take the idea from the owner's message that started this command. When that message holds none, list the runs that hold a log: run the listing line of List the runs in `RUN.md`, with the first line of Find the run folder before it in the same shell call. Keep each run that waits for the write stage, as that section says. Take the only run that is kept. When several are kept, ask the owner which run, as one question that lists them; it comes before any write, so it gets no `question` record. When none is kept, ask the owner for the idea in one plain sentence, and wait for the answer.
+With no input, take the idea from the owner's message that started this command. When that message holds none, list the runs that hold a log: run the listing line of List the runs in `RUN.md`, with the first line of Find the run folder before it in the same shell call. Keep each run that waits for the write stage, as that section says. Take the only run that is kept. When several are kept, ask the owner which run, as that section says. When none is kept, ask the owner for the idea in one plain sentence, and wait for the answer.
 
 Where this command asks the owner, names a thread or reports, follow the `idea-to-code:inbox` skill, which says where each goes and in what form, and the `idea-to-code:writing-for-owner` skill, which says how it is worded. Every question has the form of the `idea-to-code:grilling` skill.
 

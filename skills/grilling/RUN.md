@@ -44,7 +44,7 @@ To list the runs that hold a log, in the new place and in the old place, run the
 P=$(printf '%s' "$M" | tr / -); for D in "$HOME/.i2c/runs/$P" "$M/.i2c/runs"; do for F in "$D"/*/log.jsonl; do [ -f "$F" ] && basename "${F%/*}"; done; done | sort -u
 ```
 
-A run waits for the write stage when its `Last event:` line, from `context-print resume`, names the step `idea` and a kind other than `ended`. With one such run and no name in the input, the write stage takes it. With several, it asks the owner one question that lists them; it comes before any write, so it gets no `question` record.
+A run waits for the write stage when its `Last event:` line, from `context-print resume`, names the step `idea` and a kind other than `ended`. With one such run and no name in the input, the write stage takes it. With several, it asks the owner one question that lists them. The question goes in the chat, because no run is picked yet and so no thread exists, and it comes before any write, so it gets no `question` record.
 
 ## A run with an old ledger
 
