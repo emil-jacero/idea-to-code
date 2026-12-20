@@ -138,3 +138,21 @@ No question went to the owner in this round. No test changed.
 New leads, not fixed: F14 (D355), F15 (D356), F17 (D357). Outside the change: F13 (D354).
 
 Check command: python3 -I -B maintainer/check_tree.py, passed (11 checks, 0 failed)
+
+### Round 3, after pass 3
+
+| Finding | Check | Route | Outcome |
+| --- | --- | --- | --- |
+| F21: the checklist rule of the inbox skill said a refused second send always fails | docs | docs | fixed |
+| F22: the why text of record F9 still held an at sign before a word | code_review | fix | fixed |
+
+Commits of the round:
+
+- `a8a0004c` docs(openspec): drop the last at sign before a word in the findings. The session rewrote the text in `findings.yaml` (it owns that file) and searched the change folder and every doc of the diff for an at sign before a word: none is left. Round 2 had missed this one because the word after the sign made it look glued.
+- `cb9f7b0c` docs(inbox): name the third send of a say in the checklist rule, in `skills/inbox/SKILL.md`. The whole suite ran after it, and it covers both commits of the round. Result: 64 of 64 passed.
+
+No question went to the owner in this round. No test changed.
+
+New lead, not fixed: F20 (D358).
+
+Check command: python3 -I -B maintainer/check_tree.py, passed (11 checks, 0 failed)

@@ -261,8 +261,8 @@ findings:
   kind: finding
   cites: 'AGENTS.md ## Text rules, Mentions: no at sign before a word; glue the at
     sign to a word or drop it'
-  why: The text writes the revision ref that starts with an at sign with the at sign before a word and glued to none,
-    which the Mentions rule forbids.
+  why: The text writes the revision ref that starts with an at sign with the at sign
+    before a word and glued to none, which the Mentions rule forbids.
   where: openspec/changes/plannotator-0-29-47/decisions.md:68
   introduced_by: 4e6ca958
   type: docs
@@ -451,7 +451,7 @@ findings:
   introduced_by: f8db9c76
   type: docs
   route: docs
-  outcome: null
+  outcome: fixed
   debt: null
 - id: F22
   pass: 3
@@ -459,11 +459,12 @@ findings:
   kind: finding
   cites: 'AGENTS.md ## Text rules, Mentions: no at sign before a word, code spans
     included; glue it to a word or drop it'
-  why: The why text of record F9 still writes the revision ref that starts with an at sign, an at sign before a word
-    and glued to none, which fd8fea75 (the fix of F19) left in place.
+  why: The why text of record F9 still writes the revision ref that starts with an
+    at sign, an at sign before a word and glued to none, which fd8fea75 (the fix of
+    F19) left in place.
   where: openspec/changes/plannotator-0-29-47/findings.yaml:224
   introduced_by: 98852b21
   type: docs
   route: fix
-  outcome: null
+  outcome: fixed
   debt: null
