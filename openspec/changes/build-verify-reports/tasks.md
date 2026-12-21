@@ -2,12 +2,12 @@
 
 ## 1. The summary of a finished slice goes out
 
-- [ ] 1.1 Add tests in `maintainer/test_context_send.py` for the scenarios The second of four slices is finished, A second run posts no second message, The print mode sends nothing, A summary with Plannotator off, No summary file, A name that is no slice of the change, A slice with an open task, A name that has not the form of a slice, A shell that names no session, and Plannotator refuses the message of a slice
-- [ ] 1.2 Add the module `skills/context/context_slices.py` and move the read of the slices of a change into it, so that the checklist of `context-send.py` and the new word share one read
-- [ ] 1.3 Add the word `slice` to `context-send.py`: it takes `S<n>` and `--run`, reads `slices/S<n>.md` of the change folder of the run, and refuses a missing file, a name that is no slice of the change and a slice with an open task, each with exit 1 and nothing sent
-- [ ] 1.4 Build the message of a finished slice: the first line in bold that names the slice, the text of the summary and the progress line, sent to the thread of the run with a key made from the name of the run, the slice and the text of the summary; print the word `slice` and the message id
-- [ ] 1.5 Print the body and send nothing with `--print`, in a shell that names no session and with `global.plannotator` off
-- [ ] 1.6 Describe the word `slice` in the docstring of `context-send.py` and in the section of the send command of `skills/context/REFERENCE.md`: what a caller types, what the message holds, what comes back and each exit code
+- [x] 1.1 Add tests in `maintainer/test_context_send.py` for the scenarios The second of four slices is finished, A second run posts no second message, The print mode sends nothing, A summary with Plannotator off, No summary file, A name that is no slice of the change, A slice with an open task, A name that has not the form of a slice, A shell that names no session, and Plannotator refuses the message of a slice
+- [x] 1.2 Add the module `skills/context/context_slices.py` and move the read of the slices of a change into it, so that the checklist of `context-send.py` and the new word share one read
+- [x] 1.3 Add the word `slice` to `context-send.py`: it takes `S<n>` and `--run`, reads `slices/S<n>.md` of the change folder of the run, and refuses a missing file, a name that is no slice of the change and a slice with an open task, each with exit 1 and nothing sent
+- [x] 1.4 Build the message of a finished slice: the first line in bold that names the slice, the text of the summary and the progress line, sent to the thread of the run with a key made from the name of the run, the slice and the text of the summary; print the word `slice` and the message id
+- [x] 1.5 Print the body and send nothing with `--print`, in a shell that names no session and with `global.plannotator` off
+- [x] 1.6 Describe the word `slice` in the docstring of `context-send.py` and in the section of the send command of `skills/context/REFERENCE.md`: what a caller types, what the message holds, what comes back and each exit code
 
 ## 2. The limits of a summary
 
