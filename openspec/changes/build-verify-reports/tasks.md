@@ -26,17 +26,17 @@
 
 ## 4. The quiet build
 
-- [ ] 4.1 Load the `writing-for-agents` skill before any edit of this section
-- [ ] 4.2 In `skills/slice-build/SKILL.md`, replace the one-line message of a closed slice: after the code commit the session starts the drafter in the foreground, then runs `context-send slice S<n>`; say that a tests commit and the start of a writer send nothing, and that the thread of a build gets only the opener, the message of each finished slice, a question and the hand-over
-- [ ] 4.3 In `skills/slice-build/SKILL.md`, say that the next commit of the build carries the summary file of the slice before it, and name that file among the files that a tests commit may carry
-- [ ] 4.4 Add the brief of the drafter as a new section of `skills/slice-build/BRIEFS.md`: what it reads (the commits of the slice, its block of the design and its lines of the build record), the file that it writes, the limits of a summary, the line on departures, and the check of its own file with `context-send slice S<n> --print` before it reports
-- [ ] 4.5 In `skills/slice-build/FAILURES.md`, add the case of a summary that the send command refuses: a fresh drafter once with the lines of the refusal, then one question to the owner
-- [ ] 4.6 In `skills/slice-build/NO-SPECS.md`, say that a slice of text only gets its summary after its one commit
-- [ ] 4.7 In `skills/slice-build/AFTER-LAST-SLICE.md`, say that the docs commit or the commit of the build report carries the last summary file, that the build report names the summary file of each slice, and that the build ends with the hand-over of three lines, sent with `context-send say` and `build-report.md` attached
-- [ ] 4.8 Add the drafter of a slice summary to the row Write to a plan of the table in `skills/grilling/MODELS.md`
-- [ ] 4.9 Add the form of the hand-over of a build to `skills/writing-for-owner/MESSAGES.md`, and say in the Build row of `skills/writing-for-owner/SKILL.md` that the send command checks the limits of a summary
-- [ ] 4.10 In the list of the messages of a run of `skills/inbox/SKILL.md`, replace the line on a closed slice by the message of a finished slice with its summary, its slice diagram and its progress line, and name the word `slice` beside the three words of the send command
-- [ ] 4.11 In `skills/idea/WRITE.md`, add the line that the write stage writes into the `## Slices` section of a design: the summary of each slice stands in `slices/S<n>.md` of the change folder after its build
+- [x] 4.1 Load the `writing-for-agents` skill before any edit of this section
+- [x] 4.2 In `skills/slice-build/SKILL.md`, replace the one-line message of a closed slice: after the code commit the session starts the drafter in the foreground, then runs `context-send slice S<n>`; say that a tests commit and the start of a writer send nothing, and that the thread of a build gets only the opener, the message of each finished slice, a question and the hand-over
+- [x] 4.3 In `skills/slice-build/SKILL.md`, say that the next commit of the build carries the summary file of the slice before it, and name that file among the files that a tests commit may carry
+- [x] 4.4 Add the brief of the drafter as a new section of `skills/slice-build/BRIEFS.md`: what it reads (the commits of the slice, its block of the design and its lines of the build record), the file that it writes, the limits of a summary, the line on departures, and the check of its own file with `context-send slice S<n> --print` before it reports
+- [x] 4.5 In `skills/slice-build/FAILURES.md`, add the case of a summary that the send command refuses: a fresh drafter once with the lines of the refusal, then one question to the owner
+- [x] 4.6 In `skills/slice-build/NO-SPECS.md`, say that a slice of text only gets its summary after its one commit
+- [x] 4.7 In `skills/slice-build/AFTER-LAST-SLICE.md`, say that the docs commit or the commit of the build report carries the last summary file, that the build report names the summary file of each slice, and that the build ends with the hand-over of three lines, sent with `context-send say` and `build-report.md` attached
+- [x] 4.8 Add the drafter of a slice summary to the row Write to a plan of the table in `skills/grilling/MODELS.md`
+- [x] 4.9 Add the form of the hand-over of a build to `skills/writing-for-owner/MESSAGES.md`, and say in the Build row of `skills/writing-for-owner/SKILL.md` that the send command checks the limits of a summary
+- [x] 4.10 In the list of the messages of a run of `skills/inbox/SKILL.md`, replace the line on a closed slice by the message of a finished slice with its summary, its slice diagram and its progress line, and name the word `slice` beside the three words of the send command
+- [x] 4.11 In `skills/idea/WRITE.md`, add the line that the write stage writes into the `## Slices` section of a design: the summary of each slice stands in `slices/S<n>.md` of the change folder after its build
 
 ## 5. The plain explanation of a finding
 

@@ -41,6 +41,17 @@ Today the upload retries three times, and the number is fixed in the code. The c
 moves it to a key in the config, so that it changes with no release.
 ```
 
+## The hand-over of a build
+
+It ends a build, once, after the build report. It asks nothing; the next command is named in its last line. Send it with `build-report.md` attached.
+
+```text
+**Build of the uploader change is done. Nothing to answer here.**
+Built: four slices, the refusal of an empty file name and its message included.
+Docs and tests: one docs commit, the whole suite and the check command pass; the report is attached as build-report.md.
+Next: run /idea-to-code:verify uploader-errors in a fresh session.
+```
+
 ## A message that says what the run waits for
 
 A park or a stop. It carries the `:::action` block and the `Stopped:` line that the `idea-to-code:inbox` skill gives.

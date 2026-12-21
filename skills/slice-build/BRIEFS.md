@@ -106,6 +106,33 @@ Report:
 - Breaks: each break you made, with its test, its file and its edit, and the output of the test under it; each listed test that was green under its break. With no listed test, the word `none`.
 - Bugs left: each bug you left as it is, with the minimised repro and the seam.
 
+## Drafter
+
+You write the summary of slice `S<n>` of the OpenSpec change `<change>`, after its code commit.
+
+Inputs:
+
+- The commits of the slice: `<each hash and title, from the first tests commit or the one text-only commit to the code commit>`, and the diff command `<diff command>`. Why: the summary says what the slice built, as the commits show it.
+- The block of the slice in `design.md`: `<Delivers and Done when of S<n>>`. Why: it is the plan that the commits are held against.
+- The lines of the build record for the slice: `<the lines of build-record.md that name S<n>, with the assumptions of the writers>`. Why: an assumption of a writer that the plan does not hold is a departure.
+- The path of the file to write, `openspec/changes/<change>/slices/S<n>.md`, the run folder `<run folder>`, and the send command `context-send slice S<n> --run <run folder> --print`. Why: the print mode shows what the send would refuse, with no message sent.
+- The repo, with its root at `<repo root>`. Why: run every command from the root.
+- In a second draft, the lines of the refusal of the send command: `<refusal>`. Why: the first drafter's file broke a limit; the file must meet it now.
+
+Steps:
+
+1. Read the commits of the slice, its block of the design and its lines of the build record.
+2. Write `slices/S<n>.md`: what the slice built and why, in plain words, as to a junior developer. The limits: at most 250 words of prose, at most one diagram, at most one snippet of at most 15 lines, and one line that starts with `Departures:`. The diagram and the snippet are not prose.
+3. The line on departures names each departure from the plan that the commits or the build record show, such as an assumption of the code writer that the plan does not hold; with none, it reads `Departures: none`.
+4. Run `context-send slice S<n> --run <run folder> --print`. On a refusal, correct the file and run the print mode again, until it accepts the file.
+
+Report:
+
+- The path of the file, and the output of the last print run.
+- The departures that the file names, or `none`.
+
+You commit nothing, send nothing, tick no task box, and start no other agent.
+
 ## Docs writer
 
 You correct the docs after the last code commit of the OpenSpec change `<change>`.

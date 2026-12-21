@@ -27,7 +27,7 @@ No config key sets a level: the phase sets it.
 | Phase | Level |
 | --- | --- |
 | Idea | Explain each term and each reason as to a junior developer, as verify does. |
-| Build | Stay quiet and let the agents work: the checklist shows the progress, and the thread gets no message at a tests commit, and a short summary of a slice when its code commit is made: at most 250 words of prose, with one diagram and one snippet of at most 15 lines not counted. |
+| Build | Stay quiet and let the agents work: the checklist shows the progress, and the thread gets no message at a tests commit, and a short summary of a slice when its code commit is made: at most 250 words of prose, with one diagram and one snippet of at most 15 lines not counted; the send command checks these limits and refuses a summary that breaks one. The build ends with a hand-over of three lines. |
 | Verify | Explain each term and each reason as to a junior developer, with context and a diagram for a question the owner must decide. |
 | Ship | Explain each gate as verify does. |
 
