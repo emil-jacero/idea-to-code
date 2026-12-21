@@ -138,6 +138,8 @@ type pageData struct {
 	Name      string
 	Repo      string
 	Idea      string
+	Model     string
+	Effort    string
 }
 
 func (s *server) render(w http.ResponseWriter, r *http.Request, code int, data pageData) {
@@ -241,6 +243,9 @@ func (s *server) handleStart(w http.ResponseWriter, r *http.Request) {
 		Name: strings.TrimSpace(r.PostFormValue("name")),
 		Repo: strings.TrimSpace(r.PostFormValue("repo")),
 		Idea: strings.TrimSpace(r.PostFormValue("idea")),
+		// The model and the effort are optional: empty, Claude Code uses its own defaults.
+		Model:  strings.TrimSpace(r.PostFormValue("model")),
+		Effort: strings.TrimSpace(r.PostFormValue("effort")),
 	}
 	switch {
 	case !runName.MatchString(data.Name):
@@ -254,7 +259,7 @@ func (s *server) handleStart(w http.ResponseWriter, r *http.Request) {
 		s.render(w, r, http.StatusBadRequest, data)
 		return
 	}
-	if err := s.startRun(r.Context(), data.Name, data.Repo, data.Idea); err != nil {
+	if err := s.startRun(r.Context(), data.Name, data.Repo, data.Idea, data.Model, data.Effort); err != nil {
 		slog.Error("start a run", "run", data.Name, "error", err.Error())
 		data.Error = "The run did not start: " + err.Error()
 		s.render(w, r, http.StatusBadGateway, data)
@@ -265,7 +270,7 @@ func (s *server) handleStart(w http.ResponseWriter, r *http.Request) {
 
 // startRun makes the link offer of the hub Inbox, creates the actor `i2c-<name>` and sends its
 // start server the one start request.
-func (s *server) startRun(ctx context.Context, name, repo, idea string) error {
+func (s *server) startRun(ctx context.Context, name, repo, idea, model, effort string) error {
 	tokens := map[string]string{}
 	for _, file := range []string{secretClaude, secretGitHub, secretTailscale} {
 		value, err := s.secret(file)
@@ -282,7 +287,8 @@ func (s *server) startRun(ctx context.Context, name, repo, idea string) error {
 	if err := s.createActor(ctx, actor); err != nil {
 		return err
 	}
-	body := map[string]string{"name": name, "repo": repo, "idea": idea, "hub_offer": offer}
+	body := map[string]string{"name": name, "repo": repo, "idea": idea, "model": model, "effort": effort,
+		"hub_offer": offer}
 	for field, value := range tokens {
 		body[field] = value
 	}
@@ -406,6 +412,8 @@ const pageHTML = `<!doctype html>
 <p><label>Name <input name="name" value="{{.Name}}" required></label></p>
 <p><label>Repo <input name="repo" value="{{.Repo}}" required></label></p>
 <p><label>Idea <textarea name="idea" required>{{.Idea}}</textarea></label></p>
+<p><label>Model <input name="model" value="{{.Model}}" placeholder="default"></label></p>
+<p><label>Effort <input name="effort" value="{{.Effort}}" placeholder="default"></label></p>
 <p><button type="submit">Start</button></p>
 </form>
 </body>

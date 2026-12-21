@@ -21,8 +21,8 @@
 
 ## 4. Model and effort of a run
 
-- [ ] 4.1 Add tests for the scenario The start form sets the model and effort
-- [ ] 4.2 Add the model and the effort to the start form, the start request and the session's start
+- [x] 4.1 Add tests for the scenario The start form sets the model and effort
+- [x] 4.2 Add the model and the effort to the start form, the start request and the session's start
 
 ## 5. Delete only on the typed name
 

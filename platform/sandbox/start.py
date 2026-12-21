@@ -4,7 +4,8 @@
 Usage: python3 start.py [--port PORT]
 
 The management UI sends one start request through Substrate's router. The server then runs the
-steps of a run in order: hostname, tailnet, inbox, link, clone, terminal and session. Before that request
+steps of a run in order: hostname, tailnet, inbox, link, clone, terminal and session. The session
+starts with the optional `model` and `effort` of the request. Before that request
 it runs no tool, so the golden snapshot of the sandbox holds no started step and no two
 sandboxes share a node key.
 
@@ -25,6 +26,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 # The fields of a start request, in the order they are checked.
 FIELDS = ("name", "repo", "idea", "hub_offer", "claude_token", "github_token", "tailscale_key")
+# Optional fields: absent or empty, the session passes no flag and Claude Code uses its defaults.
+OPTIONAL_FIELDS = ("model", "effort")
 TOKEN_FIELDS = ("claude_token", "github_token", "tailscale_key")
 
 # A run name is a DNS label that still fits `i2c-<name>` in 63 bytes.
@@ -234,6 +237,10 @@ class Steps:
         env = self.claude_env()
         idea = self.request["idea"]
         argv = ["claude", "--bg", "--name", self.name]
+        # Separate arguments, never a shell string; they come before `--`, so never in the prompt.
+        for field in OPTIONAL_FIELDS:
+            if self.request.get(field):
+                argv += ["--" + field, self.request[field]]
         argv += ["--", idea] if idea.startswith("-") else [idea]
         self.run(argv, env=env, cwd=self.workdir)
 
@@ -273,6 +280,9 @@ def check(request):
             return "invalid field: " + field
     if not RUN_NAME.match(request["name"]):
         return "invalid field: name"
+    for field in OPTIONAL_FIELDS:
+        if request.get(field) is not None and not isinstance(request[field], str):
+            return "invalid field: " + field
     if not request["repo"].startswith("https://"):
         return "invalid field: repo"
     return None
