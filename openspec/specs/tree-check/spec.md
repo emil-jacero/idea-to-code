@@ -79,7 +79,7 @@ The tree check SHALL NOT fail on wording, such as a fixed phrase, a retired stri
 - **THEN** the check fails, names `README.md` and exits non-zero
 
 ### Requirement: The tree check holds the four step commands and their folders
-The tree check SHALL hold that the step commands are `build`, `idea`, `ship` and `verify`, that `skills/` holds twenty-four folders, and that the folder of the ship command, `skills/ship/`, holds `SKILL.md` and `FAILURES.md` and no other file.
+The tree check SHALL hold that the step commands are `build`, `idea`, `ship` and `verify`, that `skills/` holds twenty-five folders, the folder `writing-for-owner` among them, and that the folder of the ship command, `skills/ship/`, holds `SKILL.md` and `FAILURES.md` and no other file.
 
 #### Scenario: The folder of the ship command is missing
 - **GIVEN** a copy of the repo tree without the folder `skills/ship/`
@@ -98,7 +98,12 @@ The tree check SHALL hold that the step commands are `build`, `idea`, `ship` and
 
 #### Scenario: The repo tree as it stands
 - **WHEN** `maintainer/check_tree.py` runs on the repo
-- **THEN** it finds the step commands `build`, `idea`, `ship` and `verify` and twenty-four folders under `skills/`, and reports no failure for them
+- **THEN** it finds the step commands `build`, `idea`, `ship` and `verify` and twenty-five folders under `skills/`, and reports no failure for them
+
+#### Scenario: A tree without the folder of the new skill
+- **GIVEN** a copy of the repo tree without the folder `skills/writing-for-owner/`
+- **WHEN** `maintainer/check_tree.py --tree` runs on that copy
+- **THEN** the check fails, names `writing-for-owner` as missing and exits non-zero
 
 ### Requirement: The kit names no part of the old ledger tool
 No file under `skills/`, `hooks/` or `docs/reference/`, and not `README.md`, SHALL name `ledger.py`, `questions.yaml`, `run.yaml` or `idea-to-code:ledger`. The tree check SHALL fail on such a name and SHALL name the file and the line. In a Python file, only its strings and its comments SHALL count. The converter `skills/context/context-convert.py`, the migration guide and the migration program are left out, because they name the old files that they read or move.

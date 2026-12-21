@@ -350,3 +350,10 @@ When the session withdraws the build-or-park question of the plan gate in the me
 - **WHEN** the owner ticks a choice on the build-or-park question, does not press Send, and approves the guided review of the plan
 - **THEN** the message that closes the item goes, and the thread holds no open action item of the gate
 - **AND** the build-or-park question keeps the tick of the owner, and the session sends no second message on it
+
+### Requirement: The inbox skill points at the skill on writing for how a message is worded
+The `inbox` skill SHALL say where each message of a run goes and which command sends it, and SHALL hold the forms that the send command and Plannotator fix. For how a message is worded (its reader, its level, its length and the background of a question) it SHALL point at the skill `writing-for-owner` and SHALL hold no rule of its own.
+
+#### Scenario: The wording of a message stands in the other skill
+- **WHEN** the file `skills/inbox/SKILL.md` is read
+- **THEN** it says where each message of a run goes and which command sends it, and for the reader, the level, the length and the background of a question it points at the skill `idea-to-code:writing-for-owner`
