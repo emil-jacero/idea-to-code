@@ -27,6 +27,11 @@ refuses the checklist of a message (for its session or its size) and takes the s
 beside `"exit"`, `"code"` and `"message"` it stands for Plannotator that refuses the call with the list with
 one error and the call with no list with another.
 
+An answer may also hold `"refuse_supersedes": {"code": "<code>", "message": "<text>"}`, in the same way for a
+call whose JSON holds the key `supersedes`: it stands for Plannotator that refuses the refs of a message (a
+card the person ticked) and takes the same message with none. `refuse_steps` is checked first, so a call that
+holds both keys meets the refusal of the list when the answer holds both.
+
 An answer may also hold `"run": [[<word>, ...], ...]`: the stand-in runs each list of words, with no shell, after
 it has recorded the call and before it answers, and stops with exit 2 when one of them fails. A test uses it to
 stand for another writer of the log, such as the Inbox reader, that writes while the send is under way.
@@ -37,13 +42,13 @@ import subprocess
 import sys
 
 
-def _holds_steps(text):
-    """True when the standard input is one JSON object that holds the key `steps`."""
+def _holds(text, key):
+    """True when the standard input is one JSON object that holds the key `key`."""
     try:
         sent = json.loads(text)
     except ValueError:
         return False
-    return isinstance(sent, dict) and "steps" in sent
+    return isinstance(sent, dict) and key in sent
 
 
 def answer(words):
@@ -71,10 +76,11 @@ def answer(words):
             print("usage_error: the stand-in could not run %s: %s" % (words[0], done.stderr.strip()),
                   file=sys.stderr)
             return 2
-    refusal = given.get("refuse_steps")
-    if refusal and _holds_steps(text):
-        print("%s: %s" % (refusal.get("code", "refused"), refusal.get("message", "")), file=sys.stderr)
-        return 1
+    for key in ("steps", "supersedes"):
+        refusal = given.get("refuse_" + key)
+        if refusal and _holds(text, key):
+            print("%s: %s" % (refusal.get("code", "refused"), refusal.get("message", "")), file=sys.stderr)
+            return 1
     code = given.get("exit", 0)
     if code != 0:
         print("%s: %s" % (given.get("code", "refused"), given.get("message", "")), file=sys.stderr)

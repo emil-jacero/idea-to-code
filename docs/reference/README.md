@@ -508,12 +508,21 @@ part of the run that ended, and one step `Part <n>`, `todo`, after them for each
 and `stage` records after the newest end of a part count for the part in work. A list past twelve
 steps folds the parts that ended into one step `Parts <first> to <last>` and the parts to come into
 one such step, before the folds above. When Plannotator refuses a message that
-carries the list with a `validation_error` (of any kind: no session named, a list past twelve
-steps, a step or a note past 80 characters), the command sends the message again with no list.
+carries the list with a `validation_error` (of any kind: no session named, a step or a note past
+80 characters) or with an `invalid_arguments` whose message holds `steps:` (a list past twelve
+steps), the command sends the message again with no list.
 When Plannotator takes that send, the command writes one line on standard error that the checklist
 was refused and counts the message as sent; when Plannotator refuses that send too, the send has
-failed. A refusal with another code is not sent again. A message that the command prints carries
-no checklist.
+failed, unless the message carries `supersedes` and the second refusal is `invalid_supersedes`: then a third
+call goes with no `supersedes`. A refusal with another code is not sent again. A message that the
+command prints carries no checklist. When Plannotator refuses a message that carries `supersedes` with
+`invalid_supersedes` (the person ticked a card that the message withdraws and did not send it), the command
+sends it again with no `supersedes`, after the fallback of the list; one line on standard error names the
+refs not withdrawn, and the message counts as sent; when that send is refused too, the error of the last
+call is on standard error and the exit code is 1. The ticked card stays as the person left it. After such a
+send the command writes a `status` `withdrawn` with `refused: <card>` for each card that it named itself, so
+that no later message names the card again; when the list held only ids of the caller, no `status` is
+written.
 
 A message that the command sends also withdraws the card of each question that the run settled
 outside the Inbox: a question that was dropped, or answered in the chat. Only a card that was sent

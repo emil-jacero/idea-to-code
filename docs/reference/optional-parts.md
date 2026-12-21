@@ -396,7 +396,7 @@ still waits replaces the to-do of that review, so the thread holds one open to-d
 chat has no to-do. The form of the to-do is in [`skills/inbox/SKILL.md`](../../skills/inbox/SKILL.md#a-gate-that-waits).
 
 At `run`, the plan gate carries one question beside its review: build now, or park. An unanswered
-question counts as build now, and when the verdict arrives with the question still open, the agent withdraws it. A parked change waits on its pushed branch with its draft pull
+question counts as build now, and when the verdict arrives with the question still open, the agent withdraws it, unless the owner ticked a choice on it and did not send it: Plannotator then keeps the question as the owner left it, and the agent sends no second message on it. A parked change waits on its pushed branch with its draft pull
 request ([Stage 8: Checks and gate](idea.md#stage-8-checks-and-gate)).
 
 The agent records each gate's outcome in `gates.json` inside the change folder (accepted by

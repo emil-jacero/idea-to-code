@@ -98,19 +98,23 @@ past twelve steps is folded, each fold only while the list still passes twelve: 
 S<last>`, with the progress line `S<n> of <total> done · <done>/<all> tasks` in the note of the last such
 step; the open slices furthest ahead into one last step of that form. The slice in work and the open slice
 right after it keep a step of their own, and a list that still passes twelve after the five folds (the two
-folds of the parts, then these three) is built as it is. With no change folder, or a file of it that does not parse, the list holds the steps of the phases
-alone. In a run cut into parts (a `part` event in the log) the list holds one step `Part <n>: <name of the
-change>`, `done`, for each part that ended (an `ended` event of `ship` after the first `part` event), then
-the steps above for the part in work, from the records after the newest such `ended` event, then one step
-`Part <n>`, `todo`, for each part to come, up to the `of` of the newest `part` event. Past twelve steps the
-parts that ended fold first into `Parts <first> to <last>`, then the parts to come into one step of that
-form, then the slices as above; one part alone never folds. A message that the command prints carries no
-checklist. When Plannotator refuses a message that
-carries the list with the code `validation_error` (its failure line is `<code>: <message>` on standard
-error), the message goes again with no list; when Plannotator takes that send, one line on standard error
-says that the checklist was refused and the message counts as sent; when it refuses that send too, the send
-has failed, with the error of the second call on standard error and no line on a refused checklist. A refusal
-with another code is not sent again.
+folds of the parts, then these three) is built as it is. With no change folder, or a file of it that does not
+parse, the list holds the steps of the phases alone. In a run cut into parts (a `part` event in the log) the
+list holds one step `Part <n>: <name of the change>`, `done`, for each part that ended (an `ended` event of
+`ship` after the first `part` event), then the steps above for the part in work, from the records after the
+newest such `ended` event, then one step `Part <n>`, `todo`, for each part to come, up to the `of` of the newest
+`part` event. Past twelve steps the parts that ended fold first into `Parts <first> to <last>`, then the parts to
+come into one step of that form, then the slices as above; one part alone never folds. A message that the
+command prints carries no checklist. When Plannotator refuses a message that carries the list with the code
+`validation_error`, or with the code `invalid_arguments` and a message that holds `steps:` (its failure line is
+`<code>: <message>` on standard error), the message goes again with no list; when Plannotator refuses a message
+that carries `supersedes` with the code `invalid_supersedes` (the person ticked a card that the message
+withdraws), the message goes again with no `supersedes`, after the fallback of the list. When Plannotator takes
+the last send, one line on standard error for each fallback says that the checklist was refused, or names the
+refs not withdrawn, and the message counts as sent; when it refuses the last send too, the send has failed, with
+the error of the last call on standard error and no such line. A refusal with another code is not sent again.
+After a send that was taken, the command writes a `status` `withdrawn` with `refused: <card>` for each card that
+it named itself in a `supersedes` that Plannotator refused.
 
 Exit 0 when the message was sent or nothing waited, 1 when the command refused or the send failed (an item
 that the checks refuse, a run with no thread, a send that Plannotator refused or that could not run), and 2
@@ -569,18 +573,31 @@ def _withdraw(run, pairs, ref=None):
                             source=SOURCE, about=[question])
 
 
+def _list_refused(why):
+    """True when the failure line refuses the list `steps`: the code `validation_error`, or the code
+    `invalid_arguments` with a message that holds the field prefix `steps:` (the refusal of the inbox call command)."""
+    code = _code_of(why)
+    if code == "validation_error":
+        return True
+    if code != "invalid_arguments":
+        return False
+    return "steps:" in why.splitlines()[0].split(":", 1)[1]
+
+
 def _send(command, message, run, replaced=()):
     """Run the program with `inbox call --session <session> send_message -` and the message, with the
     checklist of the run as its list `steps` and the cards that the command withdraws in its list `supersedes`
-    (after the ids of the caller), on standard input. The checklist never stops a message: when Plannotator
-    refuses the message with the code `validation_error`, the message goes again with no list; the list
-    `supersedes` never stops it either: when Plannotator refuses it with `invalid_supersedes`, the message goes
-    again with no list. When the send that follows is taken, one line on standard error says what was refused and
-    the message counts as sent; when it is refused too, the send has failed with the error of the second call.
-    A refusal with another code is not sent again. After a send that was taken the command writes a `status`
-    `withdrawn` for each card it named (`refused: <card>` in `ref` when the list was refused) and for each pair
-    `(question id, card)` of `replaced`, the questions whose cards the blocks of the message name in `Replaces:`.
-    Returns `(result, None)` or `(None, why)`."""
+    (after the ids of the caller), on standard input. Neither the checklist nor the refs of `supersedes` stop a
+    message. When Plannotator refuses the message with the code `validation_error`, or with the code
+    `invalid_arguments` and a message that holds `steps:`, the message goes again with no list; this comes
+    first. When it refuses the message with the code `invalid_supersedes` (a card that the person ticked and did
+    not send is never replaced), the message goes again with no `supersedes`, the rest unchanged. When a send is
+    taken after such a fallback, one line on standard error for each says what was dropped, and the message
+    counts as sent; when no send is taken, the send has failed with the error of the last call and no such
+    line. A refusal with another code is not sent again. After a send that was taken the command writes a
+    `status` `withdrawn` for each card it named (`refused: <card>` in `ref` when the list was refused) and for
+    each pair `(question id, card)` of `replaced`, the questions whose cards the blocks of the message name in
+    `Replaces:`. Returns `(result, None)` or `(None, why)`."""
     records = context_core.read(run)[0]
     due = _due(records, skip={q for q, _ in replaced})
     asked = list(message.get("supersedes") or [])
@@ -589,20 +606,22 @@ def _send(command, message, run, replaced=()):
     if named:
         message["supersedes"] = named
     notes = []
-    result, why = _call(command, "send_message", message)
-    for _ in range(2):
-        code = _code_of(why) if why else None
-        if code == "validation_error" and "steps" in message:
-            notes.append("the checklist was refused by Plannotator (%s); the message goes with no checklist"
-                         % why.splitlines()[0])
+    for _ in range(3):
+        refs = message.get("supersedes")
+        result, why = _call(command, "send_message", message)
+        if not why:
+            break
+        refusal = why.splitlines()[0]
+        if "steps" in message and _list_refused(why):
             message.pop("steps")
-        elif code == "invalid_supersedes" and "supersedes" in message:
-            notes.append("the withdrawal of the cards was refused by Plannotator (%s); the message goes with no "
-                         "list of withdrawn cards" % why.splitlines()[0])
+            notes.append("the checklist was refused by Plannotator (%s); the message goes with no checklist"
+                         % refusal)
+        elif refs and _code_of(why) == "invalid_supersedes":
             message.pop("supersedes")
+            notes.append("the supersedes refs %s were not withdrawn: Plannotator refused them (%s); the "
+                         "message goes with no supersedes" % (", ".join(refs), refusal))
         else:
             break
-        result, why = _call(command, "send_message", message)
     if not why:
         for note in notes:
             print(note, file=sys.stderr)
