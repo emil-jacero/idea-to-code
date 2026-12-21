@@ -210,6 +210,12 @@ The context tool printed this file from the log. Do not edit it: the next print 
 - **Now:** A fresh sub-agent at the size medium, in the foreground, after the code commit and before the next slice
 - **Decided by:** agent
 
+### What path does the summary file of a slice take, and which commit carries it?
+
+- **Before:** slices/S<n>.md in the change folder, carried by the next commit of the build (the next slice's first commit; for the last slice, the build report commit), linked from build-report.md and from the slice block in design.md
+- **Now:** slices/S<n>.md in the change folder, carried by the next commit of the build: the first commit of the next slice; after the last slice, the docs commit, or the commit of the build report when no doc changed
+- **Decided by:** agent
+
 ## Product design
 
 | Decision | Decided | By |
@@ -258,6 +264,7 @@ The context tool printed this file from the log. Do not edit it: the next print 
 | Who gives the plain explanation of a finding that no reader of verify wrote? | Each caller that writes the record: the sub-agent of the mechanical checks, Ship for a conflict with the default branch and for a failed check of the host, and the session for a comment of the owner at the final review | agent |
 | What does a fix round of verify send? | One short message when the round ends: what the round fixed, what stays open and what comes next, with the build report attached, whose section of the round holds the full list | agent |
 | Do the summaries of the slices reach the final review of Ship? | Yes, as attached files: the message of Ship that shows the explained file of the last pass before the final review attaches the summary of each slice too, and the writer of the review guide stays as it is | agent |
+| Do leads and items outside the change get a plain explanation too? | Yes, keep it as built | owner |
 
 ### Does the build send a summary of each slice when the slice closes?
 
@@ -793,6 +800,18 @@ The context tool printed this file from the log. Do not edit it: the next print 
 - The writer of the review guide reads the summaries and builds its chapters on them: The guide would lean on a summary in place of the diff, and the form of the guide was settled in another run
 - Nothing: the summaries stand in the change folder and in the thread: The owner asked to read them again at the final review, and would have to look for them
 
+---
+
+### Do leads and items outside the change get a plain explanation too?
+
+> Yes, keep it as built
+
+**Why:** 
+
+**Not chosen:**
+
+- No, findings only: A lead shows only its one-sentence why, in the words of a reader who knows the code.
+
 ### Critical behaviours
 
 | Behaviour | Criterion | Why | Marked by |
@@ -804,7 +823,6 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 | Decision | Decided | By |
 | --- | --- | --- |
-| What path does the summary file of a slice take, and which commit carries it? | slices/S<n>.md in the change folder, carried by the next commit of the build (the next slice's first commit; for the last slice, the build report commit), linked from build-report.md and from the slice block in design.md | agent |
 | Where do the rules on how to write to the owner live? | In a separate skill for style and communication | owner |
 | Does a tool hold the new rules on diagrams and questions, or do words in the skill hold them alone? | A tool draws the diagrams, and the question tool asks the four tests | owner |
 | Who writes the plain explanation of a finding of verify? | The reader that found it, into its record | owner |
@@ -847,18 +865,7 @@ The context tool printed this file from the log. Do not edit it: the next print 
 | Which behaviours of change 3 does no seam catch? | What a session sends and when: the quiet build, the drafter after each code commit, the summary file on the next commit, the messages of verify and the hand-over | agent |
 | What does the drafter of a slice summary read, and who writes the file? | It reads the commits of the slice, its block of the design and its lines of the build record, and it writes the file slices/S<n>.md itself | agent |
 | Where is the explained file of a pass kept? | In no commit: the findings tool prints it from the records and from git whenever it is asked, and the session keeps the print in the run folder to attach it | agent |
-
-### What path does the summary file of a slice take, and which commit carries it?
-
-> slices/S<n>.md in the change folder, carried by the next commit of the build (the next slice's first commit; for the last slice, the build report commit), linked from build-report.md and from the slice block in design.md
-
-**Why:** The owner picked one file per slice committed with the next commit, with a link in the build report and design.md. Recommended: slices/S<n>.md in the change folder, carried by the next commit of the build (the next slice's first commit; for the last slice, the build report commit), linked from build-report.md and from the slice block in design.md
-
-**Not chosen:**
-
-- An extra commit of its own after each code commit: One more commit per slice, against the owner's 'committed with the next commit'
-
----
+| What path does the summary file of a slice take, and which commit carries it? | slices/S<n>.md in the change folder, carried by the next commit of the build: the first commit of the next slice; after the last slice, the docs commit, or the commit of the build report when no doc changed | agent |
 
 ### Where do the rules on how to write to the owner live?
 
@@ -1359,6 +1366,19 @@ The context tool printed this file from the log. Do not edit it: the next print 
 **Not chosen:**
 
 - In the change folder, committed after each pass: One more commit for each pass, for a file that the tool prints again at any time from findings.yaml
+
+---
+
+### What path does the summary file of a slice take, and which commit carries it?
+
+> slices/S<n>.md in the change folder, carried by the next commit of the build: the first commit of the next slice; after the last slice, the docs commit, or the commit of the build report when no doc changed
+
+**Why:** Verify pass 1 (F13) found that the build skill puts the last summary on the docs commit, while this decision named the commit of the build report. The approved spec of the change already says the next commit, 'the docs commit or the commit of the build report', so this decision now says the same; the owner's rule, one file per slice on the next commit with a link in the build report, is kept.
+
+**Not chosen:**
+
+- The commit of the build report always carries the summary of the last slice: The docs commit comes first when a doc changed, so the summary would wait one commit longer than the rule of the next commit says
+- An extra commit of its own after each code commit: One more commit per slice, against the owner's 'committed with the next commit'
 
 ## Program design
 

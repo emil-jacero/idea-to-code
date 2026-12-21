@@ -825,8 +825,7 @@ def slice_message(args):
     if causes:
         return None, "\n".join(causes)
     progress = "%s of %d done \u00b7 %d/%d tasks" % (
-        args.name, len(numbers), sum(boxes.get(n, (0, 0))[0] for n in numbers),
-        sum(boxes.get(n, (0, 0))[1] for n in numbers))
+        (args.name, len(numbers)) + context_slices.count_all(change))
     first = "**Slice %s is finished. Nothing is asked.**" % args.name
     drawing = context_slices.diagram(change, context_slices.finished(change), number)
     parts = [first] + ([drawing] if drawing else []) + [summary, progress]

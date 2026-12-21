@@ -16,11 +16,15 @@ After each pass, and before its verdict, the session SHALL print the explained f
 - **THEN** the session shows the explained file as text in its reply, word for word
 
 ### Requirement: Each caller that records a finding gives its plain explanation
-The part that every brief of a sub-agent of a pass shares SHALL tell it to give a plain explanation with each finding: what is wrong and why it matters, in two to four sentences, for a junior developer who has not seen the code. Ship, for a finding of the check `merge` or `host_check`, and the session, for a finding of the check `result_gate`, SHALL give one too.
+The part that every brief of a sub-agent of a pass shares SHALL tell it to give a plain explanation with each finding, lead and item outside the change: what is wrong and why it matters, in two to four sentences, for a junior developer who has not seen the code. Ship, for a finding of the check `merge` or `host_check`, and the session, for a finding of the check `result_gate`, SHALL give one too.
 
 #### Scenario: A reader records a finding
 - **WHEN** a reader of a pass records a finding
 - **THEN** its call of the record tool gives a plain explanation of two to four sentences, as its brief says
+
+#### Scenario: A reader records a lead
+- **WHEN** a reader of a pass records a lead or an item outside the change
+- **THEN** its call of the record tool gives a plain explanation too, as its brief says
 
 #### Scenario: The mechanical sub-agent records a finding
 - **WHEN** the mechanical sub-agent records a finding for a failed check

@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: A finding holds a plain explanation
-`add` SHALL take the plain explanation of a record as `--plain <text>` or `--plain-file <path>`: what is wrong and why it matters, for a reader who has not seen the code. A record of the kind `finding` SHALL hold one, whoever writes it; a record of another kind MAY hold one. The tool SHALL refuse a finding with none, an empty one, one equal to its why, both options at once, and a file that it cannot read, each with exit 2 and nothing written.
+`add` SHALL take the plain explanation of a record as `--plain <text>` or `--plain-file <path>`: what is wrong and why it matters, for a reader who has not seen the code. A record of the kind `finding` SHALL hold one, whoever writes it; a record of another kind MAY hold one. The tool SHALL refuse a finding with none, and a record of any kind with an empty one, one equal to its why, both options at once, or a file that it cannot read, each with exit 2 and nothing written.
 
 #### Scenario: A finding with a plain explanation
 - **WHEN** a reader records a finding with `--plain` and a text of three sentences

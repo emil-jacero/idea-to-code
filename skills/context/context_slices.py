@@ -49,6 +49,16 @@ def _boxes(tasks):
     return {n: tuple(v) for n, v in boxes.items()}
 
 
+def count_all(change):
+    """`(ticked, all)` for every box line of the whole of `tasks.md`, as `openspec instructions apply` counts
+    them: the boxes of a section that is no slice and the boxes under no section too. `(0, 0)` when the file
+    cannot be read."""
+    tasks = _text(change, "tasks.md") or []
+    boxes = [re.match(r"\s*- \[([ xX])\]", line) for line in tasks]
+    boxes = [box for box in boxes if box]
+    return sum(box.group(1) != " " for box in boxes), len(boxes)
+
+
 def read(change):
     """The slices of a change folder: `(numbers, boxes)`, the numbers of the headings `### S<n>:` under
     `## Slices` of `design.md`, and `{n: (ticked, all)}` for the section `## <n>.` of `tasks.md`. None when
