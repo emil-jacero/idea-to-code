@@ -491,7 +491,8 @@ findings:
   kind: finding
   cites: 'skills/context/context-send.py _send: after the list fallback, a refusal
     with invalid_supersedes sends the message again with no supersedes (commit f8db9c76);
-    skills/context/REFERENCE.md:1284 (at commit 3e4cd2bc) says only a say with supersedes goes on'
+    skills/context/REFERENCE.md:1284 (at commit 3e4cd2bc) says only a say with supersedes
+    goes on'
   why: The checklist rule still says that when Plannotator refuses the send with no
     checklist too, the send has failed, but a say with supersedes whose second refusal
     is invalid_supersedes now goes a third time and counts as sent; REFERENCE.md,
@@ -549,5 +550,5 @@ findings:
   introduced_by: a8a0004c
   type: docs
   route: fix
-  outcome: null
+  outcome: fixed
   debt: null

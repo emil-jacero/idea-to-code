@@ -156,3 +156,17 @@ No question went to the owner in this round. No test changed.
 New lead, not fixed: F20 (D358).
 
 Check command: python3 -I -B maintainer/check_tree.py, passed (11 checks, 0 failed)
+
+### Round 4, after pass 4, on the owner's answer
+
+| Finding | Check | Route | Outcome |
+| --- | --- | --- | --- |
+| F24: record F21 cited a line of REFERENCE.md with no commit | code_review | fix | fixed |
+
+F24 was still open after the third round, so it went to the owner as one question. The owner answered "Fix it".
+
+- `d63022db` docs(openspec): name the commit of a cited line in the findings. It adds the commit 3e4cd2bc beside the cited line in `findings.yaml`. Only the session's own record file changed, so only the check command ran before it (11 checks, 0 failed).
+
+New lead, not fixed: F23 (D359). The last passes each found a slip in the text that readers write into `findings.yaml` (F18, F19, F22, F24): a fix round can bring the next finding.
+
+Check command: python3 -I -B maintainer/check_tree.py, passed (11 checks, 0 failed)
