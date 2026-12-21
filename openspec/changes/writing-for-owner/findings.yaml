@@ -2368,3 +2368,18 @@ findings:
   route: owner
   outcome: kept
   debt: D367
+- id: F118
+  pass: 8
+  check: merge
+  kind: finding
+  cites: main at 947742719a284a91ca5d8ab6aa0a5d66916debae
+  why: 'The working branch conflicts with the default branch in docs/reference/README.md,
+    skills/context/REFERENCE.md, skills/context/context-send.py and skills/inbox/SKILL.md,
+    after main took fix(context): send a message again on two plannotator refusals
+    (#91).'
+  where: null
+  introduced_by: null
+  type: null
+  route: merge
+  outcome: fixed
+  debt: null

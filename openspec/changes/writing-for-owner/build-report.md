@@ -356,3 +356,22 @@ Check command: `python3 -I -B maintainer/check_tree.py`, 11 checks, 0 failed.
 ### The end of verify
 
 Pass 8 read the two commits of round 7 and found one docs finding: F117, the sentence of round 7 says that `context-send` writes `withdrawn` whenever it takes a card out of the Inbox, while a card the caller names with `--supersedes` gets no status. The owner had written in the thread that round 7 must be the last round; F117 is kept as debt entry D367, with a lead note in the log. No finding is open, and verify passed at pass 8.
+
+### Merge round (at Ship, after the final review)
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| F118 the working branch conflicted with the default branch in four files, after `main` took pull request 91 (`94774271`, the two refusals of Plannotator) | Merge | fixed (`7f19afb7`) |
+
+Commits of the round: `7f19afb7` chore(context): merge main with the two plannotator refusals (the merge commit; the writer resolved `skills/context/context-send.py`, `skills/context/REFERENCE.md`, `docs/reference/README.md` and `skills/inbox/SKILL.md`); `5dfa8a9a` test(context): name the requirement of a refused withdrawal anew (`Tests-For: verify`, one comment line of `maintainer/test_context_send.py`, with the spec edit below); `c1e3691a` docs(context): say that every message can carry withdrawn cards (`docs/design/context-system.md`, which merged with no conflict and held the sentence of the default branch that only `say` carries `supersedes`, and one sentence of `docs/reference/README.md`).
+
+The owner's order: the owner approved the final review at `f6b97477`, then asked for an analysis of pull request 91 against this change before the conflict was resolved. The session wrote it itself and sent it to the thread. Both changes had built the resend of a message that Plannotator refuses with `invalid_supersedes`. The resolution keeps the send function of this change (the cards that the command adds, the `withdrawn` records) and takes from the default branch the test of a refused list (`validation_error`, or `invalid_arguments` that names `steps:`) and its line on standard error, which names the refs not withdrawn. The 255 tests of `maintainer/test_context_send.py`, those of both branches, pass on it.
+
+Spec edit: the requirement "A refused withdrawal never stops a message" of the delta spec `context-send` is now "A refused withdrawal is not tried again" and holds only the `withdrawn` record marked as refused; the resend stands in the requirement "Refused supersedes refs never stop a message" that the default branch added to the main spec. One requirement that held both was refused by `openspec validate --strict` for its length.
+
+Questions to the owner: two in the thread. What stands between the fixed conflict and the merge: one verify pass on the merge commit and no review. Who merges pull request 90 when it is ready: the session.
+
+Leads: one, from the analysis, with its debt entry (D368) and a lead note in the log: one card that the owner ticked makes the command mark every card of that message as refused.
+
+Project rules: i2c.yaml repo.rules (commit titles only, a scope always), AGENTS.md ## Text rules.
+Check command: `python3 -I -B maintainer/check_tree.py`, 11 checks, 0 failed.
