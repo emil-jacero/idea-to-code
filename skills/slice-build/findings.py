@@ -10,9 +10,15 @@ before. Leads, items outside the change and answered records do not count.
 
 `findings.py add --change <name> --pass <n> --check <check> --kind
 <finding|lead|outside|answered> --why <one sentence> [--where <path>:<line>[-<line>]]
-[--cites <text>] [--introduced-by <commit>] [--type <security|code|test|docs>]
+[--cites <text>] [--plain <text>|--plain-file <path>] [--introduced-by <commit>] [--type <security|code|test|docs>]
 [--thread-id <id>] [--thread-name <name>]` writes one record and prints its id, `F<n>`. A finding
 needs `--cites`: the rule, the requirement, the scenario, the CWE id or the answer that it breaks.
+A finding also needs a plain explanation, from `--plain <text>` or `--plain-file <path>` (the text
+of the file): what is wrong and why it matters, for a reader who has not seen the code. The record
+keeps it as the field `plain`. A record of another kind may hold one and needs none. The call is
+refused, with exit 2 and nothing written, for a finding with none, an empty one, one equal to its
+`--why`, both options at once, and a file that cannot be read (the line names the path). A record
+from before this field holds no `plain`; `report` and `set` work on it as before.
 Each kind but `answered` needs `--where`, except a finding of the check `host_check` or `merge`,
 which needs none. A lead and an outside item need `--where` too, also under those two checks,
 because their debt entry holds the place; they need `--type`, and the call also adds a debt entry
@@ -131,6 +137,10 @@ def build_parser():
     add.add_argument("--why", required=True, help="one sentence")
     add.add_argument("--where", help="<path>:<line>[-<line>]")
     add.add_argument("--cites", help="what the finding breaks")
+    add.add_argument("--plain", help="what is wrong and why it matters, for a reader who has not "
+                                     "seen the code")
+    add.add_argument("--plain-file", dest="plain_file", help="a text file that holds the plain "
+                                                             "explanation")
     add.add_argument("--introduced-by", dest="introduced_by", help="the commit that brought it in")
     add.add_argument("--type", dest="debt_type", help="|".join(debt.TYPES))
     add.add_argument("--thread-id", dest="thread_id", help="the id of the thread of the run")
@@ -288,6 +298,29 @@ def start_pass(root, change, base, rules):
     print("pass %d %s %s..%s" % (number, kind, first, head))
 
 
+def plain_text(args):
+    """The plain explanation of `add`, from `--plain` or `--plain-file`; None when neither is
+    given. Refuses both at once, a file that cannot be read, an empty text and a text equal to
+    the why."""
+    if args.plain is not None and args.plain_file is not None:
+        raise Refusal("give --plain or --plain-file, not both")
+    text = args.plain
+    if args.plain_file is not None:
+        try:
+            text = Path(args.plain_file).read_text(encoding="utf-8")
+        except (OSError, ValueError) as err:  # a missing file, a folder, a text that is no UTF-8
+            raise Refusal("--plain-file %s cannot be read: %s" % (args.plain_file, err))
+    if text is None:
+        return None
+    text = text.strip()
+    if not text:
+        raise Refusal("the plain explanation is empty")
+    if text == args.why.strip():
+        raise Refusal("the plain explanation repeats the why: say what is wrong and why it "
+                      "matters, for a reader who has not seen the code")
+    return text
+
+
 def add_record(root, args):
     check_name(args.check)
     if args.kind not in KINDS:
@@ -296,6 +329,9 @@ def add_record(root, args):
         raise Refusal("a record needs a why")
     if args.kind == "finding" and not (args.cites or "").strip():
         raise Refusal("a finding needs --cites: the rule or requirement that it breaks")
+    plain = plain_text(args)
+    if args.kind == "finding" and plain is None:
+        raise Refusal("a finding needs a plain explanation: --plain <text> or --plain-file <path>")
     if args.kind != "answered" and not args.where and args.check not in NO_PLACE:
         raise Refusal("a record needs --where <path>:<line>[-<line>]")
     if args.where is not None and not PLACE.match(args.where):
@@ -326,12 +362,15 @@ def add_record(root, args):
                 raise Refusal(str(err))
             except debt.Failure as err:
                 raise Failure(str(err))
-        data["findings"].append({
+        record = {
             "id": record_id, "pass": args.pass_number, "check": args.check, "kind": args.kind,
             "cites": args.cites, "why": args.why, "where": args.where,
             "introduced_by": args.introduced_by, "type": args.debt_type, "route": None,
             "outcome": None, "debt": debt_id,
-        })
+        }
+        if plain is not None:
+            record["plain"] = plain
+        data["findings"].append(record)
         save(path, data)
     print(record_id + (" " + debt_id if debt_id else ""))
 

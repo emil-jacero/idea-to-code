@@ -40,11 +40,11 @@
 
 ## 5. The plain explanation of a finding
 
-- [ ] 5.1 Add tests in `maintainer/test_finding_records.py` for the scenarios A finding with a plain explanation, A plain explanation from a file, A finding with no plain explanation, A plain explanation that repeats the why, Both options at once, A file that cannot be read, A lead with no plain explanation, A finding of Ship with no plain explanation, A finding of the change, The report of an older file, and An older record gets its outcome
-- [ ] 5.2 Add the options `--plain <text>` and `--plain-file <path>` to `findings.py add`, and keep the text as the field `plain` of the record
-- [ ] 5.3 Refuse, with exit 2 and nothing written: a finding with no plain explanation, an empty one, one equal to its why, both options at once, and a file that cannot be read
-- [ ] 5.4 Give a plain explanation in each existing test that writes a finding, in `maintainer/test_findings.py`, `maintainer/test_finding_records.py`, `maintainer/test_finding_routes.py`, `maintainer/test_ship_tool.py` and `maintainer/test_docs_checks.py`
-- [ ] 5.5 Describe the two options, the field and the refusals in the docstring of `findings.py`
+- [x] 5.1 Add tests in `maintainer/test_finding_records.py` for the scenarios A finding with a plain explanation, A plain explanation from a file, A finding with no plain explanation, A plain explanation that repeats the why, Both options at once, A file that cannot be read, A lead with no plain explanation, A finding of Ship with no plain explanation, A finding of the change, The report of an older file, and An older record gets its outcome
+- [x] 5.2 Add the options `--plain <text>` and `--plain-file <path>` to `findings.py add`, and keep the text as the field `plain` of the record
+- [x] 5.3 Refuse, with exit 2 and nothing written: a finding with no plain explanation, an empty one, one equal to its why, both options at once, and a file that cannot be read
+- [x] 5.4 Give a plain explanation in each existing test that writes a finding, in `maintainer/test_findings.py`, `maintainer/test_finding_records.py`, `maintainer/test_finding_routes.py`, `maintainer/test_ship_tool.py` and `maintainer/test_docs_checks.py`
+- [x] 5.5 Describe the two options, the field and the refusals in the docstring of `findings.py`
 
 ## 6. The explained file of a pass
 
