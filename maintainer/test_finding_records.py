@@ -104,6 +104,22 @@ that they read beyond the interface sheet: a record that the tool takes with no 
 value or an empty one under `where` in `findings.yaml`, and its line in the report names no
 `<path>:<line>`, no `None` and no `null`.
 
+The tests of the plain explanation of a finding, slice S5 of build-verify-reports, stand in the
+classes from PlainCase on. Expected values come from the finding-records delta spec of that change
+(A finding holds a plain explanation; A record from before the change still prints) and from the
+block The findings tool of its interface sheet: `add ... --plain <text>` or `--plain-file <path>`
+keeps the text as the field `plain` of the record; a record of the kind `finding` needs one,
+whatever its check; a record of another kind may hold one; exit 2 with nothing written for a
+finding with none, an empty one, one equal to its why, both options at once, and a file of
+`--plain-file` that cannot be read; `report` and `set` work as today on a `findings.yaml` whose
+records hold no field `plain`. Since that slice, every finding that a test of these files records
+with `add` gives a plain explanation. The contract that these tests read beyond the interface
+sheet: the field `plain` of a record from `--plain-file` holds the text of the file, and may
+drop a space or a line break at either end; a file that holds only spaces and line breaks is an
+empty explanation; the refusal of a finding with none names `--plain` and `--plain-file`, and the
+refusal of a file that cannot be read names the path as the call gave it. A record from before
+the change is written by hand, with the twelve fields of today and no field `plain`.
+
 Each test names its scenario and the wrong behaviour that makes it fail, in a `Scenario:` and a
 `Fails when:` line.
 """
@@ -115,6 +131,8 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+
+import yaml
 
 from maintainer.test_debt import DEBT_ID
 from maintainer.test_debt_log import (PROJECT, START, THREAD, THREAD_ID, THREAD_NAME, origin,
@@ -142,6 +160,8 @@ ROUNDS = 6
 # A finding of the code review, a third check beside `test` and `docs`.
 CODE_FINDING = {"check": "code_review", "cites": "CODING_STANDARDS.md: a function does one thing",
                 "why": "The size of a file is counted in the upload module, which only uploads.",
+                "plain": "The module that uploads a file now also measures it. Two jobs in one "
+                         "place make each harder to change without breaking the other.",
                 "where": "src/upload.py:6"}
 # Two leads beside SMELL_LEAD, each at a place and with a text of its own.
 SECOND_LEAD = {"check": "smell", "type": "test",
@@ -175,12 +195,18 @@ ANSWERED_PAST = {"check": "past_commits",
 # own.
 NAME_FINDING = {"check": "unasked", "cites": "Requirement: A file is uploaded",
                 "why": "The upload also renames the file, which no requirement asks for.",
+                "plain": "A file comes out of the upload under another name than it went in. "
+                         "Nobody asked for that, and a user who looks for the old name will not "
+                         "find the file.",
                 "where": "src/upload.py:3"}
 # A change that the owner asks for at the result gate, with the check of the owner: it cites the
 # owner's comment, and stands at the line of the diff that the comment is on.
 OWNER_CHANGE = {"check": "result_gate",
                 "cites": "Owner's comment at the result gate: refuse a file with no data",
                 "why": "The owner asks that the upload refuse a file with no data, which it stores.",
+                "plain": "An empty file goes into the store today as if it were a real one. The "
+                         "owner wants the upload to say no to it, so the store holds no empty "
+                         "files.",
                 "where": "src/upload.py:4"}
 
 OPEN = "Open from earlier passes"
@@ -1526,6 +1552,9 @@ class DoneWhenOfS3(RecordCase):
         done = self.add("finding", {"check": "smell", "type": "security", "cites": "CWE-78",
                                     "why": "The name of the file reaches a shell command "
                                            "unquoted.",
+                                    "plain": "A file name is pasted into a shell command as "
+                                             "it is. A name with a semicolon in it could run "
+                                             "a second command of the sender's choice.",
                                     "where": "src/upload.py:4"})
         self.assertDone(done)
         self.assertEqual(DEBT_ID.findall(done.stdout), [], self.where(done))
@@ -1540,11 +1569,16 @@ class DoneWhenOfS3(RecordCase):
 # A red check of the host, as Ship records it: the name and the link of the check, and no place.
 HOST_FINDING = {"check": "host_check",
                 "cites": "Check build: https://ci.example/team/upload/runs/101",
-                "why": "The check build of the host failed for the head of the pull request."}
+                "why": "The check build of the host failed for the head of the pull request.",
+                "plain": "The host builds the branch on its own machines, and that build broke. "
+                         "The pull request cannot be merged until the build passes again."}
 # A conflict with the default branch, as Ship records it: the default branch and its commit, and
 # no place.
 MERGE_FINDING = {"check": "merge", "cites": "Default branch main at 3c5e7a9",
-                 "why": "The branch does not merge with main, which changed the upload since."}
+                 "why": "The branch does not merge with main, which changed the upload since.",
+                 "plain": "Someone changed the same lines of the upload on main after this "
+                          "branch started. Git cannot join the two versions by itself, so a "
+                          "person has to choose."}
 SHIP_FINDINGS = (HOST_FINDING, MERGE_FINDING)
 # A place as the report writes it: a path with a line.
 PLACE_WORD = re.compile(r"[\w./-]+\.\w+:\d+")
@@ -1790,6 +1824,569 @@ class ALeadOfACheckOfTheHostWithNoPlace(ShipRecordCase):
             with self.subTest(kind=kind, check=record["check"]):
                 before = self.files()
                 self.assertRefused(self.add(kind, record), before)
+
+
+# ---------------------------------------------------------------------------
+# finding-records: A finding holds a plain explanation (slice S5 of build-verify-reports)
+# ---------------------------------------------------------------------------
+
+
+# A plain explanation of three sentences, for a finding of TEST_FINDING.
+THREE_SENTENCES = ("The test that sends a file to the store stops with an error before the file "
+                   "is kept. So nobody can tell from the tests whether an upload works. A user "
+                   "could lose a file and the build would not notice.")
+# The text of a file for `--plain-file`: two sentences and the line break at the end of a file.
+FILE_TEXT = ("The guide shows an option that the command does not have. A reader who copies the "
+             "line from the guide gets an error and does not know why.\n")
+# A finding of the docs check that a test records once its plain explanation is settled.
+GUIDE_FINDING = {"check": "docs", "cites": "Requirement: The guide names each flag",
+                 "why": "The guide shows a flag for the size that the upload does not take.",
+                 "where": "docs/guide.md:3"}
+
+
+class PlainCase(RecordCase):
+    """Pass 1 starts in setUp, with a lead, so `findings.yaml` and `debt.yaml` both hold a record
+    before a call. `plain_file` writes a text file outside the repo and gives its path. A record
+    given to `add` with the key `plain-file` passes `--plain-file`; the key `plain` with the value
+    None leaves `--plain` out."""
+
+    def setUp(self):
+        super().setUp()
+        self.start_pass()
+        self.add_done("lead", SMELL_LEAD)
+
+    def plain_file(self, text, name="plain.txt"):
+        path = self.tmp / name
+        path.write_text(text, encoding="utf-8")
+        return str(path)
+
+    def added_id(self, kind, record):
+        """`add`, which must exit 0 and print one record id; that id."""
+        done = self.add(kind, record)
+        self.assertDone(done)
+        ids = RECORD_ID.findall(done.stdout)
+        self.assertEqual(len(ids), 1, self.where(done))
+        return ids[0]
+
+
+class AFindingWithAPlainExplanation(PlainCase):
+
+    def test_the_record_holds_the_text_of_three_sentences_as_its_plain_explanation(self):
+        """Scenario: A finding with a plain explanation
+
+        Fails when: `add` of a finding with `--plain` and a text of three sentences is refused,
+        or leaves in `findings.yaml` a record whose field `plain` is missing or holds another
+        text than the one given
+        """
+        record_id = self.added_id("finding", dict(TEST_FINDING, plain=THREE_SENTENCES))
+        self.assertEqual(self.record(record_id).get("plain"), THREE_SENTENCES)
+
+    def test_the_record_keeps_its_one_sentence_why_beside_the_plain_explanation(self):
+        """Scenario: A finding with a plain explanation
+        The edge: the plain explanation stands beside the why, not in its place.
+
+        Fails when: the record of a finding with `--plain` holds the plain explanation in the
+        place of its why, or loses its why, its citation or its place
+        """
+        record_id = self.added_id("finding", dict(TEST_FINDING, plain=THREE_SENTENCES))
+        record = self.record(record_id)
+        self.assertEqual({key: record.get(key) for key in ("why", "cites", "plain")},
+                         {"why": TEST_FINDING["why"], "cites": TEST_FINDING["cites"],
+                          "plain": THREE_SENTENCES}, record)
+        self.assertPlace(record.get("where"), TEST_FINDING["where"])
+
+
+class APlainExplanationFromAFile(PlainCase):
+
+    def test_the_record_holds_the_text_of_the_file_as_its_plain_explanation(self):
+        """Scenario: A plain explanation from a file
+
+        Fails when: `add` of a finding with `--plain-file` and the path of a text file is
+        refused, or leaves a record whose field `plain` is missing, holds the path of the file
+        in place of its text, or holds another text than the text of the file
+        """
+        path = self.plain_file(FILE_TEXT)
+        record_id = self.added_id("finding", dict(GUIDE_FINDING, **{"plain-file": path}))
+        held = self.record(record_id).get("plain")
+        self.assertIsInstance(held, str, self.record(record_id))
+        self.assertEqual(held.strip(), FILE_TEXT.strip(), self.record(record_id))
+
+
+class AFindingWithNoPlainExplanation(PlainCase):
+    """Each test first records a finding with its plain explanation, which the tool takes, so the
+    refusal is the one of the missing plain explanation and not the one of an unknown option."""
+
+    def test_a_finding_with_neither_option_is_refused_with_exit_2_and_writes_nothing(self):
+        """Scenario: A finding with no plain explanation
+
+        Fails when: `add` of a finding with a check, a citation, a why and a place, and neither
+        `--plain` nor `--plain-file`, writes a record, changes `findings.yaml` or the debt log,
+        or exits other than 2 with one line `findings:`, while the same kind of finding with a
+        plain explanation is taken
+        """
+        self.added_id("finding", TEST_FINDING)
+        before = self.files()
+        self.assertRefused(self.add("finding", dict(GUIDE_FINDING, plain=None)), before)
+
+    def test_the_refusal_names_the_two_options(self):
+        """Scenario: A finding with no plain explanation
+
+        Fails when: the line on stderr of the refusal of a finding with no plain explanation
+        does not name `--plain` and `--plain-file`, each as a word of its own
+        """
+        self.added_id("finding", TEST_FINDING)
+        done = self.add("finding", dict(GUIDE_FINDING, plain=None))
+        self.assertEqual(done.returncode, 2, self.where(done))
+        self.assertTrue(names(done.stderr, "--plain") and names(done.stderr, "--plain-file"),
+                        "the refusal names not both options:\n" + self.where(done))
+
+    def test_an_empty_or_blank_plain_explanation_is_refused(self):
+        """Scenario: A finding with no plain explanation
+        The edge: a `--plain` that is given and holds nothing, or only spaces.
+
+        Fails when: `add` of a finding whose `--plain` is empty or only spaces writes a record,
+        changes a file or exits other than 2, as if any value of the option were an explanation
+        """
+        self.added_id("finding", TEST_FINDING)
+        for text in ("", "   "):
+            with self.subTest(plain=text):
+                before = self.files()
+                self.assertRefused(self.add("finding", dict(GUIDE_FINDING, plain=text)), before)
+
+    def test_a_file_that_holds_nothing_or_only_spaces_is_refused(self):
+        """Scenario: A finding with no plain explanation
+        The edge: a `--plain-file` that the tool can read, and whose text is empty or blank.
+
+        Fails when: `add` of a finding whose `--plain-file` names a file that is empty or holds
+        only spaces and line breaks writes a record or exits other than 2, as if a file that
+        can be read always held an explanation
+        """
+        self.added_id("finding", TEST_FINDING)
+        for number, text in enumerate(("", "  \n\n")):
+            with self.subTest(text=text):
+                path = self.plain_file(text, "empty-%d.txt" % number)
+                before = self.files()
+                self.assertRefused(self.add("finding", dict(GUIDE_FINDING,
+                                                            **{"plain-file": path})), before)
+
+    def test_a_finding_of_each_of_the_twenty_three_checks_needs_a_plain_explanation(self):
+        """Scenario: A finding with no plain explanation
+        The rule: a record of the kind `finding` holds one, whoever writes it, so each check:
+        the mechanical ones and the reading ones of the sub-agents, `result_gate` of the
+        session, and `host_check` and `merge` of Ship.
+
+        Fails when: a finding of one of the twenty-three checks with no plain explanation is
+        taken, as if the rule held only for the readers of verify, or the same finding with a
+        plain explanation is refused
+        """
+        for check in CHECKS:
+            with self.subTest(check=check):
+                record = dict(TEST_FINDING, check=check,
+                              why="The %s check found that a file is not uploaded." % check,
+                              plain=None)
+                before = self.files()
+                self.assertRefused(self.add("finding", record), before)
+                self.added_id("finding", dict(record, plain=THREE_SENTENCES))
+
+
+class APlainExplanationThatRepeatsTheWhy(PlainCase):
+
+    def test_a_plain_explanation_equal_to_the_why_is_refused_with_exit_2_and_writes_nothing(self):
+        """Scenario: A plain explanation that repeats the why
+
+        Fails when: `add` of a finding whose `--plain` text equals its `--why` text writes a
+        record, changes a file or exits other than 2, while a finding with a plain explanation
+        of its own is taken
+        """
+        self.added_id("finding", TEST_FINDING)
+        before = self.files()
+        self.assertRefused(self.add("finding", dict(GUIDE_FINDING, plain=GUIDE_FINDING["why"])),
+                           before)
+
+    def test_a_plain_explanation_that_starts_with_the_why_and_goes_on_is_taken(self):
+        """Scenario: A plain explanation that repeats the why
+        The edge on the other side: a text that holds the why and more is not equal to it.
+
+        Fails when: the tool refuses a plain explanation that holds the why and goes on with a
+        sentence of its own, as if it refused any text that holds the why
+        """
+        longer = GUIDE_FINDING["why"] + " A reader who tries the flag gets an error."
+        record_id = self.added_id("finding", dict(GUIDE_FINDING, plain=longer))
+        self.assertEqual(self.record(record_id).get("plain"), longer)
+
+
+class BothOptionsAtOnce(PlainCase):
+
+    def test_plain_and_plain_file_in_one_call_are_refused_with_exit_2_and_write_nothing(self):
+        """Scenario: Both options at once
+
+        Fails when: `add` of a finding with `--plain` and `--plain-file` in one call writes a
+        record, keeps one of the two texts, changes a file or exits other than 2, while each of
+        the two options alone is taken
+        """
+        path = self.plain_file(FILE_TEXT)
+        self.added_id("finding", dict(GUIDE_FINDING, **{"plain-file": path}))
+        self.added_id("finding", dict(TEST_FINDING, plain=THREE_SENTENCES))
+        before = self.files()
+        self.assertRefused(self.add("finding", dict(DOCS_SECOND, **{"plain-file": path})),
+                           before)
+
+
+class AFileThatCannotBeRead(PlainCase):
+    """Each test first records a finding with `--plain-file` and a file that it can read."""
+
+    def test_a_path_that_names_no_file_is_refused_with_exit_2_and_writes_nothing(self):
+        """Scenario: A file that cannot be read
+
+        Fails when: `add` of a finding with `--plain-file` and a path that names no file writes
+        a record, changes a file, ends with a trace, or exits other than 2 with one line
+        `findings:`, while a path of a text file is taken
+        """
+        self.added_id("finding", dict(GUIDE_FINDING, **{"plain-file": self.plain_file(FILE_TEXT)}))
+        missing = str(self.tmp / "no-such-explanation.txt")
+        before = self.files()
+        self.assertRefused(self.add("finding", dict(TEST_FINDING, plain=None,
+                                                    **{"plain-file": missing})), before)
+
+    def test_the_refusal_names_the_path(self):
+        """Scenario: A file that cannot be read
+
+        Fails when: the line on stderr of the refusal of a `--plain-file` that names no file
+        does not hold the path that the call gave
+        """
+        self.added_id("finding", dict(GUIDE_FINDING, **{"plain-file": self.plain_file(FILE_TEXT)}))
+        missing = str(self.tmp / "no-such-explanation.txt")
+        done = self.add("finding", dict(TEST_FINDING, plain=None, **{"plain-file": missing}))
+        self.assertEqual(done.returncode, 2, self.where(done))
+        self.assertIn(missing, done.stderr, self.where(done))
+
+    def test_a_path_that_names_a_folder_is_refused(self):
+        """Scenario: A file that cannot be read
+        The edge: the path names a folder that exists, which holds no text to read.
+
+        Fails when: `add` of a finding with `--plain-file` and the path of a folder writes a
+        record, ends with a trace, or exits other than 2 with one line `findings:`
+        """
+        self.added_id("finding", dict(GUIDE_FINDING, **{"plain-file": self.plain_file(FILE_TEXT)}))
+        folder = self.tmp / "a-folder"
+        folder.mkdir()
+        before = self.files()
+        self.assertRefused(self.add("finding", dict(TEST_FINDING, plain=None,
+                                                    **{"plain-file": str(folder)})), before)
+
+
+class ALeadWithNoPlainExplanation(PlainCase):
+
+    def test_a_lead_with_no_plain_explanation_prints_its_record_id_and_its_debt_id(self):
+        """Scenario: A lead with no plain explanation
+
+        Fails when: `add` of a lead with a type and a place and no plain explanation is
+        refused, or prints not one record id and one debt id, as if the rule of a finding held
+        for each kind
+        """
+        done = self.add("lead", SECOND_LEAD)
+        self.assertDone(done)
+        self.assertEqual(len(RECORD_ID.findall(done.stdout)), 1, self.where(done))
+        self.assertEqual(len(DEBT_ID.findall(done.stdout)), 1, self.where(done))
+
+    def test_an_item_outside_and_an_answered_record_with_no_plain_explanation_are_taken(self):
+        """Scenario: A lead with no plain explanation
+        The edge: the two other kinds that are no finding.
+
+        Fails when: `add` of an item outside the change or of an answered record with no plain
+        explanation is refused, as if every kind but the lead needed one
+        """
+        for kind, record in (("outside", OUTSIDE_DOCS), ("answered", ANSWERED_LOCK)):
+            with self.subTest(kind=kind):
+                self.added_id(kind, record)
+
+    def test_a_lead_with_a_plain_explanation_is_taken_and_holds_it(self):
+        """Scenario: A lead with no plain explanation
+        The edge on the other side: a record of another kind may hold one.
+
+        Fails when: `add` of a lead with `--plain` is refused, or its record holds no field
+        `plain` with the text given
+        """
+        text = ("The test of the upload can never pass, whatever the code does. A test that "
+                "never passes hides each real fault behind the same red line.")
+        record_id = self.added_id("lead", dict(SECOND_LEAD, plain=text))
+        self.assertEqual(self.record(record_id).get("plain"), text)
+
+
+class AFindingOfShipWithNoPlainExplanation(PlainCase):
+
+    def test_a_finding_of_merge_with_a_why_and_a_citation_and_no_plain_is_refused(self):
+        """Scenario: A finding of Ship with no plain explanation
+
+        Fails when: `add` of a finding of the check `merge` with a why and a citation, and no
+        plain explanation, writes a record, changes a file or exits other than 2, as if Ship
+        need not explain, while the same finding with its plain explanation is taken
+        """
+        self.added_id("finding", MERGE_FINDING)
+        before = self.files()
+        self.assertRefused(self.add("finding", dict(MERGE_FINDING, plain=None)), before)
+
+    def test_a_finding_of_host_check_with_no_plain_is_refused(self):
+        """Scenario: A finding of Ship with no plain explanation
+        The edge: the other check of Ship, with no place either.
+
+        Fails when: `add` of a finding of the check `host_check` with a why, a citation and no
+        place, and no plain explanation, writes a record or exits other than 2, while the same
+        finding with its plain explanation is taken
+        """
+        self.added_id("finding", HOST_FINDING)
+        before = self.files()
+        self.assertRefused(self.add("finding", dict(HOST_FINDING, plain=None)), before)
+
+
+class AFindingOfTheChangeWithAPlainExplanation(PlainCase):
+
+    def test_the_record_holds_its_id_its_pass_and_each_field_given(self):
+        """Scenario: A finding of the change
+
+        Fails when: `add` of a finding with a check, a citation, a why, a plain explanation and
+        a file with a line prints not one record id, or leaves a record of that id that lacks
+        its pass or one of the check, kind, citation, why, plain explanation and place given,
+        or holds another value for one of them
+        """
+        record_id = self.added_id("finding", dict(TEST_FINDING, plain=THREE_SENTENCES))
+        record = self.record(record_id)
+        self.assertSameNumber(record.get("pass"), 1, "the pass of the record")
+        self.assertEqual(
+            {key: record.get(key) for key in ("check", "kind", "cites", "why", "plain")},
+            {"check": "test", "kind": "finding", "cites": TEST_FINDING["cites"],
+             "why": TEST_FINDING["why"], "plain": THREE_SENTENCES}, record)
+        self.assertPlace(record.get("where"), TEST_FINDING["where"])
+
+    def test_the_pass_of_the_record_names_its_last_commit(self):
+        """Scenario: A finding of the change
+
+        Fails when: the record of a finding with a plain explanation names a pass that
+        `findings.yaml` does not hold, or a pass whose last commit is not the HEAD at which the
+        pass started
+        """
+        record_id = self.added_id("finding", dict(TEST_FINDING, plain=THREE_SENTENCES))
+        own = self.own_pass(self.record(record_id).get("pass"))
+        self.assertCommit(own.get("to"), self.tip, "the last commit of the pass of the record")
+
+
+# ---------------------------------------------------------------------------
+# finding-records: A record from before the change still prints (slice S5 of build-verify-reports)
+# ---------------------------------------------------------------------------
+
+
+def older_record(record_id, number, kind, given, outcome=None, debt=None):
+    """A record in the form of `findings.yaml` before the change: the twelve fields of today and
+    no field `plain`."""
+    return {"id": record_id, "pass": number, "check": given["check"], "kind": kind,
+            "cites": given.get("cites"), "why": given["why"], "where": given.get("where"),
+            "introduced_by": None, "type": given.get("type"), "route": None,
+            "outcome": outcome, "debt": debt}
+
+
+class AnOlderFileCase(RecordCase):
+    """A `findings.yaml` written in the form of before the change. Pass 1 starts and its checks
+    `test`, `docs` and `smell` are marked, then a fix commit and pass 2, each with the record
+    tool. Then the records are written by hand, none with a field `plain`: in pass 1, F1 the test
+    finding with no outcome, F2 the first docs finding `fixed` and F3 a lead with its debt id; in
+    pass 2, F4 the second docs finding. `self.second_to` is the `to` commit of pass 2."""
+
+    def setUp(self):
+        super().setUp()
+        self.start_pass()
+        for check in ("test", "docs", "smell"):
+            self.marked(check)
+        _, self.second_to = self.next_pass()
+        self.marked("docs", 2)
+        self.older = [older_record("F1", 1, "finding", TEST_FINDING),
+                      older_record("F2", 1, "finding", DOCS_FIRST, outcome="fixed"),
+                      older_record("F3", 1, "lead", SMELL_LEAD, debt="D1"),
+                      older_record("F4", 2, "finding", DOCS_SECOND)]
+        self.write_records(self.older)
+
+    def write_records(self, records):
+        path = self.repo / FINDINGS_FILE
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        data["findings"] = records
+        path.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True),
+                        encoding="utf-8")
+        self.assertFalse(any("plain" in record for record in self.records()),
+                         "the older file holds a field plain")
+
+    def printed(self, number):
+        """`report` of the pass, which must exit 0 with nothing on stderr; its stdout."""
+        done = self.findings("report", "--change", CHANGE, "--pass", str(number))
+        self.assertEqual((done.returncode, done.stderr), (0, ""), self.where(done))
+        return done.stdout
+
+    def section_line(self, body, record, text):
+        lines = [line for line in body.splitlines() if record["why"] in flat(line)]
+        self.assertEqual(len(lines), 1, "the section holds %d lines with the why %r:\n%s"
+                         % (len(lines), record["why"], text))
+        return lines[0]
+
+
+class TheReportOfAnOlderFile(AnOlderFileCase):
+
+    def test_the_report_of_pass_1_exits_0_and_prints_each_finding_under_its_check(self):
+        """Scenario: The report of an older file
+
+        Fails when: `report` on a `findings.yaml` whose records hold no field `plain` exits
+        other than 0, writes on stderr, or leaves out a finding of the pass, its why, its
+        citation or its place, under the section of its check, as if a record with no plain
+        explanation were refused or dropped
+        """
+        text = self.printed(1)
+        sections = level_2_sections(text)
+        self.assertIn("Findings", sections, text)
+        for record in (TEST_FINDING, DOCS_FIRST):
+            with self.subTest(check=record["check"]):
+                section = check_section(sections["Findings"], record["check"])
+                self.assertIsNotNone(section, "no section of the check %s:\n%s"
+                                     % (record["check"], text))
+                line = self.section_line(section, record, text)
+                self.assertIn(record["cites"], line)
+                self.assertTrue(holds_place(line, record["where"]), line)
+
+    def test_the_report_of_pass_1_opens_with_its_three_lines_and_lists_the_lead(self):
+        """Scenario: The report of an older file
+
+        Fails when: the report of an older file loses its three first lines, or the lead with
+        no plain explanation under `## Leads` with its why and its debt id
+        """
+        text = self.printed(1)
+        first = [line.replace("`", "") for line in text.splitlines()[:3]]
+        self.assertEqual(first[:2], ["Verify rules: none", "Base: %s" % BASE], text)
+        self.assertTrue(first[2].startswith("Pass: 1, full,"), text)
+        leads = level_2_sections(text).get("Leads", "")
+        line = self.section_line(leads, SMELL_LEAD, text)
+        self.assertTrue(names(line, "D1"), line)
+
+    def test_the_report_of_pass_2_lists_the_older_finding_left_open_by_pass_1(self):
+        """Scenario: The report of an older file
+        The edge: the records of two passes, one finding of pass 1 open and one fixed.
+
+        Fails when: the report of pass 2 of an older file leaves out its own finding under its
+        check, leaves out the finding of pass 1 with no outcome under `## Open from earlier
+        passes` with `pass 1` and the `to` commit of pass 1, or lists the fixed one there
+        """
+        text = self.printed(2)
+        sections = level_2_sections(text)
+        section = check_section(sections.get("Findings", ""), "docs")
+        self.assertIsNotNone(section, text)
+        self.section_line(section, DOCS_SECOND, text)
+        body = sections.get(OPEN, "")
+        line = self.section_line(body, TEST_FINDING, text)
+        self.assertTrue(names(line, "pass 1") and self.tip in line, line)
+        self.assertNotIn(DOCS_FIRST["why"], flat(body), text)
+
+    def test_the_report_prints_no_none_or_null_for_the_missing_plain_explanation(self):
+        """Scenario: The report of an older file
+        The edge: a record whose field `plain` is missing, not empty.
+
+        Fails when: the report of an older file names `None` or `null`, or a word of an error,
+        in a line of a record (a line that names a record id), as if the missing plain
+        explanation were printed as a value
+        """
+        for number in (1, 2):
+            with self.subTest(number=number):
+                text = self.printed(number)
+                lines = [line for line in text.splitlines() if RECORD_ID.search(line)]
+                self.assertTrue(lines, text)
+                for word in ("None", "null", "KeyError", "Traceback"):
+                    self.assertFalse(any(names(line, word) for line in lines),
+                                     "a line of a record names %s:\n%s" % (word, text))
+
+    def test_a_file_with_an_older_record_and_a_record_with_a_plain_explanation_prints_both(self):
+        """Scenario: The report of an older file
+        The edge: a file in which a record of before the change stands beside a record with a
+        plain explanation.
+
+        Fails when: the report of a pass that holds a record with no field `plain` and one with
+        a field `plain` exits other than 0, writes on stderr, or leaves out one of the two
+        """
+        newer = dict(older_record("F5", 1, "finding", CODE_FINDING), plain=THREE_SENTENCES)
+        path = self.repo / FINDINGS_FILE
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        data["findings"] = self.older + [newer]
+        path.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True),
+                        encoding="utf-8")
+        text = self.printed(1)
+        findings = level_2_sections(text).get("Findings", "")
+        for record in (TEST_FINDING, CODE_FINDING):
+            with self.subTest(check=record["check"]):
+                section = check_section(findings, record["check"])
+                self.assertIsNotNone(section, text)
+                self.section_line(section, record, text)
+
+
+class AnOlderRecordGetsItsOutcome(AnOlderFileCase):
+
+    def set_call(self, *args):
+        return self.findings("set", "--change", CHANGE, "--id", "F1", *args)
+
+    def assertTakenQuietly(self, done):
+        """Exit 0 and nothing on stderr: the tool refuses nothing."""
+        self.assertEqual((done.returncode, done.stderr), (0, ""), self.where(done))
+
+    def test_set_writes_the_outcome_fixed_on_an_older_finding(self):
+        """Scenario: An older record gets its outcome
+
+        Fails when: `set --outcome fixed` on a finding with no field `plain` exits other than 0,
+        writes on stderr, or leaves the record with another outcome than `fixed`, as if a record
+        with no plain explanation were refused
+        """
+        self.assertTakenQuietly(self.set_call("--outcome", "fixed"))
+        self.assertEqual(self.record("F1").get("outcome"), "fixed", self.record("F1"))
+
+    def test_set_keeps_the_why_the_citation_and_the_place_of_the_older_finding(self):
+        """Scenario: An older record gets its outcome
+
+        Fails when: `set --outcome fixed` on an older finding drops or changes its why, its
+        citation or its place, or drops another record of the file
+        """
+        self.assertTakenQuietly(self.set_call("--outcome", "fixed"))
+        record = self.record("F1")
+        self.assertEqual({key: record.get(key) for key in ("why", "cites")},
+                         {"why": TEST_FINDING["why"], "cites": TEST_FINDING["cites"]}, record)
+        self.assertPlace(record.get("where"), TEST_FINDING["where"])
+        self.assertEqual(sorted(r.get("id") for r in self.records()), ["F1", "F2", "F3", "F4"])
+
+    def test_set_writes_the_route_fix_on_an_older_finding(self):
+        """Scenario: An older record gets its outcome
+        The edge: the route, the other field that `set` writes.
+
+        Fails when: `set --route fix` on a finding with no field `plain` exits other than 0,
+        writes on stderr, or leaves the record with another route than `fix`
+        """
+        self.assertTakenQuietly(self.set_call("--route", "fix"))
+        self.assertEqual(self.record("F1").get("route"), "fix", self.record("F1"))
+
+    def test_set_keeps_an_older_finding_as_debt_with_its_entry(self):
+        """Scenario: An older record gets its outcome
+        The edge: the outcome `kept`, which also adds a debt entry from the record.
+
+        Fails when: `set --outcome kept --type code` on a finding with no field `plain` exits
+        other than 0, prints not one debt id, or leaves the record without the outcome `kept`
+        and that debt id
+        """
+        done = self.set_call("--outcome", "kept", "--type", "code")
+        self.assertTakenQuietly(done)
+        ids = DEBT_ID.findall(done.stdout)
+        self.assertEqual(len(ids), 1, self.where(done))
+        record = self.record("F1")
+        self.assertEqual((record.get("outcome"), record.get("debt")), ("kept", ids[0]), record)
+
+    def test_the_report_after_the_outcome_no_longer_lists_the_older_finding_as_open(self):
+        """Scenario: An older record gets its outcome
+        The edge: the report of the file after `set`.
+
+        Fails when: after `set --outcome fixed` on the older finding of pass 1, the report of
+        pass 2 exits other than 0 or still lists it under `## Open from earlier passes`
+        """
+        self.assertTakenQuietly(self.set_call("--outcome", "fixed"))
+        text = self.printed(2)
+        self.assertNotIn(TEST_FINDING["why"], flat(level_2_sections(text).get(OPEN, "")), text)
 
 
 if __name__ == "__main__":
