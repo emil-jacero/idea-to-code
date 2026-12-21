@@ -519,9 +519,9 @@ command prints carries no checklist. When Plannotator refuses a message that car
 `invalid_supersedes` (the person ticked a card that the message withdraws and did not send it), the command
 sends it again with no `supersedes`, after the fallback of the list; one line on standard error names the
 refs not withdrawn, and the message counts as sent; when that send is refused too, the error of the last
-call is on standard error and the exit code is 1. The ticked card stays as the person left it. After such a
-send the command writes a `status` `withdrawn` with `refused: <card>` for each card that it named itself, so
-that no later message names the card again; when the list held only ids of the caller, no `status` is
+call is on standard error and the exit code is 1. The ticked card stays as the person left it. When
+Plannotator took the send with no `supersedes`, the command writes a `status` `withdrawn` with
+`refused: <card>` for each card that it named itself, so that no later message names the card again; when the list held only ids of the caller, no `status` is
 written.
 
 A message that the command sends also withdraws the card of each question that the run settled
