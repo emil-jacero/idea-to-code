@@ -11,10 +11,10 @@
 
 ## 2. The limits of a summary
 
-- [ ] 2.1 Add tests in `maintainer/test_context_send.py` for the scenarios A summary of 251 words of prose, A diagram and a snippet are not counted, Two diagrams, Two snippets, A snippet of 16 lines, No line on departures, and Two causes at once
-- [ ] 2.2 Add the checks of a summary to `skills/context/context_slices.py`: the words of prose, the count of diagrams, the count of snippets, the lines of the snippet and the line that starts with `Departures:`
-- [ ] 2.3 Make the word `slice` refuse a summary that breaks a limit, with one line for each cause on standard error with its count, exit 1 and nothing sent, also with `--print`
-- [ ] 2.4 Add the limits and the lines of a refusal to the section of the send command of `skills/context/REFERENCE.md`
+- [x] 2.1 Add tests in `maintainer/test_context_send.py` for the scenarios A summary of 251 words of prose, A diagram and a snippet are not counted, Two diagrams, Two snippets, A snippet of 16 lines, No line on departures, and Two causes at once
+- [x] 2.2 Add the checks of a summary to `skills/context/context_slices.py`: the words of prose, the count of diagrams, the count of snippets, the lines of the snippet and the line that starts with `Departures:`
+- [x] 2.3 Make the word `slice` refuse a summary that breaks a limit, with one line for each cause on standard error with its count, exit 1 and nothing sent, also with `--print`
+- [x] 2.4 Add the limits and the lines of a refusal to the section of the send command of `skills/context/REFERENCE.md`
 
 ## 3. The slice diagram
 

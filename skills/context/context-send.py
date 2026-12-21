@@ -64,7 +64,9 @@ slice sends the summary of a finished slice. It reads `slices/S<n>.md` in the ch
 (`openspec/changes/<name of the run folder>/` in the checkout of the working folder) and the slices of the
 change with `context_slices.read`, and checks in this order: a name that is no slice of the change (exit 1, the
 slices of the change named on standard error), a slice with an open box in its section of `tasks.md` (exit 1, the
-slice is not finished), a missing summary file (exit 1, the file named). A name that is not `S` and a whole
+slice is not finished), a missing summary file (exit 1, the file named), a summary that breaks a limit (exit 1, one
+line on standard error for each cause with its count, nothing sent: more than 250 words of prose, more than one
+diagram, more than one snippet, a snippet of more than 15 lines, or no line that starts with `Departures:`). A name that is not `S` and a whole
 number from 1 exits 2 with the form `S<n>` named. The checks run with `--print` too. The message holds, in this
 order, a first line in bold that names the slice and says that nothing is asked, the text of the summary file,
 and the progress line `S<n> of <total> done \u00b7 <done>/<all> tasks` (`<done>/<all>` count the boxes of the
@@ -791,7 +793,8 @@ def say(args):
 def slice_message(args):
     """The word `slice`: `((body, summary), None)` for the message of a finished slice and the text of its
     summary file, else `(None, why)`. The checks run in this order: the slice is one of the change, every box of its
-    section of `tasks.md` is ticked, and `slices/S<n>.md` of the change folder exists."""
+    section of `tasks.md` is ticked, `slices/S<n>.md` of the change folder exists, and its text keeps the limits of
+    `context_slices.check_summary` (one line for each cause, joined by newlines in the refusal)."""
     root = context_key._checkout_root(os.getcwd()) or os.getcwd()
     change = os.path.join(root, "openspec", "changes", os.path.basename(os.path.normpath(args.run)))
     found = context_slices.read(change)
@@ -811,6 +814,9 @@ def slice_message(args):
             summary = handle.read().strip()
     except (OSError, UnicodeDecodeError):
         return None, "no summary file %s" % os.path.join("slices", "%s.md" % args.name)
+    causes = context_slices.check_summary(summary)
+    if causes:
+        return None, "\n".join(causes)
     progress = "%s of %d done \u00b7 %d/%d tasks" % (
         args.name, len(numbers), sum(boxes.get(n, (0, 0))[0] for n in numbers),
         sum(boxes.get(n, (0, 0))[1] for n in numbers))
