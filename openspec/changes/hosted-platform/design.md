@@ -136,7 +136,7 @@ A Go program in the hub pod; listens on `127.0.0.1`, published by `tailscale ser
 
 Settled at Program design.
 
-- go github.com/agent-substrate/substrate v1.1.0, new (only its package `api/ateapi/v1`), sheet `evidence/16-library-checks/github-com-agent-substrate-substrate/sheet.md`
+- go go.ate.dev/substrate v1.1.0 (source github.com/agent-substrate/substrate; its go.mod declares the module path go.ate.dev/substrate), new (only its package `api/ateapi/v1`), sheet `evidence/16-library-checks/github-com-agent-substrate-substrate/sheet.md`
 - go google.golang.org/grpc v1.86.0, new, sheet `evidence/16-library-checks/google-golang-org-grpc/sheet.md`
 - go google.golang.org/protobuf v1.36.12, new, sheet `evidence/16-library-checks/google-golang-org-protobuf/sheet.md`
 - ttyd 1.7.7 (binary in the sandbox image): not checked, a binary outside the registries the check reads
