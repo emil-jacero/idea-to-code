@@ -32,6 +32,10 @@
 - **WHEN** a session runs `slice S2` while the section of S2 in `tasks.md` holds an open box
 - **THEN** the command says on standard error that the slice is not finished, sends nothing and exits 1
 
+#### Scenario: A slice with no task box
+- **WHEN** a session runs `slice S2` while the section of S2 in `tasks.md` holds no box, or `tasks.md` has no section for S2
+- **THEN** the command says on standard error that the slice is not finished, sends nothing and exits 1
+
 #### Scenario: A name that has not the form of a slice
 - **WHEN** a session runs `slice two` or `slice S0`
 - **THEN** the command names the form `S<n>` on standard error, sends nothing and exits 2
@@ -76,7 +80,7 @@ The word `slice` SHALL refuse a summary that holds more than 250 words of prose,
 - **THEN** standard error holds two lines, one for each cause, standard output holds no message, and the exit is 1
 
 ### Requirement: The command draws the slices of a change
-The slice diagram SHALL be one Mermaid flowchart with one box for each slice of the `## Slices` section of `design.md`, in order, each with its number and its name. A slice whose section of `tasks.md` has every box ticked SHALL be marked as done. In the message of a finished slice, that slice SHALL be marked as current in place of done. A change whose design holds no Slices section SHALL get no slice diagram, and its message of a finished slice SHALL hold none.
+The slice diagram SHALL be one Mermaid flowchart with one box for each slice of the `## Slices` section of `design.md`, in order, each with its number and its name. A slice whose section of `tasks.md` has a box and every box ticked SHALL be marked as done. In the message of a finished slice, that slice SHALL be marked as current in place of done. A change whose design holds no Slices section SHALL get no slice diagram, and its message of a finished slice SHALL hold none.
 
 #### Scenario: The second of three slices is finished
 - **WHEN** a session runs `slice S2` in a run whose change has three slices, with every box of S1 and of S2 ticked

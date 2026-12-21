@@ -882,5 +882,113 @@ class ProgressCountsTheWholeTaskFileTest(SliceBase):
         self.assertEqual(progress, "S2 of 2 done · 5/6 tasks", body)
 
 
+def drop_sections(repo, numbers):
+    """Rewrite the `tasks.md` of the change folder `my-run` with the sections `## <n>.` of `numbers` left out,
+    each up to the next heading `## ` or the end of the file."""
+    path = os.path.join(repo, "openspec", "changes", "my-run", "tasks.md")
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    for number in numbers:
+        text = re.sub(r"(?ms)^## %d\. .*?(?=^## |\Z)" % number, "", text)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+class SliceWithNoTaskBoxTest(SliceBase):
+    """Guard tests of the scenario A slice with no task box (the owner's answer of fix round 2: a slice with no
+    task box counts as not finished). The edge inside the rule is a section of one box, ticked; the edge first
+    out of it is a section of no box, or no section at all.
+
+    Assumptions:
+    - "No section for S2" is a `tasks.md` that holds the sections `## 1.`, `## 3.` and `## 4.` and no `## 2.`,
+      while `design.md` holds S2 as a slice: the refusal is then that the slice is not finished, not that S2
+      is no slice of the change.
+    - The words on standard error are `not finished` or `unfinished`, as the test of an open box reads them.
+    """
+
+    def assert_not_finished(self, done):
+        self.assert_refused(done)
+        self.assertRegex(done.stderr.lower(), r"not finished|unfinished", done.stderr)
+        self.assertNotIn("no slice", done.stderr.lower(), done.stderr)
+
+    def test_a_section_of_s2_with_no_box_is_not_finished(self):
+        # Scenario: A slice with no task box
+        # Fails when: `slice S2` while the section `## 2.` of `tasks.md` holds no box (zero of zero ticked
+        # read as every box ticked) sends a message, exits other than 1, or does not say on standard error
+        # that the slice is not finished.
+        self.slice_ready(sections=[(4, 4), (0, 0), (0, 4), (0, 4)])
+        self.assert_not_finished(self.slice("S2"))
+
+    def test_a_tasks_file_with_no_section_for_s2_is_not_finished(self):
+        # Scenario: A slice with no task box (the case of `tasks.md` with no section for S2)
+        # Fails when: `slice S2` while `tasks.md` has no section `## 2.` (a slice of design.md with no
+        # section read as finished, or as no slice of the change) sends a message, exits other than 1, or
+        # does not say on standard error that the slice is not finished.
+        self.slice_ready(sections=[(4, 4), (4, 4), (0, 4), (0, 4)])
+        drop_sections(self.repo, [2])
+        self.assert_not_finished(self.slice("S2"))
+
+    def test_a_section_of_s2_with_one_ticked_box_is_finished(self):
+        # Scenario: A slice with no task box (the edge inside the rule: one box, ticked)
+        # Fails when: `slice S2` while the section of S2 holds one box and it is ticked is refused as not
+        # finished (a rule that asks for more than one box), or sends no message.
+        self.slice_ready(sections=[(4, 4), (1, 1), (0, 4), (0, 4)])
+        done = self.slice("S2")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(len(self.message_calls()), 1, done.stdout + done.stderr)
+
+
+class SliceWithNoTaskBoxIsNotDoneTest(SliceBase, SliceDiagramAssertions):
+    """Guard tests of the requirement The command draws the slices of a change, in the message of a finished
+    slice: "A slice whose section of `tasks.md` has a box and every box ticked SHALL be marked as done"."""
+
+    def test_s1_and_s3_with_no_box_carry_no_mark(self):
+        # Scenario: The second of three slices is finished (the edge first out of the rule: a section with
+        # no box, so the slice is not done)
+        # Fails when: in the message of `slice S2`, S1 or S3 whose section of tasks.md holds no box is marked
+        # as done or as current, or S2 is not marked as current.
+        self.slice_ready(sections=[(0, 0), (4, 4), (0, 0)])
+        done = self.slice("S2")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assert_fills(self.one_message(done)["body"], [set(), {NOW_FILL}, set()])
+
+    def test_s1_and_s3_with_no_section_carry_no_mark(self):
+        # Scenario: The second of three slices is finished (the edge first out of the rule: tasks.md has no
+        # section for the slice)
+        # Fails when: in the message of `slice S2`, S1 or S3 with no section in tasks.md is marked as done or
+        # as current, the command fails on the missing section, or S2 is not marked as current.
+        self.slice_ready(sections=[(4, 4), (4, 4), (4, 4)])
+        drop_sections(self.repo, [1, 3])
+        done = self.slice("S2")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assert_fills(self.one_message(done)["body"], [set(), {NOW_FILL}, set()])
+
+    def test_s1_and_s3_with_one_ticked_box_are_done(self):
+        # Scenario: The second of three slices is finished (the edge inside the rule: one box, ticked)
+        # Fails when: in the message of `slice S2`, S1 or S3 whose section holds one box, ticked, is not
+        # marked as done (a rule that asks for more than one box).
+        self.slice_ready(sections=[(1, 1), (4, 4), (1, 1)])
+        done = self.slice("S2")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assert_fills(self.one_message(done)["body"], [{DONE_FILL}, {NOW_FILL}, {DONE_FILL}])
+
+
+class BuildWithASliceOfNoTaskBoxOpensTest(BuildOpenerBase):
+    """Guard tests of the requirement The command draws the slices of a change, in the opener of a build: a
+    slice whose section of tasks.md holds no box is not marked as done."""
+
+    def test_s1_with_no_box_carries_no_mark(self):
+        # Scenario: A build that resumes opens (the edge first out of the rule: a section with no box)
+        # Fails when: the opener of `stage Intake` in a build of three slices whose S1 section holds no box
+        # marks S1 as done or as current, or marks S2 or S3.
+        self.assert_fills(self.intake([(0, 0), (0, 4), (0, 4)]), [set(), set(), set()])
+
+    def test_s1_with_one_ticked_box_is_done(self):
+        # Scenario: A build that resumes opens (the edge inside the rule: one box, ticked)
+        # Fails when: the opener of a build whose S1 section holds one box, ticked, does not mark S1 as done
+        # (a rule that asks for more than one box), or marks S2 or S3.
+        self.assert_fills(self.intake([(1, 1), (0, 4), (0, 4)]), [{DONE_FILL}, set(), set()])
+
+
 if __name__ == "__main__":
     unittest.main()
