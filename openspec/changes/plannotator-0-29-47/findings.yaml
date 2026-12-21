@@ -128,6 +128,55 @@ passes:
     no ## Docs section)'
   - 'findings: the change plannotator-0-29-47 holds no design (exit 2, no design.md,
     no ## Docs section)'
+- number: 4
+  kind: scoped
+  base: main
+  rules: openspec/verify.md
+  from: 3e4cd2bcf9cdf925e260c773bbe3bc2914db4f2a
+  to: 60af9251a73e17321d9aaec665445b99bbfb1aeb
+  at: '2026-12-20T20:51:10Z'
+  ran:
+  - verify_rules
+  - unasked
+  - openspec
+  - decisions
+  - docs
+  - smell
+  - code_review
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - openspec/verify.md is the unedited template with no active check or rule; its
+    commented-out user-story check is already outside record F13
+  - the one behaviour line of the scoped diff (skills/inbox/SKILL.md:122, third send
+    after invalid_supersedes) maps to task 2.2 and the context-send scenario of three
+    calls; build-report.md and findings.yaml are records
+  - 'scoped: 6/6 tasks done; the inbox skill line of cb9f7b0c matches the context-send
+    scenario of three calls (spec.md:40-41); the other two commits touch only findings.yaml
+    and build-report.md; no critical or warning issue'
+  - scoped diff 3e4cd2bc..60af9251 touches docs only; the new inbox checklist rule
+    agrees with the supersedes and fallback-order decisions; all 11 decisions held;
+    no Changed in the build entries
+  - 'scoped diff 3e4cd2bc..60af9251: skills/inbox/SKILL.md:122 matches _send in skills/context/context-send.py
+    and REFERENCE.md; no doc made false'
+  - 'scoped pass: three doc-only commits; one docs lead on the restated fallback rule,
+    no CWE weakness, no test touched'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - 64 passed, 0 failed, 0 errored
+  - no OFFENCE, UNCOMMITTED, ANSWERED or IGNORED RECORD line
+  - 'docs exit 2: findings: the change plannotator-0-29-47 holds no design'
+  - 'docs exit 2: findings: the change plannotator-0-29-47 holds no design'
+  - all 14 added tests carry a Scenario comment before their first statement
+  - all 14 added tests carry a Fails when comment, each text distinct
+  - the diff from the merge base adds to no dependency file and changes no version
+  - no committed record of the kind past in build-report.md
 findings:
 - id: F1
   pass: 1
@@ -442,7 +491,7 @@ findings:
   kind: finding
   cites: 'skills/context/context-send.py _send: after the list fallback, a refusal
     with invalid_supersedes sends the message again with no supersedes (commit f8db9c76);
-    skills/context/REFERENCE.md:1284 says only a say with supersedes goes on'
+    skills/context/REFERENCE.md:1284 (at commit 3e4cd2bc) says only a say with supersedes goes on'
   why: The checklist rule still says that when Plannotator refuses the send with no
     checklist too, the send has failed, but a say with supersedes whose second refusal
     is invalid_supersedes now goes a third time and counts as sent; REFERENCE.md,
@@ -467,4 +516,38 @@ findings:
   type: docs
   route: fix
   outcome: fixed
+  debt: null
+- id: F23
+  pass: 4
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Shotgun Surgery (Duplicated Code in docs): cb9f7b0c restates the
+    invalid_supersedes exception ("except for a say with supersedes whose second refusal
+    is invalid_supersedes: the command sends a third time with no supersedes") in
+    a fifth home of the same fallback rule, beside skills/context/REFERENCE.md:1286,
+    docs/reference/README.md:469, docs/design/context-system.md:712 and the two docstrings
+    of context-send.py (F20), and F21 arose because one copy lagged; the inbox skill
+    could state the checklist fallback in one clause and point to REFERENCE.md for
+    the refusal codes.'
+  where: skills/inbox/SKILL.md:122
+  introduced_by: cb9f7b0c
+  type: docs
+  route: null
+  outcome: null
+  debt: D359
+- id: F24
+  pass: 4
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md ## Interfaces: a record that names a file and a line
+    also names the commit at which it was written'
+  why: The cites text of record F21 names skills/context/REFERENCE.md:1284 by file
+    and line with no commit at which it was read; the record's introduced_by anchors
+    only context-send.py, its where file being the inbox skill.
+  where: openspec/changes/plannotator-0-29-47/findings.yaml:445
+  introduced_by: a8a0004c
+  type: docs
+  route: fix
+  outcome: null
   debt: null
