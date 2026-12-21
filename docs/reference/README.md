@@ -392,7 +392,8 @@ The prints that the flow reads:
 
 - **`resume`:** what a session reads first: the idea, the autonomy, the last event, the open
   questions, the proposals that wait, the leads, the decisions and what the Inbox brought.
-- **`cards`:** the open questions of the run, as Inbox blocks (`:::question`, and
+- **`cards`:** the round of the open questions of the run: the section of each explained question
+  (its heading and its parts) above its block, then the heading `Quick questions` before the quick ones, as Inbox blocks (`:::question`, and
   `:::question-multi` for a card) or, with `--chat`, as lettered text. `context-send ask` builds
   its message from the same blocks, and adds the line `Replaces: <card>` to the block of a question that replaces another, which the print never writes.
 - **`batch`:** the proposals that wait, as one Inbox message for the end of a phase.
@@ -518,7 +519,7 @@ A message that the command sends also withdraws the card of each question that t
 outside the Inbox: a question that was dropped, or answered in the chat. Only a card that was sent
 while the newest thread of the run was linked counts; a card of an older thread is left alone. The message names the
 card in the list `supersedes`, and the command then writes the state `withdrawn` on the question,
-so that no later message names the card again. A question of `ask` that replaces a question
+so that no later message names the card again. `context-record add status --state withdrawn` on a question that is still open exits 1 with `question <id> is still open: a withdrawal settles no question`, because a withdrawal settles no question. A question of `ask` that replaces a question
 with a card goes out with the line `Replaces: <message id>/<key>` as the last line of its block, and
 Plannotator marks the old card as replaced.
 

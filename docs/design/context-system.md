@@ -703,6 +703,7 @@ session types no question block, no diagram and no checklist. It has three words
 - `say` sends the text of a file, unchanged, as one message. It writes no record but the status `withdrawn` of each card that it named. `--done
   <message id>/<key>` and `--supersedes <message id>/<key>`, each as often as needed, reach
   Plannotator as the lists `done` and `supersedes` of the message.
+  `context-record add status --state withdrawn` is refused on a question that is still open: a withdrawal settles no question.
 
 A message that it sends carries the checklist of the thread, built from the log and from the
 change folder at the send; when Plannotator refuses a message that carries the list with a
