@@ -80,11 +80,13 @@ step; the open slices furthest ahead into one last step of that form. The slice 
 right after it keep a step of their own, and a list that still passes twelve after the three folds is built
 as it is. With no change folder, or a file of it that does not parse, the list holds the steps of the phases
 alone. A message that the command prints carries no checklist. When Plannotator refuses a message that
-carries the list with the code `validation_error` (its failure line is `<code>: <message>` on standard
-error), the message goes again with no list; when Plannotator takes that send, one line on standard error
-says that the checklist was refused and the message counts as sent; when it refuses that send too, the send
-has failed, with the error of the second call on standard error and no line on a refused checklist. A refusal
-with another code is not sent again.
+carries the list with the code `validation_error`, or with the code `invalid_arguments` and a message that
+holds `steps:` (its failure line is `<code>: <message>` on standard error), the message goes again with no list; when Plannotator refuses a message that carries `supersedes` with the
+code `invalid_supersedes` (the person ticked the card that the message withdraws), the message goes again with
+no `supersedes`, after the fallback of the list. When Plannotator takes the last send, one line on standard error
+for each fallback says that the checklist was refused, or names the refs not withdrawn, and the message counts
+as sent; when it refuses the last send too, the send has failed, with the error of the last call on standard
+error and no such line. A refusal with another code is not sent again.
 
 Exit 0 when the message was sent or nothing waited, 1 when the command refused or the send failed (an item
 that the checks refuse, a run with no thread, a send that Plannotator refused or that could not run), and 2
@@ -393,22 +395,49 @@ def _code_of(why):
     return first.split(":", 1)[0].strip() if ":" in first else None
 
 
+def _list_refused(why):
+    """True when the failure line refuses the list `steps`: the code `validation_error`, or the code
+    `invalid_arguments` with a message that holds the field prefix `steps:` (the refusal of the inbox call command)."""
+    code = _code_of(why)
+    if code == "validation_error":
+        return True
+    if code != "invalid_arguments":
+        return False
+    return "steps:" in why.splitlines()[0].split(":", 1)[1]
+
+
 def _send(command, message, run):
     """Run the program with `inbox call --session <session> send_message -` and the message, with the
-    checklist of the run as its list `steps`, on standard input. The checklist never stops a message: when
-    Plannotator refuses the message with the code `validation_error`, the message goes again with no list;
-    when that send is taken, one line on standard error says that the checklist was refused and the message
-    counts as sent; when it is refused too, the send has failed with the error of the second call. A refusal
-    with another code is not sent again. Returns `(result, None)` or `(None, why)`."""
+    checklist of the run as its list `steps`, on standard input. Neither the checklist nor the refs of
+    `supersedes` stop a message. When Plannotator refuses the message with the code `validation_error`, or
+    with the code `invalid_arguments` and a message that holds `steps:`, the message goes again with no
+    list; this comes first. When it refuses the message with the code `invalid_supersedes` (a card that the
+    person ticked and did not send is never replaced), the message goes again with no `supersedes`, the
+    rest unchanged. When a send is taken after such a fallback, one line on standard error for each says
+    what was dropped, and the message counts as sent; when no send is taken, the send has failed with the
+    error of the last call and no such line. A refusal with another code is not sent again. Returns
+    `(result, None)` or `(None, why)`."""
     message = dict(message, steps=_checklist(run, context_core.read(run)[0]))
-    result, why = _call(command, "send_message", message)
-    if why and _code_of(why) == "validation_error":
-        refusal = why.splitlines()[0]
-        message.pop("steps")
+    notes = []
+    while True:
+        refs = message.get("supersedes")
         result, why = _call(command, "send_message", message)
         if not why:
-            print("the checklist was refused by Plannotator (%s); the message goes with no checklist"
-                  % refusal, file=sys.stderr)
+            break
+        refusal = why.splitlines()[0]
+        if "steps" in message and _list_refused(why):
+            message.pop("steps")
+            notes.append("the checklist was refused by Plannotator (%s); the message goes with no checklist"
+                         % refusal)
+        elif refs and _code_of(why) == "invalid_supersedes":
+            message.pop("supersedes")
+            notes.append("the supersedes refs %s were not withdrawn: Plannotator refused them (%s); the "
+                         "message goes with no supersedes" % (", ".join(refs), refusal))
+        else:
+            break
+    if not why:
+        for note in notes:
+            print(note, file=sys.stderr)
     return result, why
 
 
