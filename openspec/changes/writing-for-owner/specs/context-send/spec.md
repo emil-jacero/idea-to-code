@@ -107,7 +107,7 @@ When Plannotator refuses the list `supersedes` of a message with the code `inval
 
 #### Scenario: Plannotator refuses the list of withdrawn cards
 - **WHEN** Plannotator refuses a message that names a card in `supersedes`, which the command added for a question settled outside the Inbox, with the code `invalid_supersedes`
-- **THEN** the command sends the message again with no list, the exit code is 0, one line on standard error names the card as not withdrawn, and the log holds one `status` `withdrawn` for the question whose `ref` says that it was refused
+- **THEN** the command sends the message again with no list, the exit code is 0, one line on standard error says that the withdrawal was refused, and the log holds one `status` `withdrawn` for the question whose `ref` says that it was refused
 - **AND** a later send names that card no more
 
 ### Requirement: A question that replaces an open question names its card
