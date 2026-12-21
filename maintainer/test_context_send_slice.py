@@ -798,5 +798,89 @@ class BuildOfAChangeWithNoSlicesSectionOpensTest(base.OpenerOfAPhaseBase):
         self.assert_marked(self.opener_body(done), base.BUILD_STAGES, "Intake")
 
 
+# A section of tasks.md that is no slice of design.md: one of its two boxes ticked.
+DOCS_SECTION = ("## 3. Write the docs\n"
+                "\n"
+                "- [x] 3.1 Write the page of the night report\n"
+                "- [ ] 3.2 Write the page of the second camera\n")
+# Boxes under no numbered section: one ticked and one open under the title of the file, before `## 1.`.
+BOXES_UNDER_THE_TITLE = ("- [x] 0.1 Read the notes of the ranger\n"
+                         "- [ ] 0.2 Ask the ranger about the burrow\n"
+                         "\n")
+
+
+class ProgressCountsTheWholeTaskFileTest(SliceBase):
+    """The counts `<done>/<all>` of the progress line are those of the whole of `tasks.md`: every ticked box and
+    every box of the file, as `openspec instructions apply` counts them (`progress.complete` and
+    `progress.total`, every checkbox line of the file), also the boxes of a section that is no slice of
+    `design.md` and the boxes under no numbered section. Sources: the delta spec slice-build (requirement The
+    progress of the build: "the counts of the ticked boxes of the task file"), decisions.md (What does the
+    message of a finished slice hold?: "the progress line of today", whose counts are progress.complete and
+    progress.total of the CLI) and skills/context/REFERENCE.md of this change ("the ticked and all boxes of the
+    whole of `tasks.md`"). The edge inside the rule, a tasks.md whose every box lies in the section of a slice,
+    is the test SecondOfFourSlicesTest.test_the_last_line_of_the_body_is_the_progress_line (7/16).
+
+    Assumptions:
+    - `<total>` stays the number of slices of design.md: a section `## <n>.` of tasks.md that design.md does not
+      hold as a slice adds no slice (REFERENCE.md: "the number of slices of the change").
+    - An open box outside the section of the slice sent does not make that slice unfinished: the refusal names
+      an open box "in its section of tasks.md" only.
+    - The counts of the expected lines were checked against `openspec instructions apply` on a copy of each
+      tasks.md: it counts every checkbox line of the file.
+    """
+
+    def ready_with_tasks(self, tasks, design=True):
+        """A build run with a thread, its change folder with the two slices of `base.design_text(2)` in
+        `design.md` (no `design.md` where `design` is false) and `tasks` as its `tasks.md`, the summary file of
+        S2, and the stand-in set to take one message."""
+        self.start()
+        self.link()
+        self.event("ended", "idea")
+        self.event("started", "build")
+        folder = os.path.join(self.repo, "openspec", "changes", "my-run")
+        os.makedirs(folder)
+        if design:
+            with open(os.path.join(folder, "design.md"), "w", encoding="utf-8") as f:
+                f.write(base.design_text(2))
+        with open(os.path.join(folder, "tasks.md"), "w", encoding="utf-8") as f:
+            f.write(tasks)
+        self.summary_file("S2", SUMMARY)
+        self.answer({"result": base.result([], message=SLICE_MESSAGE)})
+
+    def progress_of_s2(self):
+        done = self.slice("S2")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        body = self.one_message(done)["body"]
+        return lines_of(body)[-1].strip(), body
+
+    def test_the_boxes_of_a_section_that_is_no_slice_are_counted(self):
+        # Scenario: The second of four slices is finished (finding F12: the counts of the whole of tasks.md)
+        # Fails when: the progress line counts only the boxes of the sections that match a slice of
+        # design.md, and leaves out the ticked and the open box of the section `## 3. Write the docs` that is
+        # no slice (it then says 4/4 tasks), or counts that section as a third slice.
+        self.ready_with_tasks(base.tasks_text([(2, 2), (2, 2)]) + "\n" + DOCS_SECTION)
+        progress, body = self.progress_of_s2()
+        self.assertEqual(progress, "S2 of 2 done · 5/6 tasks", body)
+
+    def test_the_boxes_under_no_numbered_section_are_counted(self):
+        # Scenario: The second of four slices is finished (finding F12: the counts of the whole of tasks.md)
+        # Fails when: the progress line leaves out a box that stands under no section `## <n>.`: the ticked
+        # or the open box under the title of tasks.md, before its first section (it then says 4/4 tasks).
+        self.ready_with_tasks(base.tasks_text([(2, 2), (2, 2)]).replace(
+            "# Tasks\n\n", "# Tasks\n\n" + BOXES_UNDER_THE_TITLE, 1))
+        progress, body = self.progress_of_s2()
+        self.assertEqual(progress, "S2 of 2 done · 5/6 tasks", body)
+
+    def test_a_change_with_no_design_counts_the_boxes_under_no_numbered_section(self):
+        # Scenario: A change with no Slices section (finding F12: the counts of the whole of tasks.md)
+        # Fails when: in a change with no design.md, whose sections `## <n>.` are its slices, the progress
+        # line leaves out the ticked or the open box under the title of tasks.md, before its first section
+        # (it then says 4/4 tasks).
+        self.ready_with_tasks(base.tasks_text([(2, 2), (2, 2)]).replace(
+            "# Tasks\n\n", "# Tasks\n\n" + BOXES_UNDER_THE_TITLE, 1), design=False)
+        progress, body = self.progress_of_s2()
+        self.assertEqual(progress, "S2 of 2 done · 5/6 tasks", body)
+
+
 if __name__ == "__main__":
     unittest.main()
