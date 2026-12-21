@@ -23,6 +23,8 @@ import (
 	"time"
 
 	ateapi "go.ate.dev/substrate/api/ateapi/v1"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 )
@@ -79,7 +81,7 @@ type server struct {
 	egress *ateapi.EgressPolicy
 }
 
-// New returns the UI's HTTP handler: `GET /` and `POST /runs`.
+// New returns the UI's HTTP handler: `GET /`, `POST /runs` and `POST /runs/{name}/delete`.
 func New(cfg Config) (http.Handler, error) {
 	switch {
 	case cfg.Atespace == "":
@@ -116,6 +118,7 @@ func New(cfg Config) (http.Handler, error) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", s.handleIndex)
 	mux.HandleFunc("POST /runs", s.handleStart)
+	mux.HandleFunc("POST /runs/{name}/delete", s.handleDelete)
 	return mux, nil
 }
 
@@ -268,6 +271,37 @@ func (s *server) handleStart(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
+// handleDelete deletes the actor `i2c-<name>` only when the form's `confirm` is exactly the run
+// name of the path. A delete with anything else answers 400 and deletes nothing, and the page
+// shows why. A run that is gone answers 404, and a Substrate that refuses the delete 502, each
+// with the page. A delete leaves the run's thread in the hub Inbox: it is the run state.
+func (s *server) handleDelete(w http.ResponseWriter, r *http.Request) {
+	name := r.PathValue("name")
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "the form is not readable", http.StatusBadRequest)
+		return
+	}
+	if !runName.MatchString(name) || r.PostFormValue("confirm") != name {
+		s.render(w, r, http.StatusBadRequest, pageData{
+			Error: "The sandbox " + name + " was not deleted: type its name exactly to confirm."})
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+	defer cancel()
+	_, err := s.cfg.Control.DeleteActor(ctx, &ateapi.DeleteActorRequest{
+		Actor: &ateapi.ObjectRef{Atespace: s.cfg.Atespace, Name: sandboxPrefix + name}})
+	switch {
+	case status.Code(err) == codes.NotFound:
+		s.render(w, r, http.StatusNotFound, pageData{Error: "The sandbox " + name + " does not exist."})
+		return
+	case err != nil:
+		slog.Error("delete a run", "run", name, "error", err.Error())
+		s.render(w, r, http.StatusBadGateway, pageData{Error: "Substrate refused the delete of " + name + ": " + err.Error()})
+		return
+	}
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
 // startRun makes the link offer of the hub Inbox, creates the actor `i2c-<name>` and sends its
 // start server the one start request.
 func (s *server) startRun(ctx context.Context, name, repo, idea, model, effort string) error {
@@ -403,9 +437,9 @@ const pageHTML = `<!doctype html>
 <h1>Runs</h1>
 {{if .Error}}<p role="alert">{{.Error}}</p>{{end}}
 <table>
-<tr><th>Run</th><th>State</th><th>Thread</th><th>Terminal</th></tr>
-{{range .Sandboxes}}<tr><td>{{.Name}}</td><td>{{.State}}</td><td>{{if .Thread}}<a href="{{.Thread}}">Thread</a>{{end}}</td><td>{{if .Terminal}}<a href="{{.Terminal}}">Terminal</a>{{end}}</td></tr>
-{{else}}<tr><td colspan="4">No sandboxes yet.</td></tr>
+<tr><th>Run</th><th>State</th><th>Thread</th><th>Terminal</th><th>Delete</th></tr>
+{{range .Sandboxes}}<tr><td>{{.Name}}</td><td>{{.State}}</td><td>{{if .Thread}}<a href="{{.Thread}}">Thread</a>{{end}}</td><td>{{if .Terminal}}<a href="{{.Terminal}}">Terminal</a>{{end}}</td><td><form method="post" action="/runs/{{.Name}}/delete"><input name="confirm" placeholder="type {{.Name}}" required autocomplete="off"> <button type="submit">Delete</button></form></td></tr>
+{{else}}<tr><td colspan="5">No sandboxes yet.</td></tr>
 {{end}}</table>
 <h2>Start a run</h2>
 <form method="post" action="/runs">

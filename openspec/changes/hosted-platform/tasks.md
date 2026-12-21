@@ -26,8 +26,8 @@
 
 ## 5. Delete only on the typed name
 
-- [ ] 5.1 Add tests for the scenarios A delete without the typed name is refused and A delete with the typed name removes the sandbox
-- [ ] 5.2 Add the delete route and its confirmation to the UI
+- [x] 5.1 Add tests for the scenarios A delete without the typed name is refused and A delete with the typed name removes the sandbox
+- [x] 5.2 Add the delete route and its confirmation to the UI
 
 ## 6. Guard the install files
 
