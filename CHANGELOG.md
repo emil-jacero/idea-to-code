@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.17.0](https://github.com/emil-jacero/idea-to-code/compare/v0.16.0...v0.17.0) (2026-12-21)
+
+
+### Features
+
+* **skills:** give each question to the owner its context ([#90](https://github.com/emil-jacero/idea-to-code/issues/90)) ([9a1f232](https://github.com/emil-jacero/idea-to-code/commit/9a1f2324ffa4f8d0e4f11c35e531178f3a74e9a4))
+
+
+### Bug Fixes
+
+* **context:** send a message again on two plannotator refusals ([#91](https://github.com/emil-jacero/idea-to-code/issues/91)) ([9477427](https://github.com/emil-jacero/idea-to-code/commit/947742719a284a91ca5d8ab6aa0a5d66916debae))
+
 ## [0.16.0](https://github.com/emil-jacero/idea-to-code/compare/v0.15.0...v0.16.0) (2026-12-19)
 
 
