@@ -64,6 +64,13 @@ type Config struct {
 	// template and Substrate gives an actor with no policy no egress, so the UI creates this
 	// policy for each actor it creates. Empty means no policy is created.
 	EgressPolicyFile string
+	// Tailnet is the DNS name of the owner's tailnet, such as `example.ts.net`. The terminal
+	// link of the run `demo` is `https://i2c-demo.<Tailnet>/`.
+	Tailnet string
+	// InboxURL is the address of the hub Inbox on the tailnet, such as
+	// `https://i2c-hub.example.ts.net:3939/`. The thread link of a run is
+	// `<InboxURL>#thread=<thread id>`.
+	InboxURL string
 }
 
 type server struct {

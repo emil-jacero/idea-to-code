@@ -47,6 +47,10 @@ const (
 	claudeToken  = "fake-claude-token-7f3a91"
 	githubToken  = "fake-github-token-9c1e42"
 	tailscaleKey = "tskey-auth-fake-5b2d63"
+
+	// The owner's tailnet and the hub Inbox's address on it, as the UI's config holds them.
+	tailnet  = "example.ts.net"
+	inboxURL = "https://i2c-hub.example.ts.net:3939/"
 )
 
 var tokens = map[string]string{
@@ -174,6 +178,7 @@ type fixture struct {
 	control     *fakeControl
 	router      *fakeRouter
 	plannotator string // the file where the fake plannotator writes each call
+	dir         string // the folder of the fakes, where setThreads writes the thread list
 }
 
 // newFixture wires a UI to fresh fakes; the fake router answers POST /start with startCode.
@@ -203,11 +208,22 @@ func newFixture(t *testing.T, startCode int) *fixture {
 
 	calls := filepath.Join(dir, "plannotator-calls.txt")
 	command := filepath.Join(dir, "plannotator")
+	// `plannotator inbox threads list --json` prints the thread list of the hub Inbox in the
+	// form of Plannotator 0.29.49: every thread of the hub and of its linked computers, or with
+	// `--computer <name>` only that computer's threads. setThreads writes the files it prints.
 	script := "#!/bin/sh\n" +
 		"printf '%s\\n' \"$*\" >> '" + calls + "'\n" +
 		"case \"$*\" in\n" +
 		"  *link*--offer*) echo '" + hubOffer + "' ;;\n" +
-		"  *threads*) echo '[]' ;;\n" +
+		"  *threads*list*--json*|*--json*threads*list*)\n" +
+		"    computer=all; prev=''\n" +
+		"    for arg in \"$@\"; do\n" +
+		"      [ \"$prev\" = --computer ] && computer=\"$arg\"\n" +
+		"      case \"$arg\" in --computer=*) computer=\"${arg#--computer=}\" ;; esac\n" +
+		"      prev=\"$arg\"\n" +
+		"    done\n" +
+		"    if [ -f '" + dir + "'/\"threads-$computer.json\" ]; then cat '" + dir + "'/\"threads-$computer.json\"\n" +
+		"    else echo '{\"threads\":[],\"total\":0,\"counts\":{},\"next\":null}'; fi ;;\n" +
 		"esac\n" +
 		"exit 0\n"
 	if err := os.WriteFile(command, []byte(script), 0o755); err != nil {
@@ -232,11 +248,13 @@ func newFixture(t *testing.T, startCode int) *fixture {
 		RouterClient: routerServer.Client(),
 		Plannotator:  command,
 		SecretsDir:   secrets,
+		Tailnet:      tailnet,
+		InboxURL:     inboxURL,
 	})
 	if err != nil {
 		t.Fatalf("ui.New: %v", err)
 	}
-	return &fixture{handler: handler, control: control, router: router, plannotator: calls}
+	return &fixture{handler: handler, control: control, router: router, plannotator: calls, dir: dir}
 }
 
 // submit posts the start form with the run name, the repo and the idea.

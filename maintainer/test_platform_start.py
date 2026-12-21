@@ -378,8 +378,14 @@ def is_serve(call):
     return call["tool"] == "tailscale" and subcommand(call["argv"]) == "serve"
 
 
+def is_terminal(call):
+    return call["tool"] == "ttyd"
+
+
+# The steps of a start in the order of the interface sheet (design.md, Sandbox start).
 STEPS = (("hostname", is_hostname), ("tailnet", is_tailscale_up), ("inbox", is_inbox_open),
-         ("link", is_link_redeem), ("clone", is_clone), ("session", is_session))
+         ("link", is_link_redeem), ("clone", is_clone), ("terminal", is_terminal),
+         ("session", is_session))
 
 
 class ServerCase(unittest.TestCase):
@@ -440,8 +446,8 @@ class StartedRunCase(ServerCase):
 class TestNamedAfterItsRun(StartedRunCase):
     def test_steps_run_in_order(self):
         """Scenario: Each sandbox is named after its run
-        Fails when: a step of hostname, tailnet, inbox, link, clone and session is missing or
-        runs before the step ahead of it.
+        Fails when: a step of hostname, tailnet, inbox, link, clone, terminal and session is
+        missing or runs before the step ahead of it.
         """
         order = []
         for step, match in STEPS:
@@ -542,6 +548,142 @@ class TestLoopbackOnly(StartedRunCase):
             self.assertIsNotNone(port, argv)
             self.assertTrue(any(re.search(r"(^|[:/])%s$" % re.escape(port), a)
                                 for serve in serves for a in serve), (argv, serves))
+
+
+# The options of ttyd 1.7.7 that take a value.
+TTYD_WITH_VALUE = ("-p", "--port", "-i", "--interface", "-U", "--socket-owner", "-c",
+                   "--credential", "-H", "--auth-header", "-u", "--uid", "-g", "--gid", "-s",
+                   "--signal", "-w", "--cwd", "-t", "--client-option", "-T", "--terminal-type",
+                   "-m", "--max-clients", "-I", "--index", "-b", "--base-path", "-P",
+                   "--ping-interval", "-f", "--srv-buf-size", "-C", "--ssl-cert", "-K",
+                   "--ssl-key", "-A", "--ssl-ca", "-d", "--debug")
+# ttyd's own port when it is given none.
+TTYD_DEFAULT_PORT = "7681"
+
+
+def ttyd_command(argv):
+    """The command that ttyd runs: the arguments after its own options."""
+    skip = False
+    for i, arg in enumerate(argv):
+        if skip:
+            skip = False
+        elif arg in TTYD_WITH_VALUE:
+            skip = True
+        elif not arg.startswith("-"):
+            return argv[i:]
+    return []
+
+
+def serve_targets(argv):
+    """The positional arguments of a `tailscale serve` call: its target, such as
+    `http://127.0.0.1:7681` or `7681`, with `serve` itself left out."""
+    with_value = ("--socket", "--https", "--http", "--tcp", "--tls-terminated-tcp",
+                  "--set-path", "--service")
+    out, skip, seen_serve = [], False, False
+    for arg in argv:
+        if skip:
+            skip = False
+        elif arg in with_value:
+            skip = True
+        elif arg.startswith("-"):
+            continue
+        elif not seen_serve and arg == "serve":
+            seen_serve = True
+        elif seen_serve:
+            out.append(arg)
+    return out
+
+
+class TestTerminalOpensTheRunsSessions(StartedRunCase):
+    """The step terminal of the run `demo`: ttyd on loopback with `claude agents` in the
+    folder of the clone, published by `tailscale serve`.
+
+    The terminal link of the management UI is `https://i2c-<name>.<tailnet>/`, so the serve
+    call publishes ttyd at the root of HTTPS port 443 of the sandbox's tailnet host."""
+
+    def terminal(self):
+        terminals = [c for c in self.server.calls() if is_terminal(c)]
+        self.assertEqual(len(terminals), 1, "want one ttyd call, got %r"
+                         % [c["argv"] for c in terminals])
+        return terminals[0]
+
+    def terminal_port(self):
+        argv = self.terminal()["argv"]
+        return flag_value(argv, "--port") or flag_value(argv, "-p") or TTYD_DEFAULT_PORT
+
+    def serves_of_the_terminal(self):
+        port = self.terminal_port()
+        return [c["argv"] for c in self.server.calls() if is_serve(c)
+                and any(re.search(r"(^|[:/])%s/?$" % re.escape(port), target)
+                        for target in serve_targets(c["argv"]))]
+
+    def test_one_ttyd_runs_claude_agents(self):
+        """Scenario: The terminal opens the run's sessions
+        Fails when: the start runs no ttyd, more than one, or a ttyd whose command is not
+        `claude agents`.
+        """
+        argv = self.terminal()["argv"]
+        command = ttyd_command(argv)
+        self.assertEqual([os.path.basename(a) for a in command[:1]] + command[1:],
+                         ["claude", "agents"], argv)
+
+    def test_ttyd_runs_in_the_runs_folder(self):
+        """Scenario: The terminal opens the run's sessions
+        Fails when: `claude agents` does not run in the folder that the clone step made (the
+        folder of ttyd, or its `--cwd`), so it does not list the run's sessions.
+        """
+        call = self.terminal()
+        folder = flag_value(call["argv"], "--cwd") or flag_value(call["argv"], "-w")
+        folder = os.path.realpath(os.path.join(call["cwd"], folder or "."))
+        self.assertEqual(self.server.clones(), [folder], call["argv"])
+
+    def test_ttyd_binds_loopback(self):
+        """Scenario: The terminal opens the run's sessions
+        Fails when: ttyd is not bound to loopback (`--interface 127.0.0.1` or `lo`), so it
+        listens on every interface of the sandbox.
+        """
+        argv = self.terminal()["argv"]
+        bind = flag_value(argv, "--interface") or flag_value(argv, "-i")
+        self.assertIn(bind, ("127.0.0.1", "lo"), argv)
+
+    def test_ttyd_lets_the_owner_type(self):
+        """Scenario: The terminal opens the run's sessions
+        Fails when: ttyd starts without `--writable` (`-W`): ttyd 1.7 is read-only by default,
+        so the owner could read the sessions but not type into them.
+        """
+        argv = self.terminal()["argv"]
+        options = argv[:len(argv) - len(ttyd_command(argv))]
+        self.assertTrue("-W" in options or "--writable" in options, argv)
+
+    def test_claude_agents_gets_the_claude_token(self):
+        """Scenario: The terminal opens the run's sessions
+        Fails when: the Claude token of the start request is not in the environment of ttyd
+        (which `claude agents` inherits), so the terminal shows the sessions as not logged in.
+        """
+        self.assertEqual(self.terminal()["env"].get("CLAUDE_CODE_OAUTH_TOKEN"),
+                         TOKENS["claude_token"])
+
+    def test_tailscale_serve_publishes_the_terminal_port(self):
+        """Scenario: The terminal opens the run's sessions
+        Fails when: no `tailscale serve` call publishes the loopback port that ttyd listens on.
+        """
+        self.assertNotEqual(self.serves_of_the_terminal(), [],
+                            [c["argv"] for c in self.server.calls() if is_serve(c)])
+
+    def test_the_terminal_is_served_at_the_root_of_https(self):
+        """Scenario: The terminal opens the run's sessions
+        Fails when: the serve call of the terminal publishes it on another port than HTTPS 443
+        (`--https=<other>`, `--http`, `--tcp`) or below a path, so the terminal link of the
+        UI, `https://i2c-demo.<tailnet>/`, does not open it.
+        """
+        serves = self.serves_of_the_terminal()
+        self.assertEqual(len(serves), 1, serves)
+        argv = serves[0]
+        self.assertEqual(
+            (flag_value(argv, "--https") or "443", flag_value(argv, "--set-path") or "/",
+             [a for a in argv if a.split("=")[0] in ("--http", "--tcp",
+                                                     "--tls-terminated-tcp")]),
+            ("443", "/", []), argv)
 
 
 class TestTokensNeverLogged(ServerCase):

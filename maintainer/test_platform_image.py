@@ -97,6 +97,17 @@ class TestPinnedVersions(ImageCase):
         output = self.run_tool("plannotator", "--version")
         self.assertRegex(output, r"(^|\s)v?%s(\s|$)" % re.escape(pin))
 
+    def test_ttyd_reports_its_pinned_version(self):
+        """Scenario: The terminal opens the run's sessions
+        Fails when: the built image holds no ttyd, or `ttyd --version` does not print the
+        version that the Dockerfile pins in `ARG TTYD_VERSION` (ttyd prints it with a build
+        suffix, such as `ttyd version 1.7.7-40e79c7`).
+        """
+        pin = pins().get("TTYD_VERSION")
+        self.assertIsNotNone(pin, "the Dockerfile pins no TTYD_VERSION")
+        output = self.run_tool("ttyd", "--version")
+        self.assertRegex(output, r"(^|\s)v?%s([-+\s]|$)" % re.escape(pin))
+
 
 class TestPinsAreExact(unittest.TestCase):
     def test_claude_and_plannotator_are_pinned_to_one_version(self):
@@ -108,6 +119,14 @@ class TestPinsAreExact(unittest.TestCase):
         got = {name: bool(VERSION.match(found.get(name, "")))
                for name in ("CLAUDE_VERSION", "PLANNOTATOR_VERSION")}
         self.assertEqual(got, {"CLAUDE_VERSION": True, "PLANNOTATOR_VERSION": True}, found)
+
+    def test_ttyd_is_pinned_to_the_version_of_the_design(self):
+        """Scenario: The terminal opens the run's sessions
+        Fails when: the Dockerfile does not pin ttyd in `ARG TTYD_VERSION` to 1.7.7, the
+        version that the Libraries section of the design settles.
+        """
+        found = pins() if DOCKERFILE.is_file() else {}
+        self.assertEqual(found.get("TTYD_VERSION"), "1.7.7", found)
 
 
 class TestSessionStartsWithNoPrompt(ImageCase):
