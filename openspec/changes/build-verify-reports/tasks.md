@@ -48,12 +48,12 @@
 
 ## 6. The explained file of a pass
 
-- [ ] 6.1 Add tests in `maintainer/test_finding_records.py` for the scenarios A pass with two findings, The code lines of a place, A place of many lines, Code lines that hold a fence, The checks with no finding stand in one line, A finding with a route, An open finding of an earlier pass is explained, A lead with a plain explanation, An unknown pass, The explained file of an older file, A place that leaves the repo, A place with an absolute path, A file that the commit does not hold, and A line past the end of the file
-- [ ] 6.2 Add the command `explain --change <name> --pass <n>` to `findings.py`: the three first lines of the report, then each finding under a heading with its id and its check in plain words, its plain explanation, a plain sentence on its route or its outcome, and the line of the record as `report` prints it
-- [ ] 6.3 Read the code lines of a place from the commit that the pass of the record ended at: the cited lines with three lines before and after, each with its number, at most forty with a note that the rest is left out, in a fence longer than any fence in the lines
-- [ ] 6.4 Print one sentence and no line of any file for a place whose path is absolute, leaves the repo, names no file of that commit or names a line that the file does not hold
-- [ ] 6.5 Print, after the findings, the line of the checks with no finding, the open findings of earlier passes, the leads, the items outside the change, the answered items and the notes, each record with its plain explanation where it holds one, and the one-sentence why of a record that holds none
-- [ ] 6.6 Describe the command `explain` and the form of the explained file in the docstring of `findings.py`
+- [x] 6.1 Add tests in `maintainer/test_finding_records.py` for the scenarios A pass with two findings, The code lines of a place, A place of many lines, Code lines that hold a fence, The checks with no finding stand in one line, A finding with a route, An open finding of an earlier pass is explained, A lead with a plain explanation, An unknown pass, The explained file of an older file, A place that leaves the repo, A place with an absolute path, A file that the commit does not hold, and A line past the end of the file
+- [x] 6.2 Add the command `explain --change <name> --pass <n>` to `findings.py`: the three first lines of the report, then each finding under a heading with its id and its check in plain words, its plain explanation, a plain sentence on its route or its outcome, and the line of the record as `report` prints it
+- [x] 6.3 Read the code lines of a place from the commit that the pass of the record ended at: the cited lines with three lines before and after, each with its number, at most forty with a note that the rest is left out, in a fence longer than any fence in the lines
+- [x] 6.4 Print one sentence and no line of any file for a place whose path is absolute, leaves the repo, names no file of that commit or names a line that the file does not hold
+- [x] 6.5 Print, after the findings, the line of the checks with no finding, the open findings of earlier passes, the leads, the items outside the change, the answered items and the notes, each record with its plain explanation where it holds one, and the one-sentence why of a record that holds none
+- [x] 6.6 Describe the command `explain` and the form of the explained file in the docstring of `findings.py`
 
 ## 7. The explained verify
 
