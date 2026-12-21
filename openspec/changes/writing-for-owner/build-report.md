@@ -375,3 +375,16 @@ Leads: one, from the analysis, with its debt entry (D368) and a lead note in the
 
 Project rules: i2c.yaml repo.rules (commit titles only, a scope always), AGENTS.md ## Text rules.
 Check command: `python3 -I -B maintainer/check_tree.py`, 11 checks, 0 failed.
+
+### After the merge round
+
+Pass 9 read the commits of the merge round. The whole suite passed (64 of 64 files) and the check command passed. It recorded two findings and one lead.
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| F120 the scenario "Plannotator refuses the list of withdrawn cards" said that the line on standard error names the card, which its test does not check | Owner: correct the text; Docs | fixed: the scenario holds the words that its test proves again |
+| F121 the record F117 named two files by line with no commit | Owner: correct the text; Docs | fixed: the record names the commit at which the lines were read |
+
+Question to the owner: one in the thread, how the two findings are closed; answered with the recommendation, both texts corrected and no further pass. F122 is answered: the owner ordered that the session merges pull request 90 when it is ready, against the merge rule of `i2c.yaml`.
+
+Leads: 1 of pass 9 (F119), with its debt entry (D369) and a lead note in the log.

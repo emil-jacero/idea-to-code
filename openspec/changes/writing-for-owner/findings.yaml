@@ -452,6 +452,72 @@ passes:
   - 'test command through the runner: 64 passed, 0 failed, 0 errored'
   - 'check command through the runner: 11 checks, 0 failed'
   - 'not run: i2c.yaml names no repo.commands.slice_check'
+- number: 9
+  kind: scoped
+  base: origin/main
+  rules: openspec/verify.md
+  from: bb9c808953d60c472c7f3cb6201e77bd1bae717a
+  to: 9846730584ce487da42fb044dfa8b1c63084fa3e
+  at: '2026-12-21T12:26:59Z'
+  ran:
+  - verify_rules
+  - unasked
+  - decisions
+  - smell
+  - openspec
+  - docs
+  - code_review
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - openspec/verify.md holds no active rule or check (template only), unchanged by
+    the scoped commits; its unedited state is already debt D299 from pass 1 F1
+  - 'Scoped to the merge round (bb9c8089..98467305): the merged _send of context-send.py
+    adds no behaviour of its own; the resend on invalid_supersedes for every message,
+    the third call and the line naming the refs are asked by the main-spec requirement
+    Refused supersedes refs never stop a message (a message that carries supersedes),
+    the refused: <card> status for the cards the command added by the delta requirement
+    A refused withdrawal is not tried again; the docs edits of 7f19afb7 and c1e3691a
+    and the renamed comment of 5dfa8a9a describe only those; records only otherwise;
+    no unasked behaviour'
+  - 'Scoped to the merge round (bb9c8089..98467305): the resolved _send of context-send.py
+    keeps the agent decision on how the send command withdraws a card (supersedes
+    for cards settled outside the Inbox, withdrawn after a taken send, resend with
+    no list and one stderr line on invalid_supersedes) and the owner answers on a
+    refused checklist (message goes with no checklist, the command says so) and on
+    say taking --done and --supersedes; the spec rename, the test comment and the
+    two doc edits follow the same decisions; no departure'
+  - scoped to the merge round; no CWE match (_call runs a list of arguments with no
+    shell); earlier leads F16/F40 on _send still stand and were not recorded again
+  - 'Scoped to the merge round (bb9c8089..98467305): 45/45 tasks done, openspec validate
+    --strict valid; the resolved _send keeps the cards the command adds and the withdrawn
+    records and takes the list refusal and the refs line of main; the renamed requirement
+    A refused withdrawal is not tried again matches _send and _withdraw and leans
+    on the main-spec requirement Refused supersedes refs never stop a message, which
+    already speaks of any message that carries supersedes; no conflict marker left;
+    one WARNING: the rewritten THEN of the refused-withdrawal scenario is not checked
+    by its test (F120)'
+  - Read the merged docs (REFERENCE.md, docs/reference/README.md, docs/design/context-system.md,
+    skills/inbox/SKILL.md, context-send.py docstring) and searched the repo for say-only
+    supersedes wording, three folds, the old stderr line and the old requirement name;
+    every sentence matches the merged _send. The test gap of the renamed scenario
+    is F120 already.
+  - 'Scoped read of the merge round (7f19afb7, 5dfa8a9a, c1e3691a, 98467305, f6b97477,
+    16252907) from bb9c8089: resolved files hold no conflict marker and no at sign
+    before a word; the renamed requirement stays in ADDED with SHALL and its scenario;
+    one CODING_STANDARDS breach in record F117 (F121); the session merge of PR 90
+    is the owner''s answer (F122); six commit messages follow the commit defaults.
+    Project rules: i2c.yaml repo.rules.written_standards repo.rules.decision_records'
+  - 64 passed, 0 failed, 0 errored; the run took about 17 minutes, no failure to read
+  - 'findings.py docs --base origin/main exited 0 with no line: no retired name, no
+    link to a removed doc'
 findings:
 - id: F1
   pass: 1
@@ -2356,7 +2422,8 @@ findings:
     or answered from outside the Inbox) and for a replaced question; a card the caller
     names with --supersedes, such as the still-open build-or-park question of skills/inbox/SKILL.md
     line 78, is taken out of the Inbox with no status (REFERENCE.md line 1306: When
-    the list held only ids of the caller, no status is written)'
+    the list held only ids of the caller, no status is written); both lines as read
+    at bb9c8089'
   why: The rewritten sentence says context-send writes the state withdrawn when it
     takes the card of a question out of the Inbox, but a card that the caller names
     with --supersedes leaves the Inbox and gets no status, so the old direction (a
@@ -2382,4 +2449,70 @@ findings:
   type: null
   route: merge
   outcome: fixed
+  debt: null
+- id: F119
+  pass: 9
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Magic Number: the merge resolution turns the retry loop of main (while
+    True, which ends by itself because each fallback pops one key) into for _ in range(3),
+    a bare bound that silently restates the count of fallbacks plus one, so a third
+    fallback added later would be cut off with no error.'
+  where: skills/context/context-send.py:609
+  introduced_by: 7f19afb7
+  type: code
+  route: null
+  outcome: null
+  debt: D369
+- id: F120
+  pass: 9
+  check: openspec
+  kind: finding
+  cites: 'openspec/changes/writing-for-owner/specs/context-send/spec.md:110 Scenario
+    Plannotator refuses the list of withdrawn cards: one line on standard error names
+    the card as not withdrawn'
+  why: 5dfa8a9a changed the THEN of the scenario Plannotator refuses the list of withdrawn
+    cards to say that the line on standard error names the card as not withdrawn,
+    but RefusedWithdrawalTest still checks only for the words withdr and refus, with
+    a Fails when line on the old wording, so a line that does not name msg_1/q-1 passes
+    (scenario only partly covered).
+  where: maintainer/test_context_send.py:4738
+  introduced_by: 5dfa8a9a
+  type: test
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F121
+  pass: 9
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md ## Interfaces: "A record that names a file and a line
+    also names the commit at which it was written, so the same lines can be found
+    again."'
+  why: The cites text of record F117 names skills/inbox/SKILL.md line 78 (and REFERENCE.md
+    line 1306) by file and line with no commit at which the line was read; its introduced_by
+    d6ee6810 anchors only its where place, REFERENCE.md:383, so the inbox skill line
+    drifts as the skill changes (as F24 and F25 of the archived plannotator-0-29-47
+    found for the same form).
+  where: openspec/changes/writing-for-owner/findings.yaml:2358
+  introduced_by: f6b97477
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F122
+  pass: 9
+  check: code_review
+  kind: answered
+  cites: i2c.yaml repo.rules.merge
+  why: The merge round report says the session merges pull request 90, against i2c.yaml
+    repo.rules.merge (The owner merges. The agent merges no pull request); the owner
+    answered the question Who merges pull request 90 when it is ready? with Claude
+    merges pull request 90 when it is ready (log r-3pmm6lynsfnc, 2026-12-21).
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
   debt: null
