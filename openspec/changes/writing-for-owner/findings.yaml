@@ -256,6 +256,61 @@ passes:
     no dependency file changed; no past record'
   - 'no finding: 125 added tests all carry Scenario and Fails when, no duplicate;
     no dependency file changed; no past record'
+- number: 6
+  kind: full
+  base: origin/main
+  rules: openspec/verify.md
+  from: 6285c65fd65857942221069857f51e050231e7f2
+  to: b142c52928f148fda0cbe291ff3e57ff672ca588
+  at: '2026-12-20T20:57:02Z'
+  ran:
+  - verify_rules
+  - smell
+  - unasked
+  - openspec
+  - decisions
+  - code_review
+  - docs
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - openspec/verify.md holds no active rule or check; the unedited template stands
+    as outside item F1 of pass 1
+  - full pass; F101 resolved by c34ed007 (the write moved into stage, recorded as
+    F107); earlier leads F15-F89 still stand and were not recorded again; no CWE Top
+    25 weakness
+  - Read the whole diff of the change from 6285c65f; one behaviour found that no requirement,
+    scenario, task or Done when line asks for; earlier unasked items stand as fixed
+    or answered, leads F27 and F50 unchanged and not re-recorded
+  - 45/45 tasks done; every ADDED and MODIFIED requirement of the nine delta specs
+    found in code or text, MODIFIED names match the main specs and drop no scenario;
+    design interface sheet followed; no CRITICAL or WARNING; one lead on the wording
+    of the MODIFIED opener requirement; tests and checks left to the mechanical sub-agent
+  - 'Full pass: each decision of change 2 in decisions.md held against the whole diff;
+    the six earlier decisions findings (F34, F35, F36, F59, F60, F82) stay fixed;
+    no new departure.'
+  - 'Project rules: i2c.yaml repo.rules.written_standards repo.rules.decision_records'
+  - 'Read the whole diff from 6285c65; two sentences still false: the switch-off print
+    of stage in REFERENCE.md and the cards bullet of docs/reference/README.md'
+  - 'First run: 63 passed, 1 error (test_a_copy_without_the_folder_of_the_ship_command_fails,
+    FileNotFoundError on findings.yaml.<random>.tmp, the readers'' write race). Run
+    once more through the runner: 64 passed, 0 failed. No finding.'
+  - 'check command passed: 11 checks, 0 failed.'
+  - 'Test lock block vs origin/main: no OFFENCE, UNCOMMITTED, ANSWERED or IGNORED
+    RECORD line.'
+  - 'findings.py docs: exit 0, no retired-name line.'
+  - 'findings.py docs: exit 0, no removed-link line.'
+  - 127 tests added by the change; each has a Scenario line before its first statement.
+  - 127 tests added by the change; each has a Fails when line; no two share one.
+  - No dependency file changed in the diff from the merge base; no library added.
+  - No committed record of kind past in build-report.md at HEAD.
 findings:
 - id: F1
   pass: 1
@@ -1967,6 +2022,115 @@ findings:
     writes openers/<stage>.md for a list past twelve lines.
   where: docs/reference/README.md:479
   introduced_by: ce7a1709
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F107
+  pass: 6
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Long Function: fix round 5 moves the write of openers/<stage>.md
+    into stage (os.makedirs; open(path, "w"); on a failed send os.remove(path) and
+    a try: os.rmdir(...) except OSError: pass), so stage, already about eighty lines,
+    now validates, records, updates the steps, builds the opener in three print modes,
+    writes and cleans up a file and sends, reads the log three times (lines 911, 919,
+    933), and _settled returns the triple (text, path, content) whose last two are
+    None in most cases.'
+  where: skills/context/context-send.py:944
+  introduced_by: c34ed007
+  type: code
+  route: null
+  outcome: null
+  debt: D360
+- id: F108
+  pass: 6
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Eager Test: CiHasNoPlannotatorTest reruns every test of test_context_send.py
+    in a subprocess, so each of the 80 tests the change added to that file (161 to
+    241) runs twice per suite, and fix round 5 answers the slower rerun by raising
+    its bare timeout from 300 to 600 seconds instead of narrowing what the rerun covers.'
+  where: maintainer/test_context_send.py:545
+  introduced_by: 9eb11da7
+  type: test
+  route: null
+  outcome: null
+  debt: D361
+- id: F109
+  pass: 6
+  check: unasked
+  kind: finding
+  cites: 'Searched: context-send spec, Requirements The command withdraws the card
+    of a question that was settled outside the Inbox, A refused withdrawal never stops
+    a message and A question that replaces an open question names its card (withdrawn
+    only as a once-marker on settled or replaced questions); context-record spec (no
+    replay change); tasks 7.3 (add the state withdrawn) and 7.4 to 7.7; S7 Done when;
+    decisions.md critical row: a card withdrawn while its question is still open can
+    no longer be answered'
+  why: The replay rule open now closes a question on a status withdrawn, so context-record
+    add status --state withdrawn on an open question (accepted, exit 0, open_questions
+    then empty) closes it with no answer while its card stays open in the Inbox and
+    the send command never names it, a third way to close a question that nothing
+    asks for, since every withdrawn the command writes lands on a question already
+    closed by an answer, a drop or a replace.
+  where: skills/context/context_core/types/question.yaml:90
+  introduced_by: c7106a32
+  type: code
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F110
+  pass: 6
+  check: openspec
+  kind: lead
+  cites: null
+  why: The MODIFIED requirement A stage opener goes out where the phase has one says
+    with no condition that every opener holds what the level before settled after
+    its diagram, while the ADDED requirement, the interface sheet of design.md and
+    context-send.py give that list only at Architecture design, Program design and
+    Slices and tests, so the main spec after the archive reads as if the openers of
+    Product design, Intake, Mechanical checks and Final review held one too.
+  where: openspec/changes/writing-for-owner/specs/context-send/spec.md:123
+  introduced_by: null
+  type: docs
+  route: null
+  outcome: null
+  debt: D362
+- id: F111
+  pass: 6
+  check: docs
+  kind: finding
+  cites: 'skills/context/context-send.py stage: with the switch off it prints _chat_line,
+    then (when settled is set) the settled text and the words, then the line stage
+    <record id>'
+  why: The stage paragraph still ends with the sentence that with global.plannotator
+    off the command prints the line of the stage names and then its line stage <record
+    id>, but at Architecture design, Program design and Slices and tests it now prints
+    the list of what the level before settled (or the sentence that nothing was settled),
+    the fixed sentence and the text of --file between those two lines, as the same
+    paragraph says a few sentences earlier.
+  where: skills/context/REFERENCE.md:1300
+  introduced_by: 5af109cb
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F112
+  pass: 6
+  check: docs
+  kind: finding
+  cites: skills/context/context-print.py cards prints context_cards.render_round(waiting,
+    chat), which writes render_section and QUICK_HEADING; skills/context/REFERENCE.md
+    (context-print cards) and the docstring of context-print.py say so
+  why: 'The bullet on the cards print says that it prints the open questions as Inbox
+    blocks, or as lettered text with --chat, but the print now gives the round: the
+    section of each explained question (its heading and its parts) above its block,
+    then the heading Quick questions before the quick ones, in both forms.'
+  where: docs/reference/README.md:395
+  introduced_by: d56fe840
   type: docs
   route: docs
   outcome: fixed

@@ -316,3 +316,22 @@ Leads: 1 of pass 5 (F101), with its debt entry and a lead note in the log.
 
 Project rules: i2c.yaml repo.rules (commit titles only, a scope always), AGENTS.md ## Text rules.
 Check command: `python3 -I -B maintainer/check_tree.py`, 11 checks, 0 failed.
+
+### Round 6 (after verify pass 6, ordered by the owner)
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| F109 a status `withdrawn` closed an open question with no answer | Owner: fix in a sixth round; Test first | fixed (`64d60c9c`, `1c8ffeee`) |
+| F111 the stage print with the switch off in the reference | Owner: fix; Docs | fixed (`320b4326`) |
+| F112 the `cards` bullet of the reference README | Owner: fix; Docs | fixed (`320b4326`) |
+
+Commits of the round: `64d60c9c` test(context): cover a withdrawal of an open question (`Tests-For: verify`, with the new requirement "A status withdrawn closes no open question" in the delta spec `context-record`); `1c8ffeee` fix(context): refuse a withdrawal of an open question; `320b4326` docs(context): correct the stage and cards prints and name the refusal.
+
+Question to the owner: one in the thread, how verify goes on after pass 6; answered with the recommendation, a sixth round and then a pass that reads only the commits of the round.
+
+The refusal stands in `context-record add` (a guard under the write lock that replays the log); `context-send` writes `withdrawn` through the core only on questions already closed, and its tests stayed green. The state `withdrawn` stays in the closing states of the rule `open`, so a dropped question that then gets `withdrawn` stays closed. Guard tests: three, one for each kind of settled question (answered, dropped, replaced), each guarding the scenario "A withdrawal of a settled question is written".
+
+Leads: 3 of pass 6 (F107, F108, F110), each with its debt entry and a lead note in the log.
+
+Project rules: i2c.yaml repo.rules (commit titles only, a scope always), AGENTS.md ## Text rules.
+Check command: `python3 -I -B maintainer/check_tree.py`, 11 checks, 0 failed.
