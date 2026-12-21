@@ -1,0 +1,773 @@
+"""Tests for the cluster part of platform/install.py, run as a command (the seam Cluster files of
+the change hosted-platform, slice S2).
+
+They read what `install.py render` writes for the cluster: the Talos machine configs, checked
+with `talosctl validate --mode cloud`, and the Substrate values of the snapshot store. They run
+`install.py cluster` and `install.py apply` with a folder of stand-ins first on PATH for hcloud,
+talosctl, helm and kubectl. Each stand-in writes one JSON line per call to a log outside HOME
+and answers as the real tool would for the calls a build of the cluster makes; a stand-in told
+to fail prints known lines and exits 1. No stand-in reaches the network or Hetzner, and every
+token is fake.
+
+The validation needs the real talosctl (Talos v1.14.8 in evidence 13 of the change). Without
+talosctl on the PATH that test skips, except when the environment variable `CI` is set: then it
+fails, so a CI job that lost talosctl cannot pass in silence.
+"""
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import yaml
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+INSTALL = REPO_ROOT / "platform" / "install.py"
+EXAMPLE = REPO_ROOT / "platform" / "config.example.yaml"
+
+STANDIN_TOOLS = ("hcloud", "talosctl", "helm", "kubectl")
+
+# Fake tokens only: never a real secret. The secrets file of an install holds the three tokens
+# of a sandbox (slice S1) and the Hetzner token and the S3 key pair that the cluster needs.
+SECRETS = {
+    "claude_token": "fake-claude-token-7f3a91",
+    "github_token": "fake-github-token-9c1e42",
+    "tailscale_key": "tskey-auth-fake-5b2d63",
+    "hcloud_token": "fake-hcloud-token-2e8c17",
+    "s3_access_key": "FAKEACCESSKEY4D19",
+    "s3_secret_key": "fake-s3-secret-key-a63f05",
+}
+
+# Hetzner takes at most 32 KiB of user data, and the machine configs go in as user data
+# (evidence 13, B2).
+USER_DATA_LIMIT = 32 * 1024
+
+# Kubernetes 1.36 or later (the requirement The cluster runs Talos on Hetzner Cloud).
+KUBERNETES_FLOOR = (1, 36)
+KUBERNETES_IMAGE = re.compile(
+    r"(?:kubelet|kube-apiserver|kube-controller-manager|kube-scheduler|kube-proxy):v(\d+)\.(\d+)")
+
+# The settings of Substrate's S3 snapshot backend, by the names Substrate v1.1.0 reads on its
+# objectstore-plugin sidecars (evidence 13, A1 to A3).
+BACKEND = "ATE_STORAGE_BACKEND"
+ENDPOINT = "AWS_ENDPOINT_URL"
+PATH_STYLE = "AWS_S3_USE_PATH_STYLE"
+KEY_NAMES = ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY")
+
+
+STANDIN = r'''
+import fcntl, json, os, sys
+
+tool = os.path.basename(sys.argv[0])
+here = os.path.dirname(os.path.abspath(sys.argv[0]))
+with open(os.path.join(here, "standin.json")) as f:
+    cfg = json.load(f)
+args = sys.argv[1:]
+
+
+def record():
+    rec = {"tool": tool, "argv": args, "cwd": os.getcwd()}
+    with open(cfg["log"], "a") as log:
+        fcntl.flock(log, fcntl.LOCK_EX)
+        log.write(json.dumps(rec) + "\n")
+        log.flush()
+        fcntl.flock(log, fcntl.LOCK_UN)
+
+
+def calls():
+    with open(cfg["log"]) as log:
+        return [json.loads(line) for line in log if line.strip()]
+
+
+def value(flag, argv=args):
+    for i, arg in enumerate(argv):
+        if arg == flag and i + 1 < len(argv):
+            return argv[i + 1]
+        if arg.startswith(flag + "="):
+            return arg.split("=", 1)[1]
+    return None
+
+
+def positionals(argv=args):
+    """The words of a call that are no flag and no flag's value (flags here take a value
+    unless they are known switches)."""
+    switches = {"--force", "--insecure", "--merge", "--with-examples", "--with-docs",
+                "--wait", "--atomic", "--create-namespace", "--install", "--quiet", "-q",
+                "--json", "--allow-deprecated-api", "--poll", "--dry-run"}
+    words, skip = [], False
+    for arg in argv:
+        if skip:
+            skip = False
+        elif arg.startswith("-"):
+            if "=" not in arg and arg not in switches and not arg.startswith("--with-"):
+                skip = True
+        else:
+            words.append(arg)
+    return words
+
+
+def wants_json(argv=args):
+    out = value("-o", argv) or value("--output", argv) or ""
+    return out.startswith("json")
+
+
+record()
+
+failure = cfg.get("fail", {}).get(tool)
+if failure and failure["match"] in " ".join(args):
+    sys.stderr.write("\n".join(failure["lines"]) + "\n")
+    sys.exit(failure.get("code", 1))
+
+
+def servers():
+    """The servers made so far, by the calls of `hcloud server create` in the log."""
+    made = []
+    for rec in calls():
+        words = positionals(rec["argv"])
+        if rec["tool"] == "hcloud" and words[:2] == ["server", "create"]:
+            labels = {}
+            for i, arg in enumerate(rec["argv"]):
+                text = None
+                if arg == "--label" and i + 1 < len(rec["argv"]):
+                    text = rec["argv"][i + 1]
+                elif arg.startswith("--label="):
+                    text = arg.split("=", 1)[1]
+                if text and "=" in text:
+                    k, v = text.split("=", 1)
+                    labels[k] = v
+            n = len(made)
+            made.append({"id": 1001 + n, "name": value("--name", rec["argv"]) or "server-%d" % n,
+                         "status": "running", "labels": labels,
+                         "server_type": {"name": value("--type", rec["argv"])},
+                         "public_net": {"ipv4": {"ip": "203.0.113.%d" % (10 + n)},
+                                        "ipv6": {"ip": "2001:db8:%x::/64" % (n + 1)}},
+                         "private_net": []})
+    return made
+
+
+LB = {"id": 77, "name": "i2c-api", "public_net": {"ipv4": {"ip": "203.0.113.100"},
+                                                  "ipv6": {"ip": "2001:db8:ff::1"}},
+      "labels": {}}
+IMAGE = {"id": 424242, "type": "snapshot", "name": None, "description": "talos-v1.14.8",
+         "labels": {"os": "talos", "version": "v1.14.8"}, "architecture": "x86",
+         "status": "available"}
+
+words = positionals()
+
+if tool == "hcloud":
+    noun, verb = (words + [None, None])[:2]
+    if noun == "version":
+        print("hcloud v1.62.0")
+    elif noun == "server" and verb == "create":
+        made = servers()[-1]
+        if wants_json():
+            print(json.dumps({"server": made, "action": {"id": 1, "status": "success"},
+                              "next_actions": [], "root_password": None}))
+        else:
+            print("Server %d created" % made["id"])
+            print("IPv4: %s" % made["public_net"]["ipv4"]["ip"])
+            print("IPv6: %s" % made["public_net"]["ipv6"]["ip"])
+    elif noun == "server" and verb in ("describe", "ip"):
+        name = words[2] if len(words) > 2 else None
+        found = [s for s in servers() if s["name"] == name or str(s["id"]) == name]
+        if not found:
+            sys.stderr.write("Server not found: %s\n" % name)
+            sys.exit(1)
+        if verb == "ip":
+            print(found[0]["public_net"]["ipv4"]["ip"])
+        elif wants_json():
+            print(json.dumps(found[0]))
+        else:
+            fmt = value("-o") or value("--output") or ""
+            if "IPv4" in fmt:
+                print(found[0]["public_net"]["ipv4"]["ip"])
+            else:
+                print("ID: %d\nName: %s\nPublic Net:\n  IPv4:\n    IP: %s"
+                      % (found[0]["id"], found[0]["name"], found[0]["public_net"]["ipv4"]["ip"]))
+    elif noun == "server" and verb == "list":
+        if wants_json():
+            print(json.dumps(servers()))
+        else:
+            print("ID   NAME   STATUS   IPV4")
+            for s in servers():
+                print("%d   %s   running   %s" % (s["id"], s["name"], s["public_net"]["ipv4"]["ip"]))
+    elif noun in ("load-balancer", "lb"):
+        if verb == "create" and not wants_json():
+            print("Load Balancer %d created\nIPv4: %s\nIPv6: %s"
+                  % (LB["id"], LB["public_net"]["ipv4"]["ip"], LB["public_net"]["ipv6"]["ip"]))
+        elif verb == "create":
+            print(json.dumps({"load_balancer": LB, "action": {"id": 2, "status": "success"}}))
+        elif verb == "list":
+            print(json.dumps([LB]) if wants_json() else "ID   NAME   IPV4\n77   i2c-api   203.0.113.100")
+        elif verb == "describe":
+            fmt = value("-o") or value("--output") or ""
+            print(json.dumps(LB) if wants_json() else
+                  LB["public_net"]["ipv4"]["ip"] if "IPv4" in fmt else
+                  "ID: 77\nName: i2c-api\nPublic Net:\n  IPv4: 203.0.113.100")
+        else:
+            print("Load Balancer 77 updated")
+    elif noun == "image" and verb in ("list", "describe"):
+        if wants_json():
+            print(json.dumps([IMAGE] if verb == "list" else IMAGE))
+        else:
+            print("ID       TYPE       DESCRIPTION\n424242   snapshot   talos-v1.14.8")
+    elif verb == "list":
+        print("[]" if wants_json() else "ID   NAME")
+    elif verb == "create":
+        print(json.dumps({noun.replace("-", "_"): {"id": 5, "name": value("--name")}})
+              if wants_json() else "%s 5 created" % noun)
+elif tool == "talosctl":
+    if words[:2] == ["gen", "config"]:
+        out = value("-o") or value("--output-dir") or value("--output") or os.getcwd()
+        os.makedirs(out, exist_ok=True)
+        for name, kind in (("controlplane.yaml", "controlplane"), ("worker.yaml", "worker")):
+            with open(os.path.join(out, name), "w") as f:
+                f.write("version: v1alpha1\nmachine:\n  type: %s\ncluster: {}\n" % kind)
+        with open(os.path.join(out, "talosconfig"), "w") as f:
+            f.write("context: stand-in\ncontexts: {}\n")
+    elif words[:2] == ["gen", "secrets"]:
+        out = value("-o") or value("--output-file") or "secrets.yaml"
+        with open(out, "w") as f:
+            f.write("cluster: {}\n")
+    elif words[:1] == ["kubeconfig"]:
+        target = words[1] if len(words) > 1 else os.path.join(os.environ["HOME"], ".kube", "config")
+        if os.path.isdir(target):
+            target = os.path.join(target, "kubeconfig")
+        os.makedirs(os.path.dirname(os.path.abspath(target)), exist_ok=True)
+        with open(target, "w") as f:
+            f.write("apiVersion: v1\nkind: Config\nclusters: []\n")
+    elif words[:1] == ["version"]:
+        print("Client:\n\tTag:         v1.14.8")
+elif tool == "kubectl":
+    if wants_json():
+        print(json.dumps({"apiVersion": "v1", "kind": "List", "items": []}))
+elif tool == "helm":
+    if words[:1] == ["version"]:
+        print('version.BuildInfo{Version:"v3.19.0"}')
+'''
+
+
+def run_install(*args, env=None, cwd=None, timeout=300):
+    return subprocess.run(
+        [sys.executable, str(INSTALL), *args],
+        capture_output=True, text=True, cwd=cwd or REPO_ROOT, env=env, timeout=timeout,
+    )
+
+
+def example_config():
+    return yaml.safe_load(EXAMPLE.read_text(encoding="utf-8"))
+
+
+def yaml_docs(path: Path):
+    """The documents of a YAML or JSON file; an unreadable file gives none."""
+    try:
+        text = path.read_text(encoding="utf-8")
+        if path.suffix == ".json":
+            return [json.loads(text)]
+        return [doc for doc in yaml.safe_load_all(text) if doc is not None]
+    except (UnicodeDecodeError, yaml.YAMLError, ValueError):
+        return []
+
+
+def files_under(folder: Path):
+    return [p for p in sorted(folder.rglob("*")) if p.is_file()]
+
+
+def machine_configs(folder: Path):
+    """The Talos machine configs under folder: each file with a `version: v1alpha1` document
+    that has a `machine` section, with the type of that machine."""
+    found = []
+    for path in files_under(folder):
+        if path.suffix not in (".yaml", ".yml", ""):
+            continue
+        for doc in yaml_docs(path):
+            if isinstance(doc, dict) and doc.get("version") == "v1alpha1" \
+                    and isinstance(doc.get("machine"), dict):
+                found.append((path, doc["machine"].get("type")))
+                break
+    return found
+
+
+def setting_groups(node):
+    """Each group of settings in a document: an env list (`name` with `value` or `valueFrom`)
+    as one group, and each mapping's scalar entries as one group. A setting is name -> value,
+    where a value taken from a Secret is the mapping {'valueFrom': ...}."""
+    groups = []
+    stack = [node]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, list):
+            env = {}
+            for entry in item:
+                if isinstance(entry, dict) and isinstance(entry.get("name"), str) \
+                        and ("value" in entry or "valueFrom" in entry):
+                    env[entry["name"]] = (entry["value"] if "value" in entry
+                                          else {"valueFrom": entry["valueFrom"]})
+            if env:
+                groups.append(env)
+            stack.extend(item)
+        elif isinstance(item, dict):
+            scalars = {k: v for k, v in item.items()
+                       if isinstance(k, str) and not isinstance(v, (dict, list))}
+            if scalars:
+                groups.append(scalars)
+            stack.extend(item.values())
+    return groups
+
+
+def scalars_of(node):
+    stack, found = [node], []
+    while stack:
+        item = stack.pop()
+        if isinstance(item, dict):
+            stack.extend(item.values())
+        elif isinstance(item, list):
+            stack.extend(item)
+        elif isinstance(item, str):
+            found.append(item)
+    return found
+
+
+def substrate_values(folder: Path):
+    """The Substrate values under folder: each group of settings that selects Substrate's
+    storage backend, with the file it came from, and every document of those files."""
+    groups, docs = [], []
+    for path in files_under(folder):
+        if path.suffix not in (".yaml", ".yml", ".json"):
+            continue
+        file_docs = yaml_docs(path)
+        file_groups = [g for doc in file_docs for g in setting_groups(doc) if BACKEND in g]
+        if file_groups:
+            groups += [(path.relative_to(folder), g) for g in file_groups]
+            docs += file_docs
+    return groups, docs
+
+
+def holds_bucket(text, bucket):
+    """True when text names the bucket: the bucket itself, or an address or a snapshot location
+    with the bucket as a whole segment (s3://<bucket>/..., <endpoint>/<bucket>)."""
+    return text == bucket or re.search(r"(^|[/:])%s(/|$)" % re.escape(bucket), text) is not None
+
+
+def render(config):
+    """Render config into a new temporary folder; give (the call, the out folder, the cleanup)."""
+    tmp = tempfile.TemporaryDirectory()
+    root = Path(tmp.name)
+    config_path = root / "config.yaml"
+    config_path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
+    out = root / "out"
+    done = run_install("render", "--config", str(config_path), "--out", str(out))
+    return done, out, tmp
+
+
+class TestMachineConfigs(unittest.TestCase):
+    """The Talos machine configs that `install.py render` writes for the example config."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.done, cls.out, cls._tmp = render(example_config())
+        cls.configs = machine_configs(cls.out) if cls.out.is_dir() else []
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._tmp.cleanup()
+
+    def setUp(self):
+        self.assertEqual(self.done.returncode, 0, self.done.stdout + self.done.stderr)
+
+    def test_render_writes_a_machine_config_for_each_role(self):
+        """Scenario: The machine configs validate for the cloud
+        Fails when: render writes no Talos machine config for a control plane or none for a
+        worker, so the validation below would pass on no config at all.
+        """
+        types = sorted({kind for _, kind in self.configs if kind})
+        self.assertEqual([t for t in ("controlplane", "worker") if t not in types], [],
+                         "machine configs found: %s" % [(str(p), k) for p, k in self.configs])
+
+    def test_each_machine_config_validates_for_the_cloud(self):
+        """Scenario: The machine configs validate for the cloud
+        Fails when: a machine config that render writes does not pass
+        `talosctl validate --mode cloud`, or render writes none, or talosctl is missing in CI.
+        """
+        talosctl = shutil.which("talosctl")
+        if talosctl is None:
+            if "CI" in os.environ:
+                self.fail("talosctl is not on the PATH")
+            self.skipTest("talosctl is not on the PATH")
+        self.assertTrue(self.configs, "render wrote no Talos machine config")
+        faults = []
+        for path, _ in self.configs:
+            done = subprocess.run([talosctl, "validate", "--config", str(path), "--mode", "cloud"],
+                                  capture_output=True, text=True, timeout=120)
+            if done.returncode != 0:
+                faults.append("%s: %s" % (path.name, (done.stdout + done.stderr).strip()))
+        self.assertEqual(faults, [])
+
+    def test_each_machine_config_fits_in_hetzner_user_data(self):
+        """Scenario: The machine configs validate for the cloud (Done when: the Talos configs
+        that the servers get as hcloud user data)
+        Fails when: a machine config is larger than Hetzner's 32 KiB of user data, as one
+        written with the examples and the docs of `talosctl gen config` is, or render writes
+        none.
+        """
+        self.assertTrue(self.configs, "render wrote no Talos machine config")
+        too_big = ["%s: %d bytes" % (p.name, p.stat().st_size) for p, _ in self.configs
+                   if p.stat().st_size > USER_DATA_LIMIT]
+        self.assertEqual(too_big, [])
+
+    def test_no_machine_config_pins_kubernetes_below_1_36(self):
+        """Scenario: The machine configs validate for the cloud (the requirement's Kubernetes
+        1.36 or later)
+        Fails when: a machine config names a Kubernetes image older than 1.36 (a config that
+        names none runs Talos v1.14.8's default, Kubernetes 1.37.1), or render writes none.
+        """
+        self.assertTrue(self.configs, "render wrote no Talos machine config")
+        old = []
+        for path, _ in self.configs:
+            for match in KUBERNETES_IMAGE.finditer(path.read_text(encoding="utf-8")):
+                if (int(match.group(1)), int(match.group(2))) < KUBERNETES_FLOOR:
+                    old.append("%s: %s" % (path.name, match.group(0)))
+        self.assertEqual(old, [])
+
+
+class SubstrateValuesCase(unittest.TestCase):
+    """The Substrate values that `install.py render` writes for one config."""
+
+    CONFIG = None  # set by each subclass
+
+    @classmethod
+    def setUpClass(cls):
+        cls.done, cls.out, cls._tmp = render(cls.CONFIG)
+        cls.groups, cls.docs = substrate_values(cls.out) if cls.out.is_dir() else ([], [])
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._tmp.cleanup()
+
+    def setUp(self):
+        self.assertEqual(self.done.returncode, 0, self.done.stdout + self.done.stderr)
+        self.assertTrue(self.groups, "render wrote no Substrate values: no file sets %s"
+                        % BACKEND)
+
+    def assert_each_group(self, check, what):
+        wrong = ["%s: %s" % (path, {k: group.get(k) for k in (BACKEND, ENDPOINT, PATH_STYLE)})
+                 for path, group in self.groups if not check(group)]
+        self.assertEqual(wrong, [], what)
+
+
+class TestSubstrateValuesOfTheExample(SubstrateValuesCase):
+    CONFIG = example_config()
+
+    def test_values_set_the_s3_backend(self):
+        """Scenario: The Substrate values point at the bucket
+        Fails when: the Substrate values keep the default GCS backend: `ATE_STORAGE_BACKEND`
+        is not `s3`.
+        """
+        self.assert_each_group(lambda g: g.get(BACKEND) == "s3", "the backend is not s3")
+
+    def test_values_set_the_endpoint_of_the_config(self):
+        """Scenario: The Substrate values point at the bucket
+        Fails when: `AWS_ENDPOINT_URL` beside the backend is not the config's
+        `storage.endpoint`, https://fsn1.your-objectstorage.com.
+        """
+        self.assert_each_group(
+            lambda g: g.get(ENDPOINT) == "https://fsn1.your-objectstorage.com",
+            "the endpoint is not the config's")
+
+    def test_values_set_path_style_addressing(self):
+        """Scenario: The Substrate values point at the bucket
+        Fails when: `AWS_S3_USE_PATH_STYLE` beside the backend is not true, so the client
+        would address the bucket in the host name.
+        """
+        self.assert_each_group(lambda g: str(g.get(PATH_STYLE)).lower() == "true",
+                               "path-style addressing is not on")
+
+    def test_values_name_the_bucket_of_the_config(self):
+        """Scenario: The Substrate values point at the bucket
+        Fails when: no setting of the Substrate values names the config's bucket
+        `i2c-snapshots` (as the bucket name or the bucket of the snapshot location).
+        """
+        names = [s for s in scalars_of(self.docs) if holds_bucket(s, "i2c-snapshots")]
+        self.assertTrue(names, "no setting names the bucket i2c-snapshots")
+
+    def test_values_hold_no_key(self):
+        """Scenario: The Substrate values point at the bucket
+        Fails when: the Substrate values set `AWS_ACCESS_KEY_ID` or `AWS_SECRET_ACCESS_KEY`
+        to a literal value (as Substrate's kind overlay does) in place of a reference to a
+        Kubernetes Secret.
+        """
+        literal = []
+        for doc in self.docs:
+            for group in setting_groups(doc):
+                for name in KEY_NAMES:
+                    value = group.get(name)
+                    if isinstance(value, (str, int)) and str(value).strip():
+                        literal.append("%s is set to a literal value" % name)
+        self.assertEqual(literal, [])
+
+
+class TestSubstrateValuesOfAnotherConfig(SubstrateValuesCase):
+    """A config with another endpoint and bucket: the values follow the config, not the
+    example."""
+
+    CONFIG = dict(example_config(), storage=dict(
+        example_config()["storage"], endpoint="https://hel1.your-objectstorage.com",
+        region="hel1", bucket="team-snaps-7"))
+
+    def test_values_follow_the_endpoint_of_the_config(self):
+        """Scenario: The Substrate values point at the bucket
+        Fails when: the endpoint of the values stays the example's while the config names
+        https://hel1.your-objectstorage.com.
+        """
+        self.assert_each_group(
+            lambda g: g.get(ENDPOINT) == "https://hel1.your-objectstorage.com",
+            "the endpoint is not the config's")
+
+    def test_values_follow_the_bucket_of_the_config(self):
+        """Scenario: The Substrate values point at the bucket
+        Fails when: no setting of the values names the bucket `team-snaps-7` of the config,
+        or one still names the example's bucket `i2c-snapshots`.
+        """
+        scalars = scalars_of(self.docs)
+        self.assertTrue([s for s in scalars if holds_bucket(s, "team-snaps-7")],
+                        "no setting names the bucket team-snaps-7")
+        self.assertEqual([s for s in scalars if holds_bucket(s, "i2c-snapshots")], [])
+
+
+class StandIns:
+    """A temporary root with HOME, an install config, a secrets file and a folder of stand-ins
+    first on PATH. `fail` maps a tool to the text its call must hold to fail, and its lines."""
+
+    def __init__(self, config, fail=None):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        self.home = self.root / "home"
+        self.home.mkdir()
+        self.install = self.root / "install"
+        self.install.mkdir()
+        self.config = self.install / "config.yaml"
+        self.config.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
+        self.secrets = self.root / "secrets.yaml"
+        self.secrets.write_text(yaml.safe_dump(SECRETS), encoding="utf-8")
+        self.log = self.root / "calls.jsonl"
+        self.log.write_text("", encoding="utf-8")
+        bin_dir = self.root / "bin"
+        bin_dir.mkdir()
+        (bin_dir / "standin.json").write_text(
+            json.dumps({"log": str(self.log), "fail": fail or {}}), encoding="utf-8")
+        for name in STANDIN_TOOLS:
+            path = bin_dir / name
+            path.write_text("#!%s\n%s" % (sys.executable, STANDIN), encoding="utf-8")
+            path.chmod(0o755)
+        self.env = {k: v for k, v in os.environ.items()
+                    if k not in ("KUBECONFIG", "TALOSCONFIG", "HCLOUD_CONTEXT", "HCLOUD_CONFIG")}
+        self.env.update({"PATH": "%s%s%s" % (bin_dir, os.pathsep, os.environ.get("PATH", "")),
+                         "HOME": str(self.home), "HCLOUD_TOKEN": SECRETS["hcloud_token"]})
+
+    def run(self, *args):
+        return run_install(*args, env=self.env, cwd=self.root, timeout=300)
+
+    def calls(self):
+        return [json.loads(line) for line in self.log.read_text(encoding="utf-8").splitlines()
+                if line.strip()]
+
+    def close(self):
+        self._tmp.cleanup()
+
+
+def words(argv):
+    """The words of a call that are no flag (and, for the flags known to take a value, not
+    their value either)."""
+    takes_value = {"--type", "--location", "--datacenter", "--image", "--name", "--label",
+                   "--user-data-from-file", "--ssh-key", "--network", "--firewall",
+                   "--placement-group", "-o", "--output", "--nodes", "-n", "--endpoints", "-e",
+                   "--talosconfig", "--kubeconfig", "--namespace", "--context",
+                   "--poll-interval", "--config"}
+    found, skip = [], False
+    for arg in argv:
+        if skip:
+            skip = False
+        elif arg in takes_value:
+            skip = True
+        elif not arg.startswith("-"):
+            found.append(arg)
+    return found
+
+
+def flag(argv, name):
+    for i, arg in enumerate(argv):
+        if arg == name and i + 1 < len(argv):
+            return argv[i + 1]
+        if arg.startswith(name + "="):
+            return arg.split("=", 1)[1]
+    return None
+
+
+def is_server_create(call):
+    return call["tool"] == "hcloud" and words(call["argv"])[:2] == ["server", "create"]
+
+
+def is_bootstrap(call):
+    return call["tool"] == "talosctl" and words(call["argv"])[:1] == ["bootstrap"]
+
+
+def cluster_config():
+    """The example config with Hetzner settings of the test's own, so that a command line that
+    copies the example's values shows."""
+    config = example_config()
+    return dict(config, hetzner=dict(config["hetzner"], location="nbg1", server_type="cpx31",
+                                     control_planes=1, workers=2))
+
+
+def failing_lines(tag):
+    """Twelve lines of a failing tool's output that do not name the tool; the last two are the
+    ones the error must show."""
+    lines = ["step %02d of the stand-in run %s" % (i, tag) for i in range(1, 11)]
+    lines += ["error: quota exceeded for this project (%s)" % tag,
+              "giving up after 3 tries (%s)" % tag]
+    return lines
+
+
+def names_tool(output, tool):
+    return re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(tool), output) is not None
+
+
+class TestClusterCallsTheToolsInOrder(unittest.TestCase):
+    """`install.py cluster` with stand-ins for hcloud and talosctl that all succeed."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.box = StandIns(cluster_config())
+        cls.done = cls.box.run("cluster", "--config", str(cls.box.config))
+        cls.calls = cls.box.calls()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.box.close()
+
+    def output(self):
+        return "exit %d\n%s%s\ncalls: %s" % (
+            self.done.returncode, self.done.stdout, self.done.stderr,
+            [" ".join([c["tool"]] + c["argv"]) for c in self.calls])
+
+    def test_cluster_exits_0(self):
+        """Scenario: Done when: `install.py cluster` calls hcloud and talosctl in order with
+        stand-ins
+        Fails when: `install.py cluster` exits other than 0 when every outside tool succeeds.
+        """
+        self.assertEqual(self.done.returncode, 0, self.output())
+
+    def test_cluster_creates_each_server_of_the_config(self):
+        """Scenario: Done when: `install.py cluster` calls hcloud and talosctl in order with
+        stand-ins
+        Fails when: cluster does not create one server for each control plane and each worker
+        of the config (1 and 2: three servers), or creates more.
+        """
+        self.assertEqual(len([c for c in self.calls if is_server_create(c)]), 3, self.output())
+
+    def test_each_server_has_the_type_and_location_of_the_config(self):
+        """Scenario: Done when: `install.py cluster` calls hcloud and talosctl in order with
+        stand-ins
+        Fails when: a server is created with another type than the config's `cpx31` or in
+        another location than the config's `nbg1`, or none is created.
+        """
+        creates = [c for c in self.calls if is_server_create(c)]
+        self.assertTrue(creates, self.output())
+        wrong = []
+        for call in creates:
+            where = flag(call["argv"], "--location") or flag(call["argv"], "--datacenter") or ""
+            if flag(call["argv"], "--type") != "cpx31" or where.split("-")[0] != "nbg1":
+                wrong.append(" ".join(call["argv"]))
+        self.assertEqual(wrong, [])
+
+    def test_talos_is_bootstrapped_once_after_every_server_is_created(self):
+        """Scenario: Done when: `install.py cluster` calls hcloud and talosctl in order with
+        stand-ins
+        Fails when: `talosctl bootstrap` runs before the last `hcloud server create`, runs
+        more than once (Talos refuses a second bootstrap of etcd), or does not run.
+        """
+        creates = [i for i, c in enumerate(self.calls) if is_server_create(c)]
+        boots = [i for i, c in enumerate(self.calls) if is_bootstrap(c)]
+        self.assertTrue(creates, self.output())
+        self.assertEqual(len(boots), 1, self.output())
+        self.assertGreater(boots[0], max(creates), self.output())
+
+    def test_cluster_writes_kubeconfig_and_talosconfig_beside_the_config(self):
+        """Scenario: Done when: `install.py cluster` calls hcloud and talosctl in order with
+        stand-ins (the interface sheet: writes `kubeconfig` and `talosconfig` beside the
+        config)
+        Fails when: after cluster, the folder of the config holds no `kubeconfig` or no
+        `talosconfig`.
+        """
+        missing = [name for name in ("kubeconfig", "talosconfig")
+                   if not (self.box.install / name).is_file()]
+        self.assertEqual(missing, [], self.output())
+
+
+class TestAnOutsideToolFails(unittest.TestCase):
+    """An outside tool that fails ends `install.py` with exit 3, its name and its last lines."""
+
+    def run_failing(self, tool, match, *args):
+        lines = failing_lines("c4e%s" % len(tool))
+        box = StandIns(cluster_config(),
+                       fail={tool: {"match": match, "lines": lines, "code": 1}})
+        self.addCleanup(box.close)
+        if args[0] == "apply":
+            # What `install.py cluster` leaves beside the config, so apply finds its cluster.
+            for name in ("kubeconfig", "talosconfig"):
+                (box.install / name).write_text("stand-in: true\n", encoding="utf-8")
+        done = box.run(*args, "--config", str(box.config),
+                       *(("--secrets", str(box.secrets)) if args[0] == "apply" else ()))
+        return done, lines, box.calls()
+
+    def assert_named_failure(self, done, tool, lines):
+        output = done.stdout + done.stderr
+        self.assertEqual(done.returncode, 3, output)
+        self.assertTrue(names_tool(done.stderr, tool),
+                        "the error does not name %s: %s" % (tool, done.stderr))
+        for line in lines[-2:]:
+            self.assertIn(line, done.stderr)
+
+    def test_apply_exits_3_and_names_helm_with_its_last_lines(self):
+        """Scenario: An outside tool fails
+        Fails when: `install.py apply` with a helm that exits 1 does not exit 3, or its error
+        does not name `helm` or lacks the last two lines of helm's output (or apply never
+        calls helm, and so exits 0).
+        """
+        done, lines, calls = self.run_failing("helm", "", "apply")
+        self.assert_named_failure(done, "helm", lines)
+
+    def test_cluster_exits_3_and_names_hcloud_when_a_server_create_fails(self):
+        """Scenario: An outside tool fails (the requirement The install command: hcloud)
+        Fails when: `install.py cluster` with an `hcloud server create` that exits 1 does not
+        exit 3, or its error does not name `hcloud` with the last two lines of its output.
+        """
+        done, lines, calls = self.run_failing("hcloud", "server create", "cluster")
+        self.assert_named_failure(done, "hcloud", lines)
+
+    def test_cluster_bootstraps_nothing_after_a_failed_server_create(self):
+        """Scenario: An outside tool fails (the requirement The install command: hcloud)
+        Fails when: after an `hcloud server create` fails, cluster still runs
+        `talosctl bootstrap`, or the failed create was never called.
+        """
+        done, lines, calls = self.run_failing("hcloud", "server create", "cluster")
+        self.assertTrue([c for c in calls if is_server_create(c)],
+                        "cluster made no hcloud server create: %s" % (done.stdout + done.stderr))
+        self.assertEqual([c for c in calls if is_bootstrap(c)], [])
+
+    def test_cluster_exits_3_and_names_talosctl_when_the_bootstrap_fails(self):
+        """Scenario: An outside tool fails (the requirement The install command: talosctl)
+        Fails when: `install.py cluster` with a `talosctl bootstrap` that exits 1 does not
+        exit 3, or its error does not name `talosctl` with the last two lines of its output.
+        """
+        done, lines, calls = self.run_failing("talosctl", "bootstrap", "cluster")
+        self.assert_named_failure(done, "talosctl", lines)
+
+
+if __name__ == "__main__":
+    unittest.main()
