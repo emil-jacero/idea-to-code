@@ -32,6 +32,24 @@ Assumptions:
 - Each summary holds a line `Departures: none` and fewer than 250 words of prose, so that the limits of slice
   S2 do not refuse it later.
 - With `--print` the checks run all the same (the interface sheet: "The checks run all the same").
+
+The tests of slice S2 (the classes from SummaryLimitsBase down) take their counts from the requirement A
+summary that breaks a limit is refused and from the block The send command of the interface sheet: prose is
+every line outside a fenced block, a word is a run of characters between spaces that holds a letter or a
+digit, a diagram is a block fenced as `mermaid`, a snippet is any other fenced block, and its lines are those
+between its fences. Each summary is built from sentences whose words are counted by hand in their comments.
+
+Assumptions of slice S2:
+- The fence lines of a block (```mermaid, ```) are part of the block and no prose: the scenario A diagram and
+  a snippet are not counted sends 250 words of prose with two blocks, which four fence lines counted as
+  prose would push over the limit.
+- "Standard error holds one line" is one line that is not blank; a refusal for one cause writes no other line.
+- The line of a cause names its limit and its count as numerals (`250` and `251`, `15` and `16`); the line of
+  the diagrams and of the snippets names the limit as `1` or `one` and the count as `2` or `two`
+  (decisions.md: "Each cause is one line on standard error with its count").
+- The line that asks for the line on departures names it as `Departures:`.
+- "Standard output holds no message" is a standard output that holds neither the text of the summary nor the
+  progress line.
 """
 import json
 import os
@@ -341,6 +359,221 @@ class PlannotatorRefusesTest(SliceBase):
         self.assertIn(base.SESSION_MISMATCH["message"], done.stderr)
         self.assertFalse([ln for ln in done.stdout.splitlines() if re.search(r"\bslice\b", ln)], done.stdout)
         self.assertTrue(self.message_calls(), "no send reached Plannotator: %s" % json.dumps(self.calls()))
+
+
+# The sentences of the summaries of slice S2, each with its words counted by hand.
+TEN = "The ranger counts the wombats that leave the burrow tonight."  # 10 words
+NINE = "A camera trap marks each one with its hour."  # 9 words
+EIGHT = "The report sorts them in that order now."  # 8 words
+DEPARTURES = "Departures: none"  # 2 words
+PROGRESS_S1 = "S1 of 4 done · 4/16 tasks"
+S1_DONE = [(4, 4), (0, 4), (0, 4), (0, 4)]
+
+
+def prose(tens, last=None, departures=True):
+    """Prose of `tens` sentences TEN, four to a paragraph, then the sentence `last`, then the line
+    DEPARTURES where `departures` holds. Its words are 10 * tens, plus those of `last`, plus 2."""
+    lines = []
+    for i in range(tens):
+        lines.append(TEN)
+        if i % 4 == 3:
+            lines.append("")
+    if last:
+        lines += [last, ""]
+    if departures:
+        lines.append(DEPARTURES)
+    return "\n".join(lines) + "\n"
+
+
+PROSE_250 = prose(24, EIGHT)  # 240 + 8 + 2 = 250 words
+PROSE_251 = prose(24, NINE)  # 240 + 9 + 2 = 251 words
+PROSE_300_NO_DEPARTURES = prose(30, departures=False)  # 300 words, no line on departures
+SHORT_PROSE = ("The night report now sorts the sightings by the hour.\n"
+               "\n"
+               "Departures: none\n")  # 12 words
+
+# A diagram of six lines, and the words of each line of a snippet: had a block been counted as prose, each
+# would push a summary of 250 words over the limit.
+DIAGRAM = ("```mermaid\n"
+           "flowchart LR\n"
+           "  A[The camera trap writes a sighting] --> B[The report reads every sighting]\n"
+           "  B --> C[The report sorts the sightings by the hour]\n"
+           "  C --> D[The ranger reads the night in order]\n"
+           "  D --> E[The ranger marks the burrow on the map]\n"
+           "```\n")
+SNIPPET_LINE = "sightings.sort(key=lambda s: s.hour)  # sort the sightings of the night by the hour"
+
+
+def snippet(lines, fence="```python"):
+    """A fenced block that is no diagram, with `lines` lines between its fences."""
+    return fence + "\n" + "".join("%s  # line %d\n" % (SNIPPET_LINE, i + 1) for i in range(lines)) + "```\n"
+
+
+def stderr_lines(done):
+    return [ln for ln in done.stderr.splitlines() if ln.strip()]
+
+
+class SummaryLimitsBase(SliceBase):
+    def slice_s1(self, summary, *extra):
+        """`slice S1` on a finished S1 of four slices whose summary is `summary`."""
+        self.slice_ready(sections=S1_DONE, summaries={"S1": summary})
+        return self.slice("S1", *extra)
+
+    def one_cause(self, done):
+        """The one line on standard error of a refusal for one cause, after the exit 1 and no send."""
+        self.assert_refused(done)
+        lines = stderr_lines(done)
+        self.assertEqual(len(lines), 1, done.stderr)
+        return lines[0]
+
+    def assert_sent(self, done, summary):
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(done.stdout.splitlines(), ["slice %s" % SLICE_MESSAGE])
+        body = self.one_message(done)["body"]
+        self.assertIn(summary.strip(), body)
+        return body
+
+
+class ProseOverTheLimitTest(SummaryLimitsBase):
+    def test_251_words_of_prose_are_refused_with_the_limit_and_the_count(self):
+        # Scenario: A summary of 251 words of prose
+        # Fails when: `slice S1` on a summary of 251 words of prose sends a message, exits other than 1, or
+        # writes no single line on standard error that names the limit 250 and the count 251.
+        line = self.one_cause(self.slice_s1(PROSE_251))
+        self.assertRegex(line, r"\b250\b", line)
+        self.assertRegex(line, r"\b251\b", line)
+
+    def test_250_words_of_prose_are_sent(self):
+        # Scenario: A summary of 251 words of prose (the edge inside the rule: 250 words)
+        # Fails when: a summary of exactly 250 words of prose is refused (a limit counted one short, or `<`
+        # in place of `<=`).
+        self.assert_sent(self.slice_s1(PROSE_250), PROSE_250)
+
+    def test_a_run_of_marks_with_no_letter_or_digit_is_no_word(self):
+        # Scenario: A summary of 251 words of prose (the rule of the interface sheet: a word holds a letter
+        # or a digit)
+        # Fails when: a summary of 250 words of prose and a line `— · — * —` is refused, because a run of
+        # characters with no letter and no digit was counted as a word.
+        summary = PROSE_250 + "\n— · — * —\n"
+        self.assert_sent(self.slice_s1(summary), summary)
+
+    def test_a_run_of_digits_is_a_word(self):
+        # Scenario: A summary of 251 words of prose (the rule of the interface sheet: a run that holds a
+        # digit is a word)
+        # Fails when: a summary of 250 words of prose and a line `7/16` is sent, or refused with a count
+        # other than 251, because a run of digits was not counted as a word.
+        line = self.one_cause(self.slice_s1(PROSE_250 + "\n7/16\n"))
+        self.assertRegex(line, r"\b250\b", line)
+        self.assertRegex(line, r"\b251\b", line)
+
+
+class BlocksAreNotCountedTest(SummaryLimitsBase):
+    def test_250_words_with_one_diagram_and_one_snippet_of_15_lines_are_sent_whole(self):
+        # Scenario: A diagram and a snippet are not counted
+        # Fails when: `slice S1` on a summary of 250 words of prose, one block fenced as `mermaid` and one
+        # other fenced block of 15 lines is refused (the words of a block or of its fence lines counted as
+        # prose, or a snippet of 15 lines taken as over the limit), or the body that goes out lacks either
+        # block whole.
+        block = snippet(15)
+        summary = PROSE_250 + "\n" + DIAGRAM + "\n" + block
+        body = self.assert_sent(self.slice_s1(summary), summary)
+        self.assertIn(DIAGRAM.strip(), body)
+        self.assertIn(block.strip(), body)
+
+
+class TwoDiagramsTest(SummaryLimitsBase):
+    def test_two_mermaid_blocks_are_refused_with_the_limit_of_one_diagram(self):
+        # Scenario: Two diagrams
+        # Fails when: `slice S1` on a summary with two blocks fenced as `mermaid` sends a message, exits
+        # other than 1, or writes no single line on standard error that names the diagrams, the limit of one
+        # and the count of two.
+        line = self.one_cause(self.slice_s1(SHORT_PROSE + "\n" + DIAGRAM + "\n" + DIAGRAM))
+        self.assertRegex(line.lower(), r"diagram", line)
+        self.assertRegex(line.lower(), r"\b(1|one)\b", line)
+        self.assertRegex(line.lower(), r"\b(2|two)\b", line)
+
+    def test_one_mermaid_block_and_one_snippet_are_no_two_diagrams(self):
+        # Scenario: Two diagrams (the edge inside the rule: one diagram, and a snippet that is no diagram)
+        # Fails when: a summary with one block fenced as `mermaid` and one fenced as `python` is refused as
+        # two diagrams, because every fenced block was counted as a diagram.
+        summary = SHORT_PROSE + "\n" + DIAGRAM + "\n" + snippet(3)
+        self.assert_sent(self.slice_s1(summary), summary)
+
+
+class TwoSnippetsTest(SummaryLimitsBase):
+    def test_two_fenced_blocks_that_are_no_diagram_are_refused_with_the_limit_of_one_snippet(self):
+        # Scenario: Two snippets
+        # Fails when: `slice S1` on a summary with a block fenced as `python` and a block with a bare fence
+        # sends a message, exits other than 1, or writes no single line on standard error that names the
+        # snippets, the limit of one and the count of two (a bare fence not taken as a snippet included).
+        line = self.one_cause(self.slice_s1(SHORT_PROSE + "\n" + snippet(3) + "\n" + snippet(3, fence="```")))
+        self.assertRegex(line.lower(), r"snippet", line)
+        self.assertRegex(line.lower(), r"\b(1|one)\b", line)
+        self.assertRegex(line.lower(), r"\b(2|two)\b", line)
+
+    def test_two_diagrams_are_no_two_snippets(self):
+        # Scenario: Two snippets (the rule: a snippet is a fenced block that is no diagram)
+        # Fails when: a summary with two blocks fenced as `mermaid` and no other block is refused with a line
+        # on snippets, because a block fenced as `mermaid` was counted as a snippet too.
+        done = self.slice_s1(SHORT_PROSE + "\n" + DIAGRAM + "\n" + DIAGRAM)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertNotRegex(done.stderr.lower(), r"snippet", done.stderr)
+
+
+class SnippetOfSixteenLinesTest(SummaryLimitsBase):
+    def test_a_snippet_of_16_lines_is_refused_with_the_limit_and_the_count(self):
+        # Scenario: A snippet of 16 lines
+        # Fails when: `slice S1` on a summary whose snippet holds 16 lines between its fences sends a message,
+        # exits other than 1, or writes no single line on standard error that names the limit 15 and the
+        # count 16 (the fence lines counted, giving 18, included).
+        line = self.one_cause(self.slice_s1(SHORT_PROSE + "\n" + snippet(16)))
+        self.assertRegex(line, r"\b15\b", line)
+        self.assertRegex(line, r"\b16\b", line)
+
+    def test_a_snippet_of_15_lines_is_sent(self):
+        # Scenario: A snippet of 16 lines (the edge inside the rule: 15 lines)
+        # Fails when: a snippet of exactly 15 lines between its fences is refused (the two fence lines
+        # counted, or a limit counted one short).
+        summary = SHORT_PROSE + "\n" + snippet(15)
+        self.assert_sent(self.slice_s1(summary), summary)
+
+
+class NoLineOnDeparturesTest(SummaryLimitsBase):
+    def test_a_summary_with_no_line_on_departures_asks_for_it(self):
+        # Scenario: No line on departures
+        # Fails when: `slice S1` on a summary with no line that starts with `Departures:` sends a message,
+        # exits other than 1, or writes no single line on standard error that asks for the line
+        # `Departures:`.
+        summary = "The night report now sorts the sightings by the hour.\n"
+        line = self.one_cause(self.slice_s1(summary))
+        self.assertIn("Departures:", line)
+
+    def test_departures_inside_a_line_is_no_line_on_departures(self):
+        # Scenario: No line on departures (the edge outside the rule: the word inside a line)
+        # Fails when: a summary whose only `Departures:` stands inside a line, not at its start, is sent,
+        # because the line was looked for anywhere in the text.
+        summary = "The night report kept to the plan. Departures: none\n"
+        line = self.one_cause(self.slice_s1(summary))
+        self.assertIn("Departures:", line)
+
+
+class TwoCausesAtOnceTest(SummaryLimitsBase):
+    def test_print_on_300_words_and_no_departures_writes_two_lines_and_prints_no_message(self):
+        # Scenario: Two causes at once
+        # Fails when: `slice S1 --print` on a summary of 300 words of prose with no line on departures prints
+        # the message, exits other than 1, stops at the first cause, or writes other than two lines on
+        # standard error: one with the limit 250 and the count 300, one that asks for `Departures:`.
+        done = self.slice_s1(PROSE_300_NO_DEPARTURES, "--print")
+        self.assert_refused(done)
+        lines = stderr_lines(done)
+        self.assertEqual(len(lines), 2, done.stderr)
+        words = [ln for ln in lines if re.search(r"\b250\b", ln) and re.search(r"\b300\b", ln)]
+        departures = [ln for ln in lines if "Departures:" in ln]
+        self.assertEqual(len(words), 1, done.stderr)
+        self.assertEqual(len(departures), 1, done.stderr)
+        self.assertNotEqual(words, departures, done.stderr)
+        self.assertNotIn(TEN, done.stdout)
+        self.assertNotIn(PROGRESS_S1, done.stdout)
 
 
 if __name__ == "__main__":
