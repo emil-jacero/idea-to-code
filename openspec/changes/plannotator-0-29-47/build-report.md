@@ -170,3 +170,16 @@ F24 was still open after the third round, so it went to the owner as one questio
 New lead, not fixed: F23 (D359). The last passes each found a slip in the text that readers write into `findings.yaml` (F18, F19, F22, F24): a fix round can bring the next finding.
 
 Check command: python3 -I -B maintainer/check_tree.py, passed (11 checks, 0 failed)
+
+### Round 5, after pass 5, on the owner's answer
+
+| Finding | Check | Route | Outcome |
+| --- | --- | --- | --- |
+| F25: lead F23 cited a line of REFERENCE.md with no commit | code_review | fix | fixed |
+| F26: lead F23 cited two doc lines with no commit | code_review | fix | fixed |
+
+F25 and F26 went to the owner as one question; the owner answered "Sweep and fix".
+
+- `f927a49a` docs(openspec): name the commit of every cited line in the findings. It sweeps the `cites` and `why` text of every record in `findings.yaml` and names, beside each cited file and line, the commit at which the line was read (the last commit of the record's pass), or, where a record quotes the line of another, the commit of that line. Only the session's own record file changed, so only the check command ran before it (11 checks, 0 failed).
+
+Check command: python3 -I -B maintainer/check_tree.py, passed (11 checks, 0 failed)
