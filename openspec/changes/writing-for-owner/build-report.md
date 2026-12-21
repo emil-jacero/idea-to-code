@@ -335,3 +335,20 @@ Leads: 3 of pass 6 (F107, F108, F110), each with its debt entry and a lead note 
 
 Project rules: i2c.yaml repo.rules (commit titles only, a scope always), AGENTS.md ## Text rules.
 Check command: `python3 -I -B maintainer/check_tree.py`, 11 checks, 0 failed.
+
+### Round 7 (after verify pass 7, ordered by the owner)
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| F116 the reference named `context-send` as the only writer of a status `withdrawn` | Owner: fix in a seventh round; Docs | fixed (`d6ee6810`) |
+
+Commits of the round: `d6ee6810` docs(context): name both writers of a withdrawn status.
+
+Question to the owner: one in the thread, how verify goes on after pass 7; answered with the recommendation, a seventh round and then a pass that reads only its commits. Pass 7 read only the commits of round 6 on the owner's order of pass 6, though the tool marked it full.
+
+The sentence was made false by the docs commit of round 6 (`320b4326`), which added the refusal beside it; the session saw the sentence when it read that commit and did not send it back.
+
+Leads: 3 of pass 7 (F113, F114, F115), each with its debt entry and a lead note in the log.
+
+Project rules: i2c.yaml repo.rules (commit titles only, a scope always), AGENTS.md ## Text rules.
+Check command: `python3 -I -B maintainer/check_tree.py`, 11 checks, 0 failed.

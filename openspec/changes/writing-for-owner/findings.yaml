@@ -311,6 +311,76 @@ passes:
   - 127 tests added by the change; each has a Fails when line; no two share one.
   - No dependency file changed in the diff from the merge base; no library added.
   - No committed record of kind past in build-report.md at HEAD.
+- number: 7
+  kind: full
+  base: origin/main
+  rules: openspec/verify.md
+  from: 6285c65fd65857942221069857f51e050231e7f2
+  to: 7137b8c292f99300af32adeac3bbf82266905f7a
+  at: '2026-12-21T09:52:21Z'
+  ran:
+  - verify_rules
+  - unasked
+  - decisions
+  - test_lock
+  - retired_name
+  - code_review
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  - smell
+  - openspec
+  - docs
+  - test
+  - check
+  notes:
+  - 'openspec/verify.md is the unedited template: its one check (user stories) is
+    commented out and it lists no repo rules, so nothing applies to the four commits
+    of fix round 6'
+  - 'Scoped to fix round 6 (64d60c9c..7137b8c2): the one new behaviour, the refusal
+    of add status --state withdrawn on an open question, is asked by the new requirement
+    A status withdrawn closes no open question of the delta spec context-record and
+    its two scenarios; the doc edits answer F111 and F112; no unasked behaviour. Seen
+    in passing for the docs check: REFERENCE.md line 382 still says withdrawn is written
+    by context-send only, while the new requirement has context-record write it on
+    a settled question.'
+  - 'Scoped to fix round 6 (64d60c9c..7137b8c2): the refusal of a withdrawn status
+    on an open question in context-record add keeps the agent decision on how the
+    send command withdraws a card (context-send still writes withdrawn through the
+    core on settled and replaced questions) and holds the critical behaviour on lost
+    data; the stage and cards sentences now match the decisions on the opener with
+    the switch off and on the round; no departure.'
+  - no OFFENCE, UNCOMMITTED, ANSWERED or IGNORED RECORD line; block run with B=origin/main
+    and pattern :(glob)maintainer/test_*.py
+  - findings.py docs exit 0, no retired name line
+  - 'Scoped read of fix round 6 (64d60c9c, 1c8ffeee, 320b4326, 7137b8c2) from b142c529:
+    no breach of AGENTS.md, openspec/config.yaml, CODING_STANDARDS.md, GLOSSARY.md,
+    ADR-002, ADR-003 or repo.rules; four commit messages follow the commit defaults.
+    Project rules: i2c.yaml repo.rules.written_standards repo.rules.decision_records'
+  - findings.py docs exit 0, no link to removed line
+  - all 133 tests the change adds carry a Scenario comment before the first statement
+  - all 133 added tests carry a Fails when comment; no two share a line
+  - design.md Libraries section says none; no dependency file in the diff
+  - build-report.md at HEAD holds no Answer record of kind past
+  - scoped to fix round 6 (b142c529..7137b8c2) on the owner's order; three leads,
+    no CWE finding
+  - 'Scoped to fix round 6 (64d60c9c..7137b8c2): 45/45 tasks done, openspec validate
+    --strict passes; the ADDED requirement A status withdrawn closes no open question
+    is met by the guard in context-record add (replay of open_questions under the
+    write lock), both its scenarios covered by WithdrawnClosesNoOpenQuestionTest (three
+    refusal tests, three guard tests); design.md interface on withdrawn cards still
+    holds (context-send writes withdrawn only on settled or replaced questions); no
+    CRITICAL or WARNING. The REFERENCE.md sentence that withdrawn is written by context-send
+    only is left to the docs check, as the unasked note says.'
+  - 'Scoped to fix round 6 (b142c529..7137b8c2): the stage switch-off print in REFERENCE.md
+    and the cards bullet of docs/reference/README.md now match context-send.py stage
+    and context_cards.render_round (F111, F112 hold); the refusal line quoted in REFERENCE.md
+    and docs/reference/README.md matches the guard of context-record.py; one sentence
+    left false in a touched paragraph (F116)'
+  - 'the test command passed: 64 passed, 0 failed, 0 errored, exit 0'
+  - 'the check command passed: 11 checks, 0 failed'
 findings:
 - id: F1
   pass: 1
@@ -2131,6 +2201,77 @@ findings:
     then the heading Quick questions before the quick ones, in both forms.'
   where: docs/reference/README.md:395
   introduced_by: d56fe840
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F113
+  pass: 7
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code: the new guard (elif type_name == "status" and body.get("state")
+    == "withdrawn" and about: ... context_core.replay(records).open_questions) puts
+    the rule of which question may be withdrawn in context-record add, while context-send,
+    which the reference names as the only writer of withdrawn, decides it with its
+    own rule in _cards (dropped, or answered from outside the Inbox) and writes through
+    context_core.append with no guard, so the rule now has two homes and the real
+    writer bypasses the one that refuses.'
+  where: skills/context/context-record.py:221
+  introduced_by: 1c8ffeee
+  type: code
+  route: null
+  outcome: null
+  debt: D363
+- id: F114
+  pass: 7
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: assert_refused_as_open (assertEqual(done.returncode,
+    1, ...); assertEqual(self.log_bytes(), before); assertIn(question, ...)) is a
+    third refusal helper beside the two copies of assert_refused (lines 1394 and 1582,
+    lead F54), and the replacing question add_ok("question", "--ask", "Where does
+    the key live?", "--background", "b2", *TWO, *FOUR_NO, "--replaces", old) is now
+    written out a fourth time in the file.'
+  where: maintainer/test_context_record.py:1850
+  introduced_by: 64d60c9c
+  type: test
+  route: null
+  outcome: null
+  debt: D364
+- id: F115
+  pass: 7
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Lazy Test and Duplicate Assert: test_the_refused_question_stays_open
+    repeats the set-up of test_a_withdrawal_of_an_open_question_is_refused and checks
+    the replay of a log that assert_refused_as_open already proves unchanged byte
+    for byte, and the dropped-question test ends with assertEqual(self.state().open_questions,
+    []) after assert_written_and_closed has asserted assertNotIn(question, self.state().open_questions).'
+  where: maintainer/test_context_record.py:1890
+  introduced_by: 64d60c9c
+  type: test
+  route: null
+  outcome: null
+  debt: D365
+- id: F116
+  pass: 7
+  check: docs
+  kind: finding
+  cites: 'openspec/changes/writing-for-owner/specs/context-record/spec.md, Requirement
+    A status withdrawn closes no open question, Scenario A withdrawal of a settled
+    question is written: context-record add status --state withdrawn on a question
+    that an answer, a drop or a replacing question closed exits 0 and writes the status
+    (skills/context/context-record.py guard, 1c8ffeee; guard tests in maintainer/test_context_record.py)'
+  why: The paragraph that fix round 6 extended still says the state withdrawn is written
+    by context-send only and that a status withdrawn means the command took the card
+    out of the Inbox, while its new sentence and the new requirement make context-record
+    add status --state withdrawn a second writer that refuses only an open question
+    and writes the status, with any ref, on a settled one.
+  where: skills/context/REFERENCE.md:382
+  introduced_by: 320b4326
   type: docs
   route: docs
   outcome: fixed
