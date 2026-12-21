@@ -7,5 +7,18 @@
     "result": "approve",
     "comments": [],
     "datetime": "2026-12-20T17:32:16Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "fix-round",
+      "open-finding"
+    ],
+    "reason": "Verify ran five fix rounds, and leads of the change stand in the debt log (D349 to D359, D366). No decision was changed in the build, and the build report names no disputed test, bug or stop.",
+    "result": "approve",
+    "comments": [],
+    "commit": "0403165c763aa09cc5a8f844d56bdb5b889cf264",
+    "datetime": "2026-12-21T10:58:50Z"
   }
 }
