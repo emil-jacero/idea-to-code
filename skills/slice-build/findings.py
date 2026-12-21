@@ -162,6 +162,9 @@ def build_parser():
     report = sub.add_parser("report", help="print the report of a pass")
     report.add_argument("--change", required=True)
     report.add_argument("--pass", dest="pass_number", required=True, type=int)
+    explain = sub.add_parser("explain", help="print the explained file of a pass")
+    explain.add_argument("--change", required=True)
+    explain.add_argument("--pass", dest="pass_number", required=True, type=int)
     docs = sub.add_parser("docs", help="the docs checks by machine: print each hit")
     docs.add_argument("--change", required=True)
     docs.add_argument("--base", required=True, help="the default branch")
@@ -497,6 +500,10 @@ def report(root, change, number):
             print("- %s" % note)
 
 
+def explain(root, change, number):
+    raise NotImplementedError("not implemented")
+
+
 LINK = re.compile(r"\[[^\]]*\]\(\s*(<[^>]*>|[^)\s]*)[^)]*\)")
 FENCE = re.compile(r"^\s*(```|~~~)")
 SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
@@ -693,6 +700,8 @@ def run(argv):
         for hit in hits:
             print(hit)
         return 1 if hits else 0
+    elif args.command == "explain":
+        explain(root, args.change, args.pass_number)
     else:
         report(root, args.change, args.pass_number)
     return 0

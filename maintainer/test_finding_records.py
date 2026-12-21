@@ -120,6 +120,43 @@ empty explanation; the refusal of a finding with none names `--plain` and `--pla
 refusal of a file that cannot be read names the path as the call gave it. A record from before
 the change is written by hand, with the twelve fields of today and no field `plain`.
 
+The tests of the explained file of a pass, slice S6 of build-verify-reports, stand in the classes
+from APassWithTwoFindings on. Expected values come from the finding-records delta spec of that
+change (The explained file of a pass is printed from its records; A record from before the
+change still prints; The explained file shows code lines only from files of the repo) and from
+the block The findings tool of its interface sheet: `explain --change <name> --pass <n>` prints
+the explained file in Markdown on standard output; it opens with the three first lines of the
+report; each finding stands under a heading with its id, with its plain explanation (or, for a
+record from before the change, its why), the code lines of its place, a plain sentence on its
+route or outcome, and the line of the record as `report` prints it; then the line of the checks
+with no finding, the open findings of earlier passes, the leads, the items outside the change,
+the answered items and the notes. The code lines are the cited lines with three lines before and
+after, each with its number, read from the `to` commit of the pass of the record, at most forty
+with a note that the rest is left out, in a fence longer than any fence in the lines. A place
+whose path is absolute, leaves the repo with `..`, names no file of that commit or a line that
+the file does not hold prints one sentence and no line of any file; the call still exits 0. An
+unknown pass is refused with exit 2 and nothing on standard output. The contract that these tests
+read beyond the interface sheet:
+
+- A heading is a Markdown heading outside a fenced block; the heading of a finding names its id
+  as a word of its own, and its section runs to the next heading of the same level or higher.
+  The open findings of earlier passes stand under one heading that names `earlier pass` and no
+  record id, the leads under one heading that names `Leads` and no record id.
+- The code lines of a place stand in one fenced block of backticks in the section of its record,
+  and the section holds no other fenced block. Each line of the block starts with the line
+  number, as a number of its own, and ends with the text of that line of the file; what stands
+  between them is free. The forty lines of a longer place start with its first line.
+- The line of the record as `report` prints it, without its list mark, stands inside one line
+  of the section of its finding, after the plain explanation.
+- The note on a place of more than forty lines says `left out`. The sentence of a place whose
+  lines cannot be read says `could not be read` or `cannot be read`, and its section holds no
+  fenced block.
+- The line of the checks with no finding is the one line outside a fenced block that says `no
+  finding`, in any case; it names the docs check with the word `docs` or `documentation`, and
+  the smell check with the word `smell` or `smells`.
+- The sentence of the route `docs` holds the words `docs writer` and `fix round`, in any case, and
+  no other route or a record with no route has it.
+
 Each test names its scenario and the wrong behaviour that makes it fail, in a `Scenario:` and a
 `Fails when:` line.
 """
@@ -2387,6 +2424,857 @@ class AnOlderRecordGetsItsOutcome(AnOlderFileCase):
         self.assertTakenQuietly(self.set_call("--outcome", "fixed"))
         text = self.printed(2)
         self.assertNotIn(TEST_FINDING["why"], flat(level_2_sections(text).get(OPEN, "")), text)
+
+
+# ---------------------------------------------------------------------------
+# finding-records: The explained file of a pass (slice S6 of build-verify-reports)
+# ---------------------------------------------------------------------------
+
+
+# The file src/upload.py at the last commit of pass 1: 120 lines, each with a text of its own.
+LONG_LINES = ['STEP_%03d = "the upload, step %d"' % (n, n) for n in range(1, 121)]
+# The same file after the pass, in the working tree or in a later commit: two new lines on top,
+# so each line moves down by two, and each line with another text.
+LATER_WORD = "changed after the pass"
+LATER_LINES = (["# Two lines that the fix put on top,", "# so each line below moved down by two."]
+               + ['STEP_%03d = "%s"' % (n, LATER_WORD) for n in range(1, 121)])
+# A file of 40 lines, src/short.py.
+SHORT_LINES = ['LIMIT_%02d = "short line %d"' % (n, n) for n in range(1, 41)]
+# A doc whose lines 5 and 7 are fences of three backticks around line 6.
+USAGE_LINES = ["# Usage", "", "Run the upload like this:", "", "```", "upload notes.txt", "```",
+               "", "The upload prints the id of the file."]
+# A doc whose lines 3 and 7 are fences of four backticks around a block of three.
+FENCES_LINES = ["# Fences", "", "````markdown", "```", "inner line of the example", "```",
+                "````"]
+# The one line of a file outside the repo, which no explained file may print.
+SECRET = "SECRET_TOKEN = 'a line of a file outside the repo, 7f3a9c'"
+
+# A finding at line 12 of src/upload.py, with its plain explanation.
+STEP_PLAIN = ("The upload writes the file to the store before it checks the name. A file with "
+              "a bad name is kept anyway, and nobody can find it again.")
+STEP_FINDING = {"check": "code_review", "cites": "CODING_STANDARDS.md: check the input first",
+                "why": "Step 12 of the upload writes the file before the name is checked.",
+                "plain": STEP_PLAIN, "where": "src/upload.py:12"}
+# A finding whose place is given per test, with its plain explanation.
+PLACE_PLAIN = ("The value at this place is read before it is set. The upload then sends an "
+               "empty value to the store, and the store refuses it.")
+PLACE_FINDING = {"check": "code_review", "cites": "CODING_STANDARDS.md: set before use",
+                 "why": "A value is read before it is set.", "plain": PLACE_PLAIN}
+# The plain explanation of a lead.
+LEAD_PLAIN = ("The name of a file is checked twice, once here and once in the store. When one "
+              "of the two checks changes, the other no longer agrees with it.")
+
+FENCE_OPEN = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
+NUMBERED = re.compile(r"^\s*(\d+)(?!\d)(.*)$")
+UNREADABLE = re.compile(r"\b(?:could|can)\s*not\s+be\s+read\b|\bcan't\s+be\s+read\b", re.I)
+LEFT_OUT = re.compile(r"\bleft\s+out\b", re.I)
+NO_FINDING_LINE = re.compile(r"\bno\s+finding", re.I)
+DOCS_CHECK = re.compile(r"\bdoc(?:s|umentation)?\b", re.I)
+SMELL_CHECK = re.compile(r"\bsmells?\b", re.I)
+EARLIER = re.compile(r"\bearlier\s+pass", re.I)
+LEADS_HEADING = re.compile(r"\bleads?\b", re.I)
+
+
+def group_heading(pattern):
+    """A test of the text of a heading: it names the pattern and no record id, so it heads a
+    group of records and not one record."""
+    return lambda heading: bool(pattern.search(heading)) and not RECORD_ID.search(heading)
+
+
+def lines_text(lines):
+    return "\n".join(lines) + "\n"
+
+
+def parts(text):
+    """Each line of Markdown text with its part: `out` outside a fenced block, `fence` for an
+    opening or a closing fence, `in` inside a block. A block ends at the first line that is only
+    a fence of the same character, at least as long as the opening one."""
+    fence = None
+    for line in text.splitlines():
+        if fence is None:
+            match = FENCE_OPEN.match(line)
+            if match and not (match.group(1)[0] == "`" and "`" in match.group(2)):
+                fence = match.group(1)
+                yield line, "fence"
+            else:
+                yield line, "out"
+        elif re.match(r"^ {0,3}%s{%d,}\s*$" % (re.escape(fence[0]), len(fence)), line):
+            fence = None
+            yield line, "fence"
+        else:
+            yield line, "in"
+
+
+def blocks_of(text):
+    """The fenced blocks of the text: (the opening fence, the lines inside), in order."""
+    blocks, current = [], None
+    for line, part in parts(text):
+        if part == "fence" and current is None:
+            current = (FENCE_OPEN.match(line).group(1), [])
+        elif part == "fence":
+            blocks.append(current)
+            current = None
+        elif part == "in":
+            current[1].append(line)
+    if current is not None:
+        blocks.append(current)
+    return blocks
+
+
+def outside_lines(text):
+    return [line for line, part in parts(text) if part == "out"]
+
+
+def sections_under(text, matches):
+    """For each heading outside a fenced block whose text `matches`, the text under it up to the
+    next heading of the same level or higher."""
+    lines = list(parts(text))
+    found = []
+    for index, (line, part) in enumerate(lines):
+        heading = HEADING.match(line) if part == "out" else None
+        if not (heading and matches(heading.group(2))):
+            continue
+        level, body = len(heading.group(1)), []
+        for later, later_part in lines[index + 1:]:
+            other = HEADING.match(later) if later_part == "out" else None
+            if other and len(other.group(1)) <= level:
+                break
+            body.append(later)
+        found.append("\n".join(body))
+    return found
+
+
+def shown(block_lines, file_lines):
+    """The numbers of the lines of a file that a block shows: a line of the block that starts
+    with the number n, as a number of its own, and ends with the text of line n of the file."""
+    numbers = set()
+    for line in block_lines:
+        match = NUMBERED.match(line)
+        if not match:
+            continue
+        number = int(match.group(1))
+        if (1 <= number <= len(file_lines)
+                and match.group(2).rstrip().endswith(file_lines[number - 1].rstrip())):
+            numbers.add(number)
+    return numbers
+
+
+class ExplainTools:
+    """The calls of `explain` and the readings of the explained file, for a case of the record
+    tool."""
+
+    def explain(self, number=1):
+        return self.findings("explain", "--change", CHANGE, "--pass", str(number))
+
+    def explained(self, number=1):
+        """`explain` of the pass, which must exit 0 with nothing on stderr; its stdout."""
+        done = self.explain(number)
+        self.assertEqual((done.returncode, done.stderr), (0, ""), self.where(done))
+        self.assertTrue(done.stdout.strip(), "explain printed nothing\n" + self.where(done))
+        return done.stdout
+
+    def added(self, kind, record, number=1):
+        """`add`, which must exit 0; the one record id that it printed."""
+        done = self.add(kind, record, number)
+        self.assertDone(done)
+        ids = RECORD_ID.findall(done.stdout)
+        self.assertEqual(len(ids), 1, self.where(done))
+        return ids[0]
+
+    def set_field(self, record_id, *args):
+        done = self.findings("set", "--change", CHANGE, "--id", record_id, *args)
+        self.assertDone(done)
+
+    def one_section(self, text, matches, what):
+        found = sections_under(text, matches)
+        self.assertEqual(len(found), 1, "the explained file holds %d headings of %s:\n%s"
+                         % (len(found), what, text))
+        return found[0]
+
+    def finding_section(self, text, record_id):
+        return self.one_section(text, lambda heading: names(heading, record_id),
+                                "the record %s" % record_id)
+
+    def code_block(self, section, text):
+        blocks = blocks_of(section)
+        self.assertEqual(len(blocks), 1, "the section holds %d fenced blocks, not one:\n%s"
+                         % (len(blocks), text))
+        return blocks[0]
+
+    def report_line(self, number, record_id):
+        """The line of the record in the report of the pass, with no list mark."""
+        text = self.report(number)
+        lines = [line for line in text.splitlines()
+                 if re.match(r"^\s*-\s+%s:" % re.escape(record_id), line)]
+        self.assertEqual(len(lines), 1, "the report holds %d lines of %s:\n%s"
+                         % (len(lines), record_id, text))
+        return re.sub(r"^\s*-\s+", "", lines[0]).rstrip()
+
+    def assertUnreadable(self, section, text):
+        """One sentence that the lines could not be read, no fenced block, and no secret."""
+        self.assertRegex(flat(section), UNREADABLE, "no sentence that the lines could not be "
+                                                    "read:\n" + text)
+        self.assertEqual(blocks_of(section), [], "the section shows a block of lines:\n" + text)
+        self.assertNotIn(SECRET, text)
+        self.assertNotIn("7f3a9c", text)
+
+
+class ExplainCase(ExplainTools, RecordCase):
+    """The working branch gains one commit that writes src/upload.py as the 120 lines of
+    LONG_LINES, src/short.py as the 40 lines of SHORT_LINES and the docs docs/usage.md and
+    docs/fences.md, whose lines hold fences; then pass 1 starts, and `self.first_to` is its `to`
+    commit. The file `outside.txt`, which holds the line SECRET, stands in the temporary folder,
+    beside the repo."""
+
+    def setUp(self):
+        super().setUp()
+        self.write("src/upload.py", lines_text(LONG_LINES))
+        self.write("src/short.py", lines_text(SHORT_LINES))
+        self.write("docs/usage.md", lines_text(USAGE_LINES))
+        self.write("docs/fences.md", lines_text(FENCES_LINES))
+        self.first_to = self.commit("feat(upload): write the upload in steps")
+        self.start_pass()
+        self.assertCommit(self.own_pass(1).get("to"), self.first_to, "the to of pass 1")
+        self.outside = self.tmp / "outside.txt"
+        self.outside.write_text(SECRET + "\n", encoding="utf-8")
+
+    def at_place(self, where, number=1):
+        """A finding of PLACE_FINDING at the place; its id."""
+        return self.added("finding", dict(PLACE_FINDING, where=where), number)
+
+    def place_section(self, where):
+        """The section of a finding at the place, in the explained file of pass 1; the section
+        and the whole file."""
+        record_id = self.at_place(where)
+        text = self.explained()
+        return self.finding_section(text, record_id), text
+
+
+class APassWithTwoFindings(ExplainCase):
+    """Pass 1 holds the two findings of the docs check, DOCS_FIRST (F1) and DOCS_SECOND (F2),
+    each with its plain explanation, and the docs check is marked as run."""
+
+    def setUp(self):
+        super().setUp()
+        self.first = self.added("finding", DOCS_FIRST)
+        self.second = self.added("finding", DOCS_SECOND)
+        self.marked("docs")
+
+    def test_the_explained_file_opens_with_the_three_first_lines_of_the_report(self):
+        """Scenario: A pass with two findings
+
+        Fails when: the first three lines of `explain` for the pass are not the lines
+        `Verify rules:`, `Base:` and `Pass:` that `report` prints first for the same pass
+        """
+        text = self.explained()
+        first = text.splitlines()[:3]
+        self.assertEqual(first, self.report(1).splitlines()[:3], text)
+        self.assertEqual(first[:2], ["Verify rules: none", "Base: %s" % BASE], text)
+        self.assertTrue(first[2].startswith("Pass: 1, full, "), text)
+
+    def test_each_finding_stands_under_one_heading_with_its_id(self):
+        """Scenario: A pass with two findings
+
+        Fails when: the explained file holds no heading, or more than one, that names the id of
+        one of the two findings of the pass
+        """
+        text = self.explained()
+        for record_id in (self.first, self.second):
+            with self.subTest(record=record_id):
+                self.finding_section(text, record_id)
+
+    def test_the_plain_explanation_of_each_finding_stands_under_its_own_heading(self):
+        """Scenario: A pass with two findings
+
+        Fails when: the section under the heading of a finding does not hold its plain
+        explanation, or holds the plain explanation of the other finding
+        """
+        text = self.explained()
+        for record_id, own, other in ((self.first, DOCS_FIRST, DOCS_SECOND),
+                                      (self.second, DOCS_SECOND, DOCS_FIRST)):
+            with self.subTest(record=record_id):
+                section = flat(self.finding_section(text, record_id))
+                self.assertIn(flat(own["plain"]), section, text)
+                self.assertNotIn(flat(other["plain"]), section, text)
+
+    def test_the_line_of_the_record_stands_as_the_report_prints_it(self):
+        """Scenario: A pass with two findings
+
+        Fails when: no line under the heading of a finding holds the line of its record as
+        `report` prints it (its id, why, citation and place), word for word
+        """
+        text = self.explained()
+        for record_id in (self.first, self.second):
+            with self.subTest(record=record_id):
+                line = self.report_line(1, record_id)
+                section = self.finding_section(text, record_id)
+                self.assertTrue(any(line in held for held in outside_lines(section)),
+                                "no line of the section holds %r:\n%s" % (line, text))
+
+    def test_the_plain_explanation_comes_before_the_line_of_the_record(self):
+        """Scenario: A pass with two findings
+
+        Fails when: under the heading of a finding, the line of the record stands before its
+        plain explanation, as if the order heading, explanation, record did not hold
+        """
+        text = self.explained()
+        for record_id, record in ((self.first, DOCS_FIRST), (self.second, DOCS_SECOND)):
+            with self.subTest(record=record_id):
+                section = flat(self.finding_section(text, record_id))
+                line = flat(self.report_line(1, record_id))
+                self.assertIn(line, section, text)
+                self.assertLess(section.index(flat(record["plain"])), section.index(line), text)
+
+
+class TheCodeLinesOfAPlace(ExplainCase):
+    """Pass 1 holds STEP_FINDING, at src/upload.py:12."""
+
+    def setUp(self):
+        super().setUp()
+        self.step = self.added("finding", STEP_FINDING)
+
+    def step_block(self):
+        text = self.explained()
+        section = self.finding_section(text, self.step)
+        return self.code_block(section, text), section, text
+
+    def test_line_12_shows_with_three_lines_before_and_after_from_the_commit_of_the_pass(self):
+        """Scenario: The code lines of a place
+
+        Fails when: after src/upload.py changed in the working tree, the explained file does
+        not show lines 9 to 15 of the file as the last commit of the pass holds them, each with
+        its number, or shows a line before 9 or after 15
+        """
+        self.write("src/upload.py", lines_text(LATER_LINES))
+        (_, lines), _, text = self.step_block()
+        self.assertEqual(shown(lines, LONG_LINES), set(range(9, 16)), text)
+
+    def test_no_line_of_the_working_tree_is_shown(self):
+        """Scenario: The code lines of a place
+
+        Fails when: the code lines of the place are read from the working tree, so the text of
+        the file as it stands after the pass appears under the finding
+        """
+        self.write("src/upload.py", lines_text(LATER_LINES))
+        _, section, text = self.step_block()
+        self.assertNotIn(LATER_WORD, section, text)
+        self.assertNotIn("moved down by two", section, text)
+
+    def test_a_later_commit_does_not_change_the_lines_of_the_pass(self):
+        """Scenario: The code lines of a place
+        The edge: the change after the pass is committed, so HEAD holds the other text.
+
+        Fails when: the code lines are read from HEAD or from the working tree and not from the
+        `to` commit of the pass of the record
+        """
+        self.write("src/upload.py", lines_text(LATER_LINES))
+        self.commit("fix(upload): check the name first")
+        (_, lines), section, text = self.step_block()
+        self.assertEqual(shown(lines, LONG_LINES), set(range(9, 16)), text)
+        self.assertNotIn(LATER_WORD, section, text)
+
+    def test_a_place_at_line_2_shows_lines_1_to_5(self):
+        """Scenario: The code lines of a place
+        The edge: fewer than three lines stand before the place.
+
+        Fails when: a place at line 2 shows a line other than 1 to 5, or fails, as if three
+        lines before it always existed
+        """
+        section, text = self.place_section("src/upload.py:2")
+        _, lines = self.code_block(section, text)
+        self.assertEqual(shown(lines, LONG_LINES), set(range(1, 6)), text)
+
+    def test_a_place_at_the_last_line_shows_the_three_lines_before_it_and_no_more(self):
+        """Scenario: The code lines of a place
+        The edge: no line stands after the place.
+
+        Fails when: a place at the last line of a file of 40 lines shows a line other than 37
+        to 40
+        """
+        section, text = self.place_section("src/short.py:40")
+        _, lines = self.code_block(section, text)
+        self.assertEqual(shown(lines, SHORT_LINES), set(range(37, 41)), text)
+
+    def test_the_plain_explanation_stands_above_the_code_lines(self):
+        """Done when: `findings.py explain` prints each finding of a pass with its plain
+        explanation above the code lines of its place at the last commit of the pass.
+        Scenario: The code lines of a place
+
+        Fails when: under the heading of a finding, the plain explanation is missing before the
+        fenced block of the code lines of its place
+        """
+        _, section, text = self.step_block()
+        before = []
+        for line, part in parts(section):
+            if part == "fence":
+                break
+            before.append(line)
+        self.assertIn(flat(STEP_PLAIN), flat("\n".join(before)), text)
+
+
+class APlaceOfManyLines(ExplainCase):
+
+    def test_a_place_of_100_lines_in_a_file_of_120_shows_forty_and_says_the_rest_is_left_out(self):
+        """Scenario: A place of many lines
+
+        Fails when: a place `src/upload.py:1-100` shows other than forty lines of the file, does
+        not show its first line, or does not say that the rest is left out
+        """
+        section, text = self.place_section("src/upload.py:1-100")
+        _, lines = self.code_block(section, text)
+        numbers = shown(lines, LONG_LINES)
+        self.assertEqual(len(numbers), 40, text)
+        self.assertIn(1, numbers, text)
+        self.assertRegex(flat(section), LEFT_OUT, text)
+
+    def test_forty_lines_with_the_lines_around_show_whole_with_no_note(self):
+        """Scenario: A place of many lines
+        The edge inside the rule: lines 4 to 37 with three lines before and after are lines 1 to
+        40, forty lines.
+
+        Fails when: the place `src/upload.py:4-37` shows other than lines 1 to 40, or says that a
+        rest is left out, as if the limit were below forty
+        """
+        section, text = self.place_section("src/upload.py:4-37")
+        _, lines = self.code_block(section, text)
+        self.assertEqual(shown(lines, LONG_LINES), set(range(1, 41)), text)
+        self.assertNotRegex(flat(section), LEFT_OUT, text)
+
+    def test_forty_one_lines_with_the_lines_around_show_forty_and_say_the_rest_is_left_out(self):
+        """Scenario: A place of many lines
+        The edge first out of the rule: lines 4 to 38 with three lines before and after are
+        lines 1 to 41.
+
+        Fails when: the place `src/upload.py:4-38` shows forty-one lines, or shows forty and
+        does not say that the rest is left out
+        """
+        section, text = self.place_section("src/upload.py:4-38")
+        _, lines = self.code_block(section, text)
+        self.assertEqual(len(shown(lines, LONG_LINES)), 40, text)
+        self.assertRegex(flat(section), LEFT_OUT, text)
+
+
+class CodeLinesThatHoldAFence(ExplainCase):
+
+    def test_lines_with_a_fence_of_three_backticks_are_fenced_with_more(self):
+        """Scenario: Code lines that hold a fence
+
+        Fails when: the block of the code lines around `docs/usage.md:6`, whose lines 5 and 7
+        are fences of three backticks, is fenced with three backticks or fewer, or ends before
+        line 9 of the file
+        """
+        section, text = self.place_section("docs/usage.md:6")
+        fence, lines = self.code_block(section, text)
+        self.assertEqual(fence[0], "`", text)
+        self.assertGreater(len(fence), 3, text)
+        self.assertEqual(shown(lines, USAGE_LINES), set(range(3, 10)), text)
+
+    def test_lines_with_a_fence_of_four_backticks_are_fenced_with_five_or_more(self):
+        """Scenario: Code lines that hold a fence
+        The edge: the longest fence in the lines is four backticks, not three.
+
+        Fails when: the block of the code lines around `docs/fences.md:4`, whose lines 3 and 7
+        are fences of four backticks, is fenced with four backticks or fewer, or does not show
+        lines 1 to 7
+        """
+        section, text = self.place_section("docs/fences.md:4")
+        fence, lines = self.code_block(section, text)
+        self.assertEqual(fence[0], "`", text)
+        self.assertGreater(len(fence), 4, text)
+        self.assertEqual(shown(lines, FENCES_LINES), set(range(1, 8)), text)
+
+
+class TheChecksWithNoFindingStandInOneLine(ExplainCase):
+
+    def no_finding_line(self, text):
+        lines = [line for line in outside_lines(text) if NO_FINDING_LINE.search(line)]
+        self.assertEqual(len(lines), 1, "the explained file holds %d lines on the checks with no "
+                                        "finding:\n%s" % (len(lines), text))
+        return lines[0]
+
+    def test_the_docs_check_marked_with_no_record_is_named_in_the_line(self):
+        """Scenario: The checks with no finding stand in one line
+
+        Fails when: the docs check, marked as run with nothing recorded, is not named in the one
+        line of the checks with no finding, while the test check holds a finding
+        """
+        self.added("finding", TEST_FINDING)
+        self.marked("test")
+        self.marked("docs")
+        text = self.explained()
+        self.assertRegex(self.no_finding_line(text), DOCS_CHECK, text)
+
+    def test_the_docs_check_with_a_finding_is_not_named_in_the_line(self):
+        """Scenario: The checks with no finding stand in one line
+        The edge on the other side: the docs check ran and found something; the smell check ran
+        and found nothing.
+
+        Fails when: the line of the checks with no finding names the docs check that holds a
+        finding, or leaves out the smell check that holds none
+        """
+        self.added("finding", DOCS_FIRST)
+        self.marked("docs")
+        self.marked("smell")
+        text = self.explained()
+        line = self.no_finding_line(text)
+        self.assertRegex(line, SMELL_CHECK, text)
+        self.assertNotRegex(line, DOCS_CHECK, text)
+
+
+class AFindingWithARoute(ExplainCase):
+    """Pass 1 holds three findings: DOCS_FIRST with the route `docs`, TEST_FINDING with the
+    route `fix`, and DOCS_SECOND with no route; none holds an outcome."""
+
+    def setUp(self):
+        super().setUp()
+        self.routed = self.added("finding", DOCS_FIRST)
+        self.fixed = self.added("finding", TEST_FINDING)
+        self.bare = self.added("finding", DOCS_SECOND)
+        self.set_field(self.routed, "--route", "docs")
+        self.set_field(self.fixed, "--route", "fix")
+
+    def test_a_finding_with_the_route_docs_says_a_docs_writer_corrects_it_in_the_fix_round(self):
+        """Scenario: A finding with a route
+
+        Fails when: under the finding with the route `docs` and no outcome, no sentence says that
+        a docs writer corrects it in the fix round
+        """
+        text = self.explained()
+        section = flat(self.finding_section(text, self.routed)).lower()
+        self.assertIn("docs writer", section, text)
+        self.assertIn("fix round", section, text)
+
+    def test_a_finding_with_another_route_or_none_names_no_docs_writer(self):
+        """Scenario: A finding with a route
+        The edge on the other side: the route `fix`, and no route at all.
+
+        Fails when: the sentence of the route `docs` stands under a finding whose route is `fix`
+        or that holds no route
+        """
+        text = self.explained()
+        for record_id in (self.fixed, self.bare):
+            with self.subTest(record=record_id):
+                section = flat(self.finding_section(text, record_id)).lower()
+                self.assertNotIn("docs writer", section, text)
+
+
+class AnOpenFindingOfAnEarlierPassIsExplained(ExplainCase):
+    """Pass 1 holds STEP_FINDING with the outcome `open` and DOCS_FIRST with the outcome
+    `fixed`. Then src/upload.py becomes LATER_LINES in a commit, and pass 2 starts."""
+
+    def setUp(self):
+        super().setUp()
+        self.open = self.added("finding", STEP_FINDING)
+        self.done = self.added("finding", DOCS_FIRST)
+        self.set_field(self.open, "--outcome", "open")
+        self.set_field(self.done, "--outcome", "fixed")
+        self.write("src/upload.py", lines_text(LATER_LINES))
+        self.second_to = self.commit("fix(upload): check the name first")
+        self.start_pass()
+
+    def earlier(self):
+        text = self.explained(2)
+        return self.one_section(text, group_heading(EARLIER),
+                                "the open findings of earlier passes"), text
+
+    def test_the_open_finding_of_pass_1_stands_with_its_plain_explanation(self):
+        """Scenario: An open finding of an earlier pass is explained
+
+        Fails when: the explained file of pass 2 does not list the open finding of pass 1, with
+        its id and its plain explanation, under the open findings of earlier passes
+        """
+        section, text = self.earlier()
+        self.assertTrue(names(section, self.open), text)
+        self.assertIn(flat(STEP_PLAIN), flat(section), text)
+
+    def test_its_code_lines_are_the_lines_of_the_last_commit_of_pass_1(self):
+        """Scenario: An open finding of an earlier pass is explained
+
+        Fails when: the code lines of the open finding of pass 1 are not lines 9 to 15 of
+        src/upload.py at the `to` commit of pass 1, or hold the text that the commit of pass 2
+        gave the file
+        """
+        section, text = self.earlier()
+        _, lines = self.code_block(section, text)
+        self.assertEqual(shown(lines, LONG_LINES), set(range(9, 16)), text)
+        self.assertNotIn(LATER_WORD, section, text)
+
+    def test_a_fixed_finding_of_pass_1_is_not_listed(self):
+        """Scenario: An open finding of an earlier pass is explained
+        The edge on the other side: a finding of pass 1 with the outcome `fixed`.
+
+        Fails when: the finding of pass 1 with the outcome `fixed` stands under the open
+        findings of earlier passes
+        """
+        section, text = self.earlier()
+        self.assertFalse(names(section, self.done), text)
+        self.assertNotIn(flat(DOCS_FIRST["plain"]), flat(section), text)
+
+
+class ALeadWithAPlainExplanation(ExplainCase):
+
+    def test_the_lead_stands_under_the_leads_with_its_plain_explanation(self):
+        """Scenario: A lead with a plain explanation
+
+        Fails when: the lead recorded with a plain explanation does not stand under the heading
+        of the leads with its id and that explanation
+        """
+        lead = self.added("lead", dict(SMELL_LEAD, plain=LEAD_PLAIN))
+        text = self.explained()
+        section = self.one_section(text, group_heading(LEADS_HEADING), "the leads")
+        self.assertTrue(names(section, lead), text)
+        self.assertIn(flat(LEAD_PLAIN), flat(section), text)
+
+    def test_the_plain_explanation_of_the_lead_stands_once(self):
+        """Scenario: A lead with a plain explanation
+        The edge: a lead is no finding, so it stands only under the leads.
+
+        Fails when: the plain explanation of the lead also stands outside the leads, as if the
+        lead were explained as a finding too
+        """
+        self.added("lead", dict(SMELL_LEAD, plain=LEAD_PLAIN))
+        self.added("finding", DOCS_FIRST)
+        text = self.explained()
+        self.assertEqual(flat(text).count(flat(LEAD_PLAIN)), 1, text)
+
+
+class AnUnknownPass(ExplainCase):
+
+    def test_a_pass_that_the_file_does_not_hold_is_refused_with_exit_2_and_prints_nothing(self):
+        """Scenario: An unknown pass
+
+        Fails when: `explain --pass 7` on a file of one pass exits other than 2, prints on
+        standard output, writes other than one line `findings:` on stderr, or changes a file
+        """
+        self.added("finding", DOCS_FIRST)
+        before = self.files()
+        done = self.explain(7)
+        self.assertRefused(done, before)
+        self.assertEqual(done.stdout, "", self.where(done))
+
+    def test_the_pass_just_after_the_last_is_refused_and_the_last_is_printed(self):
+        """Scenario: An unknown pass
+        The edges: pass 2, first out, and pass 1, the last that the file holds.
+
+        Fails when: `explain --pass 2` on a file of one pass is taken, or `explain --pass 1` is
+        refused
+        """
+        self.added("finding", DOCS_FIRST)
+        before = self.files()
+        done = self.explain(2)
+        self.assertRefused(done, before)
+        self.assertEqual(done.stdout, "", self.where(done))
+        self.explained(1)
+
+
+class TheExplainedFileOfAnOlderFile(ExplainTools, AnOlderFileCase):
+    """The older file of AnOlderFileCase: F1 (TEST_FINDING) and F2 (DOCS_FIRST, fixed) in pass 1,
+    F3 a lead, F4 (DOCS_SECOND) in pass 2, none with a field `plain`."""
+
+    def why_beside_the_record(self, text, number, record_id, record):
+        """The lines of the section of the record outside its code block, but the line of the
+        record: they must hold its why."""
+        section = self.finding_section(text, record_id)
+        line = self.report_line(number, record_id)
+        others = [held for held in outside_lines(section) if line not in held]
+        self.assertIn(flat(record["why"]), flat("\n".join(others)),
+                      "the why of %s stands only in the line of its record:\n%s"
+                      % (record_id, text))
+
+    def test_each_finding_of_pass_1_stands_under_its_heading_with_its_why_and_exit_0(self):
+        """Scenario: The explained file of an older file
+
+        Fails when: `explain` on a findings.yaml whose findings hold no plain explanation exits
+        other than 0, writes on stderr, or leaves a finding of the pass without a heading of its
+        own
+        """
+        text = self.explained(1)
+        for record_id in ("F1", "F2"):
+            with self.subTest(record=record_id):
+                self.finding_section(text, record_id)
+
+    def test_the_why_stands_in_the_place_of_the_plain_explanation(self):
+        """Scenario: The explained file of an older file
+
+        Fails when: under the heading of an older finding, its one-sentence why stands only in
+        the line of its record, or not at all, so the place of the plain explanation is empty
+        """
+        text = self.explained(1)
+        for record_id, record in (("F1", TEST_FINDING), ("F2", DOCS_FIRST)):
+            with self.subTest(record=record_id):
+                self.why_beside_the_record(text, 1, record_id, record)
+
+    def test_the_explained_file_prints_no_none_or_null_for_the_missing_explanation(self):
+        """Scenario: The explained file of an older file
+        The edge: the field `plain` is missing, not empty.
+
+        Fails when: a line of the explained file outside a code block names `None`, `null`,
+        `KeyError` or `Traceback`, as if the missing explanation were printed as a value
+        """
+        for number in (1, 2):
+            with self.subTest(number=number):
+                text = self.explained(number)
+                for word in ("None", "null", "KeyError", "Traceback"):
+                    self.assertFalse(any(names(line, word) for line in outside_lines(text)),
+                                     "a line names %s:\n%s" % (word, text))
+
+    def test_pass_2_explains_its_own_finding_and_the_open_one_of_pass_1_by_their_why(self):
+        """Scenario: The explained file of an older file
+        The edge: the records of two passes, one older finding of pass 1 left open.
+
+        Fails when: the explained file of pass 2 of an older file exits other than 0, leaves out
+        the heading of its own finding with its why beside its record, or leaves out the older
+        finding of pass 1 with its why under the open findings of earlier passes
+        """
+        text = self.explained(2)
+        self.why_beside_the_record(text, 2, "F4", DOCS_SECOND)
+        earlier = self.one_section(text, group_heading(EARLIER),
+                                   "the open findings of earlier passes")
+        self.assertIn(flat(TEST_FINDING["why"]), flat(earlier), text)
+
+
+class APlaceThatLeavesTheRepo(ExplainCase):
+
+    def test_a_place_up_from_the_root_prints_one_sentence_and_no_line_of_the_file(self):
+        """Scenario: A place that leaves the repo
+
+        Fails when: a finding at `../outside.txt:1`, a file that stands beside the repo, prints
+        a line of that file, or prints no sentence that the lines could not be read, or loses its
+        plain explanation, or the call exits other than 0
+        """
+        section, text = self.place_section("../outside.txt:1")
+        self.assertIn(flat(PLACE_PLAIN), flat(section), text)
+        self.assertUnreadable(section, text)
+
+    def test_a_place_that_goes_into_a_folder_and_then_up_out_of_the_repo_prints_no_line(self):
+        """Scenario: A place that leaves the repo
+        The edge: the path starts inside the repo and leaves it later.
+
+        Fails when: a finding at `src/../../outside.txt:1` prints a line of the file beside the
+        repo, or no sentence that the lines could not be read
+        """
+        section, text = self.place_section("src/../../outside.txt:1")
+        self.assertUnreadable(section, text)
+
+    def test_the_other_findings_of_the_pass_still_show_their_lines(self):
+        """Scenario: A place that leaves the repo
+        The edge: a place whose lines cannot be read is no error.
+
+        Fails when: beside a finding at `../outside.txt:1`, the finding at `src/upload.py:12`
+        of the same pass shows other than lines 9 to 15, or the call exits other than 0
+        """
+        outside = self.at_place("../outside.txt:1")
+        step = self.added("finding", STEP_FINDING)
+        text = self.explained()
+        self.assertUnreadable(self.finding_section(text, outside), text)
+        _, lines = self.code_block(self.finding_section(text, step), text)
+        self.assertEqual(shown(lines, LONG_LINES), set(range(9, 16)), text)
+
+
+class APlaceWithAnAbsolutePath(ExplainCase):
+
+    def test_the_absolute_path_of_a_file_outside_the_repo_prints_one_sentence_and_no_line(self):
+        """Scenario: A place with an absolute path
+
+        Fails when: a finding at the absolute path of the file beside the repo prints a line of
+        that file, or no sentence that the lines could not be read
+        """
+        section, text = self.place_section("%s:1" % self.outside)
+        self.assertUnreadable(section, text)
+
+    def test_the_absolute_path_of_a_file_of_the_repo_prints_no_line_either(self):
+        """Scenario: A place with an absolute path
+        The edge: the absolute path names a file that the repo and the commit hold.
+
+        Fails when: a finding at the absolute path of src/upload.py prints a line of the file,
+        as if a path under the root of the repo were taken after the root is cut off
+        """
+        section, text = self.place_section("%s:12" % (self.repo / "src" / "upload.py"))
+        self.assertUnreadable(section, text)
+        self.assertNotIn(LONG_LINES[11], text)
+
+
+class AFileThatTheCommitDoesNotHold(ExplainCase):
+
+    def test_a_file_only_in_the_working_tree_prints_one_sentence_and_no_line(self):
+        """Scenario: A file that the commit does not hold
+
+        Fails when: a finding at a file that stands only in the working tree, in no commit,
+        prints a line of that file, or no sentence that the lines could not be read
+        """
+        self.write("notes/draft.py", SECRET + "\n")
+        section, text = self.place_section("notes/draft.py:1")
+        self.assertUnreadable(section, text)
+
+    def test_a_file_committed_after_the_pass_prints_no_line(self):
+        """Scenario: A file that the commit does not hold
+        The edge: the file stands in a commit, but in one after the last commit of the pass.
+
+        Fails when: a finding of pass 1 at a file that only a later commit holds prints a line
+        of that file, as if the lines were read from HEAD
+        """
+        self.write("notes/draft.py", SECRET + "\n")
+        self.commit("docs(upload): add a draft")
+        section, text = self.place_section("notes/draft.py:1")
+        self.assertUnreadable(section, text)
+
+    def test_a_path_that_names_a_folder_of_the_commit_prints_no_line(self):
+        """Scenario: A file that the commit does not hold
+        The edge: the path names a folder that the commit holds, not a file.
+
+        Fails when: a finding at `src:1` prints the list of the folder, or any line, in place of
+        one sentence that the lines could not be read
+        """
+        section, text = self.place_section("src:1")
+        self.assertRegex(flat(section), UNREADABLE, text)
+        self.assertEqual(blocks_of(section), [], text)
+        self.assertNotIn("short.py", section, text)
+
+
+class ALinePastTheEndOfTheFile(ExplainCase):
+
+    def test_line_900_of_a_file_of_40_lines_prints_one_sentence(self):
+        """Scenario: A line past the end of the file
+
+        Fails when: a finding at `src/short.py:900` prints code lines, or no sentence that the
+        lines could not be read, or the call exits other than 0
+        """
+        section, text = self.place_section("src/short.py:900")
+        self.assertIn(flat(PLACE_PLAIN), flat(section), text)
+        self.assertUnreadable(section, text)
+
+    def test_line_41_of_a_file_of_40_lines_prints_one_sentence(self):
+        """Scenario: A line past the end of the file
+        The edge first out: the line just after the last line of the file.
+
+        Fails when: a finding at `src/short.py:41` prints code lines, such as the last lines of
+        the file, in place of one sentence that the lines could not be read
+        """
+        section, text = self.place_section("src/short.py:41")
+        self.assertUnreadable(section, text)
+
+    def test_line_40_of_a_file_of_40_lines_shows_its_lines(self):
+        """Scenario: A line past the end of the file
+        The edge still inside: the last line of the file.
+
+        Fails when: a finding at `src/short.py:40` prints the sentence that the lines could not
+        be read, or shows other than lines 37 to 40
+        """
+        section, text = self.place_section("src/short.py:40")
+        self.assertNotRegex(flat(section), UNREADABLE, text)
+        _, lines = self.code_block(section, text)
+        self.assertEqual(shown(lines, SHORT_LINES), set(range(37, 41)), text)
+
+    def test_line_0_prints_one_sentence(self):
+        """Scenario: A line past the end of the file
+        The edge on the low side: line 0, which no file holds.
+
+        Fails when: a finding at `src/short.py:0` prints code lines in place of one sentence
+        that the lines could not be read
+        """
+        section, text = self.place_section("src/short.py:0")
+        self.assertUnreadable(section, text)
 
 
 if __name__ == "__main__":
