@@ -1834,3 +1834,104 @@ class ReplacingQuestionKeepsItsFirstLineTest(S6Base):
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
         self.assertIn(same, done.stderr)
         self.assertEqual(self.log_bytes(), before)
+
+
+# writing-for-owner fix round 6 tests (appended), finding F109: a status withdrawn closes no open question. The seam
+# is The question record of the seam map: the command line of `context-record add status`, run on a temporary run
+# folder. Expected values come from the delta spec context-record of the change, the requirement A status withdrawn
+# closes no open question.
+# Assumptions: the line on standard error that refuses the status holds the id of the question and the word "open";
+# the replay is `context_core.replay` of the log that the command wrote, as the S6 tests read it; a question with a
+# card is one that holds a `status` `sent` whose `ref` is `<message id>/<key>`, as the send command writes it.
+class WithdrawnClosesNoOpenQuestionTest(S6Base):
+    def withdraw(self, question):
+        return self.command("add", "status", "--state", "withdrawn", "--ref", "msg_1/q-1", "--about", question)
+
+    def assert_refused_as_open(self, question):
+        before = self.log_bytes()
+        done = self.withdraw(question)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+        lines = [x for x in done.stderr.splitlines() if x.strip()]
+        self.assertEqual(len(lines), 1, lines)
+        self.assertIn(question, lines[0])
+        self.assertIn("open", lines[0].lower())
+
+    def assert_written_and_closed(self, question):
+        count = len(self.records())
+        done = self.withdraw(question)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        records = self.records()
+        self.assertEqual(len(records), count + 1)
+        self.assertEqual(records[-1]["type"], "status")
+        self.assertEqual(records[-1]["body"]["state"], "withdrawn")
+        self.assertEqual(records[-1]["about"], [question])
+        self.assertNotIn(question, self.state().open_questions)
+
+    def test_a_withdrawal_of_an_open_question_is_refused(self):
+        """Scenario: A withdrawal of an open question is refused
+        Fails when: `add status --state withdrawn` about a question with no answer, no drop and no replacing
+        question is written, exits other than 1, or its one line on standard error does not name the question
+        and say that it is still open.
+        """
+        q = self.ask()
+        self.assert_refused_as_open(q)
+
+    def test_a_withdrawal_of_an_open_question_with_a_card_is_refused(self):
+        """Scenario: A withdrawal of an open question is refused
+        Edge: the question was sent as a card of the thread, so its card is still open in the Inbox.
+        Fails when: `add status --state withdrawn` about an open question that holds a `status` `sent` with a card
+        is written, or exits other than 1.
+        """
+        q = self.ask()
+        self.add_ok("status", "--state", "sent", "--ref", "msg_1/q-1", "--about", q)
+        self.assert_refused_as_open(q)
+
+    def test_the_refused_question_stays_open(self):
+        """Scenario: A withdrawal of an open question is refused
+        Fails when: after `add status --state withdrawn` about an open question, the replay no longer lists the
+        question as open (the status closed it with no answer).
+        """
+        q = self.ask()
+        self.withdraw(q)
+        self.assertEqual(self.state().open_questions, [q])
+
+    def test_a_withdrawal_of_an_answered_question_is_written_guard(self):
+        """Scenario: A withdrawal of a settled question is written
+        Edge: the question is closed by an answer.
+        Guard: the status is written today; the test holds it while the refusal of an open question comes in.
+        Fails when: `add status --state withdrawn` about a question that an answer settled is refused, writes
+        other than one new `status` `withdrawn` for it, or leaves the question open.
+        """
+        q = self.ask()
+        self.add_ok("status", "--state", "sent", "--ref", "msg_1/q-1", "--about", q)
+        self.assertEqual(self.answer(q, "--by", "agent", "--choice", "a").returncode, 0)
+        self.assert_written_and_closed(q)
+
+    def test_a_withdrawal_of_a_dropped_question_is_written_and_it_stays_closed_guard(self):
+        """Scenario: A withdrawal of a settled question is written
+        Edge: the question is closed by a `status` `dropped`, and `withdrawn` is then its newest status.
+        Guard: the status is written today and the question stays closed; the test holds both while the
+        refusal of an open question comes in.
+        Fails when: `add status --state withdrawn` about a dropped question is refused, writes other than one new
+        `status` `withdrawn` for it, or reopens the question.
+        """
+        q = self.ask()
+        self.add_ok("status", "--state", "sent", "--ref", "msg_1/q-1", "--about", q)
+        self.add_ok("status", "--state", "dropped", "--about", q)
+        self.assert_written_and_closed(q)
+        self.assertEqual(self.state().open_questions, [])
+
+    def test_a_withdrawal_of_a_replaced_question_is_written_guard(self):
+        """Scenario: A withdrawal of a settled question is written
+        Edge: the question is closed by a later question that replaces it.
+        Guard: the status is written today; the test holds it while the refusal of an open question comes in.
+        Fails when: `add status --state withdrawn` about a replaced question is refused, writes other than one new
+        `status` `withdrawn` for it, reopens it, or closes the question that replaced it.
+        """
+        old = self.ask()
+        self.add_ok("status", "--state", "sent", "--ref", "msg_1/q-1", "--about", old)
+        new = self.add_ok("question", "--ask", "Where does the key live?", "--background", "b2", *TWO,
+                          *FOUR_NO, "--replaces", old)
+        self.assert_written_and_closed(old)
+        self.assertEqual(self.state().open_questions, [new])

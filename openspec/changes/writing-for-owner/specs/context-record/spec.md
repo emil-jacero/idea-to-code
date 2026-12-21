@@ -52,6 +52,17 @@ The four tests of a question SHALL be required of a question that `context-recor
 - **WHEN** the converter turns an old ledger with an open question into a log
 - **THEN** the log holds the question with no answer of a test, and `context-record check` exits 0 on that log
 
+### Requirement: A status withdrawn closes no open question
+`context-record add status` with the state `withdrawn` SHALL refuse a question that is still open, with no answer, no `status` `dropped` and no later question that replaces it, and SHALL say on standard error that the question is still open. On a question that an answer, a drop or a replacing question closed, it SHALL write the status, and the question SHALL stay closed.
+
+#### Scenario: A withdrawal of an open question is refused
+- **WHEN** a session runs `add status --state withdrawn` about a question that holds no answer and no `status` `dropped` and that no later question replaces
+- **THEN** the exit code is 1, the log is unchanged, one line on standard error names the question and says that it is still open, and the replay still lists the question as open
+
+#### Scenario: A withdrawal of a settled question is written
+- **WHEN** a session runs `add status --state withdrawn` about a question that an answer settled, that a `status` `dropped` closed or that a later question replaced
+- **THEN** the exit code is 0, the log holds one new `status` `withdrawn` for the question, and the replay does not list the question as open
+
 ## MODIFIED Requirements
 
 ### Requirement: A question and a decision carry groups of choices
