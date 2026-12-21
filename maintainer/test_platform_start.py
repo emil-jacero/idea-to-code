@@ -1,0 +1,765 @@
+"""Tests for platform/sandbox/start.py, the start server of a sandbox (the seam Sandbox start of
+the change hosted-platform, slice S1).
+
+Each test runs the start server as a command, `start.py --port <free port>`, with a temporary
+HOME and a folder of stand-ins first on PATH: hostname, tailscaled, tailscale, plannotator, git,
+gh, ttyd and claude. Each stand-in writes one JSON line per call to a file outside HOME (the
+tool, its arguments, its environment, its folder) and answers as the real tool would for the
+calls the start needs; tailscaled and ttyd stay up as daemons until the test ends. No stand-in
+reaches the network, and every token is fake.
+"""
+
+import json
+import os
+import re
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+START = REPO_ROOT / "platform" / "sandbox" / "start.py"
+
+TOOLS = ("hostname", "tailscaled", "tailscale", "plannotator", "git", "gh", "ttyd", "claude")
+
+HUB_OFFER = ("plannotator://link?v=1&id=ibx_hubfake&name=i2c-hub&tailnet=example"
+             "&secret=fakesecret&code=000000")
+
+# Fake tokens only: never a real secret.
+TOKENS = {
+    "claude_token": "fake-claude-token-7f3a91",
+    "github_token": "fake-github-token-9c1e42",
+    "tailscale_key": "tskey-auth-fake-5b2d63",
+}
+
+
+def start_request(name="demo", drop=()):
+    """A whole start request of the run `name`, without the fields named in drop."""
+    body = {
+        "name": name,
+        "repo": "https://github.com/example/%s.git" % name,
+        "idea": "Add a page that says hello",
+        "model": "opus",
+        "effort": "high",
+        "hub_offer": HUB_OFFER,
+        **TOKENS,
+    }
+    for field in drop:
+        del body[field]
+    return body
+
+
+# The fields of a start request that slice S1 sends; `model` and `effort` come with slice S4.
+S1_FIELDS = ("name", "repo", "idea", "hub_offer", "claude_token", "github_token", "tailscale_key")
+
+STANDIN = r'''
+import fcntl, json, os, sys, time
+
+tool = os.path.basename(sys.argv[0])
+here = os.path.dirname(os.path.abspath(sys.argv[0]))
+with open(os.path.join(here, "standin.json")) as f:
+    cfg = json.load(f)
+args = sys.argv[1:]
+
+
+def record(**extra):
+    rec = {"tool": tool, "argv": args, "env": dict(os.environ), "cwd": os.getcwd(),
+           "pid": os.getpid(), "time": time.time(), **extra}
+    with open(cfg["log"], "a") as log:
+        fcntl.flock(log, fcntl.LOCK_EX)
+        log.write(json.dumps(rec) + "\n")
+        log.flush()
+        fcntl.flock(log, fcntl.LOCK_UN)
+
+
+def calls():
+    with open(cfg["log"]) as log:
+        return [json.loads(line) for line in log if line.strip()]
+
+
+def daemon():
+    with open(cfg["pids"], "a") as pids:
+        pids.write("%d\n" % os.getpid())
+    end = time.time() + 120
+    while time.time() < end and not os.path.exists(cfg["stop"]):
+        time.sleep(0.2)
+    sys.exit(0)
+
+
+def subcommand(argv, with_value=()):
+    skip = False
+    for arg in argv:
+        if skip:
+            skip = False
+        elif arg in with_value:
+            skip = True
+        elif not arg.startswith("-"):
+            return arg
+    return None
+
+
+time.sleep(cfg.get("delay", {}).get(tool, 0))
+
+if tool == "tailscale" and subcommand(args) == "up":
+    # A key given as `file:<path>` (stdin included) is read, so the test sees what reached it.
+    from_file = None
+    for i, arg in enumerate(args):
+        value = None
+        if arg.startswith(("--auth-key=", "--authkey=")):
+            value = arg.split("=", 1)[1]
+        elif arg in ("--auth-key", "--authkey") and i + 1 < len(args):
+            value = args[i + 1]
+        if value and value.startswith("file:"):
+            with open(value[5:]) as f:
+                from_file = f.read().strip()
+    record(key_from_file=from_file)
+else:
+    record()
+
+if tool in ("tailscaled", "ttyd"):
+    daemon()
+elif tool == "tailscale":
+    sub = subcommand(args, ("--socket",))
+    if sub == "status":
+        host = "i2c-demo"
+        for rec in calls():
+            if rec["tool"] == "tailscale" and subcommand(rec["argv"], ("--socket",)) == "up":
+                for i, arg in enumerate(rec["argv"]):
+                    if arg.startswith("--hostname="):
+                        host = arg.split("=", 1)[1]
+                    elif arg == "--hostname" and i + 1 < len(rec["argv"]):
+                        host = rec["argv"][i + 1]
+        if "--json" in args:
+            print(json.dumps({"BackendState": "Running", "MagicDNSSuffix": "example.ts.net",
+                              "Self": {"HostName": host, "DNSName": host + ".example.ts.net.",
+                                       "Online": True, "TailscaleIPs": ["100.64.0.2"]}}))
+        else:
+            print("100.64.0.2  %s  owner  linux  -" % host)
+    elif sub == "ip":
+        print("100.64.0.2")
+elif tool == "plannotator":
+    if "--version" in args:
+        print("plannotator 0.29.49")
+    elif "link" in args and "--offer" not in args:
+        print("Linked i2c-hub (ibx_hubfake), both ways.")
+    elif "status" in args and "--json" in args:
+        print(json.dumps({"version": "0.29.49", "url": "http://localhost:3939/",
+                          "tailnet_url": "https://i2c-demo.example.ts.net:3939/"}))
+    elif "inbox" in args:
+        print("Inbox on http://localhost:3939/")
+elif tool == "git" and subcommand(args, ("-c", "-C")) == "clone":
+    with_value = ("-b", "--branch", "--depth", "-o", "--origin", "-c", "--config", "--template",
+                  "--reference", "--separate-git-dir", "-j", "--jobs", "--filter", "-u",
+                  "--upload-pack", "-C")
+    cwd = os.getcwd()
+    positional, skip = [], False
+    rest = args[args.index("clone") + 1:]
+    for i, arg in enumerate(args[:args.index("clone")]):
+        if arg == "-C" and i + 1 < len(args):
+            cwd = os.path.join(cwd, args[i + 1])
+    for arg in rest:
+        if skip:
+            skip = False
+        elif arg in with_value:
+            skip = True
+        elif arg.startswith("-"):
+            continue
+        else:
+            positional.append(arg)
+    repo = positional[0]
+    target = positional[1] if len(positional) > 1 else os.path.basename(repo.rstrip("/"))
+    if len(positional) == 1 and target.endswith(".git"):
+        target = target[:-4]
+    target = os.path.join(cwd, target)
+    os.makedirs(os.path.join(target, ".git"), exist_ok=True)
+    with open(os.path.join(target, "README.md"), "w") as f:
+        f.write("# demo\n")
+    with open(cfg["clones"], "a") as f:
+        f.write(os.path.realpath(target) + "\n")
+    print("Cloning into '%s'..." % os.path.basename(target), file=sys.stderr)
+elif tool == "claude":
+    if "--bg" in args:
+        name = "session"
+        for i, arg in enumerate(args):
+            if arg in ("--name", "-n") and i + 1 < len(args):
+                name = args[i + 1]
+            elif arg.startswith("--name="):
+                name = arg.split("=", 1)[1]
+        print("backgrounded \u00b7 61a0d566 \u00b7 %s" % name)
+    elif "--version" in args:
+        print("2.1.353 (Claude Code)")
+    elif "agents" in args:
+        print(json.dumps([{"id": "61a0d566", "kind": "background", "state": "working",
+                           "status": "busy", "cwd": os.getcwd()}]))
+sys.exit(0)
+'''
+
+
+def free_port():
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+class StartServer:
+    """One start server with its stand-ins, in a temporary folder."""
+
+    def __init__(self, delay=None):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        self.home = self.root / "home"
+        self.home.mkdir()
+        self.fixtures = self.root / "fixtures"  # outside HOME: the stand-ins' own records
+        self.fixtures.mkdir()
+        self.calls_file = self.fixtures / "calls.jsonl"
+        self.calls_file.touch()
+        self.pids_file = self.fixtures / "pids.txt"
+        self.stop_file = self.fixtures / "stop"
+        self.clones_file = self.fixtures / "clones.txt"
+        self.output_file = self.fixtures / "server-output.txt"
+        bin_dir = self.fixtures / "bin"
+        bin_dir.mkdir()
+        (bin_dir / "standin.json").write_text(json.dumps({
+            "log": str(self.calls_file), "pids": str(self.pids_file),
+            "stop": str(self.stop_file), "clones": str(self.clones_file),
+            "delay": delay or {},
+        }))
+        script = "#!%s\n%s" % (sys.executable, STANDIN)
+        for tool in TOOLS:
+            path = bin_dir / tool
+            path.write_text(script)
+            path.chmod(0o755)
+        self.port = free_port()
+        self.base = "http://127.0.0.1:%d" % self.port
+        env = dict(os.environ)
+        env.update({"PATH": "%s%s%s" % (bin_dir, os.pathsep, os.environ.get("PATH", "")),
+                    "HOME": str(self.home)})
+        self._output = open(self.output_file, "w")
+        self.process = subprocess.Popen(
+            [sys.executable, str(START), "--port", str(self.port)],
+            cwd=self.root, env=env, stdin=subprocess.DEVNULL,
+            stdout=self._output, stderr=subprocess.STDOUT, start_new_session=True,
+        )
+
+    def close(self):
+        self.stop_file.touch()
+        try:
+            os.killpg(self.process.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        try:
+            self.process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            os.killpg(self.process.pid, signal.SIGKILL)
+            self.process.wait(timeout=10)
+        if self.pids_file.exists():
+            for line in self.pids_file.read_text().split():
+                try:
+                    os.kill(int(line), signal.SIGTERM)
+                except (ProcessLookupError, ValueError):
+                    pass
+        self._output.close()
+        self._tmp.cleanup()
+
+    def output(self):
+        self._output.flush()
+        return self.output_file.read_text(errors="replace")
+
+    def request(self, method, path, body=None):
+        """Return (status, text of the answer)."""
+        data = None if body is None else json.dumps(body).encode()
+        req = urllib.request.Request(self.base + path, data=data, method=method,
+                                     headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=10) as answer:
+                return answer.status, answer.read().decode(errors="replace")
+        except urllib.error.HTTPError as error:
+            with error:
+                return error.code, error.read().decode(errors="replace")
+
+    def wait_ready(self, test):
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline:
+            if self.process.poll() is not None:
+                test.fail("the start server exited %s before it answered: %s"
+                          % (self.process.returncode, self.output()))
+            try:
+                if self.request("GET", "/readyz")[0] == 200:
+                    return
+            except OSError:
+                pass
+            time.sleep(0.1)
+        test.fail("the start server did not answer GET /readyz within 15 s: %s" % self.output())
+
+    def phase(self):
+        code, text = self.request("GET", "/status")
+        try:
+            return code, json.loads(text)
+        except ValueError:
+            return code, {"unparsed": text}
+
+    def wait_phase_after_start(self, test, seconds=30):
+        """Wait until the phase is neither `waiting` nor `starting`, and return the status."""
+        deadline = time.monotonic() + seconds
+        status = {}
+        while time.monotonic() < deadline:
+            _, status = self.phase()
+            if status.get("phase") not in ("waiting", "starting"):
+                return status
+            time.sleep(0.2)
+        test.fail("the start did not end within %d s; last status %r; output: %s"
+                  % (seconds, status, self.output()))
+
+    def calls(self):
+        return [json.loads(line) for line in self.calls_file.read_text().splitlines()
+                if line.strip()]
+
+    def clones(self):
+        if not self.clones_file.exists():
+            return []
+        return self.clones_file.read_text().split()
+
+
+def subcommand(argv, with_value=("-c", "-C", "--socket")):
+    skip = False
+    for arg in argv:
+        if skip:
+            skip = False
+        elif arg in with_value:
+            skip = True
+        elif not arg.startswith("-"):
+            return arg
+    return None
+
+
+def flag_value(argv, flag):
+    """The value of `--flag value` or `--flag=value`, else None."""
+    for i, arg in enumerate(argv):
+        if arg == flag and i + 1 < len(argv):
+            return argv[i + 1]
+        if arg.startswith(flag + "="):
+            return arg.split("=", 1)[1]
+    return None
+
+
+def is_hostname(call):
+    return call["tool"] == "hostname"
+
+
+def is_tailscale_up(call):
+    return call["tool"] == "tailscale" and subcommand(call["argv"]) == "up"
+
+
+def is_inbox_open(call):
+    return (call["tool"] == "plannotator" and "inbox" in call["argv"]
+            and "--open" in call["argv"])
+
+
+def is_link_redeem(call):
+    return (call["tool"] == "plannotator" and "link" in call["argv"]
+            and "--offer" not in call["argv"])
+
+
+def is_clone(call):
+    return call["tool"] == "git" and subcommand(call["argv"]) == "clone"
+
+
+def is_session(call):
+    return call["tool"] == "claude" and "--bg" in call["argv"]
+
+
+def is_serve(call):
+    return call["tool"] == "tailscale" and subcommand(call["argv"]) == "serve"
+
+
+STEPS = (("hostname", is_hostname), ("tailnet", is_tailscale_up), ("inbox", is_inbox_open),
+         ("link", is_link_redeem), ("clone", is_clone), ("session", is_session))
+
+
+class ServerCase(unittest.TestCase):
+    delay = None
+
+    def new_server(self):
+        server = StartServer(self.delay)
+        self.addCleanup(server.close)
+        server.wait_ready(self)
+        return server
+
+
+class StartedRunCase(ServerCase):
+    """One start server that took the start request of `demo` and ended its start."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.server = StartServer()
+        cls.answer = None
+        cls.status = None
+        try:
+            deadline = time.monotonic() + 15
+            while time.monotonic() < deadline and cls.server.process.poll() is None:
+                try:
+                    if cls.server.request("GET", "/readyz")[0] == 200:
+                        cls.answer = cls.server.request("POST", "/start", start_request())
+                        break
+                except OSError:
+                    time.sleep(0.1)
+            if cls.answer and cls.answer[0] == 202:
+                deadline = time.monotonic() + 30
+                while time.monotonic() < deadline:
+                    cls.status = cls.server.phase()[1]
+                    if cls.status.get("phase") not in ("waiting", "starting"):
+                        break
+                    time.sleep(0.2)
+        except Exception:
+            cls.server.close()
+            raise
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.close()
+
+    def setUp(self):
+        self.assertIsNotNone(self.answer, "the start server did not take the start request: %s"
+                             % self.server.output())
+        self.assertEqual(self.answer[0], 202, self.answer[1])
+
+    def first(self, match):
+        for index, call in enumerate(self.server.calls()):
+            if match(call):
+                return index, call
+        self.fail("no such call; calls: %r" % [(c["tool"], c["argv"])
+                                                for c in self.server.calls()])
+
+
+class TestNamedAfterItsRun(StartedRunCase):
+    def test_steps_run_in_order(self):
+        """Scenario: Each sandbox is named after its run
+        Fails when: a step of hostname, tailnet, inbox, link, clone and session is missing or
+        runs before the step ahead of it.
+        """
+        order = []
+        for step, match in STEPS:
+            index, _ = self.first(match)
+            order.append((index, step))
+        self.assertEqual([step for _, step in sorted(order)], [step for step, _ in STEPS])
+
+    def test_hostname_is_i2c_and_the_run_name(self):
+        """Scenario: Each sandbox is named after its run
+        Fails when: the hostname step sets no hostname `i2c-demo` (the sandbox Inbox takes the
+        hostname as its name, so the hub could not tell the sandboxes apart).
+        """
+        _, call = self.first(is_hostname)
+        self.assertIn("i2c-demo", call["argv"])
+
+    def test_tailnet_host_is_i2c_and_the_run_name(self):
+        """Scenario: Each sandbox is named after its run
+        Fails when: `tailscale up` does not name the tailnet host `i2c-demo`.
+        """
+        _, call = self.first(is_tailscale_up)
+        self.assertEqual(flag_value(call["argv"], "--hostname"), "i2c-demo", call["argv"])
+
+    def test_link_redeems_the_hub_offer(self):
+        """Scenario: Each sandbox is named after its run
+        Fails when: the link step does not redeem the hub's offer of the start request.
+        """
+        _, call = self.first(is_link_redeem)
+        self.assertIn(HUB_OFFER, call["argv"])
+
+    def test_clone_takes_the_repo(self):
+        """Scenario: Each sandbox is named after its run
+        Fails when: the clone step does not clone the repo of the start request.
+        """
+        _, call = self.first(is_clone)
+        self.assertIn("https://github.com/example/demo.git", call["argv"])
+
+    def test_one_session_named_after_the_run_with_the_idea(self):
+        """Scenario: Each sandbox is named after its run
+        Fails when: not exactly one `claude --bg` session starts, or it is not named `demo`, or
+        the idea is not its prompt.
+        """
+        sessions = [c for c in self.server.calls() if is_session(c)]
+        self.assertEqual(len(sessions), 1, [c["argv"] for c in sessions])
+        argv = sessions[0]["argv"]
+        name = flag_value(argv, "--name") or flag_value(argv, "-n")
+        self.assertEqual(name, "demo", argv)
+        self.assertIn("Add a page that says hello", argv)
+
+    def test_session_starts_in_the_cloned_repo(self):
+        """Scenario: Each sandbox is named after its run
+        Fails when: the session does not start in the folder the clone step made.
+        """
+        _, call = self.first(is_session)
+        self.assertEqual(len(self.server.clones()), 1, self.server.clones())
+        self.assertEqual(os.path.realpath(call["cwd"]), self.server.clones()[0])
+
+
+class TestRunningAfterTheLastStep(StartedRunCase):
+    def test_status_is_running(self):
+        """Scenario: After the last step the run is running
+        Fails when: `GET /status` does not report `running` after every step succeeded.
+        """
+        self.assertEqual((self.status or {}).get("phase"), "running", self.status)
+
+
+class TestLoopbackOnly(StartedRunCase):
+    def test_sandbox_inbox_is_published_by_tailscale_serve(self):
+        """Scenario: The UI and the Inboxes listen on loopback only
+        Fails when: the sandbox Inbox opens without `--tailscale` (or
+        PLANNOTATOR_INBOX_TAILSCALE), so `tailscale serve` does not publish its loopback port.
+        """
+        _, call = self.first(is_inbox_open)
+        self.assertTrue("--tailscale" in call["argv"]
+                        or call["env"].get("PLANNOTATOR_INBOX_TAILSCALE") not in (None, "", "0"),
+                        call["argv"])
+
+    def test_nothing_is_published_by_funnel(self):
+        """Scenario: The UI and the Inboxes listen on loopback only
+        Fails when: a listener of the sandbox is published to the internet with `tailscale
+        funnel` or `tailscale serve --funnel`.
+        """
+        funnels = [c["argv"] for c in self.server.calls()
+                   if c["tool"] == "tailscale" and any("funnel" in a for a in c["argv"])]
+        self.assertEqual(funnels, [])
+
+    def test_each_terminal_binds_loopback_behind_serve(self):
+        """Scenario: The UI and the Inboxes listen on loopback only
+        Fails when: a web terminal (ttyd) the server starts binds another interface than
+        loopback, or no `tailscale serve` call publishes its port.
+        """
+        calls = self.server.calls()
+        serves = [c["argv"] for c in calls if is_serve(c)]
+        for call in [c for c in calls if c["tool"] == "ttyd"]:
+            argv = call["argv"]
+            bind = flag_value(argv, "--interface") or flag_value(argv, "-i")
+            self.assertIn(bind, ("127.0.0.1", "lo", "localhost"), argv)
+            port = flag_value(argv, "--port") or flag_value(argv, "-p")
+            self.assertIsNotNone(port, argv)
+            self.assertTrue(any(re.search(r"(^|[:/])%s$" % re.escape(port), a)
+                                for serve in serves for a in serve), (argv, serves))
+
+
+class TestTokensNeverLogged(ServerCase):
+    """A refused start, an accepted start and a second start, each holding the fake tokens."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.server = StartServer()
+        cls.codes = []
+        cls.status_texts = []
+        try:
+            deadline = time.monotonic() + 15
+            while time.monotonic() < deadline and cls.server.process.poll() is None:
+                try:
+                    if cls.server.request("GET", "/readyz")[0] == 200:
+                        break
+                except OSError:
+                    time.sleep(0.1)
+            cls.codes.append(cls.server.request("POST", "/start", start_request(drop=("repo",)))[0])
+            cls.codes.append(cls.server.request("POST", "/start", start_request())[0])
+            deadline = time.monotonic() + 30
+            while time.monotonic() < deadline:
+                code, text = cls.server.request("GET", "/status")
+                cls.status_texts.append(text)
+                try:
+                    if json.loads(text).get("phase") not in ("waiting", "starting"):
+                        break
+                except ValueError:
+                    pass
+                time.sleep(0.2)
+            cls.codes.append(cls.server.request("POST", "/start", start_request())[0])
+        except OSError:
+            pass
+        except Exception:
+            cls.server.close()
+            raise
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.close()
+
+    def setUp(self):
+        self.assertEqual(self.codes, [400, 202, 409], self.server.output())
+
+    def test_no_log_line_holds_a_token(self):
+        """Scenario: Tokens come from the Secrets and are never logged
+        Fails when: the output of the start server holds a token, on a refused, an accepted or
+        a second start request.
+        """
+        output = self.server.output()
+        self.assertEqual([field for field, value in TOKENS.items() if value in output], [])
+
+    def test_status_holds_no_token(self):
+        """Scenario: Tokens come from the Secrets and are never logged
+        Fails when: an answer of `GET /status` holds a token.
+        """
+        texts = "\n".join(self.status_texts)
+        self.assertEqual([field for field, value in TOKENS.items() if value in texts], [])
+
+    def test_no_file_holds_a_token(self):
+        """Scenario: Tokens come from the Secrets and are never logged
+        Fails when: a file that the start server or its tools left under HOME or in the
+        folder it runs in holds a token (a log file included).
+        """
+        hits = []
+        for path in self.server.root.rglob("*"):
+            if self.server.fixtures in path.parents or not path.is_file():
+                continue
+            text = path.read_bytes().decode(errors="replace")
+            hits += ["%s holds the %s" % (path.relative_to(self.server.root), field)
+                     for field, value in TOKENS.items() if value in text]
+        self.assertEqual(hits, [])
+
+    def test_no_argument_holds_a_token(self):
+        """Scenario: Tokens come from the Secrets and are never logged
+        Fails when: a token is passed to a tool in its arguments, where `ps` and logs see it,
+        and not in its environment.
+        """
+        hits = ["%s %s" % (c["tool"], field) for c in self.server.calls()
+                for field, value in TOKENS.items() if any(value in a for a in c["argv"])]
+        self.assertEqual(hits, [])
+
+    def test_the_session_gets_the_claude_token_in_its_environment(self):
+        """Scenario: Tokens come from the Secrets and are never logged
+        Fails when: the Claude token of the start request does not reach the environment of
+        the `claude --bg` session.
+        """
+        sessions = [c for c in self.server.calls() if is_session(c)]
+        self.assertTrue(sessions)
+        self.assertIn(TOKENS["claude_token"], sessions[0]["env"].values())
+
+    def test_the_clone_gets_the_github_token_in_its_environment(self):
+        """Scenario: Tokens come from the Secrets and are never logged
+        Fails when: the GitHub token of the start request does not reach the environment of
+        the `git clone` call.
+        """
+        clones = [c for c in self.server.calls() if is_clone(c)]
+        self.assertTrue(clones)
+        self.assertIn(TOKENS["github_token"], clones[0]["env"].values())
+
+    def test_the_tailnet_join_gets_the_tailscale_key(self):
+        """Scenario: Tokens come from the Secrets and are never logged
+        Fails when: the Tailscale key of the start request reaches `tailscale up` neither in
+        its environment nor through a `file:` path that the tool reads (stdin included).
+        """
+        ups = [c for c in self.server.calls() if is_tailscale_up(c)]
+        self.assertTrue(ups)
+        key = TOKENS["tailscale_key"]
+        self.assertTrue(key in ups[0]["env"].values() or ups[0].get("key_from_file") == key,
+                        "the key did not reach tailscale up")
+
+
+class TestWaitsBeforeAStart(ServerCase):
+    def test_readyz_answers_200(self):
+        """Scenario: Before a start the server waits
+        Fails when: `GET /readyz` does not answer 200 while the server runs.
+        """
+        server = self.new_server()
+        self.assertEqual(server.request("GET", "/readyz")[0], 200)
+
+    def test_status_reports_waiting(self):
+        """Scenario: Before a start the server waits
+        Fails when: `GET /status` does not answer 200 with the phase `waiting` before a start.
+        """
+        server = self.new_server()
+        code, status = server.phase()
+        self.assertEqual((code, status.get("phase")), (200, "waiting"), status)
+
+    def test_no_tool_runs_before_a_start(self):
+        """Scenario: Before a start the server waits
+        Fails when: the server runs a tool (tailscaled included) before it takes a start
+        request, so the golden snapshot would hold a started step.
+        """
+        server = self.new_server()
+        time.sleep(1.0)
+        self.assertEqual([(c["tool"], c["argv"]) for c in server.calls()], [])
+
+
+class TestMissingField(ServerCase):
+    def test_each_missing_field_is_refused_with_its_name(self):
+        """Scenario: A missing field is refused with its name
+        Fails when: a start request without one of the fields of slice S1 is not answered 400
+        with that field's name, or the answer names another field of the request.
+        """
+        for field in S1_FIELDS:
+            with self.subTest(field=field):
+                server = self.new_server()
+                code, text = server.request("POST", "/start", start_request(drop=(field,)))
+                self.assertEqual(code, 400, text)
+                self.assertRegex(text, r"\b%s\b" % field)
+                others = [f for f in S1_FIELDS if f not in (field, "name")
+                          and re.search(r"\b%s\b" % f, text)]
+                self.assertEqual(others, [], text)
+
+    def test_a_missing_repo_starts_nothing(self):
+        """Scenario: A missing field is refused with its name
+        Fails when: a start request with no `repo` runs a tool or leaves the phase other than
+        `waiting`.
+        """
+        server = self.new_server()
+        server.request("POST", "/start", start_request(drop=("repo",)))
+        time.sleep(1.0)
+        self.assertEqual([(c["tool"], c["argv"]) for c in server.calls()], [])
+        self.assertEqual(server.phase()[1].get("phase"), "waiting")
+
+    def test_a_refused_request_does_not_use_up_the_start(self):
+        """Scenario: A missing field is refused with its name
+        Fails when: after a start request with no `repo` was refused, a whole start request is
+        not accepted with 202.
+        """
+        server = self.new_server()
+        server.request("POST", "/start", start_request(drop=("repo",)))
+        code, text = server.request("POST", "/start", start_request())
+        self.assertEqual(code, 202, text)
+
+
+class TestSecondStart(ServerCase):
+    # The clone waits 3 s, so the second request comes while the first start is starting.
+    delay = {"git": 3}
+
+    def test_second_start_while_starting_is_refused(self):
+        """Scenario: A second start is refused
+        Fails when: a start request that comes while the accepted start is still starting is
+        not answered 409.
+        """
+        server = self.new_server()
+        self.assertEqual(server.request("POST", "/start", start_request())[0], 202)
+        code, text = server.request("POST", "/start", start_request("other"))
+        self.assertEqual(code, 409, text)
+
+    def test_second_start_after_running_is_refused(self):
+        """Scenario: A second start is refused
+        Fails when: a start request that comes after the accepted start is running is not
+        answered 409.
+        """
+        server = self.new_server()
+        self.assertEqual(server.request("POST", "/start", start_request())[0], 202)
+        server.wait_phase_after_start(self)
+        code, text = server.request("POST", "/start", start_request("other"))
+        self.assertEqual(code, 409, text)
+
+    def test_second_start_starts_nothing(self):
+        """Scenario: A second start is refused
+        Fails when: a refused second start runs a step: a second hostname, clone or session, or
+        any call for the run `other`.
+        """
+        server = self.new_server()
+        self.assertEqual(server.request("POST", "/start", start_request())[0], 202)
+        server.request("POST", "/start", start_request("other"))
+        server.wait_phase_after_start(self)
+        server.request("POST", "/start", start_request("other"))
+        time.sleep(1.0)
+        calls = server.calls()
+        counts = [sum(1 for c in calls if match(c)) for match in (is_hostname, is_clone, is_session)]
+        other = [(c["tool"], c["argv"]) for c in calls
+                 if any("i2c-other" in a or "example/other" in a for a in c["argv"])]
+        self.assertEqual((counts, other), ([1, 1, 1], []))
+
+
+if __name__ == "__main__":
+    unittest.main()
