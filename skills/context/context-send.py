@@ -80,7 +80,7 @@ slice and the text of the summary, so that a second run with the same summary po
 prints one line, the word `slice` and the message id. With `global.plannotator` off, with `--print`, or in a
 shell that names no session, it prints the body on standard output, calls no program and exits 0. A run with no
 thread and the switch on is refused with exit 1; a send that Plannotator refused or that could not run exits 1,
-with the words of the failure on standard error and nothing on standard output. It writes no record.
+with the words of the failure on standard error and nothing on standard output. It writes no record but the status withdrawn of each card that it names in supersedes.
 
 stage writes one `stage` record with the name, in the phase of the newest `started` event of the run, by
 `agent`, with the source `tool:context-send` and the session of CLAUDE_CODE_SESSION_ID when the shell names

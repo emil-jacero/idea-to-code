@@ -76,9 +76,9 @@ report, and the session prints it with `findings.py report`, and the explained f
 Each record of the kind finding, lead or outside holds a *plain explanation*, the field `plain`: what is wrong and why
 it matters, in two to four sentences, for a junior developer who has not seen the code, with no path, no id and no rule
 name that needs the code to be understood. The sub-agent writes it with `findings.py add --plain <text>` or
-`--plain-file <path>`. A finding needs one: the call is refused, with exit 2 and nothing written, for a finding with none, an
-empty one, one equal to its `--why`, both options at once, and a file that cannot be read. A lead and an item outside the
-change may hold one and need none. A record from before the field holds none, and `report` and `explain` work on it as before.
+`--plain-file <path>`. A finding needs one, and the call is refused, with exit 2 and nothing written, for a finding with none. On a record of any
+kind it is refused for an empty one, one equal to its `--why`, both options at once, and a file that cannot be read. A lead
+and an item outside the change get one too, and need none. A record from before the field holds none, and `report` and `explain` work on it as before.
 
 The *debt log* holds each lead, each item outside the change and each finding that the owner chose to keep, so that
 debt that no change fixes is not lost. The record tool adds an entry for each of them with the debt tool

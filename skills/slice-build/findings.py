@@ -15,9 +15,9 @@ before. Leads, items outside the change and answered records do not count.
 needs `--cites`: the rule, the requirement, the scenario, the CWE id or the answer that it breaks.
 A finding also needs a plain explanation, from `--plain <text>` or `--plain-file <path>` (the text
 of the file): what is wrong and why it matters, for a reader who has not seen the code. The record
-keeps it as the field `plain`. A record of another kind may hold one and needs none. The call is
-refused, with exit 2 and nothing written, for a finding with none, an empty one, one equal to its
-`--why`, both options at once, and a file that cannot be read (the line names the path). A record
+keeps it as the field `plain`. A lead and an outside item get one too, and only a finding needs one. The call is
+refused, with exit 2 and nothing written, for a finding with none, and on a record of any kind
+for an empty one, one equal to its `--why`, both options at once, and a file that cannot be read (the line names the path). A record
 from before this field holds no `plain`; `report` and `set` work on it as before.
 Each kind but `answered` needs `--where`, except a finding of the check `host_check` or `merge`,
 which needs none. A lead and an outside item need `--where` too, also under those two checks,

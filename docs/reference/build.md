@@ -230,8 +230,8 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
 | Goes in | The slice's tests commit and its task section. |
 | Who acts | The agent: a fresh code writer writes the code; the session runs the checks and the commit. |
 | Checks | The test-lock check; the *test list* of the slice, through the command runner; the CLI check of the ticks; the check command, which `commit` runs. |
-| Comes out | The slice's code commit, with every box of its task section ticked: the slice is closed. |
-| Stops for the owner | A writer hands back an owner decision; a task with no place in the report after one retry; a task that still does not read `done` after the CLI check. |
+| Comes out | The slice's code commit, with every box of its task section ticked: the slice is closed. Then a fresh drafter writes the summary file `slices/S<n>.md`, and the session sends the message of the finished slice. |
+| Stops for the owner | A writer hands back an owner decision; a task with no place in the report after one retry; a task that still does not read `done` after the CLI check; a summary that the send command refuses a second time. |
 
 1. **(e) Code writer.** A second fresh sub-agent replaces each stub and writes production code
    until the tests pass, doing every task of the section and nothing beyond. It may not edit, add,
@@ -318,10 +318,11 @@ one flowchart from left to right with one box `S<n>: <title>` for each slice of 
 done and the slice of the message marked as current. A change whose design holds no `## Slices` section sends the message
 with no diagram. The command is described in [The command `context-send`](README.md#the-command-context-send).
 
-The summary file is no commit of its own: the tests commit of the next slice carries it, and the docs commit or the commit of
-the build report carries the last one. A summary that the send command refuses goes to a fresh drafter once, with the
+The summary file is no commit of its own: the next commit of the build carries it, which is the tests commit of the next
+slice, or the one `Text-Only` commit when the next slice is a slice of text only (in a repo without specs, the one commit of
+the next slice). The docs commit carries the summary of the last slice, or the commit of the build report when no doc changed. A summary that the send command refuses goes to a fresh drafter once, with the
 lines of the refusal; after a second refusal the session puts the refusal to the owner as one question
-([`skills/slice-build/FAILURES.md`](../../skills/slice-build/FAILURES.md)). A slice of text only gets its summary after its one commit.
+([`skills/slice-build/FAILURES.md`](../../skills/slice-build/FAILURES.md)). A slice of text only gets its summary after its one commit, and that commit carries the summary of the slice before.
 
 > [!NOTE]
 > **Example:** The owner asks in words to build, loading `/idea-to-code:build`. The session sets

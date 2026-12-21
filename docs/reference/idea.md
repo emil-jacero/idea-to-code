@@ -667,7 +667,8 @@ Libraries.
 
 ### The Slices section
 
-The `## Slices` section of `design.md` holds one *slice block* per slice, headed
+The `## Slices` section of `design.md` opens with one line that says that the summary of each slice stands in
+`slices/S<n>.md` of the change folder after its build, and then holds one *slice block* per slice, headed
 `### S<n>: <name>`, with six fields:
 
 - `Delivers`: what the slice delivers, such as the scenarios it makes true.
