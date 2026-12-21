@@ -1,0 +1,25 @@
+metadata:
+  atespace: ts-proto
+  name: ts-actor
+workerSelector:
+  matchLabels:
+    workload: ts-proto
+containers:
+- name: main
+  image: localhost:5001/ts-actor@sha256:0c195af5d682b5c94fcaaf00606f8a2a024cbf0e7fc59d6aa5b86e547b98ec57
+  wakeupProbe:
+    httpGet:
+      path: /readyz
+      port: 80
+  volumeMounts:
+  - name: data
+    mountPath: /data
+resources:
+  limits:
+    cpuMillicores: 1000
+    memoryBytes: 1073741824
+snapshotConfig:
+  preferredFidelity: SNAPSHOT_FIDELITY_MEMORY
+volumes:
+- name: data
+  durableDir: {}

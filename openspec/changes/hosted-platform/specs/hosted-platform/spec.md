@@ -1,0 +1,166 @@
+## ADDED Requirements
+
+### Requirement: Start a run from the management UI
+When the owner submits a run's name, repo and idea, the management UI SHALL create a Substrate actor named `i2c-<name>` from the install's actor template, make a link offer on the hub Inbox, and send the new sandbox's start server one start request with the run's settings, the offer and the install's tokens.
+
+#### Scenario: A run started in the UI reaches the hub Inbox
+- **WHEN** the owner submits the start form with the name `demo`, a repo and an idea
+- **THEN** the UI creates the actor `i2c-demo` and sends one start request that holds the name, the repo, the idea and a link offer of the hub, and the run's thread appears in the hub Inbox
+
+### Requirement: The start server starts the run
+On a start request, the start server SHALL run its steps in order: set the hostname `i2c-<name>`, join the tailnet, open the sandbox's Inbox, redeem the hub's offer, clone the repo, and start one `claude --bg` session named after the run with the idea.
+
+#### Scenario: Each sandbox is named after its run
+- **WHEN** the start server takes a start request with the name `demo`
+- **THEN** it runs the steps hostname, tailnet, Inbox, link, clone and session in that order, and the sandbox's hostname, its tailnet host and its Inbox are named `i2c-demo`
+
+### Requirement: The start server takes one start request
+The start server SHALL listen on port 80, answer `GET /readyz` with 200, take `POST /start` once, and report its phase on `GET /status` as `waiting`, `starting`, `running` or `failed` with the failed step and its error. A start request that lacks a field SHALL be refused with 400 and the name of the field, and a second start request SHALL be refused with 409.
+
+#### Scenario: Before a start the server waits
+- **WHEN** the start server runs and has taken no start request
+- **THEN** `GET /readyz` answers 200 and `GET /status` reports `waiting`
+
+#### Scenario: After the last step the run is running
+- **WHEN** every step of an accepted start has succeeded
+- **THEN** `GET /status` reports `running`
+
+#### Scenario: A missing field is refused with its name
+- **WHEN** the start server takes a start request with no `repo`
+- **THEN** it answers 400 with the field name `repo` and starts nothing
+
+#### Scenario: A second start is refused
+- **WHEN** the start server takes a start request after one was accepted
+- **THEN** it answers 409 and starts nothing
+
+#### Scenario: A failed step shows in the status
+- **WHEN** a step of the start fails, such as the clone of the repo
+- **THEN** `GET /status` reports `failed` with the step `clone` and the tool's error, and the steps after it do not run
+
+### Requirement: Only the owner reaches the hub Inbox, the sandbox Inboxes and the sessions
+Every listener of the platform (the management UI, the hub Inbox, each sandbox's Inbox and each web terminal) SHALL bind loopback only and reach the owner's tailnet only through `tailscale serve`. The generated manifests SHALL hold no Service of type LoadBalancer or NodePort and no Ingress for the hub.
+
+#### Scenario: The UI and the Inboxes listen on loopback only
+- **WHEN** the hub and a sandbox have started
+- **THEN** the UI, the hub Inbox, the sandbox Inbox and the web terminal each bind `127.0.0.1`, and each is published by `tailscale serve`
+
+#### Scenario: The hub has no public Service
+- **WHEN** `install.py render` writes the manifests of an install
+- **THEN** no manifest holds a Service of type LoadBalancer or NodePort, or an Ingress
+
+### Requirement: Secrets reach a sandbox
+The tokens of an install (the Claude Code token, the GitHub token and the Tailscale auth key) SHALL reach a sandbox only in its start request, read by the UI from the install's Kubernetes Secrets. The UI and the start server SHALL log no token, the start server SHALL keep the tokens only in the environment of the processes it starts, and no generated file and no actor template SHALL hold a token. `install.py apply` SHALL read the secrets only from a secrets file outside any git checkout.
+
+#### Scenario: Tokens come from the Secrets and are never logged
+- **WHEN** the UI starts a run
+- **THEN** the start request holds the tokens of the install's Kubernetes Secrets, and no log line of the UI or of the start server holds a token
+
+#### Scenario: No generated file holds a secret
+- **WHEN** `install.py render` writes the files of an install whose secrets file holds known values
+- **THEN** no file it wrote holds any of those values
+
+#### Scenario: A secrets file inside a git checkout is refused
+- **WHEN** `install.py apply` is called with a secrets file inside a git checkout
+- **THEN** it exits 1, names the file, and applies nothing
+
+### Requirement: The install configuration of the platform
+An install SHALL be described by one config file in the form of `platform/config.example.yaml`. `install.py check` SHALL exit 0 on a valid config, and exit 1 on a config with an unknown or a missing key, with one line for each fault that names the key.
+
+#### Scenario: The example config passes the check
+- **WHEN** `install.py check --config platform/config.example.yaml` runs
+- **THEN** it exits 0
+
+#### Scenario: An unknown or a missing key fails with its name
+- **WHEN** `install.py check` runs on a config with the unknown key `regoin` and without the key `tailnet`
+- **THEN** it exits 1 and prints one line that names `regoin` and one that names `tailnet`
+
+### Requirement: The install command
+`install.py` SHALL take the subcommands `check`, `render`, `cluster` and `apply`. It SHALL exit 0 when the subcommand is done, 1 when the config or the secrets file is wrong, 2 on a wrong call, and 3 when an outside tool (hcloud, talosctl, helm or kubectl) fails, naming the tool and its last lines of output.
+
+#### Scenario: A wrong call
+- **WHEN** `install.py` runs with a subcommand that does not exist
+- **THEN** it exits 2 and prints its usage
+
+#### Scenario: An outside tool fails
+- **WHEN** `install.py apply` runs and helm exits with an error
+- **THEN** `install.py` exits 3 and names `helm` with the last lines of its output
+
+### Requirement: The cluster runs Talos on Hetzner Cloud
+`install.py cluster` SHALL create the servers of the install on Hetzner Cloud from a Talos image and bootstrap Talos with Kubernetes 1.36 or later, and `install.py render` SHALL write Talos machine configs that pass `talosctl validate --mode cloud`.
+
+#### Scenario: The machine configs validate for the cloud
+- **WHEN** `install.py render` writes the Talos machine configs of the example config
+- **THEN** each passes `talosctl validate --mode cloud`
+
+### Requirement: Snapshots go to Hetzner Object Storage
+The Substrate install SHALL keep its snapshots in the install's Hetzner Object Storage bucket, through Substrate's S3 backend with the install's endpoint and path-style addressing.
+
+#### Scenario: The Substrate values point at the bucket
+- **WHEN** `install.py render` writes the Substrate values of the example config
+- **THEN** they set the S3 backend, the config's endpoint and bucket, and path-style addressing, and hold no key
+
+### Requirement: The images pin their tools
+The sandbox image SHALL hold pinned versions of Claude Code, the idea-to-code plugin, Plannotator, OpenSpec, git, gh, Tailscale, ttyd and python3 with PyYAML, and the hub image the same pinned Plannotator and Tailscale. Each tool SHALL report its pinned version, and a session SHALL start in the sandbox image with no prompt or dialog.
+
+#### Scenario: The sandbox image reports the pinned versions
+- **WHEN** the image test runs `plannotator --version` and `claude --version` in the built sandbox image
+- **THEN** each prints the version that the image pins
+
+#### Scenario: A session starts with no prompt
+- **WHEN** the image test starts `claude --bg` in the built image with a fake token
+- **THEN** the session starts with no trust, onboarding or terms dialog, and the plugin's skills are loaded
+
+### Requirement: A web terminal for each run
+Each sandbox SHALL serve a web terminal (ttyd) on `claude agents` in the run's folder, bound to loopback and published by `tailscale serve`. The management UI SHALL list each sandbox of the install with its state, a link to its thread in the hub Inbox and a link to its terminal.
+
+#### Scenario: The terminal opens the run's sessions
+- **WHEN** a run has started
+- **THEN** the start server runs ttyd on loopback with `claude agents` in the run's folder, and publishes it with `tailscale serve`
+
+#### Scenario: The UI lists each sandbox with its links
+- **WHEN** the owner opens the UI with two sandboxes in the install
+- **THEN** the page lists both, each with its state, its thread link and its terminal link
+
+### Requirement: Model and effort of a run
+The start form SHALL take a model and an effort for the run, and the start server SHALL start the session with them.
+
+#### Scenario: The start form sets the model and effort
+- **WHEN** the owner starts a run with the model `opus` and the effort `high`
+- **THEN** the start request holds them, and the session starts with `--model opus --effort high`
+
+### Requirement: Run state survives suspend, resume and the end of a sandbox
+The management UI SHALL delete a sandbox only when the owner confirms the delete by typing its run name, and SHALL delete no sandbox by itself.
+
+#### Scenario: A delete without the typed name is refused
+- **WHEN** the owner sends a delete of `demo` with no confirmation or another name
+- **THEN** the UI answers 400 and the actor stays
+
+#### Scenario: A delete with the typed name removes the sandbox
+- **WHEN** the owner sends a delete of `demo` with the typed name `demo`
+- **THEN** the UI deletes the actor `i2c-demo` and its row is gone from the list
+
+### Requirement: A failed start leaves a clear state
+The UI SHALL refuse a run name that a sandbox of the install already holds before it creates anything, SHALL leave nothing behind when Substrate refuses the actor, and SHALL show a sandbox whose start failed as `failed` with the step and its error, with a delete button.
+
+#### Scenario: A taken name is refused
+- **WHEN** the owner starts a run with the name of an existing sandbox
+- **THEN** the form shows that the name is taken, and no actor is created
+
+#### Scenario: A refusal of Substrate leaves nothing behind
+- **WHEN** Substrate refuses to create the actor
+- **THEN** the form shows Substrate's error, no link offer stays open on the hub, and no actor exists
+
+#### Scenario: A failed start shows its step
+- **WHEN** the start server of a new sandbox reports `failed` at the step `tailnet`
+- **THEN** the UI lists the sandbox as `failed` with the step `tailnet` and its error, and a delete button
+
+### Requirement: The images are published with each release
+The release workflow SHALL build the sandbox image and the hub image and push them to GitHub's container registry under `emil-jacero`, tagged with the version of the release and pinned by digest in the install's rendered files. A pull request SHALL build both images without pushing.
+
+#### Scenario: A pull request builds both images
+- **WHEN** CI runs on a pull request
+- **THEN** both images are built and none is pushed
+
+#### Scenario: A release pushes both images
+- **WHEN** the release workflow makes the release 0.18.0
+- **THEN** `idea-to-code-sandbox:0.18.0` and `idea-to-code-hub:0.18.0` are pushed to GitHub's container registry

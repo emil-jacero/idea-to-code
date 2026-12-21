@@ -1,0 +1,36 @@
+# ADR-007: Sandbox snapshots are kept in Hetzner Object Storage
+
+Status: Accepted
+Date: 2026-12-21
+
+In the context of Substrate suspending and resuming the sandboxes of an install on Hetzner, facing snapshots that hold a run's unpushed work and its decisions, we decided for Hetzner Object Storage and neglected an S3 store inside the cluster, to achieve snapshots that outlive a rebuilt cluster with no stateful service of our own, accepting an outside service with its own keys and a store whose behaviour the project does not control.
+
+## Context and Problem Statement
+
+When Substrate suspends a sandbox it saves the sandbox's memory and files as a snapshot. Substrate stores snapshots only in Google Cloud Storage or an S3-compatible store; it has no disk or volume option. A lost snapshot loses a run's unpushed work. Where are the snapshots of an install kept?
+
+## Decision Drivers
+
+* Durability: snapshots survive a rebuilt or lost cluster.
+* Operability: no stateful service to run and back up inside the cluster.
+* Compatibility with the S3 calls that Substrate makes.
+
+## Considered Options
+
+* Hetzner Object Storage
+* An S3 store inside the cluster (RustFS or MinIO on a Hetzner volume)
+
+## Decision Outcome
+
+Chosen option: "Hetzner Object Storage", because it is managed outside the cluster in the same provider and region, so snapshots survive a rebuilt cluster. A store inside the cluster needs no outside keys, but its snapshots live and die with its volume and the cluster, and it is one more stateful service to run.
+
+### Consequences
+
+* Good, because a rebuilt cluster can resume the runs it held.
+* Good, because no stateful store runs in the cluster.
+* Bad, because the install needs Object Storage keys from the owner, set as Kubernetes Secrets.
+* Bad, because the store is outside the project's control: a runnable check found every call Substrate needs supported, but new keys got scattered refusals (403) for the first minutes and worked fully hours later, so a fresh install should wait before its first snapshot.
+
+### Confirmation
+
+The validation of the generated files shows Substrate configured with `ATE_STORAGE_BACKEND=s3`, the Hetzner endpoint and path-style addressing; the runnable check of the change's evidence proves the S3 calls Substrate makes.
