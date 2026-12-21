@@ -1,0 +1,11 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["assumption", "contract"],
+    "reason": "Several choices are the agent's own (the platform/ folder, the link direction, the UI reading the plannotator command line, the trimmed evidence), and the change adds public contracts: the install config, the install command and the published images.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-21T16:48:35Z"
+  }
+}
