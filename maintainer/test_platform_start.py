@@ -903,5 +903,101 @@ class TestSecondStart(ServerCase):
         self.assertEqual((counts, other), ([1, 1, 1], []))
 
 
+
+# The model and the effort of a run (slice S4): the session starts with them.
+
+def session_options(argv):
+    """The arguments of a `claude --bg` call before a `--`: its options, never its prompt."""
+    return argv[:argv.index("--")] if "--" in argv else argv
+
+
+def has_flag(argv, flag):
+    return any(arg == flag or arg.startswith(flag + "=") for arg in argv)
+
+
+class TestSessionGetsTheModelAndEffort(StartedRunCase):
+    """The start request of `demo` holds the model `opus` and the effort `high`."""
+
+    def session(self):
+        sessions = [c for c in self.server.calls() if is_session(c)]
+        self.assertEqual(len(sessions), 1, [c["argv"] for c in sessions])
+        return sessions[0]["argv"]
+
+    def test_session_starts_with_the_model(self):
+        """Scenario: The start form sets the model and effort
+        Fails when: a start request with the model `opus` starts a session without
+        `--model opus` among its options (no flag, another value, or the flag after `--`, where
+        it would be part of the prompt).
+        """
+        argv = self.session()
+        self.assertEqual(flag_value(session_options(argv), "--model"), "opus", argv)
+
+    def test_session_starts_with_the_effort(self):
+        """Scenario: The start form sets the model and effort
+        Fails when: a start request with the effort `high` starts a session without
+        `--effort high` among its options (no flag, another value, or the flag after `--`).
+        """
+        argv = self.session()
+        self.assertEqual(flag_value(session_options(argv), "--effort"), "high", argv)
+
+    def test_session_keeps_the_idea_as_its_prompt(self):
+        """Scenario: The start form sets the model and effort
+        Fails when: with the model and the effort added, the idea is no longer an argument of
+        the session, or the model or the effort takes its place.
+        """
+        argv = self.session()
+        self.assertIn("Add a page that says hello", argv)
+
+
+class SessionOfOneStartCase(ServerCase):
+    """One start server per test that takes one start request and ends its start."""
+
+    def session_of(self, body):
+        server = self.new_server()
+        code, text = server.request("POST", "/start", body)
+        self.assertEqual(code, 202, text)
+        status = server.wait_phase_after_start(self)
+        self.assertEqual(status.get("phase"), "running", status)
+        sessions = [c for c in server.calls() if is_session(c)]
+        self.assertEqual(len(sessions), 1, [c["argv"] for c in sessions])
+        return sessions[0]["argv"]
+
+
+class TestSessionGetsTheChosenModelAndEffort(SessionOfOneStartCase):
+    def test_session_starts_with_another_model_and_effort(self):
+        """Scenario: The start form sets the model and effort
+        Fails when: the session gets a fixed model or effort, not the ones of the start
+        request (here `sonnet` and `low`).
+        """
+        body = dict(start_request(), model="sonnet", effort="low")
+        options = session_options(self.session_of(body))
+        self.assertEqual((flag_value(options, "--model"), flag_value(options, "--effort")),
+                         ("sonnet", "low"), options)
+
+
+class TestNoModelOrEffort(SessionOfOneStartCase):
+    """Assumption (the spec is silent): a start request whose model and effort are absent or
+    empty is accepted, and its session gets no `--model` and no `--effort`, so Claude Code
+    uses its own defaults."""
+
+    def test_absent_model_and_effort_pass_no_flag(self):
+        """Scenario: The start form sets the model and effort
+        Fails when: a start request with no `model` and no `effort` is refused, or its session
+        gets a `--model` or an `--effort` that the request did not hold.
+        """
+        argv = self.session_of(start_request(drop=("model", "effort")))
+        self.assertEqual((has_flag(argv, "--model"), has_flag(argv, "--effort")),
+                         (False, False), argv)
+
+    def test_empty_model_and_effort_pass_no_flag(self):
+        """Scenario: The start form sets the model and effort
+        Fails when: a start request with an empty `model` and an empty `effort` is refused, or
+        its session gets a `--model` or an `--effort` (an empty value included).
+        """
+        argv = self.session_of(dict(start_request(), model="", effort=""))
+        self.assertEqual((has_flag(argv, "--model"), has_flag(argv, "--effort")),
+                         (False, False), argv)
+
+
 if __name__ == "__main__":
     unittest.main()
