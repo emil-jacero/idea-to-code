@@ -66,6 +66,7 @@ type fakeControl struct {
 	mu      sync.Mutex
 	actors  map[string]*ateapi.Actor
 	creates []*ateapi.CreateActorRequest
+	deletes []*ateapi.DeleteActorRequest // every DeleteActor call, refused ones included
 }
 
 func (f *fakeControl) CreateActor(_ context.Context, req *ateapi.CreateActorRequest) (*ateapi.Actor, error) {
@@ -109,12 +110,20 @@ func (f *fakeControl) ListActors(_ context.Context, _ *ateapi.ListActorsRequest)
 func (f *fakeControl) DeleteActor(_ context.Context, req *ateapi.DeleteActorRequest) (*ateapi.Actor, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.deletes = append(f.deletes, proto.Clone(req).(*ateapi.DeleteActorRequest))
 	actor, ok := f.actors[req.GetActor().GetName()]
 	if !ok {
 		return nil, status.Errorf(codes.NotFound, "actor %q not found", req.GetActor().GetName())
 	}
 	delete(f.actors, req.GetActor().GetName())
 	return actor, nil
+}
+
+// deleted returns every DeleteActor call the fake has taken.
+func (f *fakeControl) deleted() []*ateapi.DeleteActorRequest {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]*ateapi.DeleteActorRequest(nil), f.deletes...)
 }
 
 func (f *fakeControl) created() []*ateapi.CreateActorRequest {
