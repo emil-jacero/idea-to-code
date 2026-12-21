@@ -4328,7 +4328,7 @@ class PartsFoldTest(CutRunBase):
 # writing-for-owner S7 tests (appended): the cards that the command withdraws. The seam is The send command of
 # the seam map: the command line of `context-send`, run on a temporary run folder, with the stand-in program for
 # Plannotator. Expected values come from the delta spec context-send of the change (The command withdraws the card
-# of a question that was settled outside the Inbox; A refused withdrawal never stops a message; A question that
+# of a question that was settled outside the Inbox; A refused withdrawal is not tried again; A question that
 # replaces an open question names its card) and from the block The send command of its interface sheet, the part
 # of the withdrawn cards. The form of a refusal (`<code>: <message>` on standard error, exit 1) comes from
 # evidence/01-plannotator-supersedes/help.md; the words of each refusal are made up.

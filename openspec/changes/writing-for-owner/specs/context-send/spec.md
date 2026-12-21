@@ -102,12 +102,12 @@ Every message that the command sends SHALL name, in its list `supersedes`, the c
 - **WHEN** a question of the run holds a `status` `sent` and an `answer` that `context-inbox read` wrote from the card, and the session sends a message
 - **THEN** the message holds no list `supersedes`, and the log holds no `status` `withdrawn`
 
-### Requirement: A refused withdrawal never stops a message
-When Plannotator refuses a message for its list `supersedes`, with the code `invalid_supersedes`, the command SHALL send the message again with no list, SHALL say so in one line on standard error, and SHALL write for each card of the list a `status` `withdrawn` whose `ref` says that the withdrawal was refused, so that no later send names the card again.
+### Requirement: A refused withdrawal is not tried again
+When Plannotator refuses the list `supersedes` of a message with the code `invalid_supersedes` and takes the message with no list, as the requirement Refused supersedes refs never stop a message says, the command SHALL write for each card that it added to the list itself a `status` `withdrawn` whose `ref` says that the withdrawal was refused, so that no later send names the card again.
 
 #### Scenario: Plannotator refuses the list of withdrawn cards
-- **WHEN** Plannotator refuses a message that names a card in `supersedes` with the code `invalid_supersedes`
-- **THEN** the command sends the message again with no list, the exit code is 0, one line on standard error says that the withdrawal was refused, and the log holds one `status` `withdrawn` for the question whose `ref` says that it was refused
+- **WHEN** Plannotator refuses a message that names a card in `supersedes`, which the command added for a question settled outside the Inbox, with the code `invalid_supersedes`
+- **THEN** the command sends the message again with no list, the exit code is 0, one line on standard error names the card as not withdrawn, and the log holds one `status` `withdrawn` for the question whose `ref` says that it was refused
 - **AND** a later send names that card no more
 
 ### Requirement: A question that replaces an open question names its card
