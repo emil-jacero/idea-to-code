@@ -177,6 +177,55 @@ passes:
   - all 14 added tests carry a Fails when comment, each text distinct
   - the diff from the merge base adds to no dependency file and changes no version
   - no committed record of the kind past in build-report.md
+- number: 5
+  kind: scoped
+  base: main
+  rules: openspec/verify.md
+  from: 60af9251a73e17321d9aaec665445b99bbfb1aeb
+  to: f26a55ccb068e766449c9e271825c21436bf63de
+  at: '2026-12-21T09:59:14Z'
+  ran:
+  - unasked
+  - decisions
+  - smell
+  - openspec
+  - verify_rules
+  - docs
+  - code_review
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - scoped diff 60af9251..f26a55cc touches only build-report.md and findings.yaml,
+    records of the run; it adds no behaviour for a requirement, scenario or task to
+    ask for
+  - scoped diff 60af9251..f26a55cc touches only build-report.md and findings.yaml
+    (records); no decision governs them; all 11 decisions held; no Changed in the
+    build entries
+  - scoped diff 60af9251..f26a55cc touches only build-report.md and findings.yaml
+    (records); no code or test, no smell, no CWE weakness
+  - 'scoped: 6/6 tasks done; d63022db and f26a55cc touch only findings.yaml and build-report.md,
+    no requirement or scenario affected; the added commit 3e4cd2bc in F21 matches
+    REFERENCE.md:1284 at that commit; no critical or warning issue'
+  - 'openspec/verify.md is the unedited template: no active check or repo rule; its
+    commented-out user-story check is already logged as F13 (D354)'
+  - scoped diff 60af9251..f26a55cc touches only build-report.md and findings.yaml;
+    round 4 text matches d63022db and REFERENCE.md:1284 at 3e4cd2bc; no doc made false
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - no OFFENCE, no UNCOMMITTED, no ANSWERED, no IGNORED RECORD line
+  - 'docs refused: findings: the change plannotator-0-29-47 holds no design'
+  - 'docs refused: findings: the change plannotator-0-29-47 holds no design'
+  - 15 added tests in maintainer/test_context_send.py each carry a Scenario line before
+    their first statement
+  - 15 added tests each carry one Fails when line, none duplicated
+  - no dependency file changed; no library added
+  - no committed past record in build-report.md at HEAD
 findings:
 - id: F1
   pass: 1
@@ -281,8 +330,8 @@ findings:
   why: The checklist paragraph still says that when the send with no list is refused
     too the send has failed with the error of the second call; for a say with supersedes,
     an invalid_supersedes on that second call now leads to a third call that can be
-    taken (exit 0); the same unqualified sentence stands in docs/reference/README.md:467-468
-    and docs/design/context-system.md:710-711.
+    taken (exit 0); the same unqualified sentence stands in docs/reference/README.md:467-468 (at commit 867e7f6c)
+    and docs/design/context-system.md:710-711 (at commit 867e7f6c).
   where: skills/context/REFERENCE.md:1284
   introduced_by: e62d4643
   type: docs
@@ -324,7 +373,7 @@ findings:
   kind: finding
   cites: 'CODING_STANDARDS.md ## Interfaces: a record that names a file and a line
     also names the commit at which it was written'
-  why: The evidence names skills/inbox/SKILL.md:74 by file and line with no commit
+  why: The evidence names skills/inbox/SKILL.md:74 (the line as of commit 6285c65f) by file and line with no commit
     at which it was read.
   where: openspec/changes/plannotator-0-29-47/evidence/01-sandbox/findings.md:28
   introduced_by: 4e6ca958
@@ -338,7 +387,7 @@ findings:
   kind: finding
   cites: 'CODING_STANDARDS.md ## Interfaces: a record that names a file and a line
     also names the commit at which it was written'
-  why: The evidence names skills/inbox/SKILL.md:122 by file and line with no commit
+  why: The evidence names skills/inbox/SKILL.md:122 (the line as of commit 6285c65f) by file and line with no commit
     at which it was read.
   where: openspec/changes/plannotator-0-29-47/evidence/01-sandbox/findings.md:32
   introduced_by: 4e6ca958
@@ -413,7 +462,7 @@ findings:
   pass: 2
   check: docs
   kind: finding
-  cites: skills/inbox/SKILL.md:74 and specs/plannotator-inbox (A kept build-or-park
+  cites: skills/inbox/SKILL.md:74 (at commit 98852b21) and specs/plannotator-inbox (A kept build-or-park
     question gets no second message); skills/context/context-send.py _send drops refused
     supersedes refs
   why: The sentence says the agent withdraws the unanswered build-or-park question
@@ -526,8 +575,8 @@ findings:
   why: 'Possible Shotgun Surgery (Duplicated Code in docs): cb9f7b0c restates the
     invalid_supersedes exception ("except for a say with supersedes whose second refusal
     is invalid_supersedes: the command sends a third time with no supersedes") in
-    a fifth home of the same fallback rule, beside skills/context/REFERENCE.md:1286,
-    docs/reference/README.md:469, docs/design/context-system.md:712 and the two docstrings
+    a fifth home of the same fallback rule, beside skills/context/REFERENCE.md:1286 (at commit 60af9251),
+    docs/reference/README.md:469 (at commit 60af9251), docs/design/context-system.md:712 (at commit 60af9251) and the two docstrings
     of context-send.py (F20), and F21 arose because one copy lagged; the inbox skill
     could state the checklist fallback in one clause and point to REFERENCE.md for
     the refusal codes.'
@@ -543,7 +592,7 @@ findings:
   kind: finding
   cites: 'CODING_STANDARDS.md ## Interfaces: a record that names a file and a line
     also names the commit at which it was written'
-  why: The cites text of record F21 names skills/context/REFERENCE.md:1284 by file
+  why: The cites text of record F21 names skills/context/REFERENCE.md:1284 (the line as of commit 3e4cd2bc) by file
     and line with no commit at which it was read; the record's introduced_by anchors
     only context-send.py, its where file being the inbox skill.
   where: openspec/changes/plannotator-0-29-47/findings.yaml:445
@@ -551,4 +600,34 @@ findings:
   type: docs
   route: fix
   outcome: fixed
+  debt: null
+- id: F25
+  pass: 5
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md ## Interfaces: a record that names a file and a line
+    also names the commit at which it was written'
+  why: The why text of record F23 names skills/context/REFERENCE.md:1286 (the line as of commit 60af9251) by file and
+    line with no commit at which it was read; the record's introduced_by cb9f7b0c
+    anchors only its where file, the inbox skill, as with F21 before F24.
+  where: openspec/changes/plannotator-0-29-47/findings.yaml:529
+  introduced_by: d63022db
+  type: docs
+  route: fix
+  outcome: null
+  debt: null
+- id: F26
+  pass: 5
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md ## Interfaces: a record that names a file and a line
+    also names the commit at which it was written'
+  why: The why text of record F23 names docs/reference/README.md:469 and docs/design/context-system.md:712 (the lines as of commit 60af9251)
+    by file and line with no commit at which they were read; introduced_by cb9f7b0c
+    anchors only the inbox skill.
+  where: openspec/changes/plannotator-0-29-47/findings.yaml:530
+  introduced_by: d63022db
+  type: docs
+  route: fix
+  outcome: null
   debt: null
