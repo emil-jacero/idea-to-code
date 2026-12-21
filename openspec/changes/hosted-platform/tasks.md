@@ -16,8 +16,8 @@
 
 ## 3. Web terminal for each run
 
-- [ ] 3.1 Add tests for the scenarios The terminal opens the run's sessions and The UI lists each sandbox with its links
-- [ ] 3.2 Add ttyd to the sandbox image, the step terminal to the start server, and the thread and terminal links to the UI's list
+- [x] 3.1 Add tests for the scenarios The terminal opens the run's sessions and The UI lists each sandbox with its links
+- [x] 3.2 Add ttyd to the sandbox image, the step terminal to the start server, and the thread and terminal links to the UI's list
 
 ## 4. Model and effort of a run
 

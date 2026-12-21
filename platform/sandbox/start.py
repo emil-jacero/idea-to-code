@@ -4,7 +4,7 @@
 Usage: python3 start.py [--port PORT]
 
 The management UI sends one start request through Substrate's router. The server then runs the
-steps of a run in order: hostname, tailnet, inbox, link, clone and session. Before that request
+steps of a run in order: hostname, tailnet, inbox, link, clone, terminal and session. Before that request
 it runs no tool, so the golden snapshot of the sandbox holds no started step and no two
 sandboxes share a node key.
 
@@ -32,6 +32,8 @@ RUN_NAME = re.compile(r"^[a-z0-9]([-a-z0-9]{0,52}[a-z0-9])?$")
 
 MAX_BODY = 1 << 20
 INBOX_PORT = "3939"
+# ttyd's own port: the web terminal listens on loopback only, `tailscale serve` publishes it.
+TERMINAL_PORT = "7681"
 # tailscaled's outbound proxy: userspace mode gives ordinary processes no route to the tailnet.
 PROXY_ADDRESS = "localhost:1055"
 STEP_TIMEOUT = 120
@@ -206,11 +208,30 @@ class Steps:
         self.run(["git", "clone", "--", self.request["repo"], self.workdir],
                  env=self.git_env(), cwd=root)
 
-    def session(self):
+    def claude_env(self):
+        """The environment of the processes that run Claude Code: the Claude token and the
+        Inbox settings, on top of the git environment."""
         env = self.git_env()
         env.update(CLAUDE_CODE_OAUTH_TOKEN=self.request["claude_token"],
                    PLANNOTATOR_DATA_DIR=os.path.join(self.data, "plannotator"),
                    PLANNOTATOR_INBOX_PORT=INBOX_PORT)
+        return env
+
+    def terminal(self):
+        """The web terminal: ttyd on loopback runs `claude agents` in the run's folder, and
+        `tailscale serve` publishes it on the tailnet at the root of HTTPS port 443. The serve
+        call uses the background form, so it does not block the start."""
+        with open(os.path.join(self.data, "ttyd.log"), "ab") as out:
+            subprocess.Popen(
+                ["ttyd", "--interface", "127.0.0.1", "--port", TERMINAL_PORT, "--writable",
+                 "--cwd", self.workdir, "claude", "agents"],
+                env=self.claude_env(), cwd=self.workdir, stdin=subprocess.DEVNULL, stdout=out,
+                stderr=out, start_new_session=True)
+        self.run(["tailscale", "--socket=" + self.socket, "serve", "--bg",
+                  "http://127.0.0.1:" + TERMINAL_PORT], env=without_proxy(os.environ))
+
+    def session(self):
+        env = self.claude_env()
         idea = self.request["idea"]
         argv = ["claude", "--bg", "--name", self.name]
         argv += ["--", idea] if idea.startswith("-") else [idea]
@@ -218,7 +239,8 @@ class Steps:
 
     def all(self):
         return (("hostname", self.hostname), ("tailnet", self.tailnet), ("inbox", self.inbox),
-                ("link", self.link), ("clone", self.clone), ("session", self.session))
+                ("link", self.link), ("clone", self.clone), ("terminal", self.terminal),
+                ("session", self.session))
 
 
 def start_run(run, request):

@@ -126,8 +126,10 @@ func Listen(port int) (net.Listener, error) {
 }
 
 type sandbox struct {
-	Name  string
-	State string
+	Name     string
+	State    string
+	Terminal string // https://i2c-<name>.<Tailnet>/, empty when the config holds no tailnet
+	Thread   string // <InboxURL>#thread=<id>, empty when the run has no thread yet
 }
 
 type pageData struct {
@@ -163,6 +165,7 @@ func (s *server) sandboxes(ctx context.Context) ([]sandbox, error) {
 	if err != nil {
 		return nil, err
 	}
+	threads := s.threadIDs(ctx)
 	var out []sandbox
 	for _, actor := range resp.GetActors() {
 		name, ok := strings.CutPrefix(actor.GetMetadata().GetName(), sandboxPrefix)
@@ -170,10 +173,59 @@ func (s *server) sandboxes(ctx context.Context) ([]sandbox, error) {
 			continue
 		}
 		state := strings.ToLower(strings.TrimPrefix(actor.GetStatus().GetState().String(), "ACTOR_STATE_"))
-		out = append(out, sandbox{Name: name, State: state})
+		box := sandbox{Name: name, State: state}
+		if s.cfg.Tailnet != "" {
+			box.Terminal = "https://" + sandboxPrefix + name + "." + s.cfg.Tailnet + "/"
+		}
+		if id := threads[sandboxPrefix+name]; id != "" && s.cfg.InboxURL != "" {
+			box.Thread = s.cfg.InboxURL + "#thread=" + id
+		}
+		out = append(out, box)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out, nil
+}
+
+// threadIDs maps the name of each computer of the hub Inbox to the id of its thread: the one
+// that was active last when a run has several. A failure of the Inbox leaves the threads out,
+// and the page still lists the sandboxes.
+func (s *server) threadIDs(ctx context.Context) map[string]string {
+	ids := map[string]string{}
+	if s.cfg.InboxURL == "" {
+		return ids
+	}
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	// --all reads every page: the list holds 20 threads by default, so a busy hub would
+	// hide the thread of a run.
+	var stdout bytes.Buffer
+	cmd := exec.CommandContext(ctx, s.cfg.Plannotator, "inbox", "threads", "list", "--json", "--all")
+	cmd.Stdout = &stdout
+	if err := cmd.Run(); err != nil {
+		slog.Error("list the threads of the hub Inbox", "error", err.Error())
+		return ids
+	}
+	var list struct {
+		Threads []struct {
+			ID           string `json:"id"`
+			Computer     string `json:"computer"`
+			LastActivity string `json:"last_activity"`
+		} `json:"threads"`
+	}
+	if err := json.Unmarshal(stdout.Bytes(), &list); err != nil {
+		slog.Error("read the threads of the hub Inbox", "error", err.Error())
+		return ids
+	}
+	last := map[string]string{}
+	for _, th := range list.Threads {
+		if th.Computer == "" || th.ID == "" {
+			continue
+		}
+		if _, seen := ids[th.Computer]; !seen || th.LastActivity > last[th.Computer] {
+			ids[th.Computer], last[th.Computer] = th.ID, th.LastActivity
+		}
+	}
+	return ids
 }
 
 func (s *server) handleIndex(w http.ResponseWriter, r *http.Request) {
@@ -345,9 +397,9 @@ const pageHTML = `<!doctype html>
 <h1>Runs</h1>
 {{if .Error}}<p role="alert">{{.Error}}</p>{{end}}
 <table>
-<tr><th>Run</th><th>State</th></tr>
-{{range .Sandboxes}}<tr><td>{{.Name}}</td><td>{{.State}}</td></tr>
-{{else}}<tr><td colspan="2">No sandboxes yet.</td></tr>
+<tr><th>Run</th><th>State</th><th>Thread</th><th>Terminal</th></tr>
+{{range .Sandboxes}}<tr><td>{{.Name}}</td><td>{{.State}}</td><td>{{if .Thread}}<a href="{{.Thread}}">Thread</a>{{end}}</td><td>{{if .Terminal}}<a href="{{.Terminal}}">Terminal</a>{{end}}</td></tr>
+{{else}}<tr><td colspan="4">No sandboxes yet.</td></tr>
 {{end}}</table>
 <h2>Start a run</h2>
 <form method="post" action="/runs">

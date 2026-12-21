@@ -1,5 +1,6 @@
 # The sandbox image of the hosted platform: one run's Claude Code session, its own Plannotator
-# Inbox and the start server. Build it with the folder platform/sandbox as the context:
+# Inbox, the web terminal (ttyd) and the start server. Build it with the folder platform/sandbox
+# as the context:
 #   docker build -t idea-to-code-sandbox -f platform/sandbox/Dockerfile platform/sandbox
 #
 # Each tool is pinned by version. The presets of settings.json and claude.json are those of
@@ -12,6 +13,7 @@ ARG PLANNOTATOR_VERSION=0.29.49
 ARG OPENSPEC_VERSION=2.4.2
 ARG TAILSCALE_VERSION=1.106.6
 ARG GH_VERSION=2.108.0
+ARG TTYD_VERSION=1.7.7
 ARG PLUGIN_VERSION=0.17.0
 
 # python3-yaml: the plugin's Stop hook imports yaml (evidence 14).
@@ -34,6 +36,12 @@ RUN curl -fsSL "https://pkgs.tailscale.com/stable/tailscale_${TAILSCALE_VERSION}
 RUN curl -fsSL "https://github.com/cli/cli/releases/download/v${GH_VERSION}/gh_${GH_VERSION}_linux_amd64.tar.gz" | tar xz -C /tmp \
     && cp "/tmp/gh_${GH_VERSION}_linux_amd64/bin/gh" /usr/local/bin/gh \
     && rm -rf /tmp/gh_*
+
+# ttyd, the web terminal of the run: a static binary, checked against the release's SHA256SUMS.
+RUN curl -fsSL -o /usr/local/bin/ttyd "https://github.com/tsl0922/ttyd/releases/download/${TTYD_VERSION}/ttyd.x86_64" \
+    && curl -fsSL "https://github.com/tsl0922/ttyd/releases/download/${TTYD_VERSION}/SHA256SUMS" \
+        | grep ' ttyd.x86_64$' | awk '{print $1 "  /usr/local/bin/ttyd"}' | sha256sum -c - \
+    && chmod 0755 /usr/local/bin/ttyd
 
 # The sandbox runs as a non-root user. Setting the hostname needs a privilege that the user lacks,
 # so `hostname` goes through sudo, which the sudoers rule limits to setting an `i2c-` name.

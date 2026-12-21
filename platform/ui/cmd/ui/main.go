@@ -68,6 +68,8 @@ func run() error {
 	egress := flag.String("egress-policy", env("UI_EGRESS_POLICY", ""), "the JSON file of the egress policy of each sandbox")
 	plannotator := flag.String("plannotator", env("UI_PLANNOTATOR", "plannotator"), "the plannotator command of the hub Inbox")
 	secrets := flag.String("secrets-dir", env("UI_SECRETS_DIR", "/run/secrets/i2c"), "the folder of the install's Kubernetes Secrets")
+	tailnet := flag.String("tailnet", env("UI_TAILNET", ""), "the DNS name of the owner's tailnet, such as example.ts.net")
+	inboxURL := flag.String("inbox-url", env("UI_INBOX_URL", ""), "the address of the hub Inbox on the tailnet")
 	listen := flag.Int("port", port, "the loopback port of the UI")
 	flag.Parse()
 
@@ -104,6 +106,8 @@ func run() error {
 		RouterClient: routerClient,
 		Plannotator:  *plannotator,
 		SecretsDir:   *secrets,
+		Tailnet:      *tailnet,
+		InboxURL:     *inboxURL,
 
 		EgressPolicyFile: *egress,
 	})
