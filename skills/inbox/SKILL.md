@@ -7,6 +7,8 @@ description: "How a run of the flow reaches the owner through Plannotator: the s
 
 The one home of the rules on Plannotator. Every other skill points here where it asks, gates or reports. Plannotator's own guide, `plannotator inbox --help`, holds every form that this skill does not repeat.
 
+Load the `idea-to-code:writing-for-owner` skill before the first message of a run: it holds how a message is worded, which is its reader, its level, its length and the background of a question. This skill says where each message goes and which command sends it, and holds no rule on wording.
+
 ## The switch
 
 - `global.plannotator` in `i2c.yaml` at the root of the repo is `on` or `off`.
@@ -28,6 +30,7 @@ The one home of the rules on Plannotator. Every other skill points here where it
 - With the switch `on`, every question, gate and report of a run goes only to the thread of the run, also when the owner types in the chat.
 - The chat gets one line for each message that went to the thread: what went there, and the link of the thread, with no copy of the message.
 - Words that the owner types in the chat are answered in the chat, with no message to the thread for that answer. The next question of the run goes to the thread, and the chat line says so.
+- The send command withdraws the card of a question that was answered in the chat or dropped, and the card of a question that a new question replaces (with a `Replaces:` line in its block), so the session sends no message for it. A message that the session writes with `context-send say` needs no `--supersedes` for these cards.
 - A worker session is exempt from the two rules above: it answers the owner in its thread.
 - With the switch `off`, the session asks in the chat, with lettered options in the form of the `idea-to-code:grilling` skill.
 - With the switch `off`, the session sends no Inbox message and calls no Inbox tool.
@@ -43,12 +46,13 @@ The one home of the rules on Plannotator. Every other skill points here where it
 - Before you act on a reply, run `context-inbox read --run <run folder>`: it copies the linked threads into the log, writes each answer of the owner as an `answer` and each sent card that holds no `status` `sent` yet as a `status` `sent`. With the hooks on it has already run, and it finds nothing new.
 - All questions of a round that can be asked now go in one Inbox message, one block each, and a question that waits on running work goes in a later message.
 - Each choice has a plain label with no letter in it.
-- A block opens with a background of one to three sentences in plain English for a reader who has seen nothing.
+- A block opens with a background, as the `idea-to-code:writing-for-owner` skill says.
+- A question holds the answers of the four tests `new`, `shape`, `weight` and `fork`, each `yes` or `no`, as `tests` of an item of `context-send ask` (`--test <key>=<yes|no>` of `context-record add question`). A `yes` for `new` needs the part of a question `topic` (`--topic`); a question with a yes goes out as a section above its block, with the heading of its first line and one part of a question for each yes (`topic`, `shows_file`, `cost`, `leads` on each choice); the questions with four answers of no stand together after the sections under `Quick questions`; the command writes both.
 - Under each choice stands a `Pros:` line and a `Cons:` line.
 - After the choices stand a `Recommended: <label>` line and a `Why:` line.
 - A `Stakes:` line follows, with one `Stopped:` line and one `Holds up:` line.
 - No label holds "(recommended)", and the recommended choice keeps its place in the natural order of the choices.
-- A question of several picks in a run is one `:::question-multi` block, the block that `context-send ask` sends for a question of the kind `multi`: the question, a background, each box as a plain label with its detail, a last box `None of these`, one `Recommended:` line that names each recommended label, a `Why:` line and a `Stakes:` line. It holds no `Pros:` or `Cons:` line and no mark of the recommendation in a label. Send the block as the command wrote it; the cards print gives the same block.
+- A question of several picks in a run is one `:::question-multi` block, the block that `context-send ask` sends for a question of the kind `multi`: the question, a background, each box as a plain label with its detail, a last box `None of these`, one `Recommended:` line that names each recommended label, a `Why:` line and a `Stakes:` line. It holds no `Pros:` or `Cons:` line and no mark of the recommendation in a label. Send the block as the command wrote it; the cards print gives the same block but for the `Replaces:` line that only the send adds.
 - The cards that one level of the design ends with (The cards in the `LEVELS.md` of the `idea-to-code:idea` skill) go in one message, one block each.
 - The tidy question of the `idea-to-code:debt` skill is the exception: one `:::question-multi` block with one box for each proposed close and several picks, as the `idea-to-code:grilling` skill names it, so it needs no `Pros:`, `Cons:` or `Recommended:` line.
 
@@ -102,7 +106,7 @@ The one home of the rules on Plannotator. Every other skill points here where it
 
 ## The messages of a run
 
-With the switch `on` these messages go to the thread of the run, and with it `off` to the chat; each is short. A session sends each of them with `context-send say`, from a text file, and the command prints the text when the switch is `off`.
+With the switch `on` these messages go to the thread of the run, and with it `off` to the chat; the length of each is in the `idea-to-code:writing-for-owner` skill. A session sends each of them with `context-send say`, from a text file, and the command prints the text when the switch is `off`.
 
 - One message when a slice closes, with the slice, its commit and the progress line.
 - One message when a side step finishes, with its finding and its folder.
@@ -119,8 +123,8 @@ With the switch `on`, `context-send` builds the checklist of the thread of the r
 - A step is `doing` while the newest `stage` record names its slice, `done` when every box of its section of `tasks.md` is ticked, and `todo` otherwise.
 - A fix slice that the build adds to `design.md` and `tasks.md` gets its own step, and the total of the progress line grows by one.
 - `context-send stage` also replaces the checklist of the thread at each stage that has no opener, with no message, so the step of a slice shows `doing` from its first stage. A refused update writes one line on standard error and stops nothing.
-- When Plannotator refuses a message for its checklist (a `validation_error` of the list of any kind, or an `invalid_arguments` whose message holds `steps:`, its size included), the command sends the message again with no checklist; when Plannotator takes it, one line on standard error says that the checklist was refused. When Plannotator refuses that send too, the send has failed, except for a `say` with `supersedes` whose second refusal is `invalid_supersedes`: the command sends a third time with no `supersedes`.
-- A checklist past twelve steps is folded by the command in three folds, each only while the list passes twelve: `Verify` and `Ship` into one step; each run of two or more done slices in a row into one step, with the progress line in the note of the last such step; the open slices furthest ahead into one last step. The slice in work and the open slice right after it keep a step of their own.
+- When Plannotator refuses a message for its checklist (a `validation_error` of the list of any kind, or an `invalid_arguments` whose message holds `steps:`, its size included), the command sends the message again with no checklist; when Plannotator takes it, one line on standard error says that the checklist was refused. When Plannotator refuses that send too, the send has failed, except for a message that carries `supersedes` whose second refusal is `invalid_supersedes`: the command sends a third time with no `supersedes`, and one line on standard error names the refs not withdrawn.
+- A checklist past twelve steps is folded by the command in five folds, each only while the list passes twelve: the parts that ended into one step; the parts to come into one step; `Verify` and `Ship` into one step; each run of two or more done slices in a row into one step, with the progress line in the note of the last such step; the open slices furthest ahead into one last step. The slice in work and the open slice right after it keep a step of their own.
 - The progress line in the message of a closed slice has the form `S<n> of <total> done · <done>/<all> tasks`, as in `S2 of 4 done · 7/16 tasks`.
 - `<n>` and `<total>` come from the slices of the change, and `<done>` and `<all>` from the CLI.
 - With the switch `off`, the progress line goes to the chat in the message of the closed slice.

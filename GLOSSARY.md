@@ -133,7 +133,7 @@ The multi-choice question at the end of a design level that brought a new term. 
 _Avoid_: Term offer
 
 **Stage opener**:
-The first message of a stage of a run: a diagram of the stages of its phase with the current one marked.
+The first message of a stage of a run: a diagram of the stages of its phase with the current one marked. At Architecture design, Program design and Slices and tests it also lists what the level before settled.
 _Avoid_: Stage summary, level summary
 
 **Round**:
@@ -143,3 +143,19 @@ _Avoid_: Batch, question set
 **Free message**:
 A message whose words the agent writes itself, in a text file that the tool sends as it is.
 _Avoid_: Free answer, hand-written message
+
+**Explained question**:
+A question to the owner that needs context by one of the four tests of a question: it names something that the thread has not shown, it has a shape, a wrong pick is hard to undo, or its choices lead to different work. It is sent as a section above its card.
+_Avoid_: Complex question, long question
+
+**Quick question**:
+A question to the owner that needs no context by the four tests of a question. It is sent as a plain card.
+_Avoid_: Simple question, tiny question
+
+**Part of a run**:
+One change of a run that is cut into several changes, with its own pull request.
+_Avoid_: Phase, sub-change
+
+**Part of a question**:
+What a yes of one of the four tests adds to a question: one of `topic`, `shows`, `cost` and `leads`.
+_Avoid_: Field, section

@@ -169,6 +169,36 @@ missing input is asked in one plain sentence.
 each question goes to the *log* first
 ([The log](#the-log)).
 
+A question is an *explained question* or a *quick question*. Four tests decide which: `new` (the
+question names something that the thread has not shown), `shape` (it has a flow, a structure, or a
+before and an after), `weight` (a wrong pick is hard to undo) and `fork` (the choices lead to
+different work). Each yes adds a *part of a question*: `topic` (what the question is about), `shows` (one fenced
+block, a Mermaid diagram or a snippet), `cost` (what a wrong pick costs) and `leads` (what each
+choice leads to). A question with at least one yes is an explained question and is sent as a
+section above its block; a question with four no's is a quick question and is sent as a plain
+card. A card of several picks is asked only when the owner truly picks several things: one
+recommendation that covers every box is one question of one pick. The tests, the background rule
+and the forms of a question are in
+[`skills/writing-for-owner/QUESTIONS.md`](../../skills/writing-for-owner/QUESTIONS.md).
+
+### How an agent writes to the owner
+
+The skill `idea-to-code:writing-for-owner`
+([`SKILL.md`](../../skills/writing-for-owner/SKILL.md)) is the one home of how a message to the
+owner is worded. It holds the reader (a junior developer who has seen only the thread of the run),
+the rule that a message is read cold, the level of each phase (the Idea phase and verify explain as
+to a junior developer, the build stays quiet), when a thing is drawn as one Mermaid diagram, and the
+length of a message (near 300 words outside a round, a longer explanation in an attached file). Two
+files go with it: [`QUESTIONS.md`](../../skills/writing-for-owner/QUESTIONS.md) holds the four
+tests of a question and when each form of question fits, and
+[`MESSAGES.md`](../../skills/writing-for-owner/MESSAGES.md) holds one form for each kind of message
+that a session words itself.
+
+Five roads lead to it: the inbox skill orders its load before the first message of a run, each of
+the four step commands names it beside the inbox skill, the worker skill and the chief-of-staff
+skill name it, and the brief of the sub-agent that writes the guide of the result gate orders its
+load. No config key sets a level.
+
 In a run, one call writes, sends and records a round: `context-send ask`
 ([The command `context-send`](#the-command-context-send)). The agent gives it the questions of the round as a JSON
 list, one object for each question with the fields of a `question` record. The command checks every
@@ -340,7 +370,7 @@ holds every field, command and exit code.
 - **Events:** each step command appends an `event` of the kind `started` when it starts and
   `ended` when its last step is done, or `stopped`, with what the run waits for, when it ends
   early. The newest `thread` event holds the name and the id of the Inbox thread of the run, the
-  newest `part` event the place of a change that is one part of a cut run, and `autonomy` and
+  newest `part` event the place of a change that is one part of a run cut into several changes, and `autonomy` and
   `rename` events record a change of the autonomy and of the name.
 
 The commands, each `python3 <plugin root>/skills/context/<command>.py` with `--run <run folder>`:
@@ -362,9 +392,10 @@ The prints that the flow reads:
 
 - **`resume`:** what a session reads first: the idea, the autonomy, the last event, the open
   questions, the proposals that wait, the leads, the decisions and what the Inbox brought.
-- **`cards`:** the open questions of the run, as Inbox blocks (`:::question`, and
+- **`cards`:** the round of the open questions of the run: the section of each explained question
+  (its heading and its parts) above its block, then the heading `Quick questions` before the quick ones, as Inbox blocks (`:::question`, and
   `:::question-multi` for a card) or, with `--chat`, as lettered text. `context-send ask` builds
-  its message from the same blocks.
+  its message from the same blocks, and adds the line `Replaces: <card>` to the block of a question that replaces another, which the print never writes.
 - **`batch`:** the proposals that wait, as one Inbox message for the end of a phase.
 - **`decisions`:** `decisions.md` of the change, whose source is the log ([Stage 7:
   Write](idea.md#stage-7-write)); no one edits it.
@@ -373,7 +404,7 @@ The prints that the flow reads:
   remote branch, an active change folder or a run folder already holds (a change in the archive
   does not count).
 - **`block`:** the note box that starts the pull request of a run, from the newest `thread` event
-  and the newest `part` event; `--after-pr <number>` names the pull request before a part above 1
+  and the newest `part` event; `--after-pr <number>` names the pull request before a part of a run above 1
   ([Stage 2: Push and checks](ship.md#stage-2-push-and-checks)).
 
 The hooks of the plugin call `context-capture` when the owner sends a prompt, when a turn ends,
@@ -400,9 +431,9 @@ into a log once, by `context-convert` ([`SKILL.md`](../../skills/context/SKILL.m
   opener. `--slice S<n>` (the letter S and a whole number from 1) writes the slice into the record.
   `--file <text file>` adds a text to the opener.
 - **`say`** sends the text of `--file <text file>`, unchanged, as one message. It writes no record
-  and sets no idempotency key. `--done <message id>/<key>` and `--supersedes <message id>/<key>`,
+  but the status `withdrawn` of each card that it named, and sets no idempotency key. `--done <message id>/<key>` and `--supersedes <message id>/<key>`,
   each as often as needed, reach Plannotator as the lists `done` and `supersedes` of the message:
-  a session closes the open item of a gate, and withdraws an open question, with such a message.
+  a session closes the open item of a gate, and withdraws an open question, with such a message (the command withdraws the card of a question that was settled outside the Inbox on its own, as [The checklist of the thread](#the-checklist-of-the-thread) says).
   A report of verify goes the same way, as a file attached to a message of `say`, to the thread of
   the run when Plannotator is on.
 
@@ -415,7 +446,7 @@ The command sends through the script command of Plannotator, `plannotator inbox 
 <session> send_message -`, with the message as JSON on standard input, so the text of a question never stands on a command
 line. The variable `CONTEXT_PLANNOTATOR` names another program in its place, split as a shell
 splits it (a test sets it to a stub). For each message sent the command prints one line: the word,
-the message id, and the id of each record that it wrote. It sends nothing, and exits 0, in three
+the message id, and the id of each record that it wrote and that the line can name: `ask` prints the id of each question and of each `sent` status, `stage` the id of its `stage` record, and `say` the message id alone. A `status` `withdrawn` that a send writes prints no id. It sends nothing, and exits 0, in three
 cases: `global.plannotator` is off, the shell names no session, and `--print`. Every call of
 Plannotator names the session of the shell: `plannotator inbox call --session <value of
 CLAUDE_CODE_SESSION_ID> <action> -`. After a failed send, `say` and `stage` print nothing on
@@ -436,7 +467,18 @@ At some stages `context-send stage` also sends a *stage opener* to the thread: a
 stages of the phase in order, with the stages before the named one marked as done and the named
 one marked as current, then the text of `--file` when one is given. It tells the owner where the run
 stands among the stages of its phase. An opener stops nothing: the session goes on with the next
-act and waits for no answer to it. The stages that have an opener are Product design, Architecture
+act and waits for no answer to it. At Architecture design, Program design and Slices and tests the
+opener holds, after the diagram, what the level before settled: under the heading `Settled at <level
+before>`, one line for each decision and each answered question of the scope of that level
+(`product`, `architecture`, `program-design`) since the newest `stage` record `Intake` of the Idea phase (the build and verify have a stage `Intake` too, which does not count), in the form
+`- <first line of the question>: <the pick or the answer> (you)` for an answer of the owner and
+`(the agent)` for a decision or an answer of the agent. A line holds at most 160 characters of the
+pick or the answer, the picks of a card are joined with `; `, and a record that a later record
+replaced has no line. A level that settled nothing new has the sentence that nothing new was settled
+in place of the list. A list past twelve lines goes into the file `openers/<stage name in kebab form>.md` (such as
+`openers/architecture-design.md`) under the run folder, which the message attaches, and the body holds the count. One fixed sentence on what the
+level settles follows, then the text of `--file`. With no message sent (Plannotator off, `--print`, no session in the shell, a run with no thread, or a send that Plannotator refuses) the list is whole, whatever its length, and the command leaves no file under `openers/` and prints no path. With Plannotator off it prints the line of the stage names, then (at Architecture design, Program design and Slices and tests) the list or the sentence, the fixed sentence and the text of `--file`. With `--print` it prints the body of the message: the diagram first, then the same parts, and no line of the stage names. The
+stages that have an opener are Product design, Architecture
 design, Program design and Slices and tests of the Idea phase, Intake of the build, Mechanical
 checks of verify (so that each pass of verify opens), and Final review of Ship. Every other stage
 sends no message: it writes its record and updates the checklist of the thread, as the next section
@@ -453,26 +495,42 @@ build, one step `Build: S<n>` for each slice of `design.md` takes the place of t
 step of a slice is `done` when every box of its section of `tasks.md` is ticked, `doing` when the
 newest `stage` record names the slice, and `todo` otherwise. A step holds no commit hash. Plannotator
 accepts at most twelve steps. A list that would pass twelve is folded, each fold only while the list
-still passes twelve: first Verify and Ship into one step `Verify and ship`; then the slices that
+still passes twelve: first the parts that ended into one step `Parts <first> to <last>`, then the parts to come into one step of that form (one part alone never folds); then Verify and Ship into one step `Verify and ship`; then the slices that
 are done in a row, wherever the run stands, into one step `Build: S<first> to S<last>` (each run of
 two or more), with a progress line (`S<n> of <total> done · <done>/<all> tasks`) in the note of the
 last such step; then the open slices furthest ahead into one last step of that form. These are the
 only folds. The slice in work and the open slice right after it each keep a step of their own, so
-the checklist never falls back to one step Build. A list that still passes twelve after the three
+the checklist never falls back to one step Build. A list that still passes twelve after the five
 folds is sent as it is: Plannotator refuses it, and the message goes out with no checklist. With no
-change folder, the list holds the four phases alone. When Plannotator refuses a message that
+change folder, the list holds the four phases alone. A run cut into several changes (its log holds
+a `part` event) has one step `Part <n>: <name of the change>`, `done`, before the steps above for each
+part of the run that ended, and one step `Part <n>`, `todo`, after them for each part to come. Only the events
+and `stage` records after the newest end of a part count for the part in work. A list past twelve
+steps folds the parts that ended into one step `Parts <first> to <last>` and the parts to come into
+one such step, before the folds above. When Plannotator refuses a message that
 carries the list with a `validation_error` (of any kind: no session named, a step or a note past
 80 characters) or with an `invalid_arguments` whose message holds `steps:` (a list past twelve
 steps), the command sends the message again with no list.
 When Plannotator takes that send, the command writes one line on standard error that the checklist
 was refused and counts the message as sent; when Plannotator refuses that send too, the send has
-failed, unless it is a `say` with `supersedes` and the second refusal is `invalid_supersedes`: then a third
+failed, unless the message carries `supersedes` and the second refusal is `invalid_supersedes`: then a third
 call goes with no `supersedes`. A refusal with another code is not sent again. A message that the
-command prints carries no checklist. When Plannotator refuses a message of `say` with `invalid_supersedes` (the person
-ticked a card that the message withdraws and did not send it), the command sends it again with no
-`supersedes`, after the fallback of the list; one line on standard error names the refs not
-withdrawn, and the message counts as sent; when that send is refused too, the error of the last call
-is on standard error and the exit code is 1. The ticked card stays as the person left it.
+command prints carries no checklist. When Plannotator refuses a message that carries `supersedes` with
+`invalid_supersedes` (the person ticked a card that the message withdraws and did not send it), the command
+sends it again with no `supersedes`, after the fallback of the list; one line on standard error names the
+refs not withdrawn, and the message counts as sent; when that send is refused too, the error of the last
+call is on standard error and the exit code is 1. The ticked card stays as the person left it. When
+Plannotator took the send with no `supersedes`, the command writes a `status` `withdrawn` with
+`refused: <card>` for each card that it named itself, so that no later message names the card again; when the list held only ids of the caller, no `status` is
+written.
+
+A message that the command sends also withdraws the card of each question that the run settled
+outside the Inbox: a question that was dropped, or answered in the chat. Only a card that was sent
+while the newest thread of the run was linked counts; a card of an older thread is left alone. The message names the
+card in the list `supersedes`, and the command then writes the state `withdrawn` on the question,
+so that no later message names the card again. `context-record add status --state withdrawn` on a question that is still open exits 1 with `question <id> is still open: a withdrawal settles no question`, because a withdrawal settles no question. A question of `ask` that replaces a question
+with a card goes out with the line `Replaces: <message id>/<key>` as the last line of its block, and
+Plannotator marks the old card as replaced.
 
 At a stage that has no opener the command sends no message, but it still keeps the checklist
 current: `context-send stage` replaces the checklist of the thread with the action `steps` of
@@ -505,7 +563,7 @@ and a run can stop after a phase and go on in a new session.
   one question: go on, or stop.
 - **Its thread and its part:** when Plannotator is on, the log holds an `event` of the kind
   `thread` (the name and the id of the Inbox thread of the run), and for a change that is one
-  part of a cut run an `event` of the kind `part` (its number, the total and the change before
+  part of a run an `event` of the kind `part` (its number, the total and the change before
   it). A later session reads them to write the box of the pull request ([Stage 2: Push and
   checks](ship.md#stage-2-push-and-checks)).
 - **Its other files:** the cursor of the Inbox reader, the copy of each linked Inbox thread, the

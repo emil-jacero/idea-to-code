@@ -220,9 +220,10 @@ def record_problems(run, record):
     about = record.get("about") or []
     if not isinstance(about, list) or not all(isinstance(x, str) for x in about):
         return ["about is not a list of ids"]
+    written = record.get("type_v")
     problems = _check(spec, run, record.get("body"), record.get("by"), record.get("phase"),
                       record.get("source") if isinstance(record.get("source"), str) else "",
-                      about)
+                      about, version=written if isinstance(written, int) and not isinstance(written, bool) else 0)
     return [p for p in problems if not re.match(r"about \S+ names no record of the project$", p)]
 
 
@@ -298,6 +299,57 @@ def group_labels(field, value):
     return [item.get(first) for item in value if isinstance(item, dict)]
 
 
+def _answers_problems(name, field, value):
+    """The checks of an `answers` field: an object with one answer for each of its `keys`, each one of
+    `allowed`. A key that the field does not list, an answer that is not allowed, and each key with no
+    answer are named."""
+    keys, allowed = field["keys"], field["allowed"]
+    if not isinstance(value, dict):
+        return ["%s must be an object with the keys %s" % (name, ", ".join(keys))]
+    problems = []
+    for key, answer in value.items():
+        if key not in keys:
+            problems.append("%s has the key %r, which is no test; the tests are %s" % (name, key, ", ".join(keys)))
+        elif answer not in allowed:
+            problems.append("%s: the answer %r of the test %s is not one of %s" % (
+                name, answer, key, ", ".join(allowed)))
+    if not problems:
+        missing = [key for key in keys if key not in value]
+        if missing:
+            problems.append("%s has no answer for the %s %s" % (
+                name, "test" if len(missing) == 1 else "tests", ", ".join(missing)))
+    return problems
+
+
+def _parts_problems(field, body):
+    """The checks of the part of each answer of an `answers` field that names its `parts` (a map of a key to
+    the part that a `yes` needs): a `yes` with no part, and a part whose test is not `yes`.
+
+    The part `leads` of the test `fork` stands on each choice of the group `choice`; `fork` is `yes` only on
+    a question of one pick."""
+    problems = []
+    group = body.get("choice")
+    for key, part in field["parts"].items():
+        answer = body["tests"].get(key)
+        if part == "leads":
+            items = [i for i in group if isinstance(i, dict)] if isinstance(group, list) else []
+            given = [i for i in items if i.get(part)]
+            held = bool(given)
+            whole = held and len(given) == len(items)
+        else:
+            held = bool(body.get(part))
+            whole = held
+        if answer == "yes" and part == "leads" and body.get("kind") in ("multi", "text"):
+            problems.append("the test %s is yes only on a question of one pick: the kind %s has no choice that "
+                            "leads to different work" % (key, body["kind"]))
+        elif answer == "yes" and not whole:
+            problems.append("the test %s is yes and needs its part %s%s" % (
+                key, part, " on each choice" if part == "leads" else ""))
+        elif answer != "yes" and held:
+            problems.append("the part %s is set and the test %s is not yes" % (part, key))
+    return problems
+
+
 def _value_problems(name, field, value, body=None):
     kind = field.get("type", "string")
     if kind == "boolean":
@@ -306,6 +358,8 @@ def _value_problems(name, field, value, body=None):
         return [] if isinstance(value, int) and not isinstance(value, bool) else ["%s must be a whole number" % name]
     if kind == "group":
         return _group_problems(name, field, value, body or {})
+    if kind == "answers":
+        return _answers_problems(name, field, value)
     if kind == "list":
         if isinstance(value, list) and all(isinstance(item, str) for item in value):
             return []
@@ -315,7 +369,43 @@ def _value_problems(name, field, value, body=None):
     allowed = field.get("allowed")
     if allowed and value not in [str(item) for item in allowed]:
         return ["%s %r is not one of %s" % (name, value, ", ".join(str(item) for item in allowed))]
+    if field.get("one_fenced_block") and len(fenced_blocks(value)) != 1:
+        return ["%s must hold one fenced block" % name]
     return []
+
+
+def fenced_blocks(text):
+    """The fenced blocks of a text, each as its lines from the opening fence to the closing fence, with the
+    fence. A fence is a line of three or more backticks or tildes (up to three spaces before it); it closes at
+    a line of the same character, at least as long, and with nothing after it. A block that never closes runs
+    to the end of the text."""
+    blocks, current, mark = [], None, None
+    for line in str(text).split("\n"):
+        stripped = line.strip()
+        if current is None:
+            opening = re.match(r" {0,3}(`{3,}|~{3,})", line)
+            if opening:
+                current, mark = [line.rstrip()], opening.group(1)
+        else:
+            current.append(line.rstrip())
+            if stripped and set(stripped) == {mark[0]} and len(stripped) >= len(mark):
+                blocks.append("\n".join(current))
+                current = None
+    if current is not None:
+        blocks.append("\n".join(current))
+    return blocks
+
+
+def shows_from_file(path):
+    """The part `shows` that a file gives: `(block, None)` for a file of exactly one fenced block, with the
+    fence, `(None, problem)` for a file with no block or with more than one. Raises OSError for a file that
+    cannot be read (the callers exit 2)."""
+    with open(path, encoding="utf-8") as handle:
+        text = handle.read()
+    blocks = fenced_blocks(text)
+    if len(blocks) != 1:
+        return None, "the shows file %s must hold one fenced block; it holds %d" % (os.path.basename(path), len(blocks))
+    return blocks[0], None
 
 
 def _document_names(config_key, section):
@@ -435,8 +525,19 @@ def _picks_problems(name, target, fields, value, body):
     return problems
 
 
-def _check(spec, run, body, by, phase, source, about):
-    """Every cause that a record is refused for, one string each."""
+def _is_absent(field, value):
+    """A field is absent when it is missing, null, an empty string or an empty list; an empty object counts
+    as absent only for an `answers` field, whose check then names the four tests."""
+    return value is None or value == "" or value == [] or (value == {} and field.get("type") == "answers")
+
+
+def _check(spec, run, body, by, phase, source, about, version=None):
+    """Every cause that a record is refused for, one string each.
+
+    `version` is the version of the type file that the record follows, by default the newest. A field with
+    `required_from` is needed from that version on, so that a record of an older version stays valid."""
+    if version is None:
+        version = spec["version"]
     problems = []
     if by not in BY_VALUES:
         problems.append("by %r is not one of %s" % (by, ", ".join(BY_VALUES)))
@@ -452,8 +553,10 @@ def _check(spec, run, body, by, phase, source, about):
     # call, and an old reader keeps the fields of a newer line.
     for name, field in fields.items():
         value = body.get(name)
-        absent = value is None or value == "" or value == []
+        absent = _is_absent(field, value)
         needed = field.get("required", False)
+        if field.get("required_from") and version >= field["required_from"]:
+            needed = True
         for key, wanted in (field.get("required_when") or {}).items():
             if body.get(key) == wanted:
                 needed = True
@@ -472,12 +575,16 @@ def _check(spec, run, body, by, phase, source, about):
                 why = field.get("required_reason") or "a %s matches the pattern that needs it" % key
         if absent:
             if needed:
+                if field.get("type") == "answers" and not why:
+                    why = "no answer for the tests %s" % ", ".join(field["keys"])
                 problems.append("%s is required" % name + (": %s" % why if why else ""))
             continue
         found = _when_problem(name, field, body)
         found = [found] if found else _value_problems(name, field, value, body)
         if not found and field.get("allowed_by_phase"):
             found = _phase_problems(name, field, value, phase)
+        if not found and field.get("parts"):
+            found = _parts_problems(field, dict(body, tests=value))
         if found and field.get("allowed_also") and body.get(field["allowed_also"]["note"]):
             # A value that the project's own list allowed when it was written, with the list's path noted.
             found = [p for p in found if " is not one of " not in p]
@@ -514,8 +621,21 @@ def _check(spec, run, body, by, phase, source, about):
     return problems
 
 
+def _form_of(spec, body):
+    """The newest version of the type file that the body fills: the version before the first `required_from`
+    of a field that the body lacks, else the version of the file."""
+    version = spec["version"]
+    if not isinstance(body, dict):
+        return version
+    for name, field in spec["fields"].items():
+        floor = field.get("required_from")
+        if floor and _is_absent(field, body.get(name)):
+            version = min(version, floor - 1)
+    return version
+
+
 def append(run, type, body, *, by, phase=None, source=None, about=(), at=None,
-           guard=None):
+           guard=None, version=None):
     """Append one record to the log of a run folder and return it.
 
     `guard`, when given, is called under the append lock with the records the log holds then; a
@@ -538,7 +658,9 @@ def append(run, type, body, *, by, phase=None, source=None, about=(), at=None,
             link = body.get(name)
             if field.get("names") == "about" and isinstance(link, str) and link and link not in about:
                 about.append(link)
-    problems = _check(spec, run, body, by, phase, source, about)
+    if version is None:
+        version = _form_of(spec, body)
+    problems = _check(spec, run, body, by, phase, source, about, version)
     if problems:
         raise Refused("\n".join(problems))
     record = {
@@ -548,7 +670,7 @@ def append(run, type, body, *, by, phase=None, source=None, about=(), at=None,
         "run": os.path.basename(os.path.normpath(run)),
         "phase": phase,
         "type": type,
-        "type_v": spec["version"],
+        "type_v": version,
         "by": by,
         "source": source,
         "about": list(about),
@@ -636,6 +758,20 @@ def first_line_key(ask):
     lines = str(ask).strip().splitlines()
     text = re.sub(r"[*_`]", "", lines[0] if lines else "")
     return " ".join(text.lower().split()).rstrip(" ?!.:;,")
+
+
+def same_first_line(records, body):
+    """The id of the open question of `records` whose first line equals that of the question `body`, unless
+    `body` replaces that question (its field `replaces` names it); else None."""
+    if not isinstance(body.get("ask"), str):
+        return None
+    key = first_line_key(body["ask"])
+    open_ids = set(replay(records).open_questions)
+    for record in records:
+        if (record.get("id") in open_ids and record.get("id") != body.get("replaces")
+                and first_line_key(body_of(record).get("ask", "")) == key):
+            return record["id"]
+    return None
 
 
 # The six choices of a batch card, in the order of the spec (A batch card holds the six choices), each with the

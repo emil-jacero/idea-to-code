@@ -54,7 +54,21 @@ a spaced dash, two boxes with one label, a pick that is no label, or `None of th
 `detail`, `recommended_picks` or `predicted_picks` on a question of another kind is refused too. The type file
 of `question` holds these rules.
 
-A question whose normalized first line equals that of an open question of the run is refused.
+A question (`add question`) takes the answers of the four tests as `--test <key>=<yes|no>`, once for each of `new`,
+`shape`, `weight` and `fork`, and `--topic <text>`, the part of the test `new` (the envelope option `--about` keeps its
+meaning). It is refused, exit 1 with nothing written, with fewer than the four answers (each test with no answer is
+named), a yes with no part, and a part whose test is not yes; the parts are named `topic`, `shows`, `cost`, `leads`.
+`check` names no fault for a question of an older version of the type file, which holds no answer.
+
+The other parts: `--shows-file <file>` (the part of `shape`: a file that holds one fenced block, which the record keeps
+with its fence and no path; a file with no block or two exits 1, a path that names no file exits 2), `--cost <text>` (the
+part of `weight`) and `--leads <text>` after a `--choice` (the part of `fork`, on each choice). `fork` is yes only on a
+question of one pick: the kinds `multi` and `text` are refused for it.
+
+A question whose normalized first line equals that of an open question of the run is refused, unless it replaces
+that question (`--replaces <id>`).
+A `status` `withdrawn` about a question that is still open (no answer, no `dropped`, not replaced) is refused,
+exit 1 with nothing written and one line that names the question and says it is still open.
 Prints the new id. Exit 0 done, 1 refused, 2 a wrong call or a missing folder.
 """
 import json
@@ -112,6 +126,26 @@ def add(argv):
         if not option.startswith("--"):
             return wrong("unexpected argument: %s" % option)
         name = option[2:].replace("-", "_")
+        if name == "test" and fields.get("tests", {}).get("type") == "answers":
+            if i + 1 >= len(rest):
+                return wrong("%s needs a value" % option)
+            key, _, answer = rest[i + 1].partition("=")
+            body.setdefault("tests", {})[key] = answer  # a key or an answer that does not exist is refused
+            i += 2
+            continue
+        if name == "shows_file" and "shows" in fields:
+            if i + 1 >= len(rest):
+                return wrong("%s needs a value" % option)
+            try:
+                block, problem = context_core.shows_from_file(rest[i + 1])
+            except (OSError, UnicodeDecodeError) as error:
+                return wrong("cannot read %s: %s" % (rest[i + 1], getattr(error, "strerror", None) or error))
+            if problem:
+                print(problem, file=sys.stderr)
+                return 1
+            body["shows"] = block  # the block only: the record keeps no path of the file
+            i += 2
+            continue
         if name in ("run", "phase", "by", "source", "about", "body_file") or name in fields \
                 or name in group_of:
             boolean = name in fields and fields[name].get("type") == "boolean"
@@ -181,21 +215,22 @@ def add(argv):
     by = by or "agent"
     guard = None
     if type_name == "question" and isinstance(body.get("ask"), str):
-        key = context_core.first_line_key(body["ask"])
-
         def guard(records):
-            open_ids = set(context_core.replay(records).open_questions)
-            for record in records:
-                if record.get("id") in open_ids and context_core.first_line_key(
-                        context_core.body_of(record).get("ask", "")) == key:
-                    return "an open question of this run has the same first line: %s" % record["id"]
+            clash = context_core.same_first_line(records, body)
+            return "an open question of this run has the same first line: %s" % clash if clash else None
+    elif type_name == "status" and body.get("state") == "withdrawn" and about:
+        def guard(records):
+            open_now = context_core.replay(records).open_questions
+            for target in about:
+                if target in open_now:
+                    return "question %s is still open: a withdrawal settles no question" % target
             return None
     if by == "owner" and "quote" in fields and not body.get("quote"):
         print("a record by owner needs a quote: give --quote", file=sys.stderr)
         return 1
     try:
         record = context_core.append(run, type_name, body, by=by, phase=phase,
-                                     source=source, about=about, guard=guard)
+                                     source=source, about=about, guard=guard, version=spec["version"])
     except context_core.Refused as error:
         print(error, file=sys.stderr)
         return 1

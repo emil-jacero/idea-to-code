@@ -833,8 +833,13 @@ class TreeCheckAcceptsTheContextFolderTest(unittest.TestCase):
 
     def test_the_tree_check_accepts_the_context_folder_guard(self):
         # guard: check 9 already counts `context`; this keeps it so.
+        # Scenario: The tree check accepts the context folder
+        # Fails when: check 9 reports an extra or a missing folder on a tree that holds the
+        # folders of the repo, `context` among them, or no `context` as missing on a tree without it.
+        # The count of the folders is that of the tree-check spec: twenty-five since
+        # writing-for-owner (S3), which adds `skills/writing-for-owner/`.
         self.assertIn("context", self.names)
-        self.assertEqual(len(self.names), 24, self.names)
+        self.assertEqual(len(self.names), 25, self.names)
         fails, out = self.check_9()
         self.assertEqual(fails, [], out)
         os.remove(os.path.join(self.tree, "skills", "context", "keep.txt"))
@@ -1166,6 +1171,72 @@ class StageIsNoEventTest(StageCommandBase):
         last = [ln for ln in done.stdout.splitlines() if ln.startswith("Last event:")]
         self.assertEqual(len(last), 1, done.stdout)
         self.assertIn("started", last[0])
+
+
+# Fix round 3 of writing-for-owner, finding F83: an empty object in an optional field.
+# The base spec context-log, Requirement "A record is checked against its type", says that an append
+# checks each value against its type file. An empty object is no string and no list: the append refuses
+# it in every field but `tests` of a question, whose answers check refuses it and names the four tests.
+# Assumption: the refusal names the field and the words "must be a string" or "must be a list", as the
+# core said before the change.
+F83_DECISION = {"ask": "Where does the key live?", "choice": DECISION_CHOICES, "pick": "A", "reason": "r"}
+F83_TESTS = {"new": "no", "shape": "no", "weight": "no", "fork": "no"}
+
+
+class EmptyObjectInAnOptionalFieldTest(S3Base):
+    def test_empty_object_in_doubt_of_a_decision_is_refused(self):
+        """Scenario: A value that is not allowed is refused (context-log, A record is checked against its type)
+        Fails when: a decision whose optional string field doubt is {} is written into the log as {}"""
+        before = self.seed()
+        message = self.refused("decision", dict(F83_DECISION, doubt={}))
+        self.assertIn("doubt must be a string", message)
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_empty_object_in_scope_of_a_decision_is_refused(self):
+        """Scenario: A value that is not allowed is refused (context-log, A record is checked against its type)
+        Fails when: a decision whose optional field scope, a string with allowed values, is {} is written"""
+        before = self.seed()
+        message = self.refused("decision", dict(F83_DECISION, scope={}))
+        self.assertIn("scope must be a string", message)
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_empty_object_in_evidence_of_a_decision_is_refused(self):
+        """Scenario: A value that is not allowed is refused (context-log, A record is checked against its type)
+        Fails when: a decision whose optional list field evidence is {} is written into the log as {}"""
+        before = self.seed()
+        message = self.refused("decision", dict(F83_DECISION, evidence={}))
+        self.assertIn("evidence must be a list", message)
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_empty_object_in_stakes_of_a_question_is_refused(self):
+        """Scenario: A value that is not allowed is refused (context-log, A record is checked against its type)
+        Fails when: a question whose optional string field stakes is {} is written into the log as {}"""
+        before = self.seed()
+        message = self.refused("question", dict(QUESTION, tests=F83_TESTS, stakes={}))
+        self.assertIn("stakes must be a string", message)
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_empty_string_in_doubt_of_a_decision_stays_absent_guard(self):
+        """guard: the other side of the edge; an empty string stays absent, as REFERENCE.md lists.
+        Scenario: A value that is not allowed is refused (context-log, A record is checked against its type)
+        Fails when: the fix refuses an empty string in an optional field, which counts as absent"""
+        import context_core
+        record = context_core.append(self.run_dir, "decision", dict(F83_DECISION, doubt=""), by="agent")
+        self.assertEqual(json.loads(self.log_bytes().splitlines()[-1])["id"], record["id"])
+
+    def test_empty_tests_object_of_a_question_names_the_four_tests_guard(self):
+        """guard: the field the fix leaves out; an empty tests object stays refused by its answers check.
+        Scenario: Fewer than four answers are refused (context-record, A question takes the four tests and a part for each yes)
+        Fails when: a question whose tests is {} is written, or its refusal names no test"""
+        import context_core
+        before = self.seed()
+        # The newest version, as context-record add question passes it; with no version the core takes
+        # the older form that a question with no answers fills.
+        newest = context_core.types()["question"]["version"]
+        message = self.refused("question", dict(QUESTION, tests={}), version=newest)
+        for key in ("new", "shape", "weight", "fork"):
+            self.assertIn(key, message)
+        self.assertEqual(self.log_bytes(), before)
 
 
 if __name__ == "__main__":

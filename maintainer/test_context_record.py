@@ -302,7 +302,9 @@ class AddTest(S3Base):
 # Assumptions: the group option of a question and a decision is `--choice`, the body key is `choice`
 # (a list of objects with `label`, `pro`, `con`), as docs/design/context-system.md names it; the
 # answer written by `add answer` takes `--choice <label>` as a plain string.
-Q_ARGS = ["--ask", "Where does the key live?", "--background", "b"]
+# The four answers of a question, each no (writing-for-owner, task 1.6): `add question` needs the four tests.
+FOUR_NO = ["--test", "new=no", "--test", "shape=no", "--test", "weight=no", "--test", "fork=no"]
+Q_ARGS = ["--ask", "Where does the key live?", "--background", "b", *FOUR_NO]
 TWO = ["--choice", "A key in the service config", "--pro", "p1", "--con", "c1",
        "--choice", "A constant in the code", "--pro", "p2", "--con", "c2"]
 TWO_BODY = [{"label": "A key in the service config", "pro": "p1", "con": "c1"},
@@ -313,7 +315,11 @@ D_ARGS = ["--ask", "Which store?", "--choice", "File", "--con", "slow", "--choic
 
 class S4Test(S3Base):
     def test_a_question_with_a_group_of_choices(self):
-        self.add_ok("question", *Q_ARGS, *TWO)
+        """Scenario: A question with a group of choices
+        Fails when: a question with the ask, the background, the four answers and two choices, each with its
+        pro and its con, is refused, or its body does not hold the two choices with their label, pro and con.
+        """
+        self.add_ok("question", "--ask", "Where does the key live?", "--background", "b", *FOUR_NO, *TWO)
         record = self.records()[-1]
         self.assertEqual(record["type"], "question")
         self.assertEqual(record["body"]["ask"], "Where does the key live?")
@@ -323,7 +329,7 @@ class S4Test(S3Base):
     def test_a_choice_with_no_label(self):
         self.add_ok("question", *Q_ARGS, *TWO)  # control: with labels it works
         before = self.log_bytes()
-        done = self.command("add", "question", "--ask", "Another ask?", "--background", "b",
+        done = self.command("add", "question", "--ask", "Another ask?", "--background", "b", *FOUR_NO,
                             "--pro", "p", "--choice", "X", "--con", "c")
         self.assertEqual(done.returncode, 2)
         self.assertEqual(self.log_bytes(), before)
@@ -331,7 +337,7 @@ class S4Test(S3Base):
     def test_a_recommended_label_that_is_no_choice(self):
         self.add_ok("question", *Q_ARGS, *TWO, "--recommended", "A constant in the code")  # control
         before = self.log_bytes()
-        done = self.command("add", "question", "--ask", "Another ask?", "--background", "b", *TWO,
+        done = self.command("add", "question", "--ask", "Another ask?", "--background", "b", *TWO, *FOUR_NO,
                             "--recommended", "A label nobody has")
         self.assertEqual(done.returncode, 1)
         self.assertIn("A label nobody has", done.stderr)
@@ -346,7 +352,12 @@ class S4Test(S3Base):
         self.assertEqual(self.log_bytes(), before)
 
     def test_a_text_question_needs_no_choices(self):
-        done = self.command("add", "question", *Q_ARGS, "--kind", "text")
+        """Scenario: A text question needs no choices
+        Fails when: a question of the kind text with the four answers and no choice exits other than 0, as if
+        the four answers or a choice were missing.
+        """
+        done = self.command("add", "question", "--ask", "Where does the key live?", "--background", "b",
+                            "--kind", "text", *FOUR_NO)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertRegex(done.stdout.strip(), ID_LINE)
         self.assertEqual(self.records()[-1]["body"]["kind"], "text")
@@ -357,7 +368,7 @@ class S4Test(S3Base):
         for args, field in ((["--ask", "Q?", "--background", "b"], "choice"),
                             (["--background", "b", *TWO], "ask"),
                             (["--ask", "Q?", *TWO], "background")):
-            done = self.command("add", "question", *args)
+            done = self.command("add", "question", *args, *FOUR_NO)
             self.assertEqual(done.returncode, 1, field)
             self.assertIn(field, done.stderr)
         self.assertEqual(self.log_bytes(), before)
@@ -365,7 +376,7 @@ class S4Test(S3Base):
     def test_the_links_add_to_about(self):
         want = self.add_ok("want", "--text", "w")
         first = self.add_ok("question", *Q_ARGS, *TWO)
-        second = self.add_ok("question", "--ask", "A different ask?", "--background", "b", *TWO,
+        second = self.add_ok("question", "--ask", "A different ask?", "--background", "b", *TWO, *FOUR_NO,
                              "--opened-by", want, "--replaces", first)
         record = self.records()[-1]
         self.assertEqual(record["id"], second)
@@ -404,7 +415,7 @@ class DuplicateQuestionTest(S3Base):
         first = self.add_ok("question", *Q_ARGS, *TWO)
         before = self.log_bytes()
         done = self.command("add", "question", "--ask", "  **where   DOES the key live**  ",
-                            "--background", "other", *TWO)
+                            "--background", "other", *TWO, *FOUR_NO)
         self.assertEqual(done.returncode, 1)
         self.assertIn(first, done.stderr)
         self.assertEqual(self.log_bytes(), before)
@@ -424,7 +435,7 @@ LABEL_B = "A constant in the code"
 
 class S6Base(S3Base):
     def ask(self, *extra, ask="Where does the key live?"):
-        return self.add_ok("question", "--ask", ask, "--background", "b", *TWO, *extra)
+        return self.add_ok("question", "--ask", ask, "--background", "b", *TWO, *FOUR_NO, *extra)
 
     def state(self):
         return context_core.replay(self.records())
@@ -522,7 +533,8 @@ class AnswerTest(S6Base):
         dropped = self.ask(ask="Second ask?")
         self.add_ok("status", "--state", "dropped", "--about", dropped)
         old = self.ask(ask="Third ask?")
-        self.add_ok("question", "--ask", "Third ask, reworded?", "--background", "b", *TWO, "--replaces", old)
+        self.add_ok("question", "--ask", "Third ask, reworded?", "--background", "b", *TWO, *FOUR_NO,
+                    "--replaces", old)
         before = self.log_bytes()
         for target in (answered, dropped, old):
             done = self.answer(target, "--by", "agent", "--choice", "a")
@@ -721,7 +733,8 @@ class CheckSettledTest(S7Base):
     def test_settled_finds_a_second_look(self):
         first = self.add_ok("question", *Q_ARGS, *TWO)
         decision = self.add_ok("decision", *D_ARGS, "--opened-by", first)
-        second = self.add_ok("question", "--ask", "Where else?", "--background", "b", *TWO, "--replaces", first)
+        second = self.add_ok("question", "--ask", "Where else?", "--background", "b", *TWO, *FOUR_NO,
+                             "--replaces", first)
         answered = self.command("answer", second, "--by", "owner", "--choice", "b", "--why", "simpler",
                                 "--quote", "the constant")
         self.assertEqual(answered.returncode, 0, answered.stderr)
@@ -1354,3 +1367,571 @@ class StageRecordTest(S3Base):
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
         self.assertRegex(done.stderr, r"\bname\b")
         self.assertEqual(self.log_bytes(), before)
+
+
+# writing-for-owner S1 tests (appended): the four tests of a question and the part of a yes.
+# The seam is The question record of the seam map: the command line of `context-record add question` and
+# of `context-record check`, run on a temporary run folder. Expected values come from the delta spec
+# context-record of the change and from the block The question record of its interface sheet.
+# The part of the test `new` is the option `--topic` and the field `topic` of the body; the envelope option
+# `--about <id>` keeps its meaning on a question, a link to an earlier record (decisions.md, "Under which name
+# does a caller give the part of the test new").
+# Assumptions: a test is named on standard error by its key as a word of its own (`new`, `shape`, `weight`,
+# `fork`), and a part by its name (`topic`, `shows`, `cost`, `leads`); the shown part of `shape` may be named
+# as `shows` or as `--shows-file`, both of which hold the word `shows`; a question from before the change
+# is a `question` record of the type version 2, the version of the type file before the change.
+WHERE = ["--ask", "Where does the key live?", "--background", "b"]
+TOPIC_TEXT = "The service config is the YAML file that every node reads at start; the thread has not named it."
+
+
+def answers(new="no", shape="no", weight="no", fork="no"):
+    """The four `--test` options with the answer of each test."""
+    return ["--test", "new=" + new, "--test", "shape=" + shape, "--test", "weight=" + weight,
+            "--test", "fork=" + fork]
+
+
+class FourTestsOfAQuestionTest(S3Base):
+    def assert_refused(self, done, before, *words):
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(self.log_bytes(), before, "a refused question changed the log")
+        for word in words:
+            self.assertRegex(done.stderr, r"\b%s\b" % word, "standard error names no %r" % word)
+
+    def test_a_yes_with_its_part_is_written(self):
+        """Scenario: A yes with its part is written
+        Fails when: a question with the four answers, `new` as yes and a `--topic` text exits other than 0,
+        or its body does not hold the four answers and the `topic` text.
+        """
+        done = self.command("add", "question", *WHERE, *TWO, *answers(new="yes"), "--topic", TOPIC_TEXT)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        body = self.records()[-1]["body"]
+        self.assertEqual(body.get("tests"), {"new": "yes", "shape": "no", "weight": "no", "fork": "no"})
+        self.assertEqual(body.get("topic"), TOPIC_TEXT)
+
+    def test_the_topic_text_stands_in_the_body_beside_a_link_of_about(self):
+        """Scenario: A yes with its part is written
+        Fails when: `--topic` and the envelope option `--about <id>` on one question clash, so that the topic
+        text stands in the `about` list, the id stands in the body, or the topic is lost.
+        """
+        want = self.add_ok("want", "--text", "w")
+        done = self.command("add", "question", *WHERE, *TWO, *answers(new="yes"), "--topic", TOPIC_TEXT,
+                            "--about", want)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        record = self.records()[-1]
+        self.assertEqual(record["about"], [want])
+        self.assertEqual(record["body"].get("topic"), TOPIC_TEXT)
+        self.assertNotIn("about", record["body"])
+
+    def test_about_on_a_question_still_links_an_earlier_record(self):
+        """Scenario: The links add to about
+        Guard of the requirement add writes a record of any type: `--about` keeps the default of the envelope
+        on a question, now that the part of the test `new` is named `topic`.
+        Fails when: `--about <id>` on `add question` is read as the part of the test `new`, so that the id
+        stands in the body as `about` and not in the `about` list of the record.
+        """
+        want = self.add_ok("want", "--text", "w")
+        done = self.command("add", "question", *WHERE, *TWO, *answers(), "--about", want)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        record = self.records()[-1]
+        self.assertEqual(record["about"], [want])
+        self.assertNotIn("about", record["body"])
+
+    def test_a_yes_with_no_part_is_refused(self):
+        """Scenario: A yes with no part is refused
+        Fails when: a question with the four answers, `weight` as yes and no cost is written, exits other
+        than 1, or standard error does not name the test `weight` and the part `cost`.
+        """
+        before = self.seed()
+        done = self.command("add", "question", *WHERE, *TWO, *answers(weight="yes"))
+        self.assert_refused(done, before, "weight", "cost")
+
+    def test_a_yes_for_new_with_no_topic_is_refused(self):
+        """Scenario: A yes with no part is refused
+        The edge of the test `new` (task 1.3).
+        Fails when: a question with `new` as yes and no `--topic` is written, exits other than 1, or
+        standard error does not name the test `new` and the part `topic`.
+        """
+        before = self.seed()
+        done = self.command("add", "question", *WHERE, *TWO, *answers(new="yes"))
+        self.assert_refused(done, before, "new", "topic")
+
+    def test_a_yes_for_shape_with_no_shown_block_is_refused(self):
+        """Scenario: A yes with no part is refused
+        The edge of the test `shape`.
+        Fails when: a question with `shape` as yes and no shows file is written, exits other than 1, or
+        standard error does not name the test `shape` and the part `shows`.
+        """
+        before = self.seed()
+        done = self.command("add", "question", *WHERE, *TWO, *answers(shape="yes"))
+        self.assert_refused(done, before, "shape", "shows")
+
+    def test_a_yes_for_fork_with_no_leads_is_refused(self):
+        """Scenario: A yes with no part is refused
+        The edge of the test `fork`.
+        Fails when: a question of one pick with `fork` as yes and no `leads` on its choices is written, exits
+        other than 1, or standard error does not name the test `fork` and the part `leads`.
+        """
+        before = self.seed()
+        done = self.command("add", "question", *WHERE, *TWO, *answers(fork="yes"))
+        self.assert_refused(done, before, "fork", "leads")
+
+    def test_two_answers_are_refused_and_the_two_missing_tests_named(self):
+        """Scenario: Fewer than four answers are refused
+        Fails when: a question that answers `new` and `shape` and no other test is written, exits other than
+        1, or standard error does not name the tests `weight` and `fork` that have no answer.
+        """
+        before = self.seed()
+        done = self.command("add", "question", *WHERE, *TWO, "--test", "new=no", "--test", "shape=no")
+        self.assert_refused(done, before, "weight", "fork")
+
+    def test_a_question_that_answers_no_test_is_refused_and_the_four_named(self):
+        """Scenario: Fewer than four answers are refused
+        Fails when: a question with no `--test` at all is written as before the change, exits other than 1,
+        or standard error does not name each of the four tests.
+        """
+        before = self.seed()
+        done = self.command("add", "question", *WHERE, *TWO)
+        self.assert_refused(done, before, "new", "shape", "weight", "fork")
+
+    def test_three_answers_are_refused_and_the_fourth_named(self):
+        """Scenario: Fewer than four answers are refused
+        The edge next to four answers.
+        Fails when: a question that answers three tests and not `fork` is taken as whole and written, exits
+        other than 1, or standard error does not name the test `fork`.
+        """
+        before = self.seed()
+        done = self.command("add", "question", *WHERE, *TWO, "--test", "new=no", "--test", "shape=no",
+                            "--test", "weight=no")
+        self.assert_refused(done, before, "fork")
+
+    def test_a_text_question_with_no_answer_is_refused(self):
+        """Scenario: Fewer than four answers are refused
+        A text question, which needs no choices.
+        Fails when: a question of the kind text with no `--test` is written, as if a question with no
+        choices needed no answers either, or standard error does not name the four tests.
+        """
+        before = self.seed()
+        done = self.command("add", "question", *WHERE, "--kind", "text")
+        self.assert_refused(done, before, "new", "shape", "weight", "fork")
+
+
+class QuestionFromBeforeTheChangeTest(S7Base):
+    """Scenario A question from before the change passes the check: the log holds questions of the type
+    version before the change, written by hand as a log of an older run holds them."""
+
+    OLD_ONE = "r-oldquestiona"
+    OLD_TEXT = "r-oldquestionb"
+
+    def setUp(self):
+        super().setUp()
+        old = [{"v": 1, "id": self.OLD_ONE, "at": "2026-12-01T10:00:00Z", "run": "my-run", "phase": "idea",
+                "type": "question", "type_v": 2, "by": "agent", "source": "tool:context-record", "about": [],
+                "body": {"ask": "Where does the key live?", "background": "b",
+                         "choice": [{"label": "A key in the service config", "pro": "p1", "con": "c1"},
+                                    {"label": "A constant in the code", "pro": "p2", "con": "c2"}],
+                         "recommended": "A key in the service config"}},
+               {"v": 1, "id": self.OLD_TEXT, "at": "2026-12-01T10:01:00Z", "run": "my-run", "phase": "idea",
+                "type": "question", "type_v": 2, "by": "agent", "source": "tool:context-record", "about": [],
+                "body": {"ask": "What name does the new column get?", "background": "b", "kind": "text"}}]
+        with open(self.log, "w", encoding="utf-8") as f:
+            for record in old:
+                f.write(json.dumps(record) + "\n")
+
+    def test_the_check_names_no_fault_for_a_question_with_no_answer(self):
+        """Scenario: A question from before the change passes the check
+        Fails when: `context-record check` names a fault (a missing answer of a test or a missing part) for
+        a question of the type version before the change, which holds no answer of a test.
+        """
+        before = self.log_bytes()
+        done = self.check()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(done.stdout, "")
+        self.assertEqual(self.log_bytes(), before, "check writes nothing")
+
+    def test_the_replay_lists_the_questions_from_before_as_open(self):
+        """Scenario: A question from before the change passes the check
+        Fails when: the replay drops a question with no answer of a test from the open questions, so that a
+        question of an older log no longer waits as it did before the change.
+        """
+        self.assertEqual(context_core.replay(self.records()).open_questions, [self.OLD_ONE, self.OLD_TEXT])
+
+
+# writing-for-owner S2 tests (appended): every part of a question. The seam is The question record of the
+# seam map: the command line of `context-record add question`, run on a temporary run folder. Expected values
+# come from the delta spec context-record of the change and from the block The question record of its
+# interface sheet: `--shows-file <file>` (a file of the caller with exactly one fenced block, kept in the
+# record as `shows` with its fence and with no path of the file), `--cost <text>`, and `--leads <text>` after
+# a `--choice`.
+# Assumptions: a shows file of one fenced block is kept as that block, compared with no white space at its two
+# ends; a refusal of a shows file says `one fenced block` in those words; a refusal of a yes for `fork` on a
+# question of the kind `multi` or `text` names the test `fork` and the kind; a path that names no file stands
+# on standard error, as every other context command names a file that it cannot read.
+SHOWN = "```mermaid\nflowchart LR\n  Node --> Config[service config]\n```"
+COST_TEXT = "A wrong pick moves the key twice, and each node restarts once more."
+LEADS_A = "Each node reads the key at start, and a change needs a restart."
+LEADS_B = "The key ships with the code, and a change needs a release."
+
+
+class EveryPartOfAQuestionTest(S3Base):
+    def shows_file(self, text, name="shows.md"):
+        path = os.path.join(self.tmp.name, name)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        return path
+
+    def assert_refused(self, done, before, *words):
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(self.log_bytes(), before, "a refused question changed the log")
+        for word in words:
+            self.assertRegex(done.stderr, r"\b%s\b" % word, "standard error names no %r" % word)
+
+    def two_choices_with_leads(self):
+        return ["--choice", LABEL_A, "--pro", "p1", "--con", "c1", "--leads", LEADS_A,
+                "--choice", LABEL_B, "--pro", "p2", "--con", "c2", "--leads", LEADS_B]
+
+    # A test or an answer that does not exist is refused
+
+    def test_a_test_that_does_not_exist_is_refused_and_the_four_tests_named(self):
+        """Scenario: A test or an answer that does not exist is refused
+        Fails when: a question with `--test size=yes` beside the four answers is written, exits other than 1,
+        or standard error does not name each of the four tests `new`, `shape`, `weight` and `fork`.
+        """
+        before = self.seed()
+        done = self.command("add", "question", *WHERE, *TWO, *answers(), "--test", "size=yes")
+        self.assert_refused(done, before, "new", "shape", "weight", "fork")
+
+    def test_an_answer_that_does_not_exist_is_refused_and_the_two_answers_named(self):
+        """Scenario: A test or an answer that does not exist is refused
+        Fails when: a question with `--test new=maybe` and the three other answers is written, exits other
+        than 1, or standard error does not name the two answers `yes` and `no`.
+        """
+        before = self.seed()
+        done = self.command("add", "question", *WHERE, *TWO, "--test", "new=maybe", "--test", "shape=no",
+                            "--test", "weight=no", "--test", "fork=no")
+        self.assert_refused(done, before, "yes", "no")
+
+    # A part whose test is no is refused: the part of each test, on the side out of the rule
+
+    def test_a_cost_with_four_answers_of_no_is_refused(self):
+        """Scenario: A part whose test is no is refused
+        Fails when: a question with four answers of no and a `--cost` text is written, exits other than 1, or
+        standard error does not name the part `cost` and the test `weight`.
+        """
+        before = self.seed()
+        done = self.command("add", "question", *WHERE, *TWO, *answers(), "--cost", COST_TEXT)
+        self.assert_refused(done, before, "cost", "weight")
+
+    def test_a_shows_file_with_shape_as_no_is_refused(self):
+        """Scenario: A part whose test is no is refused
+        The edge of the test `shape`.
+        Fails when: a question with four answers of no and a shows file of one fenced block is written, exits
+        other than 1, or standard error does not name the part `shows` and the test `shape`.
+        """
+        before = self.seed()
+        done = self.command("add", "question", *WHERE, *TWO, *answers(),
+                            "--shows-file", self.shows_file(SHOWN + "\n"))
+        self.assert_refused(done, before, "shows", "shape")
+
+    def test_leads_with_fork_as_no_are_refused(self):
+        """Scenario: A part whose test is no is refused
+        The edge of the test `fork`.
+        Fails when: a question with four answers of no and a `--leads` text on each choice is written, exits
+        other than 1, or standard error does not name the part `leads` and the test `fork`.
+        """
+        before = self.seed()
+        done = self.command("add", "question", *WHERE, *self.two_choices_with_leads(), *answers())
+        self.assert_refused(done, before, "leads", "fork")
+
+    def test_a_cost_with_weight_as_yes_is_written(self):
+        """Scenario: A part whose test is no is refused
+        The side of the rule that is still in it: the same `--cost` text with `weight` as yes.
+        Fails when: a question with `weight` as yes and a `--cost` text exits other than 0, or its body does
+        not hold the `cost` text.
+        """
+        done = self.command("add", "question", *WHERE, *TWO, *answers(weight="yes"), "--cost", COST_TEXT)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.records()[-1]["body"].get("cost"), COST_TEXT)
+
+    # A shows file with no fenced block is refused
+
+    def test_a_shows_file_of_plain_text_is_refused(self):
+        """Scenario: A shows file with no fenced block is refused
+        Fails when: a question with `shape` as yes and a shows file of plain text with no fenced block is
+        written, exits other than 1, or standard error does not say that the file must hold one fenced block.
+        """
+        before = self.seed()
+        path = self.shows_file("Each node reads the service config at start.\n")
+        done = self.command("add", "question", *WHERE, *TWO, *answers(shape="yes"), "--shows-file", path)
+        self.assert_refused(done, before)
+        self.assertRegex(done.stderr, r"(?i)\bone fenced block\b")
+
+    def test_a_shows_file_of_two_fenced_blocks_is_refused(self):
+        """Scenario: A shows file with no fenced block is refused
+        The edge above one block.
+        Fails when: a question with `shape` as yes and a shows file of two fenced blocks is written (with the
+        first block, or both), exits other than 1, or standard error does not say that the file must hold one
+        fenced block.
+        """
+        before = self.seed()
+        path = self.shows_file(SHOWN + "\n\n```text\nnode-1 reads config.yaml\n```\n")
+        done = self.command("add", "question", *WHERE, *TWO, *answers(shape="yes"), "--shows-file", path)
+        self.assert_refused(done, before)
+        self.assertRegex(done.stderr, r"(?i)\bone fenced block\b")
+
+    def test_a_shows_file_of_one_fenced_block_is_written_as_shows(self):
+        """Scenario: A shows file with no fenced block is refused
+        The side of the rule that is still in it: exactly one fenced block.
+        Fails when: a question with `shape` as yes and a shows file of one fenced block exits other than 0, or
+        its body does not hold that block, with its fence, as `shows`.
+        """
+        path = self.shows_file(SHOWN + "\n")
+        done = self.command("add", "question", *WHERE, *TWO, *answers(shape="yes"), "--shows-file", path)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(str(self.records()[-1]["body"].get("shows")).strip(), SHOWN)
+
+    # A shows file that does not exist
+
+    def test_a_shows_file_that_does_not_exist_exits_2(self):
+        """Scenario: A shows file that does not exist
+        Fails when: a `--shows-file` path that names no file writes a question, exits other than 2, or exits 2
+        for another cause than the missing file, so that standard error does not name the path.
+        """
+        before = self.seed()
+        path = os.path.join(self.tmp.name, "no-such-shows.md")
+        done = self.command("add", "question", *WHERE, *TWO, *answers(shape="yes"), "--shows-file", path)
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertEqual(self.log_bytes(), before, "a refused question changed the log")
+        self.assertIn(path, done.stderr)
+
+    # A yes for fork on a card is refused
+
+    def test_a_yes_for_fork_on_a_card_of_several_picks_is_refused(self):
+        """Scenario: A yes for fork on a card is refused
+        Fails when: a question of the kind multi with `fork` as yes is written, exits other than 1, or standard
+        error does not name the test `fork` and the kind `multi`.
+        """
+        before = self.seed()
+        done = self.command("add", "question", *WHERE, "--kind", "multi",
+                            "--choice", LABEL_A, "--detail", "d1", "--choice", LABEL_B, "--detail", "d2",
+                            "--recommended-picks", LABEL_A, *answers(fork="yes"))
+        self.assert_refused(done, before, "fork", "multi")
+
+    def test_a_yes_for_fork_on_a_card_with_leads_on_each_box_is_refused(self):
+        """Scenario: A yes for fork on a card is refused
+        A card that gives a `--leads` text on each box: the kind still has no choice that leads to other work.
+        Fails when: a question of the kind multi with `fork` as yes and `--leads` on each box is written,
+        exits other than 1, or standard error does not name the test `fork` and the kind `multi`.
+        """
+        before = self.seed()
+        done = self.command("add", "question", *WHERE, "--kind", "multi",
+                            "--choice", LABEL_A, "--detail", "d1", "--leads", LEADS_A,
+                            "--choice", LABEL_B, "--detail", "d2", "--leads", LEADS_B,
+                            "--recommended-picks", LABEL_A, *answers(fork="yes"))
+        self.assert_refused(done, before, "fork", "multi")
+
+    def test_a_yes_for_fork_on_a_text_question_is_refused(self):
+        """Scenario: A yes for fork on a card is refused
+        The kind text.
+        Fails when: a question of the kind text with `fork` as yes is written, exits other than 1, or standard
+        error does not name the test `fork` and the kind `text`.
+        """
+        before = self.seed()
+        done = self.command("add", "question", *WHERE, "--kind", "text", *answers(fork="yes"))
+        self.assert_refused(done, before, "fork", "text")
+
+    # The options of add question take the four tests
+
+    def test_the_options_of_add_question_take_the_four_tests(self):
+        """Scenario: The options of add question take the four tests
+        Fails when: a question with four answers of yes, `--topic`, `--shows-file` of one fenced block, `--cost`
+        and `--leads` after each of its two choices exits other than 0, or its body lacks the four answers, the
+        `topic` text, the block as `shows`, the `cost` text, or the `leads` text of each choice.
+        """
+        path = self.shows_file(SHOWN + "\n")
+        done = self.command("add", "question", *WHERE, *self.two_choices_with_leads(),
+                            "--test", "new=yes", "--test", "shape=yes", "--test", "weight=yes",
+                            "--test", "fork=yes", "--topic", TOPIC_TEXT, "--shows-file", path,
+                            "--cost", COST_TEXT)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        body = self.records()[-1]["body"]
+        self.assertEqual(body.get("tests"), {"new": "yes", "shape": "yes", "weight": "yes", "fork": "yes"})
+        self.assertEqual(body.get("topic"), TOPIC_TEXT)
+        self.assertEqual(str(body.get("shows")).strip(), SHOWN)
+        self.assertEqual(body.get("cost"), COST_TEXT)
+        self.assertEqual([c.get("leads") for c in body.get("choice", [])], [LEADS_A, LEADS_B])
+
+    def test_the_record_holds_no_path_of_the_shows_file(self):
+        """Scenario: The options of add question take the four tests
+        The interface sheet: the record holds no path of the shows file.
+        Fails when: the record keeps the path of the shows file (as `shows_file` or in any field) beside, or in
+        place of, the block that the file holds.
+        """
+        path = self.shows_file(SHOWN + "\n", name="shown-config.md")
+        done = self.command("add", "question", *WHERE, *TWO, *answers(shape="yes"), "--shows-file", path)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertNotIn("shown-config.md", self.log_bytes().decode("utf-8"))
+
+    def test_leads_on_one_of_two_choices_are_refused(self):
+        """Scenario: The options of add question take the four tests
+        The edge of `leads` on each choice: one choice of two with no `--leads`.
+        Fails when: a question of one pick with `fork` as yes and `--leads` after the first of its two choices
+        only is written, exits other than 1, or standard error does not name the test `fork` and the part
+        `leads`.
+        """
+        before = self.seed()
+        done = self.command("add", "question", *WHERE,
+                            "--choice", LABEL_A, "--pro", "p1", "--con", "c1", "--leads", LEADS_A,
+                            "--choice", LABEL_B, "--pro", "p2", "--con", "c2", *answers(fork="yes"))
+        self.assert_refused(done, before, "fork", "leads")
+
+
+# writing-for-owner S7 tests (appended): a question that replaces an open one keeps its first line. The seam is
+# The question record of the seam map: the command line of `context-record add question`, run on a temporary run
+# folder. Expected values come from the delta spec context-record of the change (the requirement A question and
+# a decision carry groups of choices) and from the block The send command of the interface sheet (a replacing
+# question may keep the first line of the open question that it replaces).
+# Assumptions: a question replaces another with `--replaces <id>`, the field `replaces` of the type file of the
+# question; the replay is `context_core.replay` of the log that the command wrote, as the S6 tests read it.
+PORT_ASK = "Which port does the service open?"
+
+
+class ReplacingQuestionKeepsItsFirstLineTest(S6Base):
+    def test_a_question_that_replaces_the_open_one_with_its_first_line_is_written(self):
+        """Scenario: A question that replaces an open one keeps its first line
+        Fails when: `add question` with `--replaces` set to the id of an open question and the same first line
+        as that question is refused by the first-line check, or exits other than 0.
+        """
+        old = self.ask()
+        done = self.command("add", "question", "--ask", "Where does the key live?", "--background", "b2", *TWO,
+                            *FOUR_NO, "--replaces", old)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    def test_the_replay_lists_the_new_question_as_open_and_the_replaced_one_not(self):
+        """Scenario: A question that replaces an open one keeps its first line
+        Fails when: after the replacing question is written, the replay does not list it as open, or still
+        lists the question that it replaced as open.
+        """
+        old = self.ask()
+        done = self.command("add", "question", "--ask", "Where does the key live?", "--background", "b2", *TWO,
+                            *FOUR_NO, "--replaces", old)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.state().open_questions, [done.stdout.strip()])
+
+    def test_a_question_that_replaces_another_open_question_is_still_refused(self):
+        """Scenario: A question that replaces an open one keeps its first line
+        Edge: the first line of an open question that the new question does not replace.
+        Guard: the first-line check refuses this question today; the test holds the refusal while the check
+        learns to pass a question that replaces the open question of that first line.
+        Fails when: a question with the first line of one open question and `--replaces` set to the id of
+        another open question is written, exits other than 1, or standard error does not name the open
+        question of that first line.
+        """
+        same = self.ask()
+        other = self.ask(ask=PORT_ASK)
+        before = self.log_bytes()
+        done = self.command("add", "question", "--ask", "Where does the key live?", "--background", "b2", *TWO,
+                            *FOUR_NO, "--replaces", other)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn(same, done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+
+
+# writing-for-owner fix round 6 tests (appended), finding F109: a status withdrawn closes no open question. The seam
+# is The question record of the seam map: the command line of `context-record add status`, run on a temporary run
+# folder. Expected values come from the delta spec context-record of the change, the requirement A status withdrawn
+# closes no open question.
+# Assumptions: the line on standard error that refuses the status holds the id of the question and the word "open";
+# the replay is `context_core.replay` of the log that the command wrote, as the S6 tests read it; a question with a
+# card is one that holds a `status` `sent` whose `ref` is `<message id>/<key>`, as the send command writes it.
+class WithdrawnClosesNoOpenQuestionTest(S6Base):
+    def withdraw(self, question):
+        return self.command("add", "status", "--state", "withdrawn", "--ref", "msg_1/q-1", "--about", question)
+
+    def assert_refused_as_open(self, question):
+        before = self.log_bytes()
+        done = self.withdraw(question)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+        lines = [x for x in done.stderr.splitlines() if x.strip()]
+        self.assertEqual(len(lines), 1, lines)
+        self.assertIn(question, lines[0])
+        self.assertIn("open", lines[0].lower())
+
+    def assert_written_and_closed(self, question):
+        count = len(self.records())
+        done = self.withdraw(question)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        records = self.records()
+        self.assertEqual(len(records), count + 1)
+        self.assertEqual(records[-1]["type"], "status")
+        self.assertEqual(records[-1]["body"]["state"], "withdrawn")
+        self.assertEqual(records[-1]["about"], [question])
+        self.assertNotIn(question, self.state().open_questions)
+
+    def test_a_withdrawal_of_an_open_question_is_refused(self):
+        """Scenario: A withdrawal of an open question is refused
+        Fails when: `add status --state withdrawn` about a question with no answer, no drop and no replacing
+        question is written, exits other than 1, or its one line on standard error does not name the question
+        and say that it is still open.
+        """
+        q = self.ask()
+        self.assert_refused_as_open(q)
+
+    def test_a_withdrawal_of_an_open_question_with_a_card_is_refused(self):
+        """Scenario: A withdrawal of an open question is refused
+        Edge: the question was sent as a card of the thread, so its card is still open in the Inbox.
+        Fails when: `add status --state withdrawn` about an open question that holds a `status` `sent` with a card
+        is written, or exits other than 1.
+        """
+        q = self.ask()
+        self.add_ok("status", "--state", "sent", "--ref", "msg_1/q-1", "--about", q)
+        self.assert_refused_as_open(q)
+
+    def test_the_refused_question_stays_open(self):
+        """Scenario: A withdrawal of an open question is refused
+        Fails when: after `add status --state withdrawn` about an open question, the replay no longer lists the
+        question as open (the status closed it with no answer).
+        """
+        q = self.ask()
+        self.withdraw(q)
+        self.assertEqual(self.state().open_questions, [q])
+
+    def test_a_withdrawal_of_an_answered_question_is_written_guard(self):
+        """Scenario: A withdrawal of a settled question is written
+        Edge: the question is closed by an answer.
+        Guard: the status is written today; the test holds it while the refusal of an open question comes in.
+        Fails when: `add status --state withdrawn` about a question that an answer settled is refused, writes
+        other than one new `status` `withdrawn` for it, or leaves the question open.
+        """
+        q = self.ask()
+        self.add_ok("status", "--state", "sent", "--ref", "msg_1/q-1", "--about", q)
+        self.assertEqual(self.answer(q, "--by", "agent", "--choice", "a").returncode, 0)
+        self.assert_written_and_closed(q)
+
+    def test_a_withdrawal_of_a_dropped_question_is_written_and_it_stays_closed_guard(self):
+        """Scenario: A withdrawal of a settled question is written
+        Edge: the question is closed by a `status` `dropped`, and `withdrawn` is then its newest status.
+        Guard: the status is written today and the question stays closed; the test holds both while the
+        refusal of an open question comes in.
+        Fails when: `add status --state withdrawn` about a dropped question is refused, writes other than one new
+        `status` `withdrawn` for it, or reopens the question.
+        """
+        q = self.ask()
+        self.add_ok("status", "--state", "sent", "--ref", "msg_1/q-1", "--about", q)
+        self.add_ok("status", "--state", "dropped", "--about", q)
+        self.assert_written_and_closed(q)
+        self.assertEqual(self.state().open_questions, [])
+
+    def test_a_withdrawal_of_a_replaced_question_is_written_guard(self):
+        """Scenario: A withdrawal of a settled question is written
+        Edge: the question is closed by a later question that replaces it.
+        Guard: the status is written today; the test holds it while the refusal of an open question comes in.
+        Fails when: `add status --state withdrawn` about a replaced question is refused, writes other than one new
+        `status` `withdrawn` for it, reopens it, or closes the question that replaced it.
+        """
+        old = self.ask()
+        self.add_ok("status", "--state", "sent", "--ref", "msg_1/q-1", "--about", old)
+        new = self.add_ok("question", "--ask", "Where does the key live?", "--background", "b2", *TWO,
+                          *FOUR_NO, "--replaces", old)
+        self.assert_written_and_closed(old)
+        self.assertEqual(self.state().open_questions, [new])

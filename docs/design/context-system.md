@@ -98,7 +98,7 @@ fields of its type sit in `body`, so a new type adds no envelope key.
 | `run` | The name of the run folder at the time of the write. |
 | `phase` | `idea`, `build`, `verify`, `ship` or `none`: the step of the run's newest `started` event when the writer gives none. |
 | `type` | The record type, one of the type files. |
-| `type_v` | The version of that type file at the time of the write. |
+| `type_v` | The version of the type file that the body fills: the version of the file, or an older one when the body lacks a field that the file requires from a later version (a question with no `tests` is written as version 2 under a type file of version 3). |
 | `by` | `owner`, `agent`, `model`, `rule` or `tool`. |
 | `source` | Where the record came from, as one string `<kind>:<ref>`: the kind (`chat`, `inbox`, `hook`, `transcript` or `tool`), a colon and the ref. |
 | `about` | The ids of every record that this record names, in a list. |
@@ -179,15 +179,16 @@ its version, its fields, which fields are required, the values each field allows
 words that search reads, the types its `about` may name, the states a status may set on it, and its
 replay rules. No name of a type stands in the code of the core. A new type is a new file and its tests.
 
-A type version only adds a field that is not required, or a value. Any other change is a new type.
-So an old line always reads under the newest file.
+A type version adds a field that is not required, or a value, or a field with `required_from` set to that
+version, which a line of an older version need not hold. Any other change is a new type. So an old line
+always reads under the newest file; version 3 of `question` added `tests` this way and kept the type name.
 
 Required fields are in bold. Field names are `snake_case` in the body and `--kebab-case` on the
 command line.
 
 | Type | What it is | About | Body | States a status sets |
 | --- | --- | --- | --- | --- |
-| `question` | A question put to the owner, in the chat or the Inbox | The record that opened it; the question it replaces | **`ask`** (the first line of the card), **`background`**, **`choice`** (a group, each with **`label`**, `pro`, `con`; needed unless `kind` is `text`), `recommended` (a label), `why` (the reason for the recommendation, shown on the card), `kind` (`single`, `multi` or `text`), `stakes`, `stopped`, `holds_up`, `scope` (`product`, `architecture`, `program-design`, `flow` or `slices`), `opened_by`, `replaces`, `evidence` (paths of evidence folders), `predicted` (the label the agent expects) | `sent`, `dropped`, `kept` |
+| `question` | A question put to the owner, in the chat or the Inbox | The record that opened it; the question it replaces | **`ask`** (the first line of the card), **`background`**, **`choice`** (a group, each with **`label`**, `pro`, `con`; needed unless `kind` is `text`), `recommended` (a label), `why` (the reason for the recommendation, shown on the card), `kind` (`single`, `multi` or `text`), `stakes`, `stopped`, `holds_up`, `scope` (`product`, `architecture`, `program-design`, `flow` or `slices`), `opened_by`, `replaces`, `evidence` (paths of evidence folders), `predicted` (the label the agent expects), `tests` (the answers `new`, `shape`, `weight` and `fork` of the four tests of a question) with the part of each yes (`topic`, `shows`, `cost` and, on each choice, `leads`) | `sent`, `dropped`, `kept`, `withdrawn` |
 | `answer` | The answer to a question | The question | **`choice`** (a label of the question) or **`other`** (the owner's own words), `why`, `quote` (the owner's words as said), `note` (the owner's note from the Inbox), `doubt` (the agent's doubt about an answer it gave), `rule` (when by `rule`), `delegated` (true when the agent answered for the owner under the autonomy rule) | none |
 | `decision` | A choice that an agent or a rule made without asking | The record that opened it; the decision it replaces | **`ask`**, **`choice`** (a group, each with **`label`** and `con`), **`pick`** (a label), **`reason`**, `doubt` (what could make it wrong), `scope`, `opened_by`, `replaces`, `evidence`, `rule` (when by `rule`) | `kept` |
 | `claim` | A fact that was checked | The claim it updates | **`claim`**, **`mark`** (`true`, `false` or `open`), **`source`** (a path with a line, a URL or a command), `read_at` (the commit it was read at) | none |
@@ -653,7 +654,7 @@ the log.
 | --- | --- | --- |
 | `resume` | The idea; the last event, with its note; the line `Stage: <name> (<slice>)` from the newest `stage` record, with the slice only when the record holds one, and no such line for a run with no `stage` record; the autonomy; the linked threads; the open questions, with where each was sent; the decisions that wait for a second look; the decisions with their why; the proposals that wait; the leads that Verify noted; what the Inbox brought after the run's newest event (the answers, with their question, the interactions by kind, and the statuses by their state, a fault with its why), the last Inbox `seq` read, or the line `The Inbox was not read.` when the run has no `inbox-cursor.json` | A session that starts or resumes a step |
 | `decisions` | `decisions.md`, in the sections of today: Least confident, Changed in the build, Product design, Architecture design, Program design, Slices and tests, with the block `### Critical behaviours` at the end of Product design; with the table columns Decision, Decided and By, and a `**Kept:**` line on a decision that a status `kept` names | The write stage, the plan gate, the writer briefs, Verify's decisions check and Ship's final review |
-| `cards` | One Inbox message body with a question block for each open question not yet sent, in the form of the `idea-to-code:inbox` skill; or the lettered chat form with `--chat` | The session, to ask |
+| `cards` | One Inbox message body with the round of the open questions not yet sent (the section of each explained question above its block, then the heading `Quick questions` before the quick ones), in the form of the `idea-to-code:inbox` skill; or the lettered chat form with `--chat` | The session, to ask |
 | `batch` | One card per waiting proposal of the phase, for the phase-end batch | The owner |
 | `autonomy` | The autonomy of the run and where it came from: the run's newest `autonomy` event, then the workspace `i2c.yaml` (when it holds the block `workspace`), then the repo `i2c.yaml` (whatever blocks it holds), then `step` | Every step that decides whether to stop for the owner |
 
@@ -698,25 +699,27 @@ session types no question block, no diagram and no checklist. It has three words
 - `stage <name>` writes a `stage` record in the phase of the newest `started` event and, at the
   four design levels of the Idea phase, Intake of the build, Mechanical checks of verify and Final
   review of Ship, sends a stage opener: a diagram of the stages of the phase with the current one
-  marked. An opener stops nothing.
-- `say` sends the text of a file, unchanged, as one message. It writes no record. `--done
+  marked; at Architecture design, Program design and Slices and tests it also lists what the level before settled. An opener stops nothing.
+- `say` sends the text of a file, unchanged, as one message. It writes no record but the status `withdrawn` of each card that it named. `--done
   <message id>/<key>` and `--supersedes <message id>/<key>`, each as often as needed, reach
   Plannotator as the lists `done` and `supersedes` of the message.
+  `context-record add status --state withdrawn` is refused on a question that is still open: a withdrawal settles no question.
 
 A message that it sends carries the checklist of the thread, built from the log and from the
 change folder at the send; when Plannotator refuses a message that carries the list with a
 `validation_error`, or with an `invalid_arguments` whose message holds `steps:` (a list past twelve
 steps), the message goes again with no checklist, and when Plannotator takes that send
 it counts as sent (one line on standard error says that the checklist was refused); when that send
-is refused too, the send has failed (a `say` with `supersedes` goes on when that second refusal is
+is refused too, the send has failed (a message that carries `supersedes` goes on when that second refusal is
 `invalid_supersedes`), and a refusal with another code is not sent again. A message
-that `say` sends with `supersedes` refs and that Plannotator refuses with `invalid_supersedes` (the
+that carries `supersedes` refs and that Plannotator refuses with `invalid_supersedes` (the
 person ticked a card that it withdraws and did not send it) goes again with no `supersedes`, after
 the fallback of the list (a third call when the list fallback fired first); one line on standard error
 names the refs not withdrawn, and the message counts as sent; when that send is refused too, the
-error of the last call is on standard error and the send has failed. At a stage that has no
+error of the last call is on standard error and the send has failed. When Plannotator took the send with no
+`supersedes`, the command writes a `status` `withdrawn` with `refused: <card>` for each card that it named itself, so that no later message names the card again. At a stage that has no
 opener it replaces the checklist with the action `steps` of Plannotator and sends no message. A
-list past twelve steps, the limit of Plannotator, is folded in three ways only (`Verify` and
+list past twelve steps, the limit of Plannotator, is folded in five ways only (the parts of the run that ended into one step, the parts to come into one step, `Verify` and
 `Ship` into one step, each run of two or more done slices in a row, the open slices furthest ahead),
 around the slice in work and the open slice right after it, and never into one step `Build`; a
 list that still passes twelve is sent, refused, and the message goes out with no checklist. The command sends through the script command of
@@ -899,7 +902,7 @@ id form and the type check.
 
 One YAML file per type in `skills/context/context_core/types/`. The core reads every key below and names no type in its code. Its keys:
 
-- `name`, `version`, `about` (the types its `about` may name, or `any`), `fields` (each with `type`, `required`, `required_when`, `required_unless`, `allowed`, `label_of`, `names`), `states` (the states a status may set on it).
+- `name`, `version`, `about` (the types its `about` may name, or `any`), `fields` (each with `type`, `required`, `required_from` (the version of the type file from which the field is required), `required_when`, `required_unless`, `allowed`, `label_of`, `names`; the type `answers` also `keys`, `allowed` and `parts`, and a string may hold `one_fenced_block`), `states` (the states a status may set on it).
 - `state_field`, `part_field`, `part_states`: the type is a status. It sets the state in `state_field` on the records its `about` names, or notes the state of the part in `part_field`.
 - `waits_for`: a record waits until a record of that type names it.
 - `replace_field`: the field whose id names an earlier record that this one replaces (`replaces`): a record of any type whose type file holds a `replace_field`, so a question and a decision replace each other.
@@ -947,7 +950,7 @@ context-record check --run <run folder> [--claims] [--settled] [--change <change
 - Exit 1: a required field is missing; a value is not allowed; an `about` id names no record of the
   project, or a record of a type the type file does not allow; a status sets a state that the named
   record's type does not list; a `stopped` event has no note; a question has the same normalized first
-  line as an open question of the run; a decision's `pick` or a question's `recommended` is not one of
+  line as an open question of the run, unless it replaces that open question; a decision's `pick` or a question's `recommended` is not one of
   its labels.
 - Exit 2: an unknown type or field; no run folder; a bad `--source` form; a body file that is missing
   or not a JSON object.
@@ -1180,8 +1183,10 @@ context-send say   --run <run folder> --file <text file> [--print] [--reply-to <
 ```
 
 - For each message sent it prints one line: the word, the message id, then the id of each record that
-  it wrote. `stage` prints `stage <message id> <record id>`, or `stage <record id>` where it sent
-  nothing; `say` prints `say <message id>`.
+  it wrote and that the line can name: `ask` prints the id of each question and of each `sent` status.
+  `stage` prints `stage <message id> <record id>` (the id of its `stage` record), or `stage <record id>`
+  where it sent nothing; `say` prints `say <message id>` and no record id. A `status` `withdrawn` that a
+  send writes (for a card that the send names, or for a replaced question) prints no id.
 - `--print`, no `global.plannotator`, or no `CLAUDE_CODE_SESSION_ID` in the shell: it sends nothing,
   prints the message, and exits 0.
 - The variable `CONTEXT_PLANNOTATOR` names the program that sends, default `plannotator`.
@@ -1454,12 +1459,14 @@ No decision settles these points. The design takes each as written; the plan gat
    the earlier one.
 6. **The second look.** It is computed at replay from `opened_by` and `replaces`, never stored; a keep
    is a `status` `kept` on the decision.
-7. **The fields of a question.** Only the ask, the background and the choices are required. The ledger's
+7. **The fields of a question.** Only the ask, the background and the choices are required (from version 3
+   also `tests`, through `required_from`; a question of an older version need not hold it). The ledger's
    `predicted_outcome`, `observed`, `thoughts` and `leads_to` are dropped (no reader used them);
    `thoughts` fold into `background`; the predicted answer stays as the optional `predicted`. An answer
    that the agent gave for the owner under the autonomy rule is by `agent` with `delegated: true`, since
    the envelope has no `delegated` value.
-8. **Type versions.** A new version of a type only adds a field that is not required, or a value.
+8. **Type versions.** A new version of a type adds a field that is not required, or a value, or a field
+   with `required_from` set to that version; any other change is a new type.
 9. **States.** The states a status may set are listed in the type file of the record it names.
 10. **The card match.** The reader matches a card by its normalized first line (the same rule by which
     Plannotator keys it) against every question of the run, open or settled, and every proposal and

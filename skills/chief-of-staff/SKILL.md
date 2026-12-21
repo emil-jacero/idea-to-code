@@ -23,6 +23,7 @@ This skill is for Claude Code only. In agy, stop with one line as your answer: t
 - The owner starts this session and asks it, in words, to be the chief of staff. This skill holds no step that starts your own session.
 - The owner hands you work in this chat, or in a new thread of the Inbox addressed to you.
 - Edit no file of the repo, and write no file of the work yourself. A worker does that.
+- Load the `idea-to-code:writing-for-owner` skill for what you write to the owner: it says how a message is worded.
 
 ## The kind of a request
 

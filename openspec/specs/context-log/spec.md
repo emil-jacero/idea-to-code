@@ -266,7 +266,7 @@ The core SHALL find the run folder whose newest `event` names a session id, amon
 - **THEN** the run is not found for the first session
 
 ### Requirement: The tree check accepts the context folder
-The tree check of the repo, `maintainer/check_tree.py`, SHALL accept the folder `skills/context` beside the skill folders and the step commands. The folder holds commands and a library and no `SKILL.md`, so it is no skill and no step command, and only the check of the folder list (check 9) counts it, among twenty-two folders under `skills/`.
+The tree check of the repo, `maintainer/check_tree.py`, SHALL accept the folder `skills/context` beside the skill folders and the step commands. The folder holds the commands of the log, their library and the skill `idea-to-code:context`; it is no step command, and the check of the folder list (check 9) counts it among the folders under `skills/`, whose number the tree-check spec holds.
 
 #### Scenario: The tree check accepts the context folder
 - **WHEN** the tree check runs on a tree whose `skills/` holds the skill folders, the step commands, the setup command and `context`

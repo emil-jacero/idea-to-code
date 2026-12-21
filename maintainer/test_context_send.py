@@ -49,12 +49,17 @@ OLD_THREAD = "msg_01HXSENDOLDTHREAD0000000"
 MESSAGE = "msg_01HXSENDROUND000000000000"
 KEY = "q-7a709f04"
 ASK = "Which store holds the sightings?"
+# The four answers of a question, each no (writing-for-owner, task 1.6): an item of `context-send ask` and a
+# question of `context-record add question` must answer the four tests.
+TESTS_NO = {"new": "no", "shape": "no", "weight": "no", "fork": "no"}
+FOUR_NO = ["--test", "new=no", "--test", "shape=no", "--test", "weight=no", "--test", "fork=no"]
 ITEM = {"ask": ASK,
         "background": "The camera trap writes one sighting each night, and the report reads them.",
         "choice": [{"label": "A file", "pro": "A file needs no server", "con": "Two writers clash"},
                    {"label": "A table", "pro": "A table takes two writers", "con": "A table needs a server"}],
         "recommended": "A file",
-        "why": "One writer runs at a time."}
+        "why": "One writer runs at a time.",
+        "tests": TESTS_NO}
 UNSET = ("CLAUDE_CODE_SESSION_ID", "CONTEXT_NOW", "CONTEXT_PLANNOTATOR", "PLANNOTATOR_DATA_DIR")
 INNER = "CONTEXT_SEND_INNER_RUN"
 
@@ -359,7 +364,7 @@ class SecondCallTest(SendBase):
         # again by `ask` with no `--file`.
         self.ready()
         question = self.record("add", "question", "--ask", ASK, "--background", ITEM["background"],
-                               "--choice", "A file", "--choice", "A table")
+                               "--choice", "A file", "--choice", "A table", *FOUR_NO)
         self.record("add", "status", "--state", "sent", "--ref", "msg_01HXSENDEARLIER0000000000/q-1",
                     "--about", question, "--by", "tool", "--source", "inbox:msg_01HXSENDEARLIER0000000000/q-1#3")
         before = self.log_bytes()
@@ -375,7 +380,7 @@ class SecondCallTest(SendBase):
         # question and sent by `ask` with no `--file`.
         self.ready()
         question = self.record("add", "question", "--ask", ASK, "--background", ITEM["background"],
-                               "--choice", "A file", "--choice", "A table")
+                               "--choice", "A file", "--choice", "A table", *FOUR_NO)
         self.record("answer", question, "--by", "owner", "--choice", "A file", "--why", "One writer",
                     "--quote", "A file, one writer runs at a time")
         before = self.log_bytes()
@@ -537,7 +542,7 @@ class CiHasNoPlannotatorTest(unittest.TestCase):
                 " 'skipped': [t.id() for t, _ in result.skipped],"
                 " 'failed': [t.id() for t, _ in result.failures + result.errors]}))\n")
         done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env, cwd=ROOT,
-                              timeout=300)
+                              timeout=600)
         lines = [ln for ln in done.stdout.splitlines() if ln.startswith("RESULT ")]
         self.assertEqual(len(lines), 1, done.stdout + done.stderr)
         found = json.loads(lines[0][len("RESULT "):])
@@ -580,7 +585,8 @@ ITEM_TWO = {"ask": ASK_TWO,
             "choice": [{"label": "The camera clock", "pro": "It stamps the photo", "con": "It drifts"},
                        {"label": "The report clock", "pro": "It keeps network time", "con": "It reads late"}],
             "recommended": "The camera clock",
-            "why": "The photo and its stamp stay together."}
+            "why": "The photo and its stamp stay together.",
+            "tests": TESTS_NO}
 MULTI_ASK = "Which sensors does the first camera trap carry?"
 MULTI = {"ask": MULTI_ASK,
          "background": "The first trap stands by the creek, and each sensor costs one night of battery.",
@@ -590,7 +596,8 @@ MULTI = {"ask": MULTI_ASK,
                     {"label": "A rain gauge", "detail": "Marks the wet nights in the report"}],
          "recommended_picks": ["A heat sensor", "A rain gauge"],
          "why": "The heat sensor finds the wombats, and the rain gauge explains the empty nights.",
-         "stakes": "The order of the sensors waits on this."}
+         "stakes": "The order of the sensors waits on this.",
+         "tests": TESTS_NO}
 MULTI_BLOCK = (":::question-multi\n"
                "Which sensors does the first camera trap carry?\n"
                "\n"
@@ -608,7 +615,8 @@ MULTI_BLOCK = (":::question-multi\n"
 TEXT_ASK = "What name does the report give a night with no sighting?"
 TEXT = {"ask": TEXT_ASK,
         "background": "The report lists each night, and a night with no wombat has no name yet.",
-        "kind": "text"}
+        "kind": "text",
+        "tests": TESTS_NO}
 INTRO = "Three questions on the camera trap follow; the first one holds up the order of the parts.\n"
 REFUSED = {"exit": 1, "code": "validation_error", "message": "the made-up Inbox refused this round"}
 
@@ -785,7 +793,7 @@ class WordsBeforeTheCardsTest(RoundBase):
         # refuses the option.
         self.ready()
         self.record("add", "question", "--ask", ASK, "--background", ITEM["background"],
-                    "--choice", "A file", "--choice", "A table")
+                    "--choice", "A file", "--choice", "A table", *FOUR_NO)
         done = self.send("ask", "--run", self.run_dir, "--intro-file", self.intro_file())
         self.assertEqual(done.returncode, 0, done.stderr)
         body = self.bodies()[0]
@@ -844,7 +852,7 @@ class ItemThatTheChecksRefuseTest(RoundBase):
         # Fails when: a refused round still sends the questions of the run that waited from before.
         self.ready([ASK, ASK_TWO])
         self.record("add", "question", "--ask", ASK, "--background", ITEM["background"],
-                    "--choice", "A file", "--choice", "A table")
+                    "--choice", "A file", "--choice", "A table", *FOUR_NO)
         before = self.log_bytes()
         done = self.ask([{k: v for k, v in ITEM_TWO.items() if k != "background"}])
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
@@ -859,7 +867,8 @@ class RoundThatHoldsAHomePathTest(RoundBase):
         env = self.env()
         env["HOME"] = os.path.join(self.base, "another-home")
         done = subprocess.run([sys.executable, RECORD, "add", "question", "--ask", ASK, "--background",
-                               background, "--choice", "A file", "--choice", "A table", "--run", self.run_dir],
+                               background, "--choice", "A file", "--choice", "A table", *FOUR_NO,
+                               "--run", self.run_dir],
                               capture_output=True, text=True, env=env, cwd=self.repo)
         self.assertEqual(done.returncode, 0, done.stderr)
 
@@ -1024,7 +1033,7 @@ class ReplayedSendTest(RoundBase):
         ids = []
         for ask in prompts:
             ids.append(self.record("add", "question", "--ask", ask, "--background", ITEM["background"],
-                                   "--choice", "A file", "--choice", "A table"))
+                                   "--choice", "A file", "--choice", "A table", *FOUR_NO))
         return ids
 
     def test_a_replay_of_a_round_whose_questions_hold_a_status_gives_no_new_status(self):
@@ -3239,6 +3248,1674 @@ class RunWithNoStartedEventTest(StageBase):
         self.assert_not_called()
         self.assertRegex(done.stderr.lower(), r"phase", done.stderr)
         self.assertIn("started", done.stderr)
+
+
+# writing-for-owner S1 tests (appended): the four tests of an item of `ask`, and the section of an explained
+# question. The seams are The question record and The round of the seam map: the command line of
+# `context-send ask` on a temporary run folder, with the stand-in program for Plannotator. Expected values
+# come from the delta spec context-send of the change and from the block The round of its interface sheet:
+# the section is the heading `### <first line of the question>`, then the paragraph
+# `**What this is about.** <topic>`, then the `:::question` block. The part of the test `new` is the field
+# `topic` of an item (decisions.md, "Under which name does a caller give the part of the test new").
+# Assumptions: a refusal names the item as `item <n>` and each test by its key as a word of its own; a
+# blank line or more may stand between the heading, the paragraph and the block.
+TOPIC = ("The sightings store is where the camera trap leaves each night's photos before the report reads "
+         "them; no message of the thread has named it yet.")
+TESTS_NEW = {"new": "yes", "shape": "no", "weight": "no", "fork": "no"}
+
+
+class ItemWithNoAnswersTest(RoundBase):
+    def assert_refused_and_nothing_written(self, done, before):
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(self.records("question"), [])
+        self.assertEqual(self.log_bytes(), before)
+        self.assert_not_called()
+
+    def test_an_item_with_no_answers_is_refused(self):
+        # Scenario: An item with no answers is refused
+        # Fails when: a round whose second item holds no `tests` writes a question or calls Plannotator,
+        # exits other than 1, or standard error does not name `item 2` and the four tests.
+        self.ready([ASK, ASK_TWO])
+        before = self.log_bytes()
+        second = {k: v for k, v in ITEM_TWO.items() if k != "tests"}
+        done = self.ask([ITEM, second])
+        self.assert_refused_and_nothing_written(done, before)
+        self.assertIn("item 2", done.stderr)
+        for test in ("new", "shape", "weight", "fork"):
+            self.assertRegex(done.stderr, r"\b%s\b" % test, "standard error names no test %r" % test)
+
+    def test_an_item_with_two_answers_is_refused(self):
+        # Scenario: An item with no answers is refused
+        # The checks of a question: fewer than four answers.
+        # Fails when: a second item whose `tests` answer only `new` and `shape` is taken as whole, so that a
+        # question is written or the round is sent, or standard error does not name `item 2`, `weight` and
+        # `fork`.
+        self.ready([ASK, ASK_TWO])
+        before = self.log_bytes()
+        second = dict(ITEM_TWO, tests={"new": "no", "shape": "no"})
+        done = self.ask([ITEM, second])
+        self.assert_refused_and_nothing_written(done, before)
+        self.assertIn("item 2", done.stderr)
+        for test in ("weight", "fork"):
+            self.assertRegex(done.stderr, r"\b%s\b" % test, "standard error names no test %r" % test)
+
+    def test_an_item_with_a_yes_and_no_part_is_refused(self):
+        # Scenario: A yes with no part is refused
+        # Done when: `context-send ask` ... refuses an item with no answers and an item with a yes and no
+        # part, with nothing written. (The scenario through an item of `ask`.)
+        # Fails when: an item with `new` as yes and no `topic` is written or sent, exits other than 1, or
+        # standard error does not name `item 1`, the test `new` and the part `topic`.
+        self.ready([ASK])
+        before = self.log_bytes()
+        done = self.ask([dict(ITEM, tests=TESTS_NEW)])
+        self.assert_refused_and_nothing_written(done, before)
+        self.assertIn("item 1", done.stderr)
+        self.assertRegex(done.stderr, r"\bnew\b")
+        self.assertRegex(done.stderr, r"\btopic\b")
+
+
+class QuestionWithOneYesTest(RoundBase):
+    """Scenario A question with one yes goes out as a section: one item with `new` as yes and a `topic`
+    text, one test for each of its outcomes."""
+
+    def setUp(self):
+        super().setUp()
+        self.ready([ASK])
+        self.done = self.ask([dict(ITEM, tests=TESTS_NEW, topic=TOPIC)])
+
+    def body(self):
+        self.assertEqual(self.done.returncode, 0, self.done.stdout + self.done.stderr)
+        bodies = self.bodies()
+        self.assertEqual(len(bodies), 1, bodies)
+        return bodies[0]
+
+    def test_the_section_stands_above_the_card_in_one_message(self):
+        # Scenario: A question with one yes goes out as a section
+        # Done when: `context-send ask` sends a question with the four answers and a yes for `new` as a
+        # section above its card.
+        # Fails when: the message holds no heading `### <first line of the question>`, no paragraph that
+        # opens with the bold words `What this is about.` and holds the `topic` text, or they do not stand in
+        # that order right above the `:::question` block.
+        body = self.body()
+        section = r"(?m)^### %s\n\n+\*\*What this is about\.\*\* %s\n\n+:::question\n%s\n" % (
+            re.escape(ASK), re.escape(TOPIC), re.escape(ASK))
+        self.assertRegex(body, section)
+
+    def test_the_section_stands_once(self):
+        # Scenario: A question with one yes goes out as a section
+        # Fails when: the heading or the paragraph on what the question is about stands more than once in the
+        # message, or the card of the question goes out twice.
+        body = self.body()
+        self.assertEqual(len(re.findall(r"(?m)^### %s$" % re.escape(ASK), body)), 1, body)
+        self.assertEqual(body.count("**What this is about.**"), 1, body)
+        self.assertEqual(first_lines(body), [ASK], body)
+
+    def test_the_log_holds_the_question_and_one_status_sent(self):
+        # Scenario: A question with one yes goes out as a section
+        # Guard: before the change `ask` already writes the fields of an item as they stand and one `status`
+        # `sent` for its question; the test holds that while the checks of the four tests are added.
+        # Fails when: the log holds no question with the four answers and the `topic` text of the item, or
+        # it holds no `status` `sent` for it, or more than one.
+        self.assertEqual(self.done.returncode, 0, self.done.stdout + self.done.stderr)
+        questions = self.records("question")
+        self.assertEqual(len(questions), 1, questions)
+        self.assertEqual(questions[0]["body"].get("tests"), TESTS_NEW)
+        self.assertEqual(questions[0]["body"].get("topic"), TOPIC)
+        self.assertEqual([s["about"] for s in self.sent_statuses()], [[questions[0]["id"]]])
+
+
+
+# writing-for-owner S2 tests (appended): the shows file of an item, and a round of explained questions and quick
+# questions. The seams are The question record and The round of the seam map: the command line of
+# `context-send ask` on a temporary run folder, with the stand-in program for Plannotator. Expected values come
+# from the delta spec context-send of the change and from the blocks The question record and The round of its
+# interface sheet: an item names a file of one fenced block as `shows_file`, and the record keeps the block as
+# `shows` with no path of the file; a section is `### <first line of the question>`, then
+# `**What this is about.** <topic>`, the fenced block, `**What a wrong pick costs.** <cost>`, and
+# `**What each choice leads to.**` with one line `- **<label>:** <leads>` for each choice, then the
+# `:::question` block; the quick questions stand after the sections under the heading `### Quick questions`.
+# Assumptions: the block kept as `shows` is compared with no white space at its two ends; one blank line or more
+# may stand between the parts of a section; the shows file is written into the temporary folder of the test.
+SHOWN_MERMAID = "```mermaid\nflowchart LR\n  Camera --> Clock[camera clock] --> Report\n```"
+COST = "A wrong pick stamps a month of sightings with the wrong night, and the report must be run again."
+LEADS_CAMERA = "Each photo keeps the stamp of its own camera, and the report corrects the drift."
+LEADS_REPORT = "The report stamps each sighting when it reads it, and the camera keeps no clock."
+TESTS_SHAPE = {"new": "no", "shape": "yes", "weight": "no", "fork": "no"}
+TESTS_ALL = {"new": "yes", "shape": "yes", "weight": "yes", "fork": "yes"}
+
+
+class ShowsFileBase(RoundBase):
+    def shows_file(self, text=SHOWN_MERMAID + "\n", name="shown-clock.md"):
+        path = os.path.join(self.base, name)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        return path
+
+    def explained_item(self):
+        """ITEM_TWO with four answers of yes and every part: the topic, a shows file, the cost and the leads."""
+        choice = [dict(ITEM_TWO["choice"][0], leads=LEADS_CAMERA), dict(ITEM_TWO["choice"][1], leads=LEADS_REPORT)]
+        return dict(ITEM_TWO, tests=TESTS_ALL, topic=TOPIC, shows_file=self.shows_file(), cost=COST, choice=choice)
+
+    def section_pattern(self):
+        """The section of the explained item, from its heading to the first line of its block."""
+        return (r"(?m)^### %s\n\n+\*\*What this is about\.\*\* %s\n\n+%s\n\n+\*\*What a wrong pick costs\.\*\* %s"
+                r"\n\n+\*\*What each choice leads to\.\*\*\n\n+- \*\*The camera clock:\*\* %s\n+"
+                r"- \*\*The report clock:\*\* %s\n\n+:::question\n%s\n") % (
+            re.escape(ASK_TWO), re.escape(TOPIC), re.escape(SHOWN_MERMAID), re.escape(COST),
+            re.escape(LEADS_CAMERA), re.escape(LEADS_REPORT), re.escape(ASK_TWO))
+
+    def one_body(self, done):
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        bodies = self.bodies()
+        self.assertEqual(len(bodies), 1, bodies)
+        return bodies[0]
+
+
+class ItemNamesItsShowsFileTest(ShowsFileBase):
+    def setUp(self):
+        super().setUp()
+        self.ready([ASK])
+        self.done = self.ask([dict(ITEM, tests=TESTS_SHAPE, shows_file=self.shows_file())])
+
+    def test_the_record_holds_the_block_of_the_file_as_shows(self):
+        # Scenario: An item names its shows file
+        # Fails when: an item with `shape` as yes and a `shows_file` of one Mermaid block is refused, or the new
+        # question record does not hold that block, with its fence, as `shows`.
+        self.assertEqual(self.done.returncode, 0, self.done.stdout + self.done.stderr)
+        questions = self.records("question")
+        self.assertEqual(len(questions), 1, questions)
+        self.assertEqual(str(questions[0]["body"].get("shows")).strip(), SHOWN_MERMAID)
+
+    def test_the_record_holds_no_path_of_the_file(self):
+        # Scenario: An item names its shows file
+        # Fails when: the new question record keeps the path of the shows file, as `shows_file` or in any other
+        # field, so that the log holds a path of the caller's file.
+        self.assertEqual(self.done.returncode, 0, self.done.stdout + self.done.stderr)
+        questions = self.records("question")
+        self.assertEqual(len(questions), 1, questions)
+        self.assertNotIn("shows_file", questions[0]["body"])
+        self.assertNotIn("shown-clock.md", self.log_bytes().decode("utf-8"))
+
+
+class ItemWhoseShowsFileDoesNotExistTest(ShowsFileBase):
+    def test_a_shows_file_that_names_no_file_exits_2_and_sends_nothing(self):
+        # Scenario: An item whose shows file does not exist
+        # Fails when: an item whose `shows_file` names no file exits other than 2, writes a question, or calls
+        # Plannotator.
+        self.ready([ASK])
+        before = self.log_bytes()
+        missing = os.path.join(self.base, "no-such-shows.md")
+        done = self.ask([dict(ITEM, tests=TESTS_SHAPE, shows_file=missing)])
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertEqual(self.records("question"), [])
+        self.assertEqual(self.log_bytes(), before)
+        self.assert_not_called()
+
+
+class EachYesAddsItsPartTest(ShowsFileBase):
+    def test_the_four_parts_stand_above_the_card_in_the_order_of_the_tests(self):
+        # Scenario: Each yes adds its part to the section
+        # Fails when: the message of an item with four answers of yes and every part lacks, above its card, the
+        # paragraph on what the question is about, the fenced block, the paragraph on what a wrong pick costs or
+        # the line of each choice on what it leads to, or holds them in another order.
+        self.ready([ASK_TWO])
+        body = self.one_body(self.ask([self.explained_item()]))
+        self.assertRegex(body, self.section_pattern())
+
+
+class SectionsFirstAndQuickQuestionsTogetherTest(ShowsFileBase):
+    def intro_file(self):
+        path = os.path.join(self.base, "intro.md")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(INTRO)
+        return path
+
+    def test_the_intro_then_the_section_then_the_quick_questions(self):
+        # Scenario: The sections come first and the quick questions together
+        # Fails when: a round of three items, the second with a yes, goes out as more than one message, or its
+        # body does not hold the text of `intro.md`, then the section of the second question, then the heading
+        # `### Quick questions`, then the cards of the first and the third question, in that order.
+        self.ready([ASK_TWO, ASK, TEXT_ASK])
+        items = [ITEM, dict(ITEM_TWO, tests=TESTS_NEW, topic=TOPIC), TEXT]
+        done = self.send("ask", "--run", self.run_dir, "--file", self.round_file(items),
+                         "--intro-file", self.intro_file())
+        body = self.one_body(done)
+        order = (r"(?ms)\A%s\n+### %s\n\n+\*\*What this is about\.\*\* %s\n\n+:::question\n%s\n.*?^:::\n+"
+                 r"### Quick questions\n\n*:::question\n%s\n.*?^:::question\n%s\n") % (
+            re.escape(INTRO.strip()), re.escape(ASK_TWO), re.escape(TOPIC), re.escape(ASK_TWO), re.escape(ASK),
+            re.escape(TEXT_ASK))
+        self.assertRegex(body, order)
+
+    def test_the_status_of_each_question_names_the_card_that_stands_for_it(self):
+        # Scenario: The sections come first and the quick questions together
+        # The requirement ask writes a round, sends it as one message and records the send: one `status` `sent`
+        # with `<message id>/<key>` of the card of each question, in a round whose body puts the section first.
+        # The stand-in answers with one key for each card in the order of the body (section first), as
+        # Plannotator gives the cards of a message; a card stands for the question whose ask is its prompt.
+        # Fails when: the status of a question names the key of another question's card, as when the keys are
+        # taken in the order of the log and not in the order of the cards of the body.
+        self.ready([ASK_TWO, ASK, TEXT_ASK])
+        items = [ITEM, dict(ITEM_TWO, tests=TESTS_NEW, topic=TOPIC), TEXT]
+        done = self.send("ask", "--run", self.run_dir, "--file", self.round_file(items),
+                         "--intro-file", self.intro_file())
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        card_of = {ASK_TWO: "%s/%s" % (MESSAGE, KEY), ASK: "%s/q-00000001" % MESSAGE,
+                   TEXT_ASK: "%s/q-00000002" % MESSAGE}
+        ask_of = {q["id"]: q["body"]["ask"] for q in self.records("question")}
+        refs = {ask_of[s["about"][0]]: s["body"]["ref"] for s in self.sent_statuses()}
+        self.assertEqual(refs, card_of)
+
+
+class RoundOfAnExplainedAndTwoQuickQuestionsTest(ShowsFileBase):
+    """Done when: a round of one question with four answers of yes and two quick questions goes out as one
+    message, with the four parts of the section above its card and the two quick questions under one heading,
+    and the cards print gives the same body."""
+
+    def setUp(self):
+        super().setUp()
+        self.ready([ASK_TWO, ASK, TEXT_ASK])
+        self.done = self.ask([ITEM, self.explained_item(), TEXT])
+
+    def test_one_message_with_the_section_and_the_quick_questions_under_one_heading(self):
+        # Scenario: Each yes adds its part to the section
+        # Done when: one message, the four parts of the section above its card, the two quick questions under
+        # one heading.
+        # Fails when: the round goes out as more than one message, its body does not start with the section of
+        # the explained question with its four parts in order above its card, or the two quick questions do not
+        # stand after it under the one heading `### Quick questions`.
+        body = self.one_body(self.done)
+        self.assertTrue(body.startswith("### %s\n" % ASK_TWO), body)
+        self.assertRegex(body, self.section_pattern())
+        self.assertEqual(re.findall(r"(?m)^### .*$", body), ["### %s" % ASK_TWO, "### Quick questions"], body)
+        self.assertRegex(body, r"(?ms)^### Quick questions\n\n*:::question\n%s\n.*?^:::question\n%s\n" % (
+            re.escape(ASK), re.escape(TEXT_ASK)))
+
+    def test_the_cards_print_gives_the_same_body(self):
+        # Scenario: The sections come first and the quick questions together
+        # Done when: the cards print gives the same body.
+        # Fails when: `context-print cards` on the questions of the round, before the send, prints another text
+        # than the body of the message: another order, another section or no heading of the quick questions.
+        body = self.one_body(self.done)
+        printed = self.cards_of_copy()
+        self.assertEqual(printed.returncode, 0, printed.stderr)
+        self.assertEqual(printed.stdout.strip(), body.strip())
+
+
+# writing-for-owner S5 tests (appended): what the level before settled, in the opener of a design level. The seam
+# is The send command of the seam map: the command line of `context-send stage` on a temporary run folder, with the
+# stand-in program for Plannotator. Expected values come from the delta spec context-send of the change (The opener
+# of a design level says what the level before settled) and from the block The send command of its interface
+# sheet: after the diagram, the heading `### Settled at <level before>`, then one line for each decision and each
+# answered question of the scope of that level (`product`, `architecture`, `program-design`) since the newest
+# `stage` record `Intake`, in the order of the log, in the form `- <first line of the question>: <the pick or the
+# answer, cut at 160 characters> (you)` for an answer of the owner and `(the agent)` for a decision of the agent; a
+# record that a later record replaced is left out; the picks of a card are joined with `; `; with no such record
+# the sentence `Nothing new was settled at <level before>.`; past twelve lines the sentence `<n> decisions were
+# settled at <level before>; the list is attached.` and one attachment, `openers/<stage name in kebab form>.md`
+# under the run folder, which holds the heading and every line; then one fixed sentence for the level; then the
+# text of `--file`. The records of the log are made up, and are written with `context-record add` and
+# `context-record answer`.
+#
+# Assumptions:
+# - `<n>` of the sentence past twelve lines is written in digits (`14 decisions were settled ...`), as the
+#   placeholder of the interface sheet reads.
+# - The lines of the list stand one under the other with no blank line between them; one blank line or more may
+#   stand between the diagram, the heading, the list, the fixed sentence and the text of `--file`.
+# - A line cut at 160 characters holds the first 160 characters of the pick or the answer and not the 161st; the
+#   test does not say what, if anything, marks the cut.
+# - The attachment is a path in the list `attachments` of the JSON on standard input of the stand-in, as `--attach`
+#   gives it, and a relative path is read from the working folder of the command.
+# - The `stage` record `Intake`, the decisions, the questions and the answers are written with `context-record`
+#   in the phase `idea` of the run, in the order of the test, so that the order of the log is the order of the
+#   test; each question is answered right after it is written.
+SETTLED_ARCH = "Architecture design settles the parts of the change and the seam that the tests of each part go through."
+SETTLED_PROGRAM = ("Program design settles what a caller of each part types and gets: the interfaces, the errors, "
+                   "the libraries and the names.")
+SETTLED_SLICES = ("Slices and tests settles the cut of the change into slices, the tests of each slice and what the "
+                  "docs must learn.")
+OWNER_ASK = "Who reads the night report first?"
+OWNER_PICK = "The ranger"
+AGENT_ASK = "Which nights does the report cover?"
+AGENT_PICK = "Every night since the last report"
+OWNER_LINE = "- Who reads the night report first?: The ranger (you)"
+AGENT_LINE = "- Which nights does the report cover?: Every night since the last report (the agent)"
+CARD_ASK = "Which sensors does the first camera trap carry?"
+CARD_LINE = "- Which sensors does the first camera trap carry?: A heat sensor; A rain gauge (you)"
+PICK_160 = ("A file per night under the folder of the trap, named by the date of the night, which the report reads "
+            "in the order of the dates, never writes again: kept a year")
+PICK_161 = ("A file per night under the folder of the trap, named by the date of the night, which the report reads "
+            "in the order of the dates, never writes again: kept 9 years")
+PICK_161_CUT = ("A file per night under the folder of the trap, named by the date of the night, which the report reads "
+                "in the order of the dates, never writes again: kept 9 year")
+LONG_ASK = "Where does the trap keep its nights?"
+
+
+def settled_lines(text, before):
+    """The lines of the list under the heading `### Settled at <before>` of a text: the lines that start with `- `
+    right after the heading and its blank lines. None when the text holds no such heading."""
+    lines = text.splitlines()
+    heading = "### Settled at %s" % before
+    if heading not in lines:
+        return None
+    rest = lines[lines.index(heading) + 1:]
+    while rest and not rest[0].strip():
+        rest = rest[1:]
+    found = []
+    for line in rest:
+        if not line.startswith("- "):
+            break
+        found.append(line)
+    return found
+
+
+def after_the_diagram(body):
+    """The text of a body after the closing fence of its first Mermaid block, or None."""
+    fence = re.search(r"(?ms)^```mermaid[ \t]*\n.*?^```[ \t]*$", body)
+    return body[fence.end():] if fence else None
+
+
+class SettledBase(StageBase):
+    def intake(self):
+        self.record("add", "stage", "--name", "Intake")
+
+    def decision(self, ask, pick, scope, replaces=None):
+        """One decision of the agent with the pick `pick` in the scope `scope`; its id."""
+        return self.record("add", "decision", "--ask", ask, "--choice", pick, "--choice", "Some other way",
+                           "--pick", pick, "--reason", "It is the plain way.", "--scope", scope,
+                           *(["--replaces", replaces] if replaces else []))
+
+    def question(self, ask, pick, scope):
+        """One question of one pick in the scope `scope`, with `pick` as its recommended choice; its id."""
+        return self.record("add", "question", "--ask", ask, "--background", "The report reads the nights.",
+                           "--choice", pick, "--pro", "p1", "--con", "c1",
+                           "--choice", "Some other way", "--pro", "p2", "--con", "c2",
+                           "--recommended", pick, *FOUR_NO, "--scope", scope)
+
+    def owner_answered(self, ask, pick, scope):
+        question = self.question(ask, pick, scope)
+        self.record("answer", question, "--by", "owner", "--choice", pick, "--quote", pick)
+        return question
+
+    def card_answered(self, scope):
+        """A card of three boxes in the scope `scope` that the owner answered with the first and the third box."""
+        card = self.record("add", "question", "--ask", CARD_ASK, "--background", "Each sensor costs battery.",
+                           "--kind", "multi", "--choice", "A heat sensor", "--detail", "Wakes the camera",
+                           "--choice", "A light sensor", "--detail", "Stops the flash",
+                           "--choice", "A rain gauge", "--detail", "Marks the wet nights",
+                           "--recommended-picks", "A heat sensor", *FOUR_NO, "--scope", scope)
+        self.record("answer", card, "--by", "owner", "--pick", "A heat sensor", "--pick", "A rain gauge",
+                    "--quote", "the heat sensor and the rain gauge")
+        return card
+
+    def product_settled(self):
+        """Since an Intake record: one question of the scope `product` that the owner answered, then one decision
+        of the agent of that scope."""
+        self.intake()
+        self.owner_answered(OWNER_ASK, OWNER_PICK, "product")
+        self.decision(AGENT_ASK, AGENT_PICK, "product")
+
+    def many_decisions(self, count, scope="program-design"):
+        lines = []
+        for number in range(1, count + 1):
+            ask = "Which name does part %d of the trap take?" % number
+            self.decision(ask, "Part %d" % number, scope)
+            lines.append("- %s: Part %d (the agent)" % (ask, number))
+        return lines
+
+    def opened(self, name, *extra):
+        done = self.stage(name, *extra)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        return self.opener_body(done)
+
+    def one_message(self, done):
+        calls = self.message_calls()
+        self.assertEqual(len(calls), 1, done.stdout + done.stderr)
+        return self.sent_json(calls[0])
+
+
+class ArchitectureDesignListsProductDesignTest(SettledBase):
+    def test_the_heading_and_the_two_lines_stand_right_after_the_diagram(self):
+        # Scenario: The opener of Architecture design lists what Product design settled
+        # Fails when: the opener of Architecture design holds no heading `### Settled at Product design` right
+        # after the diagram, or under it not the line of the owner's answer then the line of the agent's
+        # decision, each with the first line of its question, its answer or pick, and who decided.
+        self.stage_ready()
+        self.product_settled()
+        rest = after_the_diagram(self.opened("Architecture design"))
+        self.assertRegex(rest, r"^\n+### Settled at Product design\n+%s\n%s\n" % (
+            re.escape(OWNER_LINE), re.escape(AGENT_LINE)))
+
+    def test_the_sentence_on_what_architecture_design_settles_follows_the_list(self):
+        # Scenario: The opener of Architecture design lists what Product design settled
+        # Fails when: the opener holds no sentence on what Architecture design settles, or holds it before the
+        # last line of the list.
+        self.stage_ready()
+        self.product_settled()
+        body = self.opened("Architecture design")
+        self.assertIn(SETTLED_ARCH, body)
+        self.assertIn(AGENT_LINE, body)
+        self.assertLess(body.index(AGENT_LINE), body.index(SETTLED_ARCH), body)
+
+    def test_a_record_before_the_newest_intake_is_left_out(self):
+        # Scenario: The opener of Architecture design lists what Product design settled
+        # Fails when: a decision of the scope `product` written before the newest `stage` record `Intake` (a
+        # refine starts the Idea phase again) stands in the list, or one written after it is left out.
+        self.stage_ready()
+        self.intake()
+        self.decision("Which camera counts first?", "The creek camera", "product")
+        self.intake()
+        self.decision(AGENT_ASK, AGENT_PICK, "product")
+        body = self.opened("Architecture design")
+        self.assertEqual(settled_lines(body, "Product design"), [AGENT_LINE], body)
+
+    def test_an_intake_of_the_build_after_the_idea_intake_keeps_what_product_design_settled(self):
+        # Scenario: The opener of Architecture design lists what Product design settled
+        # Fix round 1 after verify, finding F36: the start of the list is the newest Intake of the Idea phase.
+        # Fails when: the list starts at the newest `stage` record `Intake` of any phase, so that an `Intake` of
+        # the build written after the Idea `Intake` (a resume of a design level with no new Idea `Intake`) moves
+        # the start past the answer and the decision of Product design, and the opener says that nothing new was
+        # settled at Product design, or lists one of the two no more.
+        self.stage_ready()
+        self.product_settled()
+        self.record("add", "event", "--kind", "started", "--step", "build")
+        self.record("add", "stage", "--name", "Intake")
+        self.record("add", "event", "--kind", "started", "--step", "idea")
+        self.assertEqual([(r["body"].get("name"), r["phase"]) for r in self.records("stage")],
+                         [("Intake", "idea"), ("Intake", "build")])
+        body = self.opened("Architecture design")
+        self.assertEqual(settled_lines(body, "Product design"), [OWNER_LINE, AGENT_LINE], body)
+
+    def test_an_intake_of_verify_after_the_idea_intake_keeps_what_product_design_settled(self):
+        # Scenario: The opener of Architecture design lists what Product design settled
+        # Edge: the other later phase with a stage `Intake`; fix round 1 after verify, finding F36.
+        # Fails when: an `Intake` of verify written after the Idea `Intake` moves the start of the list, so that
+        # the opener of Architecture design, in an Idea phase started again with no new Idea `Intake`, no longer
+        # lists the answer and the decision of Product design.
+        self.stage_ready()
+        self.product_settled()
+        self.record("add", "event", "--kind", "started", "--step", "verify")
+        self.record("add", "stage", "--name", "Intake")
+        self.record("add", "event", "--kind", "started", "--step", "idea")
+        self.assertEqual([(r["body"].get("name"), r["phase"]) for r in self.records("stage")],
+                         [("Intake", "idea"), ("Intake", "verify")])
+        body = self.opened("Architecture design")
+        self.assertEqual(settled_lines(body, "Product design"), [OWNER_LINE, AGENT_LINE], body)
+
+    def test_a_record_of_another_scope_is_left_out(self):
+        # Scenario: The opener of Architecture design lists what Product design settled
+        # Fails when: the opener of Architecture design lists a decision of the scope `architecture` (the level
+        # that opens) or `flow`, and not only those of the scope `product`.
+        self.stage_ready()
+        self.intake()
+        self.decision("Which part writes the sightings?", "The trap part", "architecture")
+        self.decision(AGENT_ASK, AGENT_PICK, "product")
+        self.decision("Which step reads the report?", "The build", "flow")
+        body = self.opened("Architecture design")
+        self.assertEqual(settled_lines(body, "Product design"), [AGENT_LINE], body)
+
+
+class WhatALineOfTheListHoldsTest(SettledBase):
+    def setUp(self):
+        super().setUp()
+        self.stage_ready()
+        self.intake()
+        old = self.decision("Which nights does the report count?", "The nights with a sighting", "product")
+        self.decision(AGENT_ASK, AGENT_PICK, "product", replaces=old)
+        self.question("Which colour marks a wet night?", "Blue", "product")
+        self.card_answered("product")
+        self.body = self.opened("Architecture design")
+
+    def test_the_list_holds_the_later_decision_and_not_the_replaced_one_or_the_open_question(self):
+        # Scenario: What a line of the list holds
+        # Fails when: the list holds a line for the decision that a later decision replaced or for the question
+        # that is still open, or holds no line, or more than one, for the later decision.
+        lines = settled_lines(self.body, "Product design")
+        self.assertIsNotNone(lines, self.body)
+        self.assertEqual([ln for ln in lines if "report c" in ln or "wet night" in ln], [AGENT_LINE], self.body)
+        self.assertNotIn("Which nights does the report count?", self.body)
+        self.assertNotIn("Which colour marks a wet night?", self.body)
+
+    def test_the_line_of_the_card_holds_both_picks_joined_with_a_semicolon(self):
+        # Scenario: What a line of the list holds
+        # Fails when: the line of the card that the owner answered with two picks does not hold both picks, in
+        # the order of the boxes, with `; ` between them, or does not name the owner.
+        self.assertEqual(settled_lines(self.body, "Product design"), [AGENT_LINE, CARD_LINE], self.body)
+
+
+class LineOfTheListEdgesTest(SettledBase):
+    def test_a_pick_of_160_characters_stands_whole(self):
+        # Scenario: What a line of the list holds
+        # Fails when: a pick of exactly 160 characters, the last length that is not cut, is cut or changed in
+        # its line.
+        self.assertEqual(len(PICK_160), 160)
+        self.stage_ready()
+        self.intake()
+        self.decision(LONG_ASK, PICK_160, "product")
+        body = self.opened("Architecture design")
+        self.assertEqual(settled_lines(body, "Product design"), ["- %s: %s (the agent)" % (LONG_ASK, PICK_160)],
+                         body)
+
+    def test_a_pick_of_161_characters_is_cut_at_160(self):
+        # Scenario: What a line of the list holds
+        # Fails when: a pick of 161 characters, the first length past the limit, stands whole in its line, or its
+        # line does not hold its first 160 characters and who decided.
+        self.assertEqual(len(PICK_161), 161)
+        self.stage_ready()
+        self.intake()
+        self.decision(LONG_ASK, PICK_161, "product")
+        body = self.opened("Architecture design")
+        lines = settled_lines(body, "Product design")
+        self.assertEqual(len(lines or []), 1, body)
+        self.assertTrue(lines[0].startswith("- %s: %s" % (LONG_ASK, PICK_161_CUT)), lines[0])
+        self.assertNotIn(PICK_161, lines[0])
+        self.assertTrue(lines[0].endswith("(the agent)"), lines[0])
+
+    def test_a_line_holds_the_first_line_of_its_question_alone(self):
+        # Scenario: What a line of the list holds
+        # Fails when: the line of a decision whose question has two lines holds the second line, or not the
+        # first line of the question.
+        self.stage_ready()
+        self.intake()
+        self.decision(AGENT_ASK + "\nThe trap writes one sighting a night.", AGENT_PICK, "product")
+        body = self.opened("Architecture design")
+        self.assertEqual(settled_lines(body, "Product design"), [AGENT_LINE], body)
+        self.assertNotIn("The trap writes one sighting a night.", body)
+
+
+class LevelBeforeSettledNothingNewTest(SettledBase):
+    def setUp(self):
+        super().setUp()
+        self.stage_ready()
+        # A decision of the scope `architecture` before the newest Intake, and one of the scope `product` after
+        # it: neither is new at Architecture design.
+        self.decision("Which part writes the sightings?", "The trap part", "architecture")
+        self.intake()
+        self.decision(AGENT_ASK, AGENT_PICK, "product")
+        self.body = self.opened("Program design")
+
+    def test_one_sentence_says_that_nothing_new_was_settled_and_no_list_stands(self):
+        # Scenario: A level before that settled nothing new
+        # Fails when: the opener of Program design holds, after the diagram, no sentence `Nothing new was settled
+        # at Architecture design.`, or holds a heading `### Settled at` or a line of a list.
+        rest = after_the_diagram(self.body)
+        self.assertRegex(rest, r"^\n+Nothing new was settled at Architecture design\.\n", self.body)
+        self.assertNotIn("### Settled at", self.body)
+        self.assertEqual([ln for ln in self.body.splitlines() if ln.startswith("- ")], [], self.body)
+
+    def test_the_sentence_on_what_program_design_settles_follows(self):
+        # Scenario: A level before that settled nothing new
+        # Fails when: the opener of Program design holds no sentence on what Program design settles after the
+        # sentence that nothing new was settled.
+        sentence = "Nothing new was settled at Architecture design."
+        self.assertIn(sentence, self.body)
+        self.assertIn(SETTLED_PROGRAM, self.body)
+        self.assertLess(self.body.index(sentence), self.body.index(SETTLED_PROGRAM), self.body)
+
+
+class ListPastTwelveLinesTest(SettledBase):
+    def setUp(self):
+        super().setUp()
+        self.stage_ready()
+        self.intake()
+        self.lines = self.many_decisions(14)
+        self.done = self.stage("Slices and tests")
+        self.assertEqual(self.done.returncode, 0, self.done.stdout + self.done.stderr)
+        self.sent = self.one_message(self.done)
+
+    def attachment(self):
+        attachments = self.sent.get("attachments") or []
+        self.assertEqual(len(attachments), 1, self.sent)
+        return os.path.realpath(os.path.join(self.repo, attachments[0]))
+
+    def test_the_body_holds_the_count_and_no_line_of_the_list(self):
+        # Scenario: A list past twelve lines goes into an attached file
+        # Fails when: the opener of Slices and tests with fourteen decisions does not say, after the diagram, that
+        # 14 decisions were settled at Program design and that the list is attached, or holds the heading or a
+        # line of the list.
+        body = self.sent["body"]
+        rest = after_the_diagram(body)
+        self.assertRegex(rest, r"^\n+14 decisions were settled at Program design; the list is attached\.\n", body)
+        self.assertNotIn("### Settled at", body)
+        self.assertEqual([ln for ln in self.lines if ln in body], [], body)
+
+    def test_the_message_carries_one_attachment_under_the_run_folder(self):
+        # Scenario: A list past twelve lines goes into an attached file
+        # Fails when: the message carries no attachment or more than one, or its attachment is not the file
+        # `openers/slices-and-tests.md` of the run folder, or no such file exists.
+        path = self.attachment()
+        self.assertEqual(path, os.path.join(self.run_dir, "openers", "slices-and-tests.md"))
+        self.assertTrue(os.path.isfile(path), path)
+
+    def test_the_attached_file_holds_the_heading_and_the_fourteen_lines(self):
+        # Scenario: A list past twelve lines goes into an attached file
+        # Fails when: the attached file does not hold the heading `### Settled at Program design` and under it the
+        # fourteen lines, in the order of the log.
+        with open(self.attachment(), encoding="utf-8") as f:
+            text = f.read()
+        self.assertEqual(settled_lines(text, "Program design"), self.lines, text)
+
+    def test_the_sentence_on_what_slices_and_tests_settles_follows_the_count(self):
+        # Scenario: A list past twelve lines goes into an attached file
+        # Fails when: the opener of Slices and tests holds no sentence on what Slices and tests settles after the
+        # sentence of the count.
+        body = self.sent["body"]
+        count = "14 decisions were settled at Program design; the list is attached."
+        self.assertIn(count, body)
+        self.assertIn(SETTLED_SLICES, body)
+        self.assertLess(body.index(count), body.index(SETTLED_SLICES), body)
+
+
+class ListOfTwelveAndThirteenLinesTest(SettledBase):
+    def test_twelve_lines_stand_in_the_body_with_no_attachment(self):
+        # Scenario: A list past twelve lines goes into an attached file
+        # Fails when: a list of twelve lines, the last count that stays in the body, is not in the body under its
+        # heading, or the message carries an attachment.
+        self.stage_ready()
+        self.intake()
+        lines = self.many_decisions(12)
+        done = self.stage("Slices and tests")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        sent = self.one_message(done)
+        self.assertEqual(settled_lines(sent["body"], "Program design"), lines, sent["body"])
+        self.assertFalse(sent.get("attachments"), sent)
+
+    def test_thirteen_lines_go_into_the_attached_file(self):
+        # Scenario: A list past twelve lines goes into an attached file
+        # Fails when: a list of thirteen lines, the first count past twelve, stands in the body, the body does not
+        # say that 13 decisions were settled, or the message does not carry the one file of the list.
+        self.stage_ready()
+        self.intake()
+        lines = self.many_decisions(13)
+        done = self.stage("Slices and tests")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        sent = self.one_message(done)
+        self.assertIn("13 decisions were settled at Program design; the list is attached.", sent["body"])
+        self.assertIsNone(settled_lines(sent["body"], "Program design"), sent["body"])
+        attachments = sent.get("attachments") or []
+        self.assertEqual([os.path.realpath(os.path.join(self.repo, a)) for a in attachments],
+                         [os.path.join(self.run_dir, "openers", "slices-and-tests.md")], sent)
+        with open(os.path.join(self.run_dir, "openers", "slices-and-tests.md"), encoding="utf-8") as f:
+            self.assertEqual(settled_lines(f.read(), "Program design"), lines)
+
+
+class ListPastTwelveLinesWithNoMessageTest(SettledBase):
+    """Finding F102 of verify: the file of a list past twelve lines is the attachment of a message that goes out,
+    so a stage whose message does not go out (a run with no thread, a send that Plannotator refuses) leaves no
+    file under `openers/` of the run folder."""
+
+    def opener_files(self):
+        """The files under `openers/` of the run folder, from the folder down; none when it does not exist."""
+        folder = os.path.join(self.run_dir, "openers")
+        return sorted(os.path.relpath(os.path.join(top, name), folder)
+                      for top, _, names in os.walk(folder) for name in names)
+
+    def test_a_run_with_no_thread_leaves_no_file_of_the_list(self):
+        # Scenario: A list past twelve lines goes into an attached file (requirement "The opener of a design level
+        # says what the level before settled": the file is the attachment of a message that goes out; here a run
+        # with no thread, so no message)
+        # Fails when: with Plannotator on and a session in the shell, `stage "Slices and tests"` with fourteen
+        # decisions of the scope `program-design` in a run that has no `thread` event exits other than 1, calls
+        # Plannotator, or leaves a file under `openers/` of the run folder.
+        self.start()
+        self.answer({"result": result([], message=STAGE_MESSAGE)})
+        self.intake()
+        self.many_decisions(14)
+        done = self.stage("Slices and tests")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(self.message_calls(), [], "a message was sent from a run with no thread")
+        self.assertEqual(self.opener_files(), [],
+                         "a stage with no thread, which sends no message, left the file of the list")
+
+    def test_a_send_that_plannotator_refuses_leaves_no_file_of_the_list(self):
+        # Scenario: A list past twelve lines goes into an attached file (requirement "The opener of a design level
+        # says what the level before settled": the file is the attachment of a message that goes out; here a send
+        # that Plannotator refuses, so no message)
+        # Fails when: with Plannotator on, a session in the shell and a thread, `stage "Slices and tests"` with
+        # fourteen decisions of the scope `program-design`, whose send Plannotator refuses, exits other than 1, or
+        # leaves a file under `openers/` of the run folder.
+        self.stage_ready()
+        self.answer(REFUSED)
+        self.intake()
+        self.many_decisions(14)
+        done = self.stage("Slices and tests")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn(REFUSED["message"], done.stderr)
+        self.assertEqual(self.opener_files(), [],
+                         "a stage whose send Plannotator refused left the file of the list")
+
+
+class OpenerWithPlannotatorOffPrintsTheListTest(SettledBase):
+    def setUp(self):
+        super().setUp()
+        self.stage_ready()
+        self.product_settled()
+        self.switch_off()
+        self.done = self.stage("Architecture design", "--file", self.note_file(WORDS, name="words.md"))
+        self.assertEqual(self.done.returncode, 0, self.done.stdout + self.done.stderr)
+
+    def test_the_stage_names_then_the_list_then_the_words(self):
+        # Scenario: An opener with Plannotator off prints the list and the words
+        # Fails when: standard output does not hold the line of the stage names with Architecture design in square
+        # brackets, then the heading `### Settled at Product design` with the two lines, then the text of
+        # words.md, in that order.
+        out = self.done.stdout
+        names = [ln for ln in out.splitlines() if all(s in ln for s in IDEA_STAGES)]
+        self.assertEqual(len(names), 1, out)
+        self.assertEqual(re.findall(r"\[([^\]]*)\]", names[0]), ["Architecture design"], names[0])
+        self.assertEqual(settled_lines(out, "Product design"), [OWNER_LINE, AGENT_LINE], out)
+        words = WORDS.strip()
+        self.assertIn(words, out)
+        places = [out.index(names[0]), out.index("### Settled at Product design"), out.index(AGENT_LINE),
+                  out.index(words)]
+        self.assertEqual(places, sorted(places), out)
+
+    def test_the_sentence_on_what_architecture_design_settles_stands_before_the_words(self):
+        # Scenario: An opener with Plannotator off prints the list and the words
+        # Fails when: standard output holds no sentence on what Architecture design settles between the list and
+        # the text of words.md.
+        out = self.done.stdout
+        self.assertIn(SETTLED_ARCH, out)
+        self.assertIn(AGENT_LINE, out)
+        places = [out.index(AGENT_LINE), out.index(SETTLED_ARCH), out.index(WORDS.strip())]
+        self.assertEqual(places, sorted(places), out)
+
+
+class OpenersWithNoListTest(SettledBase):
+    def test_the_opener_of_product_design_holds_the_diagram_alone(self):
+        # Scenario: The opener of Architecture design lists what Product design settled
+        # Guard: the opener of Product design, the design level before the first one that lists, stays the
+        # diagram alone (the interface sheet: as before the change), with records of the scope `product` in the
+        # log.
+        # Fails when: the opener of Product design holds anything after its diagram: a list, a sentence that
+        # nothing new was settled, or a sentence on what a level settles.
+        self.stage_ready()
+        self.product_settled()
+        rest = after_the_diagram(self.opened("Product design"))
+        self.assertEqual(rest.strip(), "")
+
+    def test_the_opener_of_the_build_holds_the_diagram_alone(self):
+        # Scenario: The opener of Architecture design lists what Product design settled
+        # Guard: the opener of the build stays the diagram alone (the interface sheet: as before the change), with
+        # records of the three scopes of the design levels in the log.
+        # Fails when: the opener of Intake of the build holds anything after its diagram.
+        self.stage_ready()
+        self.product_settled()
+        self.decision("Which part writes the sightings?", "The trap part", "architecture")
+        self.decision("Which name does the trap part take?", "trap", "program-design")
+        self.record("add", "event", "--kind", "ended", "--step", "idea")
+        self.record("add", "event", "--kind", "started", "--step", "build")
+        rest = after_the_diagram(self.opened("Intake"))
+        self.assertEqual(rest.strip(), "")
+
+
+class DoneWhenSettledTest(SettledBase):
+    LEVELS = (("Architecture design", "Product design", SETTLED_ARCH, AGENT_LINE),
+              ("Program design", "Architecture design", SETTLED_PROGRAM,
+               "- Which part writes the sightings?: The trap part (the agent)"),
+              ("Slices and tests", "Program design", SETTLED_SLICES,
+               "- Which name does the trap part take?: trap (the agent)"))
+
+    def settled_at_each_level(self):
+        self.stage_ready()
+        self.intake()
+        self.decision(AGENT_ASK, AGENT_PICK, "product")
+        self.decision("Which part writes the sightings?", "The trap part", "architecture")
+        self.decision("Which name does the trap part take?", "trap", "program-design")
+
+    def assert_level(self, text, before, sentence, line):
+        self.assertEqual(settled_lines(text, before), [line], text)
+        self.assertIn(sentence, text)
+        self.assertLess(text.index(line), text.index(sentence), text)
+
+    def test_done_when_each_design_level_after_product_design_lists_the_level_before_with_plannotator_on(self):
+        # Scenario: Done when (the opener of each design level after Product design holds the list of what the
+        # level before settled since Intake and the sentence on what the level settles, with Plannotator on)
+        # Fails when: the opener of Architecture design, Program design or Slices and tests does not list the one
+        # decision of the scope of the level before, lists one of another scope, or lacks the fixed sentence of
+        # its level after the list.
+        self.settled_at_each_level()
+        for name, before, sentence, line in self.LEVELS:
+            done = self.stage(name)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            with self.subTest(level=name):
+                self.assert_level(self.sent_json(self.message_calls()[-1])["body"], before, sentence, line)
+
+    def test_done_when_each_design_level_after_product_design_lists_the_level_before_with_plannotator_off(self):
+        # Scenario: Done when (the opener of each design level after Product design holds the list of what the
+        # level before settled since Intake and the sentence on what the level settles, with Plannotator off)
+        # Fails when: with `global.plannotator: off`, standard output of `stage` at Architecture design, Program
+        # design or Slices and tests does not list the one decision of the scope of the level before, or lacks
+        # the fixed sentence of its level after the list.
+        self.settled_at_each_level()
+        self.switch_off()
+        for name, before, sentence, line in self.LEVELS:
+            done = self.stage(name)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            with self.subTest(level=name):
+                self.assert_level(done.stdout, before, sentence, line)
+
+    def test_done_when_a_level_that_settled_nothing_new_says_so_with_plannotator_off(self):
+        # Scenario: Done when (the sentence that nothing new was settled, and the sentence on what the level
+        # settles, with Plannotator off)
+        # Fails when: with `global.plannotator: off` and no record of the scope `architecture` since Intake,
+        # standard output of `stage "Program design"` does not say that nothing new was settled at Architecture
+        # design, holds a list, or lacks the sentence on what Program design settles after it.
+        self.stage_ready()
+        self.intake()
+        self.decision(AGENT_ASK, AGENT_PICK, "product")
+        self.switch_off()
+        done = self.stage("Program design")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        sentence = "Nothing new was settled at Architecture design."
+        self.assertIn(sentence, done.stdout)
+        self.assertIsNone(settled_lines(done.stdout, "Architecture design"), done.stdout)
+        self.assertIn(SETTLED_PROGRAM, done.stdout)
+        self.assertLess(done.stdout.index(sentence), done.stdout.index(SETTLED_PROGRAM), done.stdout)
+
+
+# writing-for-owner S6 tests (appended): the checklist of a run cut into parts. The seam is The send command of
+# the seam map: the command line of `context-send say` on a temporary run folder, with the stand-in program for
+# Plannotator, whose list `steps` of the JSON on standard input is the checklist. Expected values come from the
+# delta spec context-send of the change (The checklist of a cut run names its parts; The parts of a cut run
+# fold before the slices; The command builds the checklist of the thread), from the block The send command of
+# its interface sheet (what a caller must know, of the checklist), and, for the folds of the slices that still
+# follow, from the requirement A checklist past twelve steps folds around the open slices of the main spec.
+#
+# Assumptions:
+# - The log of a cut run is written in the order of The rename at the write stage of
+#   skills/grilling/RUN.md: the `started` event of `idea`, then the move of the run folder to the change name,
+#   the `rename` event and the `part` event, then the other events of the part. So the name of the change of
+#   an ended part stands alike in its `rename` event, in the `run` of its `part` event and in the `after` of
+#   the next `part` event; the tests do not pin which one the command reads, only that the newer name of the
+#   run folder does not replace it.
+# - The part in work is one more than the count of the parts that ended (decisions.md, How does the command
+#   build the checklist of a run that is cut into parts?), and the parts to come run from the next number to
+#   the `of` of the newest `part` event.
+# - The log of a class is written once with `context-record add` and copied into the run folder of each test
+#   of the class, to keep the file quick; the copy goes into a run folder of the name of the part in work.
+# - With nine slices and five parts, the folds of the slices that follow the fold of the parts are those of
+#   the main spec, in its order, with the steps of the parts counted toward twelve: `Verify and ship`, then
+#   the open slices furthest ahead into one step.
+START_IDEA = ("add", "event", "--kind", "started", "--step", "idea")
+THREAD_EVENT = ("add", "event", "--kind", "thread", "--thread", THREAD, "--name", "Wombat count")
+
+
+def phase_event(kind, step):
+    return ("add", "event", "--kind", kind, "--step", step)
+
+
+def part_written(number, of, change, after=None):
+    """The rename at the write stage of a part: the move of the run folder, its `rename` and `part` events."""
+    return [("rename", change),
+            ("add", "event", "--kind", "part", "--number", str(number), "--of", str(of))
+            + (("--after", after) if after else ())]
+
+
+def part_ends(build=()):
+    """The rest of a part after its write stage, through the `ended` event of `ship`."""
+    return ([phase_event("ended", "idea"), phase_event("started", "build"), *build, phase_event("ended", "build")]
+            + [phase_event(kind, step) for step in ("verify", "ship") for kind in ("started", "ended")])
+
+
+def part_steps_named(steps):
+    """The steps of a single part: `Part <n>` with or without the name of its change."""
+    return [s for s in steps if re.match(r"Part \d", s[0] or "")]
+
+
+class CutRunBase(ChecklistBase):
+    """A run cut into parts, whose log `WRITES` gives in order: `("rename", <change>)` moves the run folder and
+    writes its `rename` event, every other entry holds the words of `context-record` before `--run`."""
+    WRITES = ()
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        base = os.path.realpath(tmp.name)
+        env = {k: v for k, v in os.environ.items() if k not in UNSET}
+        env.update(HOME=os.path.join(base, "home"), CLAUDE_CODE_SESSION_ID=SESSION)
+        runs = os.path.join(base, "home", ".i2c", "runs", "-cut-run")
+        run = os.path.join(runs, "my-run")
+        os.makedirs(run)
+        for write in cls.WRITES:
+            if write[0] == "rename":
+                os.rename(run, os.path.join(runs, write[1]))
+                run = os.path.join(runs, write[1])
+                write = ("add", "event", "--kind", "rename", "--name", write[1])
+            done = subprocess.run([sys.executable, RECORD, *write, "--run", run], capture_output=True,
+                                  text=True, env=env, cwd=base)
+            if done.returncode != 0:
+                raise AssertionError("%s: %s" % (write, done.stderr))
+        with open(os.path.join(run, "log.jsonl"), "rb") as f:
+            cls.cut_log = f.read()
+        cls.run_name = os.path.basename(run)
+
+    def setUp(self):
+        super().setUp()
+        os.rmdir(self.run_dir)
+        self.run_dir = os.path.join(os.path.dirname(self.run_dir), self.run_name)
+        os.makedirs(self.run_dir)
+        self.log = os.path.join(self.run_dir, "log.jsonl")
+        with open(self.log, "wb") as f:
+            f.write(self.cut_log)
+        self.take_message()
+
+
+class LaterPartOfACutRunTest(CutRunBase):
+    WRITES = ([START_IDEA, THREAD_EVENT] + part_written(1, 3, "first-change") + part_ends() + [START_IDEA])
+
+    def test_the_idea_of_part_two_of_three_holds_six_steps(self):
+        # Scenario: A later part of a cut run
+        # Fails when: in the Idea phase of part 2 of 3, after part 1 `first-change` ended, the send does not
+        # hold exactly `Part 1: first-change` done, `Idea` doing, `Build`, `Verify` and `Ship` to do and
+        # `Part 3` to do, in that order (the phases of part 1 still count, or a part step is missing).
+        self.assert_steps(self.say(), [("Part 1: first-change", "done"), ("Idea", "doing"), ("Build", "todo"),
+                                       ("Verify", "todo"), ("Ship", "todo"), ("Part 3", "todo")])
+
+
+class StagesOfAnEndedPartTest(CutRunBase):
+    WRITES = ([START_IDEA, THREAD_EVENT] + part_written(1, 3, "first-change")
+              + part_ends(build=[("add", "stage", "--name", "Intake"),
+                                 ("add", "stage", "--name", "Tests first", "--slice", "S2")])
+              + [START_IDEA])
+
+    def test_the_stage_records_of_the_build_of_part_one_add_no_slice_to_part_two(self):
+        # Scenario: A later part of a cut run
+        # Fails when: the `stage` records of the build of part 1, before the newest `ended` event of `ship`,
+        # still count in the Idea phase of part 2, so that the send holds a step `Build: S<n>` of the change
+        # folder in place of the step `Build` of the part in work.
+        self.change_folder([(0, 2)] * 4, name="first-change")
+        self.assert_steps(self.say(), [("Part 1: first-change", "done"), ("Idea", "doing"), ("Build", "todo"),
+                                       ("Verify", "todo"), ("Ship", "todo"), ("Part 3", "todo")])
+
+
+class BuildOfALaterPartTest(CutRunBase):
+    WRITES = ([START_IDEA, THREAD_EVENT] + part_written(1, 3, "first-change") + part_ends() + [START_IDEA]
+              + part_written(2, 3, "second-change", after="first-change")
+              + [phase_event("ended", "idea"), phase_event("started", "build"), ("add", "stage", "--name", "Intake")])
+
+    def test_the_build_of_part_two_holds_its_slices_between_the_two_other_parts(self):
+        # Scenario: A later part of a cut run
+        # Fails when: in the build of part 2 of 3, whose run folder is now `second-change`, the send does not
+        # hold `Part 1: first-change` done, the steps of the build of `second-change` (`Idea` done, one step
+        # per slice to do, `Verify`, `Ship`) and `Part 3` to do, or names part 1 by the newer folder name.
+        self.change_folder([(0, 2)] * 3, name="second-change")
+        self.assert_steps(self.say(), [("Part 1: first-change", "done"), ("Idea", "done"), ("Build: S1", "todo"),
+                                       ("Build: S2", "todo"), ("Build: S3", "todo"), ("Verify", "todo"),
+                                       ("Ship", "todo"), ("Part 3", "todo")])
+
+
+class RunWithNoPartEventTest(ChecklistBase):
+    def test_a_run_with_no_part_event_holds_the_four_steps_of_before(self):
+        # Scenario: A run with no part event keeps its list
+        # Fails when: a run whose log holds no `part` event and one `started` event of `idea` gets a step of
+        # a part, or a list other than `Idea` doing and `Build`, `Verify` and `Ship` to do.
+        self.say_ready()
+        done = self.say()
+        self.assert_steps(done, FOUR_PHASES_IDEA_DOING)
+        self.assertEqual(part_steps_named(self.steps_of(done)), [])
+
+    def test_an_ended_ship_with_no_part_event_starts_no_part(self):
+        # Scenario: A run with no part event keeps its list
+        # Fails when: a run with no `part` event whose `ship` ended and whose `idea` started again is read as
+        # a cut run: it gets a step of a part, or `Build`, `Verify` and `Ship` lose the state `done` that
+        # their `ended` events gave them before the change.
+        self.start()
+        self.link()
+        self.take_message()
+        for step in ("idea", "build", "verify", "ship"):
+            if step != "idea":
+                self.event("started", step)
+            self.event("ended", step)
+        self.start()
+        done = self.say()
+        self.assert_steps(done, [("Idea", "doing"), ("Build", "done"), ("Verify", "done"), ("Ship", "done")])
+
+
+class PartsFoldTest(CutRunBase):
+    WRITES = ([START_IDEA, THREAD_EVENT] + part_written(1, 5, "first-change") + part_ends() + [START_IDEA]
+              + part_written(2, 5, "second-change", after="first-change") + part_ends() + [START_IDEA]
+              + part_written(3, 5, "third-change", after="second-change")
+              + [phase_event("ended", "idea"), phase_event("started", "build"), ("add", "stage", "--name", "Intake")])
+
+    def build_of(self, count):
+        self.change_folder([(0, 2)] * count, name="third-change")
+        done = self.say()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        return self.steps_of(done)
+
+    def test_part_three_of_five_with_nine_open_slices_folds_the_parts_before_and_after(self):
+        # Scenario: A cut run past twelve steps folds its parts
+        # Fails when: in the build of part 3 of 5 with nine slices none done, the send does not hold the step
+        # `Parts 1 to 2` done and the step `Parts 4 to 5` to do, or still holds a step of a single other part.
+        steps = self.build_of(9)
+        self.assertIn(("Parts 1 to 2", "done"), steps)
+        self.assertIn(("Parts 4 to 5", "todo"), steps)
+        self.assertEqual(part_steps_named(steps), [])
+
+    def test_the_folds_of_the_slices_follow_the_fold_of_the_parts_while_the_list_passes_twelve(self):
+        # Scenario: A cut run past twelve steps folds its parts
+        # Fails when: after the fold of the parts the list of fourteen steps is not brought to twelve by the
+        # folds of the slices in their order (`Verify and ship`, then the open slices furthest ahead), or the
+        # parts are folded after the slices, or the steps of the parts are left out of the count of twelve.
+        steps = self.build_of(9)
+        self.assertEqual(steps, [("Parts 1 to 2", "done"), ("Idea", "done")] + slice_steps(1, 7)
+                         + [("Build: S8 to S9", "todo"), ("Verify and ship", "todo"), ("Parts 4 to 5", "todo")])
+
+    def test_a_cut_run_of_twelve_steps_folds_nothing(self):
+        # Scenario: A cut run past twelve steps folds its parts
+        # Fails when: the build of part 3 of 5 with five slices, whose list holds twelve steps and so does not
+        # pass twelve, folds its parts or any other step.
+        steps = self.build_of(5)
+        self.assertEqual(steps, [("Part 1: first-change", "done"), ("Part 2: second-change", "done"),
+                                 ("Idea", "done")] + slice_steps(1, 5)
+                         + [("Verify", "todo"), ("Ship", "todo"), ("Part 4", "todo"), ("Part 5", "todo")])
+
+    def test_a_cut_run_of_thirteen_steps_folds_its_parts_before_verify_and_ship(self):
+        # Scenario: A cut run past twelve steps folds its parts
+        # Fails when: the build of part 3 of 5 with six slices, whose list would hold thirteen steps, does not
+        # fold the parts that ended into `Parts 1 to 2` done, keeps a step of part 1 or part 2, or folds
+        # `Verify` and `Ship` or a slice in place of the parts.
+        steps = self.build_of(6)
+        self.assertLessEqual(len(steps), 12, steps)
+        self.assertIn(("Parts 1 to 2", "done"), steps)
+        self.assertEqual([s for s in part_steps_named(steps) if re.match(r"Part [12]\b", s[0])], [], steps)
+        for step in slice_steps(1, 6) + [("Idea", "done"), ("Verify", "todo"), ("Ship", "todo")]:
+            self.assertIn(step, steps)
+
+
+# writing-for-owner S7 tests (appended): the cards that the command withdraws. The seam is The send command of
+# the seam map: the command line of `context-send`, run on a temporary run folder, with the stand-in program for
+# Plannotator. Expected values come from the delta spec context-send of the change (The command withdraws the card
+# of a question that was settled outside the Inbox; A refused withdrawal is not tried again; A question that
+# replaces an open question names its card) and from the block The send command of its interface sheet, the part
+# of the withdrawn cards. The form of a refusal (`<code>: <message>` on standard error, exit 1) comes from
+# evidence/01-plannotator-supersedes/help.md; the words of each refusal are made up.
+#
+# Assumptions:
+# - The card of a question is the `ref` of its `status` `sent`, `<message id>/<key>`; the tests write that status
+#   with `context-record add status`, as the send command writes it (by `tool`, source `tool:context-send`), and
+#   use the card ids of the spec, `msg_1/q-1` and `msg_1/q-2`, as made-up ids.
+# - An answer that the session recorded from the chat is one of `context-record answer` in a shell that names a
+#   session (source `chat:<session>`). An answer that `context-inbox read` wrote from the card is written with
+#   `context-record answer --source inbox:<message id>/<key>#<seq>`, the source that the reader writes
+#   (skills/context/context-inbox.py), so that the test needs no Inbox data folder.
+# - A dropped question is one with a `status` `dropped` written by `context-record add status`.
+# - The `status` `withdrawn` of a question is a `status` record whose `state` is `withdrawn` and whose `about`
+#   names the question; "one new status" is counted over the whole log, which held none before the send.
+# - A message that withdraws nothing holds no key `supersedes`, as a `say` with no option holds none today
+#   (test_say_with_neither_option_sends_neither_list).
+# - The one line on standard error after a refused withdrawal holds a word that starts with `withdr` and one that
+#   starts with `refus`, as the line of a refused checklist holds `checklist` and `refus`.
+# - The stand-in refuses the first call and takes the second with the `run` list of its answer, which it already
+#   runs before it answers: the list writes the answer of the second call into its answer file, while the first
+#   call answers with the refusal that it read before. The stand-in itself is not changed.
+# - The log of each class is written once, in a run folder of the class, and copied into the run folder of each
+#   test, to keep the file quick.
+CARD_ONE = "msg_1/q-1"
+CARD_TWO = "msg_1/q-2"
+CARD_THREE = "msg_1/q-3"
+CALLER_CARD = "msg_2/q-9"
+ASK_THREE = "Which night does the count start?"
+ASK_FOUR = "Which ranger reads the weekly sum?"
+INVALID_SUPERSEDES = {"exit": 1, "code": "invalid_supersedes",
+                      "message": "msg_1/q-1 names no open question of this thread; its open questions: msg_3/q-4"}
+# The program that the `run` list of the stand-in runs: it writes its second word into the file of its first.
+WRITE_ANSWER = "import sys\nwith open(sys.argv[1], 'w', encoding='utf-8') as f:\n    f.write(sys.argv[2])\n"
+
+
+class WithdrawBase(SayBase):
+    """A run whose log the classmethod `build` writes once for the class, with the helpers below; each test gets
+    a copy of that log in its own run folder, and the stand-in set to take one free message."""
+
+    @classmethod
+    def build(cls):
+        pass
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        base = os.path.realpath(tmp.name)
+        cls.seed_env = {k: v for k, v in os.environ.items() if k not in UNSET}
+        cls.seed_env.update(HOME=os.path.join(base, "home"), CLAUDE_CODE_SESSION_ID=SESSION)
+        cls.seed_run = os.path.join(base, "home", ".i2c", "runs", "-withdraw", "my-run")
+        os.makedirs(cls.seed_run)
+        cls.seed_cwd = base
+        cls.ids = {}
+        cls.seed(*START_IDEA)
+        cls.seed(*THREAD_EVENT)
+        cls.build()
+        with open(os.path.join(cls.seed_run, "log.jsonl"), "rb") as f:
+            cls.seed_log = f.read()
+
+    @classmethod
+    def seed(cls, *args):
+        done = subprocess.run([sys.executable, RECORD, *args, "--run", cls.seed_run], capture_output=True,
+                              text=True, env=cls.seed_env, cwd=cls.seed_cwd)
+        if done.returncode != 0:
+            raise AssertionError("%s: %s" % (args, done.stderr))
+        return done.stdout.strip()
+
+    @classmethod
+    def seed_question(cls, name, ask):
+        cls.ids[name] = cls.seed("add", "question", "--ask", ask, "--background", ITEM["background"],
+                                 "--choice", "A file", "--choice", "A table", "--recommended", "A file", *FOUR_NO)
+        return cls.ids[name]
+
+    @classmethod
+    def seed_sent(cls, name, card, source="tool:context-send"):
+        cls.seed("add", "status", "--state", "sent", "--ref", card, "--about", cls.ids[name], "--by", "tool",
+                 "--source", source)
+
+    @classmethod
+    def seed_chat_answer(cls, name):
+        cls.seed("answer", cls.ids[name], "--by", "owner", "--choice", "A file", "--quote", "A file, one writer")
+
+    @classmethod
+    def seed_inbox_answer(cls, name, card):
+        cls.seed("answer", cls.ids[name], "--by", "owner", "--choice", "A file", "--quote", "A file, one writer",
+                 "--source", "inbox:%s#4" % card)
+
+    @classmethod
+    def seed_dropped(cls, name):
+        cls.seed("add", "status", "--state", "dropped", "--about", cls.ids[name])
+
+    def setUp(self):
+        super().setUp()
+        with open(self.log, "wb") as f:
+            f.write(self.seed_log)
+        self.take_message()
+
+    def switch_on(self):
+        with open(os.path.join(self.repo, "i2c.yaml"), "w", encoding="utf-8") as f:
+            f.write("global:\n  plannotator: on\n")
+
+    def withdrawn(self, name=None):
+        """The `status` records `withdrawn` of the log, of the question `name` when given."""
+        return [r for r in self.records("status") if r["body"].get("state") == "withdrawn"
+                and (name is None or r.get("about") == [self.ids[name]])]
+
+    def sent_messages(self):
+        return [self.sent_json(c) for c in self.message_calls()]
+
+    def said(self, *extra, env=None):
+        """`say` that Plannotator takes: the JSON of the one message that it sent."""
+        before = len(self.message_calls())
+        done = self.say(*extra, env=env)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        sent = self.sent_messages()
+        self.assertEqual(len(sent), before + 1, done.stdout + done.stderr)
+        return sent[-1]
+
+
+class AnsweredInTheChatTest(WithdrawBase):
+    """A question of the run sent as the card `msg_1/q-1`, and an answer that the session recorded from the chat."""
+
+    @classmethod
+    def build(cls):
+        cls.seed_question("one", ASK)
+        cls.seed_sent("one", CARD_ONE)
+        cls.seed_chat_answer("one")
+
+    def test_the_message_names_the_card_in_supersedes(self):
+        # Scenario: A question answered in the chat
+        # Fails when: the message of `say --file note.md`, after the answer from the chat of a question sent as
+        # the card `msg_1/q-1`, does not hold `msg_1/q-1` in its list `supersedes`, so that the card stays open
+        # in the Inbox.
+        self.assertEqual(self.said().get("supersedes"), [CARD_ONE])
+
+    def test_the_log_holds_one_new_withdrawn_status_for_the_question(self):
+        # Scenario: A question answered in the chat
+        # Fails when: after the send that Plannotator took, the log holds no `status` `withdrawn` for the
+        # question, or more than one.
+        self.said()
+        self.assertEqual(len(self.withdrawn("one")), 1, self.records("status"))
+
+    def test_the_withdrawn_status_holds_the_card_in_ref(self):
+        # Scenario: A question answered in the chat
+        # Fails when: the `status` `withdrawn` of the question does not hold the card `msg_1/q-1` in `ref` (the
+        # interface sheet: with the card in `ref`).
+        self.said()
+        self.assertEqual([s["body"].get("ref") for s in self.withdrawn("one")], [CARD_ONE])
+
+    def test_a_round_of_ask_names_the_card(self):
+        # Scenario: A question answered in the chat
+        # Edge: Every message of each of the three words.
+        # Fails when: a round of `ask` sent after the answer from the chat does not name `msg_1/q-1` in its list
+        # `supersedes`, or writes no `status` `withdrawn` for the question.
+        self.answer({"result": result([ASK_TWO])})
+        done = self.ask([ITEM_TWO])
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        sent = self.sent_messages()
+        self.assertEqual(len(sent), 1, self.calls())
+        self.assertEqual(sent[0].get("supersedes"), [CARD_ONE])
+        self.assertEqual(len(self.withdrawn("one")), 1, self.records("status"))
+
+    def test_an_opener_names_the_card(self):
+        # Scenario: A question answered in the chat
+        # Edge: Every message of each of the three words.
+        # Fails when: the opener that `stage "Product design"` sends after the answer from the chat does not
+        # name `msg_1/q-1` in its list `supersedes`.
+        done = self.send("stage", "Product design", "--run", self.run_dir)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        sent = self.sent_messages()
+        self.assertEqual(len(sent), 1, self.calls())
+        self.assertEqual(sent[0].get("supersedes"), [CARD_ONE])
+
+    def test_a_failed_send_withdraws_nothing_and_the_next_send_names_the_card(self):
+        # Scenario: A question answered in the chat
+        # Edge: Only a send that Plannotator took writes the status.
+        # Fails when: a send that Plannotator refused with another code than `invalid_supersedes` writes a
+        # `status` `withdrawn`, so that the next message that Plannotator takes no longer names `msg_1/q-1`.
+        self.answer(SESSION_MISMATCH)
+        failed = self.say()
+        self.assertEqual(failed.returncode, 1, failed.stdout + failed.stderr)
+        self.assertEqual(self.withdrawn(), [], self.records("status"))
+        self.take_message()
+        self.assertEqual(self.said().get("supersedes"), [CARD_ONE])
+
+    def test_an_update_of_the_checklist_withdraws_nothing(self):
+        # Scenario: A question answered in the chat
+        # Edge: An update of the checklist is no message.
+        # Fails when: `stage Facts`, which updates the checklist of the thread with no message, names the card
+        # in its call or writes a `status` `withdrawn`, so that the next message no longer names `msg_1/q-1`.
+        done = self.send("stage", "Facts", "--run", self.run_dir)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.actions(), ["steps"], self.calls())
+        self.assertNotIn("supersedes", self.sent_json(self.calls()[0]))
+        self.assertEqual(self.withdrawn(), [], self.records("status"))
+        self.assertEqual(self.said().get("supersedes"), [CARD_ONE])
+
+
+class SettledAndOpenQuestionsTest(WithdrawBase):
+    """Beside the question answered in the chat (`msg_1/q-1`): an open question sent as `msg_1/q-2`, a question sent
+    as `msg_1/q-3` whose answer came from the Inbox, and a question answered in the chat that was never sent."""
+
+    @classmethod
+    def build(cls):
+        cls.seed_question("one", ASK)
+        cls.seed_sent("one", CARD_ONE)
+        cls.seed_chat_answer("one")
+        cls.seed_question("open", ASK_TWO)
+        cls.seed_sent("open", CARD_TWO)
+        cls.seed_question("inbox", ASK_THREE)
+        cls.seed_sent("inbox", CARD_THREE)
+        cls.seed_inbox_answer("inbox", CARD_THREE)
+        cls.seed_question("unsent", ASK_FOUR)
+        cls.seed_chat_answer("unsent")
+
+    def test_an_open_question_keeps_its_card(self):
+        # Scenario: A question answered in the chat
+        # Edge: A question with a card and no answer is still open.
+        # Fails when: the message names the card `msg_1/q-2` of a question that is still open in `supersedes`,
+        # or writes a `status` `withdrawn` for it, so that the owner can no longer answer it; or it does not
+        # name `msg_1/q-1`.
+        sent = self.said()
+        self.assertIn(CARD_ONE, sent.get("supersedes") or [], sent)
+        self.assertNotIn(CARD_TWO, sent.get("supersedes") or [], sent)
+        self.assertEqual(self.withdrawn("open"), [], self.records("status"))
+
+    def test_an_answer_from_the_inbox_beside_a_chat_answer_is_left_out(self):
+        # Scenario: An answer that came from the Inbox withdraws nothing
+        # Fails when: the message names `msg_1/q-3`, the card of a question whose answer `context-inbox read`
+        # wrote from that card, in `supersedes`, or writes a `status` `withdrawn` for it; or it does not name
+        # `msg_1/q-1`.
+        sent = self.said()
+        self.assertIn(CARD_ONE, sent.get("supersedes") or [], sent)
+        self.assertNotIn(CARD_THREE, sent.get("supersedes") or [], sent)
+        self.assertEqual(self.withdrawn("inbox"), [], self.records("status"))
+
+    def test_the_list_holds_the_one_card_of_the_chat_answer(self):
+        # Scenario: A question answered in the chat
+        # Fails when: the list `supersedes` holds other than `msg_1/q-1` alone, a question with no `status`
+        # `sent` gets an entry or a `status` `withdrawn`, or the log holds other than one `status` `withdrawn`.
+        sent = self.said()
+        self.assertEqual(sent.get("supersedes"), [CARD_ONE])
+        self.assertEqual([s["about"] for s in self.withdrawn()], [[self.ids["one"]]])
+
+
+class DroppedQuestionTest(WithdrawBase):
+    """A question of the run sent as the card `msg_1/q-2` and then dropped."""
+
+    @classmethod
+    def build(cls):
+        cls.seed_question("dropped", ASK_TWO)
+        cls.seed_sent("dropped", CARD_TWO)
+        cls.seed_dropped("dropped")
+
+    def opener(self):
+        self.answer({"result": result([], message=STAGE_MESSAGE)})
+        done = self.send("stage", "Product design", "--run", self.run_dir)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        sent = self.sent_messages()
+        self.assertEqual(len(sent), 1, self.calls())
+        return sent[0]
+
+    def test_the_opener_names_the_card_in_supersedes(self):
+        # Scenario: A dropped question
+        # Fails when: the opener of the stage, sent after the question sent as `msg_1/q-2` was dropped, does not
+        # hold `msg_1/q-2` in its list `supersedes`.
+        self.assertEqual(self.opener().get("supersedes"), [CARD_TWO])
+
+    def test_the_log_holds_one_new_withdrawn_status_for_the_question(self):
+        # Scenario: A dropped question
+        # Fails when: after the opener that Plannotator took, the log holds no `status` `withdrawn` for the
+        # dropped question, or more than one.
+        self.opener()
+        self.assertEqual(len(self.withdrawn("dropped")), 1, self.records("status"))
+
+
+class CallerIdsGoWithTheListTest(WithdrawBase):
+    @classmethod
+    def build(cls):
+        cls.seed_question("one", ASK)
+        cls.seed_sent("one", CARD_ONE)
+        cls.seed_chat_answer("one")
+
+    def test_the_message_holds_the_card_and_the_id_of_the_caller(self):
+        # Scenario: The ids of the caller go with the list
+        # Fails when: `say --supersedes msg_2/q-9` after the answer from the chat of the card `msg_1/q-1` sends
+        # a list `supersedes` that lacks either id, holds one twice, or holds another, so that the ids of the
+        # caller replace the list of the command or the other way round.
+        sent = self.said("--supersedes", CALLER_CARD)
+        self.assertEqual(sorted(sent.get("supersedes") or []), [CARD_ONE, CALLER_CARD], sent)
+
+
+class PrintedMessageWithdrawsNothingTest(WithdrawBase):
+    @classmethod
+    def build(cls):
+        cls.seed_question("one", ASK)
+        cls.seed_sent("one", CARD_ONE)
+        cls.seed_chat_answer("one")
+
+    def test_a_printed_message_withdraws_nothing_and_the_next_message_names_the_card(self):
+        # Scenario: A printed message withdraws nothing
+        # Fails when: `say --file note.md --print` calls Plannotator or writes a `status` `withdrawn`, or the
+        # next message that is sent does not name the card `msg_1/q-1` in its list `supersedes`.
+        printed = self.say("--print")
+        self.assertEqual(printed.returncode, 0, printed.stdout + printed.stderr)
+        self.assert_not_called()
+        self.assertEqual(self.withdrawn(), [], self.records("status"))
+        self.assertEqual(self.said().get("supersedes"), [CARD_ONE])
+
+    def test_a_message_printed_with_the_switch_off_withdraws_nothing(self):
+        # Scenario: A printed message withdraws nothing
+        # Edge: The switch off prints too.
+        # Fails when: `say` with `global.plannotator: off` writes a `status` `withdrawn`, so that the next
+        # message sent with the switch on no longer names `msg_1/q-1`.
+        self.switch_off()
+        printed = self.say()
+        self.assertEqual(printed.returncode, 0, printed.stdout + printed.stderr)
+        self.assertEqual(self.withdrawn(), [], self.records("status"))
+        self.switch_on()
+        self.assertEqual(self.said().get("supersedes"), [CARD_ONE])
+
+    def test_a_message_printed_in_a_shell_with_no_session_withdraws_nothing(self):
+        # Scenario: A printed message withdraws nothing
+        # Edge: A shell that names no session prints too.
+        # Fails when: `say` in a shell with no CLAUDE_CODE_SESSION_ID writes a `status` `withdrawn`, so that the
+        # next message sent from a session no longer names `msg_1/q-1`.
+        printed = self.say(env=self.no_session_env())
+        self.assertEqual(printed.returncode, 0, printed.stdout + printed.stderr)
+        self.assertEqual(self.withdrawn(), [], self.records("status"))
+        self.assertEqual(self.said().get("supersedes"), [CARD_ONE])
+
+
+class CardWithdrawnOnlyOnceTest(WithdrawBase):
+    @classmethod
+    def build(cls):
+        cls.seed_question("one", ASK)
+        cls.seed_sent("one", CARD_ONE)
+        cls.seed_chat_answer("one")
+
+    def test_a_second_message_holds_no_list(self):
+        # Scenario: A card is withdrawn only once
+        # Fails when: the second message of `say`, after a first message that named `msg_1/q-1` in
+        # `supersedes`, holds the key `supersedes` again, so that the command names a withdrawn card twice.
+        first = self.said()
+        self.assertEqual(first.get("supersedes"), [CARD_ONE])
+        second = self.said()
+        self.assertNotIn("supersedes", second)
+
+    def test_the_log_holds_no_second_withdrawn_status(self):
+        # Scenario: A card is withdrawn only once
+        # Fails when: after two messages the log holds other than one `status` `withdrawn` for the question.
+        self.said()
+        self.said()
+        self.assertEqual(len(self.withdrawn("one")), 1, self.records("status"))
+
+
+class AnswerFromTheInboxTest(WithdrawBase):
+    """A question sent as the card `msg_1/q-1` by the send command, and an answer that `context-inbox read` wrote
+    from that card."""
+
+    @classmethod
+    def build(cls):
+        cls.seed_question("inbox", ASK)
+        cls.seed_sent("inbox", CARD_ONE)
+        cls.seed_inbox_answer("inbox", CARD_ONE)
+
+    def test_the_message_holds_no_list_and_the_log_no_withdrawn_status(self):
+        # Scenario: An answer that came from the Inbox withdraws nothing
+        # Guard: the command names no card in `supersedes` today; the test holds it while the list of the command
+        # is added, against a list that takes every answered question with a card.
+        # Fails when: the message sent after an answer that came from the Inbox holds the key `supersedes`, or the
+        # log holds a `status` `withdrawn`.
+        sent = self.said()
+        self.assertNotIn("supersedes", sent)
+        self.assertEqual(self.withdrawn(), [], self.records("status"))
+
+
+class RefusedWithdrawalTest(WithdrawBase):
+    """Scenario Plannotator refuses the list of withdrawn cards: the stand-in refuses the first message with
+    `invalid_supersedes` and takes the second."""
+
+    @classmethod
+    def build(cls):
+        cls.seed_question("one", ASK)
+        cls.seed_sent("one", CARD_ONE)
+        cls.seed_chat_answer("one")
+
+    def setUp(self):
+        super().setUp()
+        taken = json.dumps({"result": result([], message=SAY_MESSAGE)})
+        self.answer(dict(INVALID_SUPERSEDES, run=[[sys.executable, "-c", WRITE_ANSWER,
+                                                   os.path.join(self.state, "answer.json"), taken]]))
+        self.done = self.say()
+
+    def test_the_message_goes_again_with_no_list_and_the_exit_code_is_0(self):
+        # Scenario: Plannotator refuses the list of withdrawn cards
+        # Fails when: after the refusal with `invalid_supersedes` the command sends no second message, a second
+        # one that still holds `supersedes` or holds another body or thread, or exits other than 0.
+        sent = self.sent_messages()
+        self.assertEqual(len(sent), 2, self.done.stdout + self.done.stderr)
+        self.assertEqual(sent[0].get("supersedes"), [CARD_ONE])
+        self.assertNotIn("supersedes", sent[1])
+        self.assertEqual((sent[1]["body"], sent[1]["reply_to"]), (NOTE, THREAD))
+        self.assertEqual(self.done.returncode, 0, self.done.stderr)
+
+    def test_one_line_on_standard_error_says_that_the_withdrawal_was_refused(self):
+        # Scenario: Plannotator refuses the list of withdrawn cards
+        # Fails when: the command says nothing on standard error after the refused list, writes other than one
+        # line there, or that line does not say that the withdrawal was refused.
+        lines = stderr_lines(self.done)
+        self.assertEqual(len(lines), 1, self.done.stderr)
+        self.assertRegex(lines[0].lower(), r"withdr", self.done.stderr)
+        self.assertRegex(lines[0].lower(), r"refus", self.done.stderr)
+
+    def test_the_log_holds_one_withdrawn_status_whose_ref_says_refused(self):
+        # Scenario: Plannotator refuses the list of withdrawn cards
+        # Fails when: after the refused list the log holds no `status` `withdrawn` for the question, more than
+        # one, or one whose `ref` does not start with `refused:`.
+        refs = [s["body"].get("ref") or "" for s in self.withdrawn("one")]
+        self.assertEqual(len(refs), 1, self.records("status"))
+        self.assertTrue(refs[0].startswith("refused:"), refs)
+
+    def test_a_later_send_names_the_card_no_more(self):
+        # Scenario: Plannotator refuses the list of withdrawn cards
+        # Fails when: a message sent after the refused list names `msg_1/q-1` in `supersedes` again, so that each
+        # later send is refused and sent twice.
+        self.assertEqual(self.done.returncode, 0, self.done.stdout + self.done.stderr)
+        self.take_message()
+        self.assertNotIn("supersedes", self.said())
+
+
+class ReplacingQuestionTest(WithdrawBase):
+    """An open question sent as the card `msg_1/q-1`, and `ask` with one item whose `replaces` names it, with the
+    same first line."""
+
+    @classmethod
+    def build(cls):
+        cls.seed_question("old", ASK)
+        cls.seed_sent("old", CARD_ONE)
+
+    def replace(self):
+        self.answer({"result": result([ASK])})
+        done = self.ask([dict(ITEM, replaces=self.ids["old"])])
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        sent = self.sent_messages()
+        self.assertEqual(len(sent), 1, self.calls())
+        return sent[0]
+
+    def test_the_exit_code_is_0_and_the_block_holds_the_replaces_line(self):
+        # Scenario: The block of a replacing question
+        # Fails when: `ask` with an item whose `replaces` names the open question of the card `msg_1/q-1`, with its
+        # first line, exits other than 0 (the first-line check refuses it), or the block of the new question
+        # holds no line `Replaces: msg_1/q-1`.
+        blocks = blocks_of(self.replace()["body"])
+        self.assertEqual(len(blocks), 1, blocks)
+        self.assertIn("Replaces: %s" % CARD_ONE, blocks[0].splitlines(), blocks[0])
+
+    def test_the_log_holds_one_withdrawn_status_for_the_replaced_question(self):
+        # Scenario: The block of a replacing question
+        # Fails when: after the round that Plannotator took, the log holds no `status` `withdrawn` for the replaced
+        # question, or more than one.
+        self.replace()
+        self.assertEqual(len(self.withdrawn("old")), 1, self.records("status"))
+
+
+class ReplacingQuestionWithNoCardTest(WithdrawBase):
+    """An open question that was never sent, and `ask` with one item whose `replaces` names it, with the same first
+    line."""
+
+    @classmethod
+    def build(cls):
+        cls.seed_question("old", ASK)
+
+    def test_the_block_holds_no_replaces_line(self):
+        # Scenario: The block of a replacing question
+        # Edge: A replaced question with no card.
+        # Fails when: `ask` with an item that replaces an open question with no `status` `sent`, with its first
+        # line, exits other than 0, or the block of the new question holds a line `Replaces:`, which names no
+        # card of the thread.
+        self.answer({"result": result([ASK])})
+        done = self.ask([dict(ITEM, replaces=self.ids["old"])])
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        blocks = blocks_of(self.sent_messages()[0]["body"])
+        self.assertEqual(len(blocks), 1, blocks)
+        self.assertEqual([ln for ln in blocks[0].splitlines() if ln.startswith("Replaces:")], [], blocks[0])
+
+
+class DoneWhenWithdrawTest(WithdrawBase):
+    """A question answered in the chat (`msg_1/q-1`) and an open question (`msg_1/q-2`)."""
+
+    @classmethod
+    def build(cls):
+        cls.seed_question("one", ASK)
+        cls.seed_sent("one", CARD_ONE)
+        cls.seed_chat_answer("one")
+        cls.seed_question("open", ASK_TWO)
+        cls.seed_sent("open", CARD_TWO)
+
+    def test_done_when_the_card_is_withdrawn_once_and_a_replacing_question_names_its_card(self):
+        # Scenario: Done when
+        # Done when: the next message after a question was answered in the chat names its card in `supersedes`
+        # and the log holds one `withdrawn` status for it, a second message names it no more, and a replacing
+        # question with the same first line goes out with a `Replaces:` line.
+        # Fails when: the first `say` does not name `msg_1/q-1`, the log then holds other than one `status`
+        # `withdrawn` for it, the second `say` holds `supersedes`, or the round that replaces the open question of
+        # `msg_1/q-2` with its first line is refused or its block holds no line `Replaces: msg_1/q-2`.
+        self.assertEqual(self.said().get("supersedes"), [CARD_ONE])
+        self.assertEqual(len(self.withdrawn("one")), 1, self.records("status"))
+        self.assertNotIn("supersedes", self.said())
+        self.answer({"result": result([ASK_TWO])})
+        done = self.ask([dict(ITEM_TWO, replaces=self.ids["open"])])
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        blocks = blocks_of(self.sent_messages()[-1]["body"])
+        self.assertEqual(len(blocks), 1, blocks)
+        self.assertIn("Replaces: %s" % CARD_TWO, blocks[0].splitlines(), blocks[0])
+
+
+# Fix round 1 after verify, finding F35: the send command withdraws only the cards of the thread of the run.
+#
+# Assumptions:
+# - A card belongs to the thread of the run when its `status` `sent` was written for a message of that thread; the
+#   thread of the run is the one of the newest `event` of the kind `thread`. The log is written by the command
+#   itself: a round of `ask` while an older thread was the thread of the run, then a new `thread` event, then a
+#   round of `ask` to the new thread, so that each `status` `sent` is the one that the send command writes.
+# - Both questions are answered from the chat after the second round, so that neither round names a card.
+OLD_MESSAGE = "msg_01HXSENDOLDROUND0000000"
+OLD_KEY = "q-00000a01"
+NEW_KEY = "q-00000b02"
+OLD_CARD = "%s/%s" % (OLD_MESSAGE, OLD_KEY)
+NEW_CARD = "%s/%s" % (MESSAGE, NEW_KEY)
+
+
+class CardOfAnOlderThreadTest(SayBase):
+    """A question sent as a card of an older thread that the run linked, then a question sent as a card of the
+    thread of the run, both answered in the chat."""
+
+    def setUp(self):
+        super().setUp()
+        self.start()
+        self.link(OLD_THREAD, "Wombat count, the first thread")
+        self.answer({"result": dict(result([ASK], message=OLD_MESSAGE, keys=[OLD_KEY]), thread_id=OLD_THREAD)})
+        first = self.ask([ITEM])
+        self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+        self.link()
+        self.answer({"result": result([ASK_TWO], message=MESSAGE, keys=[NEW_KEY])})
+        second = self.ask([ITEM_TWO])
+        self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
+        self.assertEqual([self.sent_json(c)["reply_to"] for c in self.message_calls()], [OLD_THREAD, THREAD])
+        self.ids = {r["body"]["ask"]: r["id"] for r in self.records("question")}
+        self.assertEqual({s["body"]["ref"]: s["about"] for s in self.sent_statuses()},
+                         {OLD_CARD: [self.ids[ASK]], NEW_CARD: [self.ids[ASK_TWO]]})
+        self.record("answer", self.ids[ASK], "--by", "owner", "--choice", "A file", "--quote", "A file")
+        self.record("answer", self.ids[ASK_TWO], "--by", "owner", "--choice", "The camera clock",
+                    "--quote", "the camera clock")
+        self.take_message()
+
+    def said(self):
+        before = len(self.message_calls())
+        done = self.say()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        sent = [self.sent_json(c) for c in self.message_calls()]
+        self.assertEqual(len(sent), before + 1, done.stdout + done.stderr)
+        return sent[-1]
+
+    def withdrawn(self, ask):
+        return [r for r in self.records("status") if r["body"].get("state") == "withdrawn"
+                and r.get("about") == [self.ids[ask]]]
+
+    def test_the_message_names_only_the_card_of_the_thread_of_the_run(self):
+        # Scenario: A question answered in the chat
+        # Fails when: the message names in its list `supersedes` the card of a question that was sent in an older
+        # thread that the run linked, so that Plannotator refuses the list with `invalid_supersedes` and the due
+        # card of the thread of the run is marked refused and never named again; or it does not name the card of
+        # the thread of the run, answered in the chat, alone.
+        self.assertEqual(self.said().get("supersedes"), [NEW_CARD])
+
+    def test_the_card_of_the_older_thread_gets_no_withdrawn_status(self):
+        # Scenario: A question answered in the chat
+        # Fails when: after the send that Plannotator took, the log holds a `status` `withdrawn` for the question
+        # of the older thread (a card that no message of the thread of the run can withdraw), or other than one
+        # `status` `withdrawn`, with the card in `ref`, for the question of the thread of the run.
+        self.said()
+        self.assertEqual(self.withdrawn(ASK), [], self.records("status"))
+        self.assertEqual([s["body"].get("ref") for s in self.withdrawn(ASK_TWO)], [NEW_CARD])
 
 
 if __name__ == "__main__":

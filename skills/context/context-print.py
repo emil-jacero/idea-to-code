@@ -25,9 +25,10 @@ Least confident lists the doubts of the decisions of the agent and of the answer
 its own.` when none stands (a delegated answer is no decision of the agent). With --out it writes the
 file and prints nothing. It exits 1, writing nothing, when decisions of the agent hold no doubt.
 
-cards prints one Inbox question block for each open question not yet sent, with the line
-`idempotency_key: <key>` on standard error; with --chat it prints the lettered chat form and no key. It
-prints nothing when no question waits. A multi-choice card (a question of the kind `multi`) is printed as a
+cards prints the round of the open questions not yet sent: the section of each explained question above
+its Inbox question block, then, when a section stands, the heading `### Quick questions` and the blocks of
+the quick questions, with the line `idempotency_key: <key>` on standard error; with --chat it prints the
+lettered chat form and no key. It prints nothing when no question waits. A multi-choice card (a question of the kind `multi`) is printed as a
 `:::question-multi` block: a `- [ ] <label>` line for each box, with ` \u2014 <detail>` after a box that holds a
 detail, the box `None of these` last, `Recommended: <labels>` (`A`, `A and B`, `A, B and C`, or `None of these`
 for a card that recommends no box), `Why:`, `Stakes:`, `Stopped:` and `Holds up:`. Its chat form letters the
@@ -447,7 +448,7 @@ def cards(run, chat):
     waiting = context_cards.unsent_questions(records)
     if not waiting:
         return 0
-    text = "\n".join((context_cards.render_chat_card if chat else context_cards.render_card)(q) for q in waiting)
+    text = context_cards.render_round(waiting, chat)
     if refuse_home_path(text):
         return 1
     sys.stdout.write(text)

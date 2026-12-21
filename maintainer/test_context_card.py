@@ -47,6 +47,9 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONTEXT = os.path.join(ROOT, "skills", "context")
 RECORD = os.path.join(CONTEXT, "context-record.py")
+# The four answers of a question, each no (writing-for-owner, task 1.6): a question written through
+# `context-record add question` must answer the four tests.
+FOUR_NO = ["--test", "new=no", "--test", "shape=no", "--test", "weight=no", "--test", "fork=no"]
 PRINT = os.path.join(CONTEXT, "context-print.py")
 INBOX = os.path.join(CONTEXT, "context-inbox.py")
 DATA_FIXTURE = os.path.join(ROOT, "maintainer", "fixtures", "context", "inbox", "data")
@@ -148,7 +151,7 @@ class AddCardTest(LogCase):
     """Requirement: A multi-choice card is a question of the kind multi."""
 
     def add_card(self, *boxes, recommended=(BOXES[0],), extra=()):
-        args = ["add", "question", "--kind", "multi", "--ask", ASK, "--background", BACKGROUND]
+        args = ["add", "question", "--kind", "multi", "--ask", ASK, "--background", BACKGROUND, *FOUR_NO]
         for box in boxes:
             args += list(box) if isinstance(box, tuple) else ["--choice", box]
         for label in recommended:
@@ -277,7 +280,7 @@ class MalformedCardTest(LogCase):
         before = self.seed()
         done = self.record("add", "question", "--ask", ASK, "--background", BACKGROUND,
                            "--choice", BOXES[0], "--detail", DETAIL, "--choice", BOXES[1],
-                           "--recommended", BOXES[0])
+                           "--recommended", BOXES[0], *FOUR_NO)
         self.assertRefused(done, before, "detail")
 
 

@@ -182,9 +182,9 @@ The roads of an answer of `ship.py merge` and of `ship.py checks` other than `me
    pull request with them (`gh pr edit`). The body comes from the built diff, the build report and the verify
    report, and says only what the diff and the title cannot. It links the OpenSpec change instead of restating it; the
    stage Archive points that link to the archived folder after the archive commit. The title uses the repo's commit-title form.
-   The body of a run's pull request starts with a note box that `context-print block` prints, with `--after-pr` for a part above 1, as at the draft:
+   The body of a run's pull request starts with a note box that `context-print block` prints, with `--after-pr` for a part of a run above 1, as at the draft:
    `> [!NOTE]` and a line `**Thread:** <thread name>`, or `**Run:** <run name>` when Plannotator is off. For a
-   run that was cut into several changes the line also names the part, as `**Part:** 4 of 6, after #58`.
+   run that was cut into several changes the line also names the part of the run, as `**Part:** 4 of 6, after #58`.
    Nothing stands above the box, and its words are not counted. With Plannotator on, the first message after
    the draft opens passes the pull request to the thread, so the thread lists it.
 3. If the title has `!` (a *breaking pull request*): `pr` ends the body with a fenced *breaking-change footer*
