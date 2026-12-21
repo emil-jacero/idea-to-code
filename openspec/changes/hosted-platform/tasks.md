@@ -11,8 +11,8 @@
 
 ## 2. Build the cluster on Hetzner
 
-- [ ] 2.1 Add tests for the scenarios The machine configs validate for the cloud, The Substrate values point at the bucket and An outside tool fails
-- [ ] 2.2 Add to `install.py` the Talos machine configs, the hcloud user data, the Helm values of the hcloud cloud controller and storage driver and of Substrate's S3 backend, and the `cluster` subcommand
+- [x] 2.1 Add tests for the scenarios The machine configs validate for the cloud, The Substrate values point at the bucket and An outside tool fails
+- [x] 2.2 Add to `install.py` the Talos machine configs, the hcloud user data, the Helm values of the hcloud cloud controller and storage driver and of Substrate's S3 backend, and the `cluster` subcommand
 
 ## 3. Web terminal for each run
 

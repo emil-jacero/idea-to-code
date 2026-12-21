@@ -5,21 +5,29 @@ Usage: python3 platform/install.py check|render|cluster|apply ...
 
   check  --config FILE                     validate the install config, one line per fault
   render --config FILE --out DIR           write every generated file; no network
-  cluster --config FILE                    create the cluster (built by a later slice)
-  apply  --config FILE --secrets FILE      render, then kubectl apply and create the Secrets
+  cluster --config FILE                    create the Hetzner cluster; needs HCLOUD_TOKEN
+  apply  --config FILE --secrets FILE      render, then helm and kubectl apply, and create the
+                                           Secrets
+
+The out folder of `render` holds the Talos machine configs, which carry the cluster's secrets
+(its CA keys): keep it outside any git checkout. `render` refuses an out folder inside one.
+`cluster` writes `kubeconfig` and `talosconfig` beside the config; they are secrets too.
 
 Exit codes: 0 done; 1 the config or the secrets file is wrong (each fault on its own line), or the
-secrets file is inside a git checkout; 2 a wrong call (usage printed); 3 an outside tool failed
-(kubectl), named with its last lines of output.
+secrets file or the out folder is inside a git checkout; 2 a wrong call (usage printed); 3 an
+outside tool failed (hcloud, talosctl, helm or kubectl), named with its last lines of output.
 """
 
 import argparse
 import base64
 import json
+import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 import yaml
@@ -28,6 +36,18 @@ EXIT_OK, EXIT_WRONG_FILE, EXIT_WRONG_CALL, EXIT_TOOL = 0, 1, 2, 3
 
 SECRETS_NAME = "i2c-secrets"
 SECRET_KEYS = ("claude_token", "github_token", "tailscale_key")
+# Secrets of the cluster itself: they never go in the hub's Secret, which the hub pod mounts.
+CLUSTER_SECRET_KEYS = ("hcloud_token", "s3_access_key", "s3_secret_key")
+HCLOUD_SECRET = "hcloud"  # in kube-system, key `token`: what the hcloud charts read
+S3_SECRET = "i2c-s3"  # in ate-system: what Substrate's object-store sidecars read
+SUBSTRATE_NAMESPACE = "ate-system"
+# Talos v1.14.8 (evidence 13); Kubernetes 1.36 or later is the requirement.
+KUBERNETES_VERSION = "1.37.1"
+LOAD_BALANCER_TYPE = "lb11"
+API_PORT = 6443
+# Where render has no network: the endpoint of the machine configs it writes. `cluster` writes
+# its own with the address of the load balancer it makes.
+PLACEHOLDER_ENDPOINT = "https://192.0.2.1:6443"
 SANDBOX_TEMPLATE = "i2c-sandbox"
 WORKER_IMAGE = "ghcr.io/agent-substrate/substrate/ateworker-gvisor:v1.1.0"
 # Where the sandbox keeps what must survive a suspend: the template mounts a durable folder here.
@@ -72,6 +92,7 @@ SCHEMA = {
         "server_type": text(SLUG, "must be a Hetzner server type, such as cpx41"),
         "control_planes": number,
         "workers": number,
+        "talos_image": number,
     },
     "storage": {
         "endpoint": text(ENDPOINT, "must be an https address, such as https://fsn1.your-objectstorage.com"),
@@ -133,20 +154,22 @@ def inside_git_checkout(path):
 
 
 def load_secrets(path):
-    """The values of the secrets file; on a fault print each line and exit 1."""
+    """The values of the secrets file (the hub's three tokens, the Hetzner token and the S3 key
+    pair); on a fault print each line and exit 1."""
     if inside_git_checkout(path):
         print("%s: the secrets file is inside a git checkout; keep it outside" % path,
               file=sys.stderr)
         sys.exit(EXIT_WRONG_FILE)
     data, lines = load_yaml(path)
+    keys = SECRET_KEYS + CLUSTER_SECRET_KEYS
     if not lines:
         lines = faults_of(data, {key: text(re.compile(r"\S"), "must not be empty")
-                                 for key in SECRET_KEYS})
+                                 for key in keys})
     if lines:
         for line in lines:
             print(line, file=sys.stderr)
         sys.exit(EXIT_WRONG_FILE)
-    return {key: str(data[key]).strip() for key in SECRET_KEYS}
+    return {key: str(data[key]).strip() for key in keys}
 
 
 # ---- the generated files -------------------------------------------------------------------
@@ -284,13 +307,72 @@ def hub_objects(config):
     ]
 
 
+def hccm_values(config):
+    """Values of the hcloud cloud controller chart. It reads the token from the Secret `hcloud`
+    of kube-system (key `token`), which `apply` creates: the values hold no token."""
+    return {"networking": {"enabled": False}}
+
+
+def hcloud_csi_values(config):
+    """Values of the hcloud storage driver chart; it reads the same Secret."""
+    return {"controller": {"hcloudToken": {"existingSecret": {
+        "name": HCLOUD_SECRET, "key": "token"}}}}
+
+
+def substrate_storage_values(config):
+    """The settings of Substrate's S3 snapshot backend (evidence 13, A1 to A3). Substrate v1.1.0
+    has no chart: it installs by ate-setup and kustomize, and these settings go on the
+    `objectstore-plugin` sidecars of atelet and ate-api-server, as the kind overlay of its
+    manifests does. The key pair is a reference to a Secret, never a value."""
+    storage = config["storage"]
+
+    def from_secret(key):
+        return {"valueFrom": {"secretKeyRef": {"name": S3_SECRET, "key": key}}}
+
+    return {
+        "storage": {"bucketName": storage["bucket"],
+                    "snapshotLocation": "s3://%s/" % storage["bucket"]},
+        "objectstorePluginEnv": [
+            {"name": "ATE_STORAGE_BACKEND", "value": "s3"},
+            {"name": "AWS_ENDPOINT_URL", "value": storage["endpoint"]},
+            {"name": "AWS_REGION", "value": storage["region"]},
+            {"name": "AWS_S3_USE_PATH_STYLE", "value": "true"},
+            dict(name="AWS_ACCESS_KEY_ID", **from_secret("s3_access_key")),
+            dict(name="AWS_SECRET_ACCESS_KEY", **from_secret("s3_secret_key")),
+        ],
+    }
+
+
+def talos_patch():
+    """The patch of every machine config: the cloud controller of Hetzner runs the nodes."""
+    return {"cluster": {"externalCloudProvider": {"enabled": True}}}
+
+
+def talos_files(config, endpoint):
+    """The Talos machine configs and talosconfig for a cluster whose API answers at endpoint, as
+    (name, bytes), from the real `talosctl gen config`. The examples and docs of the generated
+    files stay out: with them a config passes Hetzner's 32 KiB of user data."""
+    with tempfile.TemporaryDirectory() as folder:
+        tool(["talosctl", "gen", "config", config["name"], endpoint,
+              "--kubernetes-version", KUBERNETES_VERSION,
+              "--with-examples=false", "--with-docs=false",
+              "--config-patch", json.dumps(talos_patch()),
+              "--output", folder, "--force"])
+        return [(name, (Path(folder) / name).read_bytes())
+                for name in ("controlplane.yaml", "worker.yaml", "talosconfig")]
+
+
 def dump_yaml(*docs):
     return "---\n".join(yaml.safe_dump(doc, sort_keys=False) for doc in docs)
 
 
 def render_files(config):
-    """Every generated file as (relative name, text). No secret goes in any of them."""
+    """Every generated file as (relative name, text), except the Talos machine configs. No
+    secret goes in any of them."""
     return [
+        ("helm/hccm-values.yaml", dump_yaml(hccm_values(config))),
+        ("helm/hcloud-csi-values.yaml", dump_yaml(hcloud_csi_values(config))),
+        ("substrate/storage-values.yaml", dump_yaml(substrate_storage_values(config))),
         ("00-namespaces.yaml", dump_yaml(*namespaces(config))),
         ("10-worker-pool.yaml", dump_yaml(worker_pool(config))),
         ("20-hub.yaml", dump_yaml(*hub_objects(config))),
@@ -299,11 +381,21 @@ def render_files(config):
     ]
 
 
-def write_files(config, out):
+def write_files(config, out, talos=True):
+    """Write every generated file under out. With talos the machine configs go in out/talos/;
+    they hold the cluster's secrets, so that folder is private to its owner."""
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     for name, body in render_files(config):
+        (out / name).parent.mkdir(parents=True, exist_ok=True)
         (out / name).write_text(body, encoding="utf-8")
+    if talos:
+        folder = out / "talos"
+        folder.mkdir(exist_ok=True)
+        folder.chmod(0o700)
+        for name, body in talos_files(config, PLACEHOLDER_ENDPOINT):
+            (folder / name).write_bytes(body)
+            (folder / name).chmod(0o600)
 
 
 # ---- the outside tools ---------------------------------------------------------------------
@@ -312,10 +404,11 @@ class ToolFailed(Exception):
     pass
 
 
-def tool(argv, stdin=None, secrets=()):
+def tool(argv, stdin=None, secrets=(), env=None):
     """Run an outside tool; on failure raise ToolFailed with its name and its last lines."""
     try:
-        done = subprocess.run(argv, input=stdin, capture_output=True, text=True, timeout=600)
+        done = subprocess.run(argv, input=stdin, capture_output=True, text=True, timeout=600,
+                              env=env)
     except FileNotFoundError:
         raise ToolFailed("%s: not installed" % argv[0])
     except subprocess.TimeoutExpired:
@@ -330,10 +423,25 @@ def tool(argv, stdin=None, secrets=()):
     return done
 
 
-def tolerate_existing(argv):
+def tool_until_up(argv, env=None, tries=60, pause=10):
+    """Run a tool against a machine that is still booting: a refused or timed-out connection is
+    tried again after a pause; any other failure ends at once."""
+    for attempt in range(tries):
+        try:
+            return tool(argv, env=env)
+        except ToolFailed as error:
+            waiting = re.search(r"refused|timed out|timeout|deadline exceeded|unavailable"
+                                r"|no route to host|unreachable|connection reset|\bEOF\b",
+                                str(error), re.IGNORECASE)
+            if not waiting or attempt == tries - 1:
+                raise
+            time.sleep(pause)
+
+
+def tolerate_existing(argv, env=None):
     """A create that finds the object already there is no failure: apply can run again."""
     try:
-        tool(argv)
+        tool(argv, env=env)
     except ToolFailed as error:
         if "already exists" not in str(error).lower():
             raise
@@ -343,7 +451,7 @@ def secret_manifest(config, secrets):
     return {"apiVersion": "v1", "kind": "Secret", "type": "Opaque",
             "metadata": {"name": SECRETS_NAME, "namespace": config["name"]},
             "data": {key: base64.b64encode(value.encode()).decode()
-                     for key, value in secrets.items()}}
+                     for key, value in secrets.items() if key in SECRET_KEYS}}
 
 
 # ---- the subcommands -----------------------------------------------------------------------
@@ -354,33 +462,143 @@ def cmd_check(args):
 
 
 def cmd_render(args):
-    write_files(load_config(args.config), args.out)
+    config = load_config(args.config)
+    if inside_git_checkout(args.out):
+        print("%s: the out folder is inside a git checkout; it holds the Talos secrets, so "
+              "keep it outside" % args.out, file=sys.stderr)
+        return EXIT_WRONG_FILE
+    try:
+        write_files(config, args.out)
+    except ToolFailed as error:
+        print(str(error), file=sys.stderr)
+        return EXIT_TOOL
     return EXIT_OK
 
 
+def server_address(created):
+    """The public IPv4 address in the JSON that `hcloud server create -o json` or
+    `hcloud load-balancer describe -o json` prints."""
+    data = json.loads(created)
+    data = data.get("server") or data.get("load_balancer") or data
+    return data["public_net"]["ipv4"]["ip"]
+
+
 def cmd_cluster(args):
-    load_config(args.config)
-    print("install.py cluster is not built yet: a later slice of the change hosted-platform "
-          "adds it", file=sys.stderr)
-    return EXIT_WRONG_CALL
+    config = load_config(args.config)
+    token = os.environ.get("HCLOUD_TOKEN", "").strip()
+    if not token:
+        print("HCLOUD_TOKEN: not set; cluster reads the Hetzner token from it", file=sys.stderr)
+        return EXIT_WRONG_FILE
+    beside = Path(args.config).resolve().parent
+    kept = [name for name in ("kubeconfig", "talosconfig") if (beside / name).exists()]
+    if kept:
+        print("%s: already there beside the config; cluster does not overwrite the secrets of a "
+              "cluster that was built" % ", ".join(kept), file=sys.stderr)
+        return EXIT_WRONG_FILE
+    name, hetzner = config["name"], config["hetzner"]
+    env = dict(os.environ, HCLOUD_TOKEN=token)
+    labels = ["--label", "cluster=%s" % name]
+    api = "%s-api" % name
+    try:
+        # The API endpoint is a load balancer in front of the control planes, made first so
+        # that its address is in every machine config.
+        tool(["hcloud", "load-balancer", "create", "--name", api, "--type", LOAD_BALANCER_TYPE,
+              "--location", hetzner["location"], *labels], env=env, secrets=[token])
+        tool(["hcloud", "load-balancer", "add-service", api, "--protocol", "tcp",
+              "--listen-port", str(API_PORT), "--destination-port", str(API_PORT)],
+             env=env, secrets=[token])
+        tool(["hcloud", "load-balancer", "add-target", api, "--label-selector",
+              "cluster=%s,type=controlplane" % name], env=env, secrets=[token])
+        described = tool(["hcloud", "load-balancer", "describe", api, "-o", "json"],
+                         env=env, secrets=[token])
+        endpoint = "https://%s:%d" % (server_address(described.stdout), API_PORT)
+        with tempfile.TemporaryDirectory() as folder:
+            files = {}
+            for file_name, body in talos_files(config, endpoint):
+                files[file_name] = Path(folder) / file_name
+                files[file_name].write_bytes(body)
+            addresses = {"controlplane": [], "worker": []}
+            for role, count in (("controlplane", hetzner["control_planes"]),
+                                ("worker", hetzner["workers"])):
+                for number_ in range(1, count + 1):
+                    made = tool(
+                        ["hcloud", "server", "create",
+                         "--name", "%s-%s-%d" % (name, "cp" if role == "controlplane" else "w",
+                                                 number_),
+                         "--type", hetzner["server_type"], "--location", hetzner["location"],
+                         "--image", str(hetzner["talos_image"]), *labels,
+                         "--label", "type=%s" % role,
+                         "--user-data-from-file", str(files[role + ".yaml"]), "-o", "json"],
+                        env=env, secrets=[token])
+                    addresses[role].append(server_address(made.stdout))
+            first = addresses["controlplane"][0]
+            talos = ["--talosconfig", str(files["talosconfig"]), "--nodes", first,
+                     "--endpoints", first]
+            tool_until_up(["talosctl", "bootstrap", *talos], env=env)
+            kubeconfig = beside / "kubeconfig"
+            tool_until_up(["talosctl", "kubeconfig", str(kubeconfig), *talos, "--force"], env=env)
+            kubeconfig.chmod(0o600)
+            # The talosconfig names the load balancer as its endpoint, which carries the
+            # Kubernetes API only: point it at the control planes, whose Talos API is open.
+            tool(["talosctl", "config", "endpoint", *addresses["controlplane"],
+                  "--talosconfig", str(files["talosconfig"])], env=env)
+            shutil.copyfile(files["talosconfig"], beside / "talosconfig")
+            (beside / "talosconfig").chmod(0o600)
+    except ToolFailed as error:
+        print(str(error), file=sys.stderr)
+        return EXIT_TOOL
+    return EXIT_OK
+
+
+def cluster_secret_manifests(secrets):
+    """The Secrets that the cluster's own add-ons read: the Hetzner token for the cloud
+    controller and the storage driver, and the S3 key pair for Substrate's snapshot store."""
+    def secret(name, namespace, data):
+        return {"apiVersion": "v1", "kind": "Secret", "type": "Opaque",
+                "metadata": {"name": name, "namespace": namespace},
+                "data": {key: base64.b64encode(value.encode()).decode()
+                         for key, value in data.items()}}
+    return {"apiVersion": "v1", "kind": "List", "items": [
+        secret(HCLOUD_SECRET, "kube-system", {"token": secrets["hcloud_token"]}),
+        {"apiVersion": "v1", "kind": "Namespace", "metadata": {"name": SUBSTRATE_NAMESPACE}},
+        secret(S3_SECRET, SUBSTRATE_NAMESPACE,
+               {"s3_access_key": secrets["s3_access_key"],
+                "s3_secret_key": secrets["s3_secret_key"]}),
+    ]}
 
 
 def cmd_apply(args):
     config = load_config(args.config)
     secrets = load_secrets(args.secrets)
     values = list(secrets.values())
+    env = dict(os.environ)
+    kubeconfig = Path(args.config).resolve().parent / "kubeconfig"
+    if kubeconfig.is_file():  # what `cluster` wrote beside the config
+        env["KUBECONFIG"] = str(kubeconfig)
     try:
         with tempfile.TemporaryDirectory() as out:
-            write_files(config, out)
-            tool(["kubectl", "apply", "-f", str(Path(out) / "00-namespaces.yaml")])
+            write_files(config, out, talos=False)
+            out = Path(out)
             # The Secrets go to kubectl on its standard input: no file holds a token.
             tool(["kubectl", "apply", "-f", "-"],
-                 stdin=json.dumps(secret_manifest(config, secrets)), secrets=values)
-            tool(["kubectl", "apply", "-f", str(Path(out) / "10-worker-pool.yaml")])
-            tolerate_existing(["kubectl", "ate", "create", "atespace", config["atespace"]])
+                 stdin=json.dumps(cluster_secret_manifests(secrets)), secrets=values, env=env)
+            tool(["helm", "repo", "add", "hcloud", "https://charts.hetzner.cloud",
+                  "--force-update"], env=env)
+            tool(["helm", "upgrade", "--install", "hccm", "hcloud/hcloud-cloud-controller-manager",
+                  "--namespace", "kube-system", "--values",
+                  str(out / "helm" / "hccm-values.yaml")], env=env)
+            tool(["helm", "upgrade", "--install", "hcloud-csi", "hcloud/hcloud-csi",
+                  "--namespace", "kube-system", "--values",
+                  str(out / "helm" / "hcloud-csi-values.yaml")], env=env)
+            tool(["kubectl", "apply", "-f", str(out / "00-namespaces.yaml")], env=env)
+            tool(["kubectl", "apply", "-f", "-"],
+                 stdin=json.dumps(secret_manifest(config, secrets)), secrets=values, env=env)
+            tool(["kubectl", "apply", "-f", str(out / "10-worker-pool.yaml")], env=env)
+            tolerate_existing(["kubectl", "ate", "create", "atespace", config["atespace"]],
+                              env=env)
             tolerate_existing(["kubectl", "ate", "create", "actor-template", "-f",
-                               str(Path(out) / "actor-template.yaml")])
-            tool(["kubectl", "apply", "-f", str(Path(out) / "20-hub.yaml")])
+                               str(out / "actor-template.yaml")], env=env)
+            tool(["kubectl", "apply", "-f", str(out / "20-hub.yaml")], env=env)
     except ToolFailed as error:
         print(str(error), file=sys.stderr)
         return EXIT_TOOL
@@ -410,14 +628,15 @@ def build_parser():
     check = sub.add_parser("check", help="validate the install config")
     check.add_argument("--config", required=True)
     check.set_defaults(run=cmd_check)
-    render = sub.add_parser("render", help="write every generated file; no network")
+    render = sub.add_parser("render", help="write every generated file; no network; the out "
+                                           "folder holds Talos secrets, keep it out of git")
     render.add_argument("--config", required=True)
     render.add_argument("--out", required=True)
     render.set_defaults(run=cmd_render)
-    cluster = sub.add_parser("cluster", help="create the Hetzner cluster")
+    cluster = sub.add_parser("cluster", help="create the Hetzner cluster (needs HCLOUD_TOKEN)")
     cluster.add_argument("--config", required=True)
     cluster.set_defaults(run=cmd_cluster)
-    apply = sub.add_parser("apply", help="render, then apply and create the Secrets")
+    apply = sub.add_parser("apply", help="render, then helm and kubectl apply, and create the Secrets")
     apply.add_argument("--config", required=True)
     apply.add_argument("--secrets", required=True)
     apply.set_defaults(run=cmd_apply)
