@@ -85,7 +85,7 @@ Only when the verdict above is not passed. Load the `idea-to-code:slice-build` s
 
 This section is no stage. Verify applies no owner gate, pushes nothing and marks no pull request ready: the result gate is the first stage of Ship.
 
-- Verify has passed (the verdict above, with the report of the pass that passed shown): write `ended` with `context-record add event --kind ended --step verify --run <run folder>`, and name `/idea-to-code:ship <change>`. At the autonomy `run`, the session then starts Ship itself, in the same session, with no word of the owner. At `step`, the session starts no Ship: the owner starts it in a fresh session.
+- Verify has passed (the verdict above, with the explained file of the pass that passed shown): write `ended` with `context-record add event --kind ended --step verify --run <run folder>`, and name `/idea-to-code:ship <change>`. At the autonomy `run`, the session then starts Ship itself, in the same session, with no word of the owner. At `step`, the session starts no Ship: the owner starts it in a fresh session.
 - A finding of the change is still open after the third round and waits for the owner's answer: write `stopped` with `context-record add event --kind stopped --step verify --note "<that finding>" --run <run folder>`, and name no Ship. List what is with the owner.
 
 End as the `AUTONOMY.md` of the `idea-to-code:grilling` skill says: it says what follows verify.

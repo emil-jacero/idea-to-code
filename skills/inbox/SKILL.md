@@ -106,7 +106,7 @@ Load the `idea-to-code:writing-for-owner` skill before the first message of a ru
 
 ## The messages of a run
 
-With the switch `on` these messages go to the thread of the run, and with it `off` to the chat; the length of each is in the `idea-to-code:writing-for-owner` skill. A session sends each of them with `context-send say`, from a text file, and the command prints the text when the switch is `off`.
+With the switch `on` these messages go to the thread of the run, and with it `off` to the chat; the length of each is in the `idea-to-code:writing-for-owner` skill. A session sends the message of a finished slice with `context-send slice S<n>`, which takes no file, and each other message with `context-send say`, from a text file; the command prints the text when the switch is `off`.
 
 - One message when a slice finishes, after its code commit and the drafter: the slice, its summary, its slice diagram and the progress line `S<n> of <total> done · <done>/<all> tasks`. It is sent with `context-send slice S<n> --run <run folder>`, which holds the drafter's file `slices/S<n>.md`. A tests commit and the start of a writer send nothing.
 - One message when a side step finishes, with its finding and its folder.
@@ -126,5 +126,5 @@ With the switch `on`, `context-send` builds the checklist of the thread of the r
 - When Plannotator refuses a message for its checklist (a `validation_error` of the list of any kind, or an `invalid_arguments` whose message holds `steps:`, its size included), the command sends the message again with no checklist; when Plannotator takes it, one line on standard error says that the checklist was refused. When Plannotator refuses that send too, the send has failed, except for a message that carries `supersedes` whose second refusal is `invalid_supersedes`: the command sends a third time with no `supersedes`, and one line on standard error names the refs not withdrawn.
 - A checklist past twelve steps is folded by the command in five folds, each only while the list passes twelve: the parts that ended into one step; the parts to come into one step; `Verify` and `Ship` into one step; each run of two or more done slices in a row into one step, with the progress line in the note of the last such step; the open slices furthest ahead into one last step. The slice in work and the open slice right after it keep a step of their own.
 - The progress line in the message of a closed slice has the form `S<n> of <total> done · <done>/<all> tasks`, as in `S2 of 4 done · 7/16 tasks`.
-- `<n>` and `<total>` come from the slices of the change, and `<done>` and `<all>` from the CLI.
+- `<n>` and `<total>` come from the slices of the change, and `<done>` and `<all>` from the ticked and all boxes of `tasks.md`, which `context-send slice` counts itself.
 - With the switch `off`, the progress line goes to the chat in the message of the closed slice.

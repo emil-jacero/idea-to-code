@@ -224,8 +224,8 @@ session, one that the chief of staff started, is exempt from these two rules: it
 in its thread.
 
 A session sends each message through the command of the log, `context-send`: `ask` for a round of
-questions, `stage` for the start of a stage, and `say` for a message whose words the session writes
-itself, from a text file. Three sends stay with the session, which sends them with the Inbox tool of
+questions, `stage` for the start of a stage, `say` for a message whose words the session writes
+itself, from a text file, and `slice` for the message of a finished slice, from the summary file of the slice. Three sends stay with the session, which sends them with the Inbox tool of
 its harness: the first message of a thread, the review of a gate (a guided review that the session submits), and every send of the
 debt skill. `--print` shows a message and sends nothing: the command prints the body of the message
 and the session sends nothing from it. When a shell names no session (no `CLAUDE_CODE_SESSION_ID`),
@@ -353,7 +353,7 @@ holds every field, command and exit code.
   is a `proposal` that waits for the phase-end batch, as the key `global.capture.proposals` says
   (`confirm`, `direct` or `off`; [Setup](setup.md#the-capture-key)).
 - **The note of a lead:** in Verify, each lead that a pass put in the debt log gets one `lead`
-  record in the log of the run, once, after the report of the pass: `context-record add lead` with
+  record in the log of the run, once, after the explained file of the pass is shown: `context-record add lead` with
   `--text`, `--file` (with its line), `--read-at` (the commit at which that line was read), `--found-by` and `--debt`, the id of its entry in the debt log. The debt log
   holds the lead and its state; the note lets `context-print resume` and `context-search find`
   see it. A lead takes no status, and a finding that a fix round fixes gets no note
@@ -444,7 +444,7 @@ into a log once, by `context-convert` ([`SKILL.md`](../../skills/context/SKILL.m
   broken limit with its count on standard error, and sends nothing, also with `--print`. The message
   holds a first line that names the slice, the *slice diagram*, the summary and the progress line
   `S<n> of <total> done · <done>/<all> tasks`. A second run with the same summary posts no second
-  message. It writes no record and prints `slice <message id>`
+  message. It writes no record but the `status` `withdrawn` of each card of a dropped or chat-answered question that it names in `supersedes`, as `say` does, and prints `slice <message id>`
   ([The slice summary](build.md#the-slice-summary)).
 
 Every word but `slice` takes `--print`, `--reply-to <message id>`, `--attach <file>` and `--pull <ref>`; the

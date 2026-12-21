@@ -330,7 +330,7 @@ lines of the refusal; after a second refusal the session puts the refusal to the
 > tests commit 1 carries `tests/test_upload.py` and the change folder with `Tests-For: S1`, code
 > writer updates `upload/handler.py`, test-lock check and `pytest` pass, and code commit 2 ticks
 > 1.1 and 1.2. S2 runs the same way (commits 3 and 4). The session then writes and commits
-> `build-report.md` alone as commit 5:
+> `build-report.md` as commit 5 (it carries the summary file of the last slice when no doc changed):
 >
 > ```text
 > test(upload): cover the empty file name refusal
@@ -404,11 +404,11 @@ seconds of each run of the whole suite. The report carries them under `## Number
 | Goes in | Every slice closed, with its commits, and the notes of the session. |
 | Who acts | The agent. |
 | Checks | The check command, which `commit` runs on the commit of `build-report.md`. |
-| Comes out | The final report in `build-report.md`, committed alone; the hand-over to the owner; the next command. |
+| Comes out | The final report in `build-report.md`, committed with the summary file of the last slice when no doc changed; the hand-over to the owner; the next command. |
 | Stops for the owner | The check command fails at the commit of `build-report.md`. |
 
 1. After the docs pass of [Stage 5: Whole suite and docs](#stage-5-whole-suite-and-docs), the session writes the final report to `build-report.md` ([The final report](#the-final-report)). The docs commit carries the summary file of the last slice; when no doc changed, the commit of the report carries it.
-2. The session commits `build-report.md` alone, after the last code commit
+2. The session commits `build-report.md`, alone or with the summary file of the last slice when no doc changed, after the last code commit
    ([`skills/slice-build/AFTER-LAST-SLICE.md`](../../skills/slice-build/AFTER-LAST-SLICE.md)).
    If the check command fails on the report commit, the session asks the owner to correct and
    recommit or stop.

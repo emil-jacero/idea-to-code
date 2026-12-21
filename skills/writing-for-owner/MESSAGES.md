@@ -14,13 +14,6 @@ You will be asked about the parts whose split costs a lot to change later.
 
 ## A report with its attached file
 
-```text
-**Report of verify, pass 1. Nothing to answer here.**
-Verify found two gaps in the change and no failing test. In short: the refusal of an
-empty file name is built, and its message does not yet name the field.
-The full report is attached as verify-report.md.
-```
-
 The message after a pass of verify names the pass, the count of its findings and what comes next, with the explained file of the pass attached:
 
 ```text
