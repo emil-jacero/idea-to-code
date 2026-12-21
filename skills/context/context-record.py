@@ -67,6 +67,8 @@ question of one pick: the kinds `multi` and `text` are refused for it.
 
 A question whose normalized first line equals that of an open question of the run is refused, unless it replaces
 that question (`--replaces <id>`).
+A `status` `withdrawn` about a question that is still open (no answer, no `dropped`, not replaced) is refused,
+exit 1 with nothing written and one line that names the question and says it is still open.
 Prints the new id. Exit 0 done, 1 refused, 2 a wrong call or a missing folder.
 """
 import json
@@ -216,6 +218,13 @@ def add(argv):
         def guard(records):
             clash = context_core.same_first_line(records, body)
             return "an open question of this run has the same first line: %s" % clash if clash else None
+    elif type_name == "status" and body.get("state") == "withdrawn" and about:
+        def guard(records):
+            open_now = context_core.replay(records).open_questions
+            for target in about:
+                if target in open_now:
+                    return "question %s is still open: a withdrawal settles no question" % target
+            return None
     if by == "owner" and "quote" in fields and not body.get("quote"):
         print("a record by owner needs a quote: give --quote", file=sys.stderr)
         return 1
