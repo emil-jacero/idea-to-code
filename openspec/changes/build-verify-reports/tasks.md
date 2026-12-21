@@ -57,11 +57,11 @@
 
 ## 7. The explained verify
 
-- [ ] 7.1 Load the `writing-for-agents` skill before any edit of this section
-- [ ] 7.2 In the part that every brief shares of `skills/slice-build/READERS.md`, add `--plain` to the command line of a record and the rule of the plain explanation in three lines: who reads it, what it holds and how long it is
-- [ ] 7.3 In `skills/verify/SKILL.md`, replace the show of the report: the session prints the explained file of the pass with `findings.py explain`, keeps the print in the run folder and attaches it to one short message of `context-send say` that names the count of findings and what comes next; with Plannotator off it shows the explained file as text
-- [ ] 7.4 In `skills/slice-build/FIX-ROUND.md`, add the short message at the end of a round with `build-report.md` attached, and the plain explanation of a finding of the check `result_gate`
-- [ ] 7.5 Add the form of the message at the end of a fix round to `skills/writing-for-owner/MESSAGES.md`
-- [ ] 7.6 In `skills/ship/FAILURES.md`, add `--plain` to the two commands that record a finding of the check `merge` and of the check `host_check`
-- [ ] 7.7 In `skills/ship/SKILL.md`, show the explained file of the last pass in place of the report before the final review, with the summary file of each slice attached beside it
-- [ ] 7.8 In `skills/owner-gate/RESULT-GATE.md`, name the explained file as the file whose show starts the result gate
+- [x] 7.1 Load the `writing-for-agents` skill before any edit of this section
+- [x] 7.2 In the part that every brief shares of `skills/slice-build/READERS.md`, add `--plain` to the command line of a record and the rule of the plain explanation in three lines: who reads it, what it holds and how long it is
+- [x] 7.3 In `skills/verify/SKILL.md`, replace the show of the report: the session prints the explained file of the pass with `findings.py explain`, keeps the print in the run folder and attaches it to one short message of `context-send say` that names the count of findings and what comes next; with Plannotator off it shows the explained file as text
+- [x] 7.4 In `skills/slice-build/FIX-ROUND.md`, add the short message at the end of a round with `build-report.md` attached, and the plain explanation of a finding of the check `result_gate`
+- [x] 7.5 Add the form of the message at the end of a fix round to `skills/writing-for-owner/MESSAGES.md`
+- [x] 7.6 In `skills/ship/FAILURES.md`, add `--plain` to the two commands that record a finding of the check `merge` and of the check `host_check`
+- [x] 7.7 In `skills/ship/SKILL.md`, show the explained file of the last pass in place of the report before the final review, with the summary file of each slice attached beside it
+- [x] 7.8 In `skills/owner-gate/RESULT-GATE.md`, name the explained file as the file whose show starts the result gate

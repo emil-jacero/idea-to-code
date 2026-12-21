@@ -21,6 +21,14 @@ empty file name is built, and its message does not yet name the field.
 The full report is attached as verify-report.md.
 ```
 
+The message after a pass of verify names the pass, the count of its findings and what comes next, with the explained file of the pass attached:
+
+```text
+**Verify, pass 1: two findings. Nothing to answer here.**
+The explained file of the pass is attached as pass-1.md.
+Next: the fix round starts.
+```
+
 ## The words before a round
 
 They stand before the cards of one round and say what the round decides together.
@@ -50,6 +58,17 @@ It ends a build, once, after the build report. It asks nothing; the next command
 Built: four slices, the refusal of an empty file name and its message included.
 Docs and tests: one docs commit, the whole suite and the check command pass; the report is attached as build-report.md.
 Next: run /idea-to-code:verify uploader-errors in a fresh session.
+```
+
+## The end of a fix round
+
+It ends a fix round, once, after the commit of the report. It asks nothing. Send it with `build-report.md` attached, whose `## Fix round` section holds the full report of the round.
+
+```text
+**Fix round 1 of uploader-errors is done. Nothing to answer here.**
+Fixed: two findings, the message of the refusal now names the field and the test for it asserts the text.
+Open: none.
+Next: the next pass of verify follows. The full report of the round is attached as build-report.md.
 ```
 
 ## A message that says what the run waits for
