@@ -22,6 +22,7 @@ repo:
     test: "python3 maintainer/run_tests.py"
     test_files:
       - "maintainer/test_*.py"
+      - "platform/**/*_test.go"
 
   # The rules of the repo
   rules:
