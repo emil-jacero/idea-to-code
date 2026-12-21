@@ -352,3 +352,7 @@ Leads: 3 of pass 7 (F113, F114, F115), each with its debt entry and a lead note 
 
 Project rules: i2c.yaml repo.rules (commit titles only, a scope always), AGENTS.md ## Text rules.
 Check command: `python3 -I -B maintainer/check_tree.py`, 11 checks, 0 failed.
+
+### The end of verify
+
+Pass 8 read the two commits of round 7 and found one docs finding: F117, the sentence of round 7 says that `context-send` writes `withdrawn` whenever it takes a card out of the Inbox, while a card the caller names with `--supersedes` gets no status. The owner had written in the thread that round 7 must be the last round; F117 is kept as debt entry D367, with a lead note in the log. No finding is open, and verify passed at pass 8.

@@ -381,6 +381,77 @@ passes:
     left false in a touched paragraph (F116)'
   - 'the test command passed: 64 passed, 0 failed, 0 errored, exit 0'
   - 'the check command passed: 11 checks, 0 failed'
+- number: 8
+  kind: scoped
+  base: origin/main
+  rules: openspec/verify.md
+  from: 7137b8c292f99300af32adeac3bbf82266905f7a
+  to: bb9c808953d60c472c7f3cb6201e77bd1bae717a
+  at: '2026-12-21T10:35:45Z'
+  ran:
+  - smell
+  - verify_rules
+  - unasked
+  - retired_name
+  - removed_link
+  - decisions
+  - openspec
+  - code_review
+  - docs
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  - test_lock
+  - test
+  - check
+  - slice_check
+  notes:
+  - 'Scoped to fix round 7 (d6ee6810, bb9c8089): docs and report only, no code or
+    test touched; no smell, test smell or CWE; leads F113-F115 stand with their debt
+    entries'
+  - openspec/verify.md holds no active rule or check (user-story check commented out,
+    repo rules empty)
+  - 'Scoped to fix round 7 (7137b8c2..bb9c8089): no code changed; the REFERENCE.md
+    edit only describes the two writers of withdrawn, and the second writer (context-record
+    add status --state withdrawn: refused on an open question, written with any ref
+    on a settled one) is asked by the requirement A status withdrawn closes no open
+    question of the delta spec context-record and matches the guard in context-record.py;
+    build-report.md and findings.yaml are records; no unasked behaviour'
+  - findings.py docs exit 0, no line printed
+  - findings.py docs exit 0, no line printed
+  - 'Scoped to fix round 7 (7137b8c2..bb9c8089): the REFERENCE.md withdrawn paragraph
+    keeps the agent decision on how the send command withdraws a card (context-send
+    writes withdrawn with the card in ref, or refused: <card>) and documents the hand
+    write by context-record add on a settled question, which no decision touches;
+    the round 7 report follows the owner''s answer of a seventh round; no departure.'
+  - 'Scoped to fix round 7 (7137b8c2..bb9c8089): 45/45 tasks done; the REFERENCE.md
+    paragraph now names both writers of withdrawn and matches the requirement A status
+    withdrawn closes no open question (refusal on an open question, write on one closed
+    by an answer, a drop or a replacing question), the guard of context-record.py
+    and the optional ref of status.yaml; design.md interface on context-send withdrawals
+    unchanged; no CRITICAL or WARNING'
+  - 'Scoped read of fix round 7 (d6ee6810, bb9c8089) from 7137b8c2: no breach of AGENTS.md,
+    openspec/config.yaml, CODING_STANDARDS.md, GLOSSARY.md, ADR-002, ADR-003 or repo.rules;
+    two commit messages follow the commit defaults. Project rules: i2c.yaml repo.rules.written_standards
+    repo.rules.decision_records'
+  - 'Scoped to fix round 7 (d6ee6810, bb9c8089): the rewritten paragraph of REFERENCE.md
+    now names context-record as a second writer and matches the guard of context-record.py
+    and the requirement A status withdrawn closes no open question; one sentence on
+    context-send says more than the command does (F117); build-report.md and findings.yaml
+    records match the round'
+  - all 133 tests the diff adds carry Scenario and Fails when lines (docstring or
+    comment before the first statement); no identical Fails when line between two
+    added tests
+  - all 133 tests the diff adds carry Scenario and Fails when lines (docstring or
+    comment before the first statement); no identical Fails when line between two
+    added tests
+  - design.md Libraries section is none; no dependency file in the diff
+  - no committed record of kind past in build-report.md at HEAD
+  - 'test lock block: no OFFENCE, UNCOMMITTED, IGNORED or SETUP line'
+  - 'test command through the runner: 64 passed, 0 failed, 0 errored'
+  - 'check command through the runner: 11 checks, 0 failed'
+  - 'not run: i2c.yaml names no repo.commands.slice_check'
 findings:
 - id: F1
   pass: 1
@@ -2276,3 +2347,24 @@ findings:
   route: docs
   outcome: fixed
   debt: null
+- id: F117
+  pass: 8
+  check: docs
+  kind: finding
+  cites: 'skills/context/context-send.py _send and _withdraw: a status withdrawn is
+    written only for the cards the command finds itself (_due, a question dropped
+    or answered from outside the Inbox) and for a replaced question; a card the caller
+    names with --supersedes, such as the still-open build-or-park question of skills/inbox/SKILL.md
+    line 78, is taken out of the Inbox with no status (REFERENCE.md line 1306: When
+    the list held only ids of the caller, no status is written)'
+  why: The rewritten sentence says context-send writes the state withdrawn when it
+    takes the card of a question out of the Inbox, but a card that the caller names
+    with --supersedes leaves the Inbox and gets no status, so the old direction (a
+    status withdrawn means the command took the card out) became a rule that the command
+    does not follow.
+  where: skills/context/REFERENCE.md:383
+  introduced_by: d6ee6810
+  type: docs
+  route: owner
+  outcome: kept
+  debt: D367
