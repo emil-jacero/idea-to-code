@@ -234,3 +234,27 @@ Check command: `python3 -I -B maintainer/check_tree.py`, 11 checks, 0 failed, at
 | Set-up | 711.9 |
 | Whole suite and docs | 781.7 |
 | Whole suite and docs | 808.1 |
+
+## Fix round
+
+### Round 1, after verify pass 1
+
+Pass 1 recorded 16 findings and 9 leads. Routes and outcomes:
+
+- F1 and F2 (route owner): the brief of the readers asks for a plain explanation on leads and outside items too, and the tool checks one on every kind. The owner answered "Yes, keep it as built"; the delta specs of `finding-records` and `verify-passes` now ask for it. Outcome: answered.
+- F12 (route test-first): the progress line counted only the boxes of the sections of slices. Tests commit `b5b571ab` test(context): cover the counts of the whole task file (three red tests); fix commit `31adbf1c`. Outcome: fixed.
+- F13 (route fix): the commit that carries the summary of the last slice. The decision was replaced to say what the approved spec says (the docs commit, or the commit of the build report when no doc changed), and `AFTER-LAST-SLICE.md` no longer says the report is committed alone. Fix commit `31adbf1c`. Outcome: fixed.
+- F14 (route fix): the summary of the slice before a slice of text only now rides on that slice's one commit (`SKILL.md` (g), `NO-SPECS.md`). Fix commit `31adbf1c`. Outcome: fixed.
+- F11 and F16 to F25 (route docs): the glossary term Stage opener, the fourth word `slice` of the send command in five docs, the status `withdrawn` that `slice` writes, the explained file in place of the report in three places, and the commit of the build report. Docs commit `93e3e47b`. Outcome: fixed.
+- Leads F3 to F10 and F15: in the debt log as D370 to D378.
+
+Commits of the round: `b5b571ab` (tests), `31adbf1c` (fix), `93e3e47b` (docs). The whole suite: 65 passed after the fix commit and after the docs commit; the check command: 11 checks, 0 failed.
+
+Assumptions of the writers:
+
+- Test writer: a section `## 3.` that the design does not hold is no slice, so `<total>` stays the number of slices; the counts follow `openspec instructions apply`. Question answered: what does the line count?
+- Code writer: `count_all` counts every box line of `tasks.md`, also inside a code fence. Question answered: does the count skip fences?
+- Docs writer: the glossary entry Stage opener was widened, not renamed. Question answered: which text changes for F11?
+- Docs writer: the old example "Report of verify, pass 1" of `MESSAGES.md` was removed, as no doc uses `verify-report.md` any more. Question answered: keep it as a second form?
+
+Lead found by the test writer, D379 in the debt log: the reader of the sections of `tasks.md` does not end a section `## <n>.` at a later `## ` heading with no number, so a box under such a heading counts for the slice before it.
