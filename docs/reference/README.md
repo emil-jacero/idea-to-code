@@ -379,7 +379,7 @@ The commands, each `python3 <plugin root>/skills/context/<command>.py` with `--r
 | --- | --- |
 | `context-record` | Writes a record by hand (`add`, `answer`) and checks the log (`check`, with `--settled`, `--claims` and `--change <change folder>`). |
 | `context-print` | Prints a view of the log and writes none: `resume`, `autonomy`, `decisions`, `cards`, `batch`, `name` and `block`. |
-| `context-send` | Builds, sends and records a message of the run to its Inbox thread: `ask` (a round of questions), `stage` (the start of a stage) and `say` (a free message). |
+| `context-send` | Builds, sends and records a message of the run to its Inbox thread: `ask` (a round of questions), `stage` (the start of a stage), `say` (a free message) and `slice` (the summary of a finished slice). |
 | `context-inbox` | Reads the Plannotator Inbox of the linked threads into the log: answers, ticks, notes, reactions and comments. |
 | `context-artifacts` | Finds the artifacts of a text or a transcript (a pull request, an issue, a commit, a file) and stamps their state. |
 | `context-propose` | Asks a model for the records that no one wrote and writes them as proposals, or as records, as the key `global.capture.proposals` says. |
@@ -422,7 +422,7 @@ into a log once, by `context-convert` ([`SKILL.md`](../../skills/context/SKILL.m
 #### The command `context-send`
 
 `context-send` is the command that sends the messages of a run, each as
-`python3 <plugin root>/skills/context/context-send.py <word> --run <run folder>`. Its three words:
+`python3 <plugin root>/skills/context/context-send.py <word> --run <run folder>`. Its four words:
 
 - **`ask`** takes a round of questions as a JSON list (`--file <file>`, or `--file -` for standard
   input; `--intro-file <text file>` puts a text before the first block). It works as the section
@@ -434,11 +434,21 @@ into a log once, by `context-convert` ([`SKILL.md`](../../skills/context/SKILL.m
   but the status `withdrawn` of each card that it named, and sets no idempotency key. `--done <message id>/<key>` and `--supersedes <message id>/<key>`,
   each as often as needed, reach Plannotator as the lists `done` and `supersedes` of the message:
   a session closes the open item of a gate, and withdraws an open question, with such a message (the command withdraws the card of a question that was settled outside the Inbox on its own, as [The checklist of the thread](#the-checklist-of-the-thread) says).
-  A report of verify goes the same way, as a file attached to a message of `say`, to the thread of
-  the run when Plannotator is on.
+  The explained file of a pass of verify goes the same way, as a file attached to a message of `say`, to the thread of
+  the run when Plannotator is on, and so does the hand-over of a build, with `build-report.md` attached.
+- **`slice S<n>`** sends the summary of a finished slice of a build. It takes no file: it reads the
+  *slice summary* `slices/S<n>.md` in the change folder of the run. Before it sends, it checks the
+  name (`S<n>` of a slice of the change), that every box of the slice is ticked, that the file
+  exists and that the summary keeps its limits (at most 250 words of prose, one diagram, one snippet
+  of at most 15 lines, and one line that starts with `Departures:`); a refusal exits 1, names each
+  broken limit with its count on standard error, and sends nothing, also with `--print`. The message
+  holds a first line that names the slice, the *slice diagram*, the summary and the progress line
+  `S<n> of <total> done · <done>/<all> tasks`. A second run with the same summary posts no second
+  message. It writes no record and prints `slice <message id>`
+  ([The slice summary](build.md#the-slice-summary)).
 
-Every word takes `--print`, `--reply-to <message id>`, `--attach <file>` and `--pull <ref>`; the
-last two as often as they are given. `--done` and `--supersedes` belong to `say` alone. `--print` prints the message and sends nothing, and
+Every word but `slice` takes `--print`, `--reply-to <message id>`, `--attach <file>` and `--pull <ref>`; the
+last two as often as they are given. `slice` takes `--print` alone. `--done` and `--supersedes` belong to `say` alone. `--print` prints the message and sends nothing, and
 `--reply-to` answers a message in place of the thread of the run. The thread is the one that the
 newest `event` of the kind `thread` names.
 
@@ -446,19 +456,19 @@ The command sends through the script command of Plannotator, `plannotator inbox 
 <session> send_message -`, with the message as JSON on standard input, so the text of a question never stands on a command
 line. The variable `CONTEXT_PLANNOTATOR` names another program in its place, split as a shell
 splits it (a test sets it to a stub). For each message sent the command prints one line: the word,
-the message id, and the id of each record that it wrote and that the line can name: `ask` prints the id of each question and of each `sent` status, `stage` the id of its `stage` record, and `say` the message id alone. A `status` `withdrawn` that a send writes prints no id. It sends nothing, and exits 0, in three
+the message id, and the id of each record that it wrote and that the line can name: `ask` prints the id of each question and of each `sent` status, `stage` the id of its `stage` record, `say` the message id alone, and `slice` the message id. A `status` `withdrawn` that a send writes prints no id. It sends nothing, and exits 0, in three
 cases: `global.plannotator` is off, the shell names no session, and `--print`. Every call of
 Plannotator names the session of the shell: `plannotator inbox call --session <value of
-CLAUDE_CODE_SESSION_ID> <action> -`. After a failed send, `say` and `stage` print nothing on
+CLAUDE_CODE_SESSION_ID> <action> -`. After a failed send, `say`, `slice` and `stage` print nothing on
 standard output; `ask` still prints the round in the chat form. Exit 1 is a send that Plannotator
 refused or that could not run, with the words of the failure on standard error; an item that the
 checks of a question refuse (nothing is written); a run with no thread while the switch is on
-(`ask`, `say`, and `stage` at a stage with an opener); a round that Plannotator took with an answer
+(`ask`, `say`, `slice`, and `stage` at a stage with an opener); a round that Plannotator took with an answer
 that names no card for a question (the question is sent and not recorded); a stage on a run with
 no `started` event; and a round whose blocks hold a path under the home folder (the words before
 the cards from `--intro-file`, a free message and a stage opener hold no such check). Exit 2 is a
 wrong call: an unknown word or option, a missing run folder or file, a file of `ask` that is no
-JSON list of objects, a name that is no stage of the phase, or a slice that is not `S<n>`. Each word, option and exit code is in
+JSON list of objects, a name that is no stage of the phase, or a slice that is not `S<n>` (for `stage --slice` and for `slice`). Each word, option and exit code is in
 [`REFERENCE.md`](../../skills/context/REFERENCE.md#511-context-send).
 
 #### The stage opener
@@ -480,7 +490,9 @@ in place of the list. A list past twelve lines goes into the file `openers/<stag
 level settles follows, then the text of `--file`. With no message sent (Plannotator off, `--print`, no session in the shell, a run with no thread, or a send that Plannotator refuses) the list is whole, whatever its length, and the command leaves no file under `openers/` and prints no path. With Plannotator off it prints the line of the stage names, then (at Architecture design, Program design and Slices and tests) the list or the sentence, the fixed sentence and the text of `--file`. With `--print` it prints the body of the message: the diagram first, then the same parts, and no line of the stage names. The
 stages that have an opener are Product design, Architecture
 design, Program design and Slices and tests of the Idea phase, Intake of the build, Mechanical
-checks of verify (so that each pass of verify opens), and Final review of Ship. Every other stage
+checks of verify (so that each pass of verify opens), and Final review of Ship. The opener of a
+build draws the slice diagram in place of the six stages ([The slice summary](build.md#the-slice-summary)).
+Every other stage
 sends no message: it writes its record and updates the checklist of the thread, as the next section
 says.
 

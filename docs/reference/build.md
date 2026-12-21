@@ -5,7 +5,7 @@ Build builds the change slice by slice, tests first. The owner starts it with th
 words, which loads the build command ([Steering the build](setup.md#steering-the-build)). The change
 folder with its Slices and task sections goes in (or task sections alone, [No Slices
 section](other-roads.md#no-slices-section)). Every slice comes out closed on the working branch with
-its tests and code commits, nothing pushed (the draft pull request holds the plan commits only), and the final report in `build-report.md` ([Stage 6:
+its tests and code commits, nothing pushed (the draft pull request holds the plan commits only), and the final report in `build-report.md` and a summary file for each slice ([Stage 6:
 Report and hand-off](#stage-6-report-and-hand-off)).
 
 The agent runs the build. The owner acts only on a condition: the owner starts the build, and
@@ -29,8 +29,10 @@ The stages follow, and the overview lists the stages of every phase
 Each stage starts with the call `context-send stage "<stage name>" --run <run folder>`, which writes
 the `stage` record of the run. At Tests first and Code the call adds `--slice S<n>`, so that the
 log says which slice the build works on and the checklist of the thread follows it. At Intake the
-call also sends a *stage opener* to the Inbox thread of the run: a diagram of the six stages of the
-build with the current one marked. The opener stops nothing. Set-up, Tests first, Code, Whole suite
+call also sends a *stage opener* to the Inbox thread of the run: the *slice diagram*, one box for
+each slice of the `## Slices` section of `design.md` with the finished slices marked as done (a
+change whose design holds no such section gets the six stages of the build with the current one
+marked). The opener stops nothing. Set-up, Tests first, Code, Whole suite
 and docs, and Report and hand-off send no opener
 ([The command `context-send`](README.md#the-command-context-send), [The stage opener](README.md#the-stage-opener)).
 
@@ -186,7 +188,8 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
    test fails.
 4. **(d) Tests commit.** The session commits only the test files, stubs, and uncommitted
    change-folder files (a term or decision record that the write stage wrote, from a ticked box or on the owner's yes,
-   and for a fix slice its new slice block and task section). The commit uses the repo's tests commit title form
+   the summary file `slices/S<n>.md` of the slice before, and for a fix slice its new slice block and task section).
+   A tests commit sends no message. The commit uses the repo's tests commit title form
    (default `test(<scope>): <what the tests cover>`) and ends with `Tests-For: <slice name>` (for
    example, `Tests-For: S1`), written and verified via git trailers. If the trailer block is wrong
    or git cannot write it, the build stops for the owner rather than amending (exact trailer
@@ -249,7 +252,8 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
    code writer's report says where it is done, then runs `openspec instructions apply --json` to
    confirm that each task of the slice reads `done`. It corrects a box once; a task that still
    does not read `done` stops the build with a question. It then commits the code and `tasks.md` via `commit` (which runs the check command).
-   This *code commit* closes the slice.
+   This *code commit* closes the slice. A fresh *drafter* then writes its summary, and the session sends it
+   ([The slice summary](#the-slice-summary)).
 4. If slices are left: the next slice starts at (a), in the stage Tests first. After the last
    slice, the build goes to [Stage 5: Whole suite and docs](#stage-5-whole-suite-and-docs).
 
@@ -289,8 +293,35 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
 > into a step of its own, `Build: S<first> to S<last>` (a lone done slice keeps its own step, and done
 > slices split by an open slice give two or more such steps), the note of the last such step holding a progress line such as
 > `S2 of 4 done · 7/16 tasks`, then the open slices furthest ahead into one last step. The message
-> of each closed slice is sent with `context-send say`
+> of each finished slice is sent with `context-send slice`
 > ([The checklist of the thread](README.md#the-checklist-of-the-thread)).
+
+### The slice summary
+
+A build is quiet. The thread of the run gets the opener, the message of each finished slice, a question to the owner and
+the hand-over, and nothing else: a tests commit and the start of a writer send no message, and nothing goes out between two
+slices.
+
+After the code commit of a slice, the session starts a fresh sub-agent in the foreground, the *drafter*, at the size
+`medium` ([`skills/slice-build/BRIEFS.md`](../../skills/slice-build/BRIEFS.md)). It reads the commits of the slice, the
+block of the slice in `design.md` and the lines of the build record for the slice, and writes the *slice summary*, the file
+`slices/S<n>.md` in the change folder: what the slice built and why, in plain words, for a junior developer. The summary
+keeps these limits: at most 250 words of prose, at most one diagram, at most one snippet of at most 15 lines (a diagram and a
+snippet are no prose), and one line that starts with `Departures:`, which names each departure from the plan that the
+commits or the build record show, or reads `Departures: none`. The drafter checks its own file with
+`context-send slice S<n> --run <run folder> --print`, which refuses a file that breaks a limit, and commits nothing.
+
+The session then runs `context-send slice S<n> --run <run folder>`. With Plannotator on, it sends the message of the
+finished slice: a first line that names the slice and says that nothing is asked, the *slice diagram*, the summary and the
+progress line `S<n> of <total> done · <done>/<all> tasks`; with it off, the message goes to the chat. The slice diagram is
+one flowchart from left to right with one box `S<n>: <title>` for each slice of the change, the finished slices marked as
+done and the slice of the message marked as current. A change whose design holds no `## Slices` section sends the message
+with no diagram. The command is described in [The command `context-send`](README.md#the-command-context-send).
+
+The summary file is no commit of its own: the tests commit of the next slice carries it, and the docs commit or the commit of
+the build report carries the last one. A summary that the send command refuses goes to a fresh drafter once, with the
+lines of the refusal; after a second refusal the session puts the refusal to the owner as one question
+([`skills/slice-build/FAILURES.md`](../../skills/slice-build/FAILURES.md)). A slice of text only gets its summary after its one commit.
 
 > [!NOTE]
 > **Example:** The owner asks in words to build, loading `/idea-to-code:build`. The session sets
@@ -373,23 +404,24 @@ seconds of each run of the whole suite. The report carries them under `## Number
 | Goes in | Every slice closed, with its commits, and the notes of the session. |
 | Who acts | The agent. |
 | Checks | The check command, which `commit` runs on the commit of `build-report.md`. |
-| Comes out | The final report to the owner and in `build-report.md`, committed alone; the next command. |
+| Comes out | The final report in `build-report.md`, committed alone; the hand-over to the owner; the next command. |
 | Stops for the owner | The check command fails at the commit of `build-report.md`. |
 
-1. After the docs pass of [Stage 5: Whole suite and docs](#stage-5-whole-suite-and-docs), the session gives the owner one report and writes it to `build-report.md` ([The final report](#the-final-report)).
+1. After the docs pass of [Stage 5: Whole suite and docs](#stage-5-whole-suite-and-docs), the session writes the final report to `build-report.md` ([The final report](#the-final-report)). The docs commit carries the summary file of the last slice; when no doc changed, the commit of the report carries it.
 2. The session commits `build-report.md` alone, after the last code commit
    ([`skills/slice-build/AFTER-LAST-SLICE.md`](../../skills/slice-build/AFTER-LAST-SLICE.md)).
    If the check command fails on the report commit, the session asks the owner to correct and
    recommit or stop.
-3. The session appends the `event` of the kind `ended` to the log, names `/idea-to-code:verify <change>` for the owner
+3. The session ends the build with the *hand-over*, a message of three lines (what was built, the docs and the tests, and what comes next), sent with `context-send say` and `build-report.md` attached; with Plannotator off it goes to the chat. The docs pass and the whole suite send no message of their own.
+4. The session appends the `event` of the kind `ended` to the log, names `/idea-to-code:verify <change>` for the owner
    to run in a fresh session ([`verify.md`](verify.md)), and does not start verify itself. At `run`, it starts the sub-agents of the first pass of verify.
 
 ### The final report
 
 The final report records:
 
-- `Base: <branch>`, each slice's commits (hash and title), and the `Project rules:` and
-  `Check command:` lines once for the build;
+- `Base: <branch>`, each slice's commits (hash and title), the path of the summary file of each slice
+  (`slices/S<n>.md`), and the `Project rules:` and `Check command:` lines once for the build;
 - every assumption (with the question it answered), bug fixed, fix slice, lead, disputed test
   (ruling and correction commit), guard test, base/checkout failure (with owner answer), failed
   check, and stop (including resume point).
