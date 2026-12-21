@@ -226,6 +226,55 @@ passes:
   - 15 added tests each carry one Fails when line, none duplicated
   - no dependency file changed; no library added
   - no committed past record in build-report.md at HEAD
+- number: 6
+  kind: scoped
+  base: main
+  rules: openspec/verify.md
+  from: f26a55ccb068e766449c9e271825c21436bf63de
+  to: 913fc832ed2e24c311661d3134fdff2b9a2a8473
+  at: '2026-12-21T10:20:10Z'
+  ran:
+  - smell
+  - verify_rules
+  - decisions
+  - unasked
+  - openspec
+  - docs
+  - code_review
+  - test_lock
+  - libraries
+  - scenario_line
+  - fails_when_line
+  - past_commits
+  - retired_name
+  - removed_link
+  - test
+  - check
+  notes:
+  - scoped diff f26a55cc..913fc832 touches only build-report.md and findings.yaml
+    (records); no code or test, no smell, no CWE weakness
+  - 'openspec/verify.md is the unedited template: no active check or repo rule; its
+    commented-out user-story check is already logged as F13 (D354)'
+  - scoped diff f26a55cc..913fc832 touches only build-report.md and findings.yaml
+    (records); no decision governs them; all 11 decisions held; no Changed in the
+    build entries
+  - scoped diff f26a55cc..913fc832 touches only build-report.md and findings.yaml,
+    records of the run; it adds no behaviour for a requirement, scenario or task to
+    ask for
+  - 'scoped: 6/6 tasks done; f927a49a and 913fc832 touch only findings.yaml and build-report.md,
+    no requirement or scenario affected; the added commits (867e7f6c, 6285c65f, 98852b21,
+    3e4cd2bc, 60af9251) match the cited lines at those commits; no critical or warning
+    issue'
+  - scoped diff f26a55cc..913fc832 touches only build-report.md and findings.yaml;
+    every commit added in the records matches the cited line at that commit; round
+    5 text matches f927a49a; no doc made false
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - no dependency file in the diff from 6285c65f; no library added or version changed
+  - 14 tests added, each with Fails when; the two tests of InvalidArgumentsNotNamingStepsTest
+    share its first line and differ in the rest of the statement, so no duplicate
+  - no committed record of kind past in build-report.md
+  - 'findings: the change plannotator-0-29-47 holds no design'
+  - 'findings: the change plannotator-0-29-47 holds no design'
 findings:
 - id: F1
   pass: 1
@@ -633,3 +682,18 @@ findings:
   route: fix
   outcome: fixed
   debt: null
+- id: F27
+  pass: 6
+  check: docs
+  kind: outside
+  cites: null
+  why: Two notes of pass 4, outside this scoped diff, still name skills/inbox/SKILL.md:122
+    and spec.md:40-41 by file and line with no commit; the round-5 sweep of f927a49a
+    covered only the cites and why text of the records, so the CODING_STANDARDS.md
+    rule on a file and a line with its commit is not met in the pass notes.
+  where: openspec/changes/plannotator-0-29-47/findings.yaml:158
+  introduced_by: null
+  type: docs
+  route: null
+  outcome: null
+  debt: D366
