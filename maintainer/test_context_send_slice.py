@@ -576,5 +576,227 @@ class TwoCausesAtOnceTest(SummaryLimitsBase):
         self.assertNotIn(PROGRESS_S1, done.stdout)
 
 
+# The tests of slice S3, the slice diagram. Their expected values come from the requirements The command
+# draws the slices of a change and A stage opener goes out where the phase has one of the delta spec
+# context-send, from the block The send command of the interface sheet of design.md, and from the decision
+# "How does the send command draw the slices?" of decisions.md: one Mermaid flowchart from left to right, one
+# box for each slice with its number and its name, in the form and the colours of the diagram of the stages.
+# The colours of that diagram are the fills below: a stage done is green, the current stage yellow.
+#
+# Assumptions of slice S3:
+# - "Marked as done" and "marked as current" are the fills of the diagram of the stages, by a class with a
+#   `classDef` or by a `style` line; "no mark" is a box with no fill.
+# - "Its number and its name" is a label that holds `S<n>` and the title of the heading `### S<n>: <title>`.
+# - A change with no Slices section is a small change: each `## <n>.` section of its `tasks.md` is a slice
+#   (the slice-build skill), so `slice S1` there is sent with the progress line `S1 of 2 done · 3/5 tasks`.
+# - The opener of a build marks no slice as current (decisions.md: "the opener of a build marks only finished
+#   slices").
+DONE_FILL = "#d4edda"
+NOW_FILL = "#fff3cd"
+THREE_TITLES = base.SLICE_TITLES[:3]  # The first sighting, The night report, The second camera
+CLASS_DEF = re.compile(r"^\s*classDef\s+([\w-]+)\s+(.+?)\s*;?\s*$", re.M)
+FILL = re.compile(r"fill\s*:\s*(#[0-9A-Fa-f]{3,8})")
+
+
+def mermaid_blocks(body):
+    """The number of blocks of the body fenced as `mermaid`."""
+    return len(re.findall(r"(?m)^```mermaid[ \t]*$", body))
+
+
+def boxes_and_fills(diagram):
+    """The labels of the boxes of a Mermaid flowchart in order, and the fills of each label: the fill of the
+    `classDef` of each class it carries and of each `style` line of its box."""
+    labels, marks = base.stages_and_marks(diagram)
+    styles = {m.group(1): m.group(2) for m in CLASS_DEF.finditer(diagram)}
+    fills = {}
+    for label in labels:
+        found = set()
+        for mark in marks[label]:
+            kind, _, value = mark.partition(":")
+            text = styles.get(value, "") if kind == "class" else value
+            found.update(f.lower() for f in FILL.findall(text))
+        fills[label] = frozenset(found)
+    return labels, fills
+
+
+def write_small_change(repo, sections, design=True):
+    """A change folder `my-run` whose `tasks.md` holds one section for each `(ticked, total)` of `sections`,
+    and whose `design.md`, where `design` holds, has no `## Slices` section."""
+    folder = os.path.join(repo, "openspec", "changes", "my-run")
+    os.makedirs(folder)
+    if design:
+        with open(os.path.join(folder, "design.md"), "w", encoding="utf-8") as f:
+            f.write("# Design: the camera trap\n\n## Context\n\nThe camera trap writes one sighting a night.\n\n"
+                    "## Decisions\n\nThe report reads the sightings from one file.\n")
+    with open(os.path.join(folder, "tasks.md"), "w", encoding="utf-8") as f:
+        f.write(base.tasks_text(list(sections)))
+
+
+class SliceDiagramAssertions:
+    def slice_diagram(self, body):
+        """The labels and the fills of the one Mermaid block of the body, after checking that the body holds
+        exactly one, that it is a flowchart from left to right, and that it has one box for each of the three
+        slices in order, each with its number and its name."""
+        self.assertEqual(mermaid_blocks(body), 1, "the body holds no one Mermaid diagram:\n%s" % body)
+        diagram = base.mermaid_of(body)
+        self.assertRegex(diagram, r"(?m)^\s*(flowchart|graph)\s+LR\b", diagram)
+        labels, fills = boxes_and_fills(diagram)
+        self.assertEqual(len(labels), 3, diagram)
+        for number, (label, title) in enumerate(zip(labels, THREE_TITLES), 1):
+            self.assertRegex(label, r"\bS%d\b" % number, diagram)
+            self.assertIn(title, label, diagram)
+        return labels, fills, diagram
+
+    def assert_fills(self, body, expected):
+        """The slice diagram of the body gives slice S<n> the fills `expected[n - 1]`."""
+        labels, fills, diagram = self.slice_diagram(body)
+        self.assertEqual([fills[label] for label in labels], [frozenset(e) for e in expected], diagram)
+
+
+class SecondOfThreeSlicesTest(SliceBase, SliceDiagramAssertions):
+    def setUp(self):
+        super().setUp()
+        self.slice_ready(sections=[(4, 4), (4, 4), (0, 4)])
+        self.done = self.slice("S2")
+
+    def test_the_body_holds_one_diagram_of_the_three_slices_s1_done_s2_current_s3_unmarked(self):
+        # Scenario: The second of three slices is finished
+        # Fails when: the message of `slice S2` holds no Mermaid diagram or more than one, a diagram that is
+        # no flowchart from left to right, a box short or over, a box without the number or the name of its
+        # slice, the slices out of order, S1 not marked as done, S2 marked as done or not as current, or S3
+        # with a mark.
+        self.assertEqual(self.done.returncode, 0, self.done.stdout + self.done.stderr)
+        self.assert_fills(self.one_message(self.done)["body"], [{DONE_FILL}, {NOW_FILL}, set()])
+
+    def test_the_diagram_stands_after_the_first_line_and_before_the_summary(self):
+        # Scenario: The second of three slices is finished
+        # Fails when: the slice diagram of the message is not placed between the first line in bold and the
+        # text of the summary (the order of the interface sheet: the first line, the slice diagram, the
+        # summary, the progress line).
+        body = self.one_message(self.done)["body"]
+        fence = re.search(r"(?ms)^```mermaid[ \t]*\n.*?^```[ \t]*$", body)
+        self.assertIsNotNone(fence, body)
+        first = lines_of(body)[0]
+        self.assertLess(body.index(first) + len(first), fence.start(), body)
+        self.assertLess(fence.end(), body.index(SUMMARY.strip()), body)
+
+
+class SliceWithOneOpenBoxIsNotDoneTest(SliceBase, SliceDiagramAssertions):
+    def test_s1_and_s3_with_one_open_box_each_carry_no_mark(self):
+        # Scenario: The second of three slices is finished (the edge of every box: one box open is first out
+        # of the rule, so the slice is not done)
+        # Fails when: in the message of `slice S2`, S1 or S3 with three of its four boxes ticked is marked
+        # as done or as current, or S2 is not marked as current.
+        self.slice_ready(sections=[(3, 4), (4, 4), (3, 4)])
+        done = self.slice("S2")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assert_fills(self.one_message(done)["body"], [set(), {NOW_FILL}, set()])
+
+
+class ChangeWithNoSlicesSectionTest(SliceBase):
+    def small_change_s1(self, design=True):
+        """`slice S1` in a build run whose change has a `tasks.md` of two sections, the first finished, and
+        a design with no `## Slices` section (or no design where `design` is false)."""
+        self.start()
+        self.link()
+        self.event("ended", "idea")
+        self.event("started", "build")
+        write_small_change(self.repo, [(3, 3), (0, 2)], design=design)
+        self.summary_file("S1", SUMMARY)
+        self.answer({"result": base.result([], message=SLICE_MESSAGE)})
+        return self.slice("S1")
+
+    def assert_sent_with_no_diagram(self, done):
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(done.stdout.splitlines(), ["slice %s" % SLICE_MESSAGE])
+        body = self.one_message(done)["body"]
+        self.assertIn(SUMMARY.strip(), body)
+        self.assertEqual(lines_of(body)[-1].strip(), "S1 of 2 done · 3/5 tasks", body)
+        self.assertEqual(mermaid_blocks(body), 0, body)
+
+    def test_a_design_with_no_slices_section_sends_the_summary_and_the_progress_line_and_no_diagram(self):
+        # Scenario: A change with no Slices section
+        # Fails when: `slice S1` in a change whose design.md holds no `## Slices` section, with a tasks.md of
+        # two sections, is refused or sends no message, or sends one that lacks the summary or the progress
+        # line `S1 of 2 done · 3/5 tasks`, or holds a Mermaid diagram.
+        self.assert_sent_with_no_diagram(self.small_change_s1())
+
+    def test_a_change_with_no_design_sends_the_summary_and_the_progress_line_and_no_diagram(self):
+        # Scenario: A change with no Slices section (a small change with no design.md at all)
+        # Fails when: `slice S1` in a change with no design.md and a tasks.md of two sections is refused or
+        # sends no message, or sends one that lacks the summary or the progress line, or holds a diagram.
+        self.assert_sent_with_no_diagram(self.small_change_s1(design=False))
+
+
+class BuildOpenerBase(base.OpenerOfAPhaseBase, SliceDiagramAssertions):
+    def intake(self, sections, *extra):
+        """`stage Intake` in a build run whose change has one slice for each `(ticked, total)` of
+        `sections`; the body of the one opener that Plannotator received."""
+        self.phase_started("build")
+        self.change_folder(list(sections))
+        done = self.stage("Intake", *extra)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        return self.opener_body(done)
+
+
+class BuildOfThreeSlicesOpensTest(BuildOpenerBase):
+    def test_the_opener_draws_the_three_slices_with_no_mark(self):
+        # Scenario: The build opens
+        # Fails when: the opener of `stage Intake` in the build of a change of three slices with no ticked
+        # box draws the six stages of the build, or a diagram that is not one flowchart from left to right
+        # of the three slices in order with the number and the name of each, or marks any slice.
+        self.assert_fills(self.intake([(0, 4)] * 3), [set(), set(), set()])
+
+    def test_the_text_of_file_follows_the_slice_diagram(self):
+        # Scenario: The build opens (the requirement: the slice diagram, then the text of `--file`)
+        # Fails when: the opener of `stage Intake --file words.md` in a build of three slices lacks the
+        # slice diagram or the text of words.md, or holds the text before the diagram.
+        body = self.intake([(0, 4)] * 3, "--file", self.note_file(base.WORDS, name="words.md"))
+        self.slice_diagram(body)
+        words = base.WORDS.strip()
+        self.assertIn(words, body)
+        fence = re.search(r"(?ms)^```mermaid[ \t]*\n.*?^```[ \t]*$", body)
+        self.assertLess(fence.end(), body.index(words), body)
+
+
+class BuildThatResumesOpensTest(BuildOpenerBase):
+    def test_s1_with_every_box_ticked_is_done_and_s2_and_s3_carry_no_mark(self):
+        # Scenario: A build that resumes opens
+        # Fails when: the opener of `stage Intake` in a build of three slices with every box of S1 ticked
+        # does not mark S1 as done, marks S2 or S3, or marks a slice as current.
+        self.assert_fills(self.intake([(4, 4), (0, 4), (0, 4)]), [{DONE_FILL}, set(), set()])
+
+    def test_s1_with_one_open_box_carries_no_mark(self):
+        # Scenario: A build that resumes opens (the edge of every box: one box open is first out of the
+        # rule)
+        # Fails when: the opener of a build whose S1 has three of its four boxes ticked marks S1 as done or
+        # as current.
+        self.assert_fills(self.intake([(3, 4), (0, 4), (0, 4)]), [set(), set(), set()])
+
+
+class BuildOfAChangeWithNoSlicesSectionOpensTest(base.OpenerOfAPhaseBase):
+    def test_a_design_with_no_slices_section_keeps_the_six_stages_with_intake_current(self):
+        # Scenario: The build of a change with no Slices section opens (guard: the opener of today stays)
+        # Fails when: the opener of `stage Intake` in the build of a change whose design.md holds no
+        # `## Slices` section does not draw the six stages of the build in order with Intake marked as
+        # current, for instance draws the sections of tasks.md as slices.
+        self.phase_started("build")
+        write_small_change(self.repo, [(0, 3), (0, 2)])
+        done = self.stage("Intake")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assert_marked(self.opener_body(done), base.BUILD_STAGES, "Intake")
+
+    def test_a_change_with_no_design_keeps_the_six_stages_with_intake_current(self):
+        # Scenario: The build of a change with no Slices section opens (guard: a small change with no
+        # design.md at all)
+        # Fails when: the opener of `stage Intake` in the build of a change with no design.md does not draw
+        # the six stages of the build in order with Intake marked as current.
+        self.phase_started("build")
+        write_small_change(self.repo, [(0, 3), (0, 2)], design=False)
+        done = self.stage("Intake")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assert_marked(self.opener_body(done), base.BUILD_STAGES, "Intake")
+
+
 if __name__ == "__main__":
     unittest.main()
