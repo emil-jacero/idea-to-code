@@ -1,0 +1,34 @@
+# The install config of the hosted platform: one file for one install, in this form.
+# It holds no secret: the tokens go in the separate secrets file that `install.py apply` reads,
+# which must stay outside any git checkout.
+#
+#   python3 platform/install.py check --config platform/config.example.yaml
+
+# The name of the install; also the Kubernetes namespace of the hub pod.
+name: i2c
+
+# Your tailnet's name: the sandboxes and the hub join it.
+tailnet: example.ts.net
+
+# The Substrate atespace that holds the install's sandboxes; also the namespace of its worker pool.
+atespace: i2c
+
+# The images of this repo's release, pinned by digest (Substrate runs only digests).
+images:
+  sandbox: ghcr.io/emil-jacero/idea-to-code-sandbox@sha256:0000000000000000000000000000000000000000000000000000000000000000
+  hub: ghcr.io/emil-jacero/idea-to-code-hub@sha256:0000000000000000000000000000000000000000000000000000000000000000
+
+# How many warm worker pods Substrate keeps for the sandboxes.
+worker_replicas: 4
+
+hetzner:
+  location: fsn1
+  server_type: cpx41
+  control_planes: 1
+  workers: 2
+
+# Hetzner Object Storage, where Substrate keeps the snapshots (the bucket exists beforehand).
+storage:
+  endpoint: https://fsn1.your-objectstorage.com
+  region: fsn1
+  bucket: i2c-snapshots

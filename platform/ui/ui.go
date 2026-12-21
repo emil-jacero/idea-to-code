@@ -1,15 +1,45 @@
 // Package ui is the management UI of the hosted platform: the page, the start form, and the
 // calls to Substrate's Control API, the start server of a sandbox and the hub Inbox.
-//
-// This file is a compile-only stub of slice S1: every function panics until the slice is built.
 package ui
 
 import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"html/template"
+	"io"
+	"log/slog"
 	"net"
 	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
 
 	ateapi "go.ate.dev/substrate/api/ateapi/v1"
+	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/proto"
 )
+
+// sandboxPrefix starts the name of each sandbox: the actor and the tailnet host of the run
+// `demo` are `i2c-demo`.
+const sandboxPrefix = "i2c-"
+
+// The files of Config.SecretsDir, one for each token.
+const (
+	secretClaude    = "claude_token"
+	secretGitHub    = "github_token"
+	secretTailscale = "tailscale_key"
+)
+
+// runName is the form of a run name: a DNS label that still fits `i2c-<name>` in 63 bytes.
+var runName = regexp.MustCompile(`^[a-z0-9]([-a-z0-9]{0,52}[a-z0-9])?$`)
 
 // Config wires the UI to the systems outside it.
 type Config struct {
@@ -29,15 +59,296 @@ type Config struct {
 	// SecretsDir is the folder where the install's Kubernetes Secrets are mounted: one file
 	// for each token, named `claude_token`, `github_token` and `tailscale_key`.
 	SecretsDir string
+	// EgressPolicyFile is the JSON file of the egress policy of each sandbox: its `rules` in the
+	// form of Substrate's EgressPolicy. A new actor does not inherit the policy of its
+	// template and Substrate gives an actor with no policy no egress, so the UI creates this
+	// policy for each actor it creates. Empty means no policy is created.
+	EgressPolicyFile string
 }
 
-// New returns the UI's HTTP handler: `GET /`, `POST /runs` and `POST /runs/{name}/delete`.
+type server struct {
+	cfg    Config
+	page   *template.Template
+	egress *ateapi.EgressPolicy
+}
+
+// New returns the UI's HTTP handler: `GET /` and `POST /runs`.
 func New(cfg Config) (http.Handler, error) {
-	panic("not implemented")
+	switch {
+	case cfg.Atespace == "":
+		return nil, errors.New("the config holds no atespace")
+	case cfg.Template == "":
+		return nil, errors.New("the config holds no actor template")
+	case cfg.Control == nil:
+		return nil, errors.New("the config holds no Control client")
+	case cfg.RouterURL == "":
+		return nil, errors.New("the config holds no router address")
+	case cfg.Plannotator == "":
+		return nil, errors.New("the config holds no plannotator command")
+	case cfg.SecretsDir == "":
+		return nil, errors.New("the config holds no secrets folder")
+	}
+	if cfg.RouterClient == nil {
+		cfg.RouterClient = &http.Client{Timeout: 30 * time.Second}
+	}
+	page, err := template.New("page").Parse(pageHTML)
+	if err != nil {
+		return nil, err
+	}
+	s := &server{cfg: cfg, page: page}
+	if cfg.EgressPolicyFile != "" {
+		data, err := os.ReadFile(cfg.EgressPolicyFile)
+		if err != nil {
+			return nil, fmt.Errorf("the egress policy is not readable: %w", err)
+		}
+		s.egress = &ateapi.EgressPolicy{}
+		if err := protojson.Unmarshal(data, s.egress); err != nil {
+			return nil, fmt.Errorf("the egress policy is not valid: %w", err)
+		}
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /{$}", s.handleIndex)
+	mux.HandleFunc("POST /runs", s.handleStart)
+	return mux, nil
 }
 
 // Listen opens the UI's listener on the given port of the loopback address 127.0.0.1.
 // Port 0 picks a free port.
 func Listen(port int) (net.Listener, error) {
-	panic("not implemented")
+	return net.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)))
 }
+
+type sandbox struct {
+	Name  string
+	State string
+}
+
+type pageData struct {
+	Sandboxes []sandbox
+	Error     string
+	Name      string
+	Repo      string
+	Idea      string
+}
+
+func (s *server) render(w http.ResponseWriter, r *http.Request, code int, data pageData) {
+	list, err := s.sandboxes(r.Context())
+	if err != nil && data.Error == "" {
+		data.Error = "Substrate could not list the sandboxes: " + err.Error()
+	}
+	data.Sandboxes = list
+	var buf bytes.Buffer
+	if err := s.page.Execute(&buf, data); err != nil {
+		slog.Error("render the page", "error", err)
+		http.Error(w, "the page failed", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(code)
+	_, _ = w.Write(buf.Bytes())
+}
+
+// sandboxes lists the actors of the install's atespace that are named for a run.
+func (s *server) sandboxes(ctx context.Context) ([]sandbox, error) {
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	resp, err := s.cfg.Control.ListActors(ctx, &ateapi.ListActorsRequest{Atespace: s.cfg.Atespace})
+	if err != nil {
+		return nil, err
+	}
+	var out []sandbox
+	for _, actor := range resp.GetActors() {
+		name, ok := strings.CutPrefix(actor.GetMetadata().GetName(), sandboxPrefix)
+		if !ok {
+			continue
+		}
+		state := strings.ToLower(strings.TrimPrefix(actor.GetStatus().GetState().String(), "ACTOR_STATE_"))
+		out = append(out, sandbox{Name: name, State: state})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out, nil
+}
+
+func (s *server) handleIndex(w http.ResponseWriter, r *http.Request) {
+	s.render(w, r, http.StatusOK, pageData{})
+}
+
+func (s *server) handleStart(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "the form is not readable", http.StatusBadRequest)
+		return
+	}
+	data := pageData{
+		Name: strings.TrimSpace(r.PostFormValue("name")),
+		Repo: strings.TrimSpace(r.PostFormValue("repo")),
+		Idea: strings.TrimSpace(r.PostFormValue("idea")),
+	}
+	switch {
+	case !runName.MatchString(data.Name):
+		data.Error = "The name must be lower case letters, digits and dashes, and start and end with a letter or a digit."
+	case data.Repo == "":
+		data.Error = "The repo is missing."
+	case data.Idea == "":
+		data.Error = "The idea is missing."
+	}
+	if data.Error != "" {
+		s.render(w, r, http.StatusBadRequest, data)
+		return
+	}
+	if err := s.startRun(r.Context(), data.Name, data.Repo, data.Idea); err != nil {
+		slog.Error("start a run", "run", data.Name, "error", err.Error())
+		data.Error = "The run did not start: " + err.Error()
+		s.render(w, r, http.StatusBadGateway, data)
+		return
+	}
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+// startRun makes the link offer of the hub Inbox, creates the actor `i2c-<name>` and sends its
+// start server the one start request.
+func (s *server) startRun(ctx context.Context, name, repo, idea string) error {
+	tokens := map[string]string{}
+	for _, file := range []string{secretClaude, secretGitHub, secretTailscale} {
+		value, err := s.secret(file)
+		if err != nil {
+			return err
+		}
+		tokens[file] = value
+	}
+	offer, err := s.linkOffer(ctx)
+	if err != nil {
+		return err
+	}
+	actor := sandboxPrefix + name
+	if err := s.createActor(ctx, actor); err != nil {
+		return err
+	}
+	body := map[string]string{"name": name, "repo": repo, "idea": idea, "hub_offer": offer}
+	for field, value := range tokens {
+		body[field] = value
+	}
+	return s.sendStart(ctx, actor, body)
+}
+
+// secret reads one token from the mounted Kubernetes Secret. Its errors name the file, never
+// the value.
+func (s *server) secret(file string) (string, error) {
+	data, err := os.ReadFile(filepath.Join(s.cfg.SecretsDir, file))
+	if err != nil {
+		return "", fmt.Errorf("the secret %s is not readable", file)
+	}
+	value := strings.TrimSpace(string(data))
+	if value == "" {
+		return "", fmt.Errorf("the secret %s is empty", file)
+	}
+	return value, nil
+}
+
+// linkOffer asks the hub Inbox for a link offer that a sandbox redeems.
+func (s *server) linkOffer(ctx context.Context) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, s.cfg.Plannotator, "inbox", "link", "--offer", "--tailscale")
+	var stdout bytes.Buffer
+	cmd.Stdout = &stdout
+	if err := cmd.Run(); err != nil {
+		return "", fmt.Errorf("the hub Inbox gave no link offer: %w", err)
+	}
+	for _, line := range strings.Split(stdout.String(), "\n") {
+		if line = strings.TrimSpace(line); strings.HasPrefix(line, "plannotator://") {
+			return line, nil
+		}
+	}
+	return "", errors.New("the hub Inbox gave no link offer")
+}
+
+func (s *server) createActor(ctx context.Context, actor string) error {
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	_, err := s.cfg.Control.CreateActor(ctx, &ateapi.CreateActorRequest{Actor: &ateapi.Actor{
+		Metadata:      &ateapi.ResourceMetadata{Atespace: s.cfg.Atespace, Name: actor},
+		ActorTemplate: &ateapi.ObjectRef{Atespace: s.cfg.Atespace, Name: s.cfg.Template},
+	}})
+	if err != nil {
+		return fmt.Errorf("Substrate refused the actor: %w", err)
+	}
+	if s.egress == nil {
+		return nil
+	}
+	policy := proto.Clone(s.egress).(*ateapi.EgressPolicy)
+	policy.Metadata = &ateapi.ResourceMetadata{Atespace: s.cfg.Atespace, Name: "default"}
+	_, err = s.cfg.Control.CreateActorEgressPolicy(ctx, &ateapi.CreateActorEgressPolicyRequest{
+		Actor:        &ateapi.ObjectRef{Atespace: s.cfg.Atespace, Name: actor},
+		EgressPolicy: policy,
+	})
+	if err != nil {
+		return fmt.Errorf("Substrate refused the egress policy: %w", err)
+	}
+	return nil
+}
+
+// sendStart posts the start request through atenet-router. A new actor may need a moment
+// before the router reaches it, so a transport error and a 502, 503 or 504 are tried again.
+func (s *server) sendStart(ctx context.Context, actor string, body map[string]string) error {
+	payload, err := json.Marshal(body)
+	if err != nil {
+		return err
+	}
+	const attempts = 10
+	var last error
+	for attempt := 0; attempt < attempts; attempt++ {
+		if attempt > 0 {
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-time.After(2 * time.Second):
+			}
+		}
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost,
+			strings.TrimRight(s.cfg.RouterURL, "/")+"/start", bytes.NewReader(payload))
+		if err != nil {
+			return err
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("ate-target-actor", s.cfg.Atespace+"/"+actor)
+		resp, err := s.cfg.RouterClient.Do(req)
+		if err != nil {
+			last = errors.New("the start request did not reach the router")
+			continue
+		}
+		answer, _ := io.ReadAll(io.LimitReader(resp.Body, 200))
+		_ = resp.Body.Close()
+		if resp.StatusCode == http.StatusAccepted {
+			return nil
+		}
+		last = fmt.Errorf("the start server answered %d: %s", resp.StatusCode, strings.TrimSpace(string(answer)))
+		switch resp.StatusCode {
+		case http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+			continue
+		}
+		return last
+	}
+	return last
+}
+
+const pageHTML = `<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Idea to Code</title></head>
+<body>
+<h1>Runs</h1>
+{{if .Error}}<p role="alert">{{.Error}}</p>{{end}}
+<table>
+<tr><th>Run</th><th>State</th></tr>
+{{range .Sandboxes}}<tr><td>{{.Name}}</td><td>{{.State}}</td></tr>
+{{else}}<tr><td colspan="2">No sandboxes yet.</td></tr>
+{{end}}</table>
+<h2>Start a run</h2>
+<form method="post" action="/runs">
+<p><label>Name <input name="name" value="{{.Name}}" required></label></p>
+<p><label>Repo <input name="repo" value="{{.Repo}}" required></label></p>
+<p><label>Idea <textarea name="idea" required>{{.Idea}}</textarea></label></p>
+<p><button type="submit">Start</button></p>
+</form>
+</body>
+</html>
+`

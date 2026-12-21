@@ -1,13 +1,13 @@
 ## 1. Start one run from the management UI
 
-- [ ] 1.1 Add tests for the scenarios The example config passes the check, A wrong call and The hub has no public Service, through `install.py check` and `install.py render` (`maintainer/test_platform_install.py`)
-- [ ] 1.2 Add `platform/config.example.yaml` and `platform/install.py` with `check`, `render` (hub manifests, Substrate worker pool, actor template and egress policy) and `apply`
-- [ ] 1.3 Add tests for the scenarios Each sandbox is named after its run, Before a start the server waits, After the last step the run is running, A missing field is refused with its name, A second start is refused, The UI and the Inboxes listen on loopback only (sandbox side) and Tokens come from the Secrets and are never logged (start-server side), with stand-ins for the outside tools (`maintainer/test_platform_start.py`)
-- [ ] 1.4 Add the start server `platform/sandbox/start.py`: `/readyz`, `/start`, `/status`, and the steps hostname, tailnet, inbox, link, clone and session
-- [ ] 1.5 Add tests for the scenarios The sandbox image reports the pinned versions and A session starts with no prompt, as a container test of the built image with a fake token
-- [ ] 1.6 Add `platform/sandbox/Dockerfile` with the pinned tools and the presets of the evidence check, and `platform/hub/Dockerfile`
-- [ ] 1.7 Add Go tests for the scenarios A run started in the UI reaches the hub Inbox, The UI and the Inboxes listen on loopback only (UI side) and Tokens come from the Secrets and are never logged (UI side), against fakes of Substrate's Control API, the router and the `plannotator` command, and a maintainer test file that runs `go test`
-- [ ] 1.8 Add the management UI in `platform/ui/`: the page, the start form and the calls to Substrate, the router and the hub Inbox
+- [x] 1.1 Add tests for the scenarios The example config passes the check, A wrong call and The hub has no public Service, through `install.py check` and `install.py render` (`maintainer/test_platform_install.py`)
+- [x] 1.2 Add `platform/config.example.yaml` and `platform/install.py` with `check`, `render` (hub manifests, Substrate worker pool, actor template and egress policy) and `apply`
+- [x] 1.3 Add tests for the scenarios Each sandbox is named after its run, Before a start the server waits, After the last step the run is running, A missing field is refused with its name, A second start is refused, The UI and the Inboxes listen on loopback only (sandbox side) and Tokens come from the Secrets and are never logged (start-server side), with stand-ins for the outside tools (`maintainer/test_platform_start.py`)
+- [x] 1.4 Add the start server `platform/sandbox/start.py`: `/readyz`, `/start`, `/status`, and the steps hostname, tailnet, inbox, link, clone and session
+- [x] 1.5 Add tests for the scenarios The sandbox image reports the pinned versions and A session starts with no prompt, as a container test of the built image with a fake token
+- [x] 1.6 Add `platform/sandbox/Dockerfile` with the pinned tools and the presets of the evidence check, and `platform/hub/Dockerfile`
+- [x] 1.7 Add Go tests for the scenarios A run started in the UI reaches the hub Inbox, The UI and the Inboxes listen on loopback only (UI side) and Tokens come from the Secrets and are never logged (UI side), against fakes of Substrate's Control API, the router and the `plannotator` command, and a maintainer test file that runs `go test`
+- [x] 1.8 Add the management UI in `platform/ui/`: the page, the start form and the calls to Substrate, the router and the hub Inbox
 
 ## 2. Build the cluster on Hetzner
 
