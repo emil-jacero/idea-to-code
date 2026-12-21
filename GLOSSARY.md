@@ -159,3 +159,23 @@ _Avoid_: Phase, sub-change
 **Part of a question**:
 What a yes of one of the four tests adds to a question: one of `topic`, `shows`, `cost` and `leads`.
 _Avoid_: Field, section
+
+**Slice summary**:
+The short text on one finished slice of a build: what the slice added, how it works and each departure from the plan, in at most 250 words of prose. It is kept as one file for each slice in the change folder.
+_Avoid_: Slice report, slice note
+
+**Drafter**:
+The fresh sub-agent that writes the slice summary from the commits of the slice, after its code commit.
+_Avoid_: Summary writer, summarizer
+
+**Slice diagram**:
+The diagram of the slices of a change with the finished ones marked. The send command draws it in the first message of a build and in the message of each finished slice.
+_Avoid_: Progress diagram, build diagram
+
+**Plain explanation**:
+The part of a finding record that says what is wrong and why it matters, in two to four sentences, for a junior developer who has not seen the code.
+_Avoid_: Description, rationale
+
+**Explained file**:
+The print of one pass of verify that holds each finding with its plain explanation and the code lines of its place. The owner gets it in place of the report of the pass.
+_Avoid_: Explained report, verify summary
