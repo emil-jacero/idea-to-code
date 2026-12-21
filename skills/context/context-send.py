@@ -68,9 +68,14 @@ slice is not finished), a missing summary file (exit 1, the file named), a summa
 line on standard error for each cause with its count, nothing sent: more than 250 words of prose, more than one
 diagram, more than one snippet, a snippet of more than 15 lines, or no line that starts with `Departures:`). A name that is not `S` and a whole
 number from 1 exits 2 with the form `S<n>` named. The checks run with `--print` too. The message holds, in this
-order, a first line in bold that names the slice and says that nothing is asked, the text of the summary file,
+order, a first line in bold that names the slice and says that nothing is asked, the slice diagram, the text of
+the summary file,
 and the progress line `S<n> of <total> done \u00b7 <done>/<all> tasks` (`<done>/<all>` count the boxes of the
-whole of `tasks.md`). It goes to the thread of the run, with an idempotency key made from the name of the run, the
+whole of `tasks.md`). The slice diagram is one Mermaid flowchart from left to right (`context_slices.diagram`),
+one box `S<n>: <title>` for each slice of the `## Slices` section of `design.md`, in the colours of the diagram of
+the stages: a slice with every box ticked is marked done (green), the slice of the message is marked current
+(yellow) in place of done, the others carry no mark. A change whose design holds no `## Slices` section (or no
+design) has each section `## <n>.` of `tasks.md` as a slice, and its message holds no diagram. It goes to the thread of the run, with an idempotency key made from the name of the run, the
 slice and the text of the summary, so that a second run with the same summary posts no second message; it
 prints one line, the word `slice` and the message id. With `global.plannotator` off, with `--print`, or in a
 shell that names no session, it prints the body on standard output, calls no program and exits 0. A run with no
@@ -84,7 +89,9 @@ error and writes nothing; a run with no `started` event exits 1. At a stage that
 (in the Idea phase Product design, Architecture design, Program design and Slices and tests; Intake in
 Build; Mechanical checks in Verify; Final review in Ship) it then sends one opener to the thread of the
 run: a Mermaid diagram of the stages of the phase in order, the stages before the named one marked as done
-and the named one as current; at Architecture design, Program design and Slices and tests then the list of what
+and the named one as current (the opener of a build, where the design of the change holds a `## Slices` section,
+draws the slice diagram in place of the stages, with the finished slices marked done and none as current); at
+Architecture design, Program design and Slices and tests then the list of what
 the level before settled since the newest `stage` record `Intake` of the Idea phase (the heading `### Settled at <level before>` and one
 line for each decision and each answered question of its scope, or the sentence that nothing new was settled, or past
 twelve lines the count with the list in `openers/<stage name in kebab form>.md` under the run folder, attached) and
@@ -797,7 +804,7 @@ def slice_message(args):
     `context_slices.check_summary` (one line for each cause, joined by newlines in the refusal)."""
     root = context_key._checkout_root(os.getcwd()) or os.getcwd()
     change = os.path.join(root, "openspec", "changes", os.path.basename(os.path.normpath(args.run)))
-    found = context_slices.read(change)
+    found = context_slices.read_or_sections(change)
     number = int(args.name[1:])
     if found is None or number not in found[0]:
         names = ", ".join("S%d" % n for n in found[0]) if found else "none"
@@ -821,7 +828,9 @@ def slice_message(args):
         args.name, len(numbers), sum(boxes.get(n, (0, 0))[0] for n in numbers),
         sum(boxes.get(n, (0, 0))[1] for n in numbers))
     first = "**Slice %s is finished. Nothing is asked.**" % args.name
-    return ("%s\n\n%s\n\n%s" % (first, summary, progress), summary), None
+    drawing = context_slices.diagram(change, context_slices.finished(change), number)
+    parts = [first] + ([drawing] if drawing else []) + [summary, progress]
+    return ("\n\n".join(parts), summary), None
 
 
 def slice_word(args):
@@ -981,7 +990,12 @@ def stage(args):
     sent = context_key.plannotator_on(os.getcwd()) and not prints
     settled, path, content = _settled(run, context_core.read(run)[0], args.name, sent) if args.name in SETTLED and \
         phase == "idea" else ("", None, None)
-    parts = [_diagram(stages, args.name)] + [p for p in (settled, words.strip()) if p]
+    drawing = None
+    if phase == "build":
+        root = context_key._checkout_root(os.getcwd()) or os.getcwd()
+        change = os.path.join(root, "openspec", "changes", os.path.basename(os.path.normpath(run)))
+        drawing = context_slices.diagram(change, context_slices.finished(change))
+    parts = [drawing or _diagram(stages, args.name)] + [p for p in (settled, words.strip()) if p]
     text = "\n\n".join(parts)
     if not context_key.plannotator_on(os.getcwd()):
         print(_chat_line(stages, args.name))

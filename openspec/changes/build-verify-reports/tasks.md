@@ -18,11 +18,11 @@
 
 ## 3. The slice diagram
 
-- [ ] 3.1 Add tests in `maintainer/test_context_send.py` for the scenarios The second of three slices is finished, A change with no Slices section, The build opens, A build that resumes opens, and The build of a change with no Slices section opens
-- [ ] 3.2 Draw the slice diagram in `skills/context/context_slices.py`: one Mermaid flowchart from left to right with one box for each slice, its number and its name, in the form and the colours of the diagram of the stages
-- [ ] 3.3 Put the slice diagram into the message of a finished slice, after its first line, with the finished slices marked as done and the slice of the message marked as current
-- [ ] 3.4 Make the opener of a build draw the slice diagram in place of the six stages, and keep the six stages for a change whose design holds no `## Slices` section
-- [ ] 3.5 Describe the slice diagram and the opener of a build in the docstring of `context-send.py` and in `skills/context/REFERENCE.md`
+- [x] 3.1 Add tests in `maintainer/test_context_send.py` for the scenarios The second of three slices is finished, A change with no Slices section, The build opens, A build that resumes opens, and The build of a change with no Slices section opens
+- [x] 3.2 Draw the slice diagram in `skills/context/context_slices.py`: one Mermaid flowchart from left to right with one box for each slice, its number and its name, in the form and the colours of the diagram of the stages
+- [x] 3.3 Put the slice diagram into the message of a finished slice, after its first line, with the finished slices marked as done and the slice of the message marked as current
+- [x] 3.4 Make the opener of a build draw the slice diagram in place of the six stages, and keep the six stages for a change whose design holds no `## Slices` section
+- [x] 3.5 Describe the slice diagram and the opener of a build in the docstring of `context-send.py` and in `skills/context/REFERENCE.md`
 
 ## 4. The quiet build
 
