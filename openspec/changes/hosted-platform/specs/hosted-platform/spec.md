@@ -164,6 +164,20 @@ The management UI SHALL refuse a POST that comes from another site with 403 and 
 - **WHEN** `install.py apply` runs a second time on the same cluster
 - **THEN** it exits 0 and leaves the existing actor template as it is
 
+### Requirement: The UI sends the start request again until the sandbox answers
+A new sandbox may not be reachable at once, so the UI SHALL send the start request again, up to 10 times 2 seconds apart, on a network error or a 502, 503 or 504; it SHALL count a 409 on a later try as an accepted start, since an earlier try reached the start server.
+
+#### Scenario: A 409 after a lost answer counts as started
+- **WHEN** the first start request answers 504 and the next one answers 409
+- **THEN** the UI shows the run as started and no error
+
+### Requirement: Each step of a start has a time limit
+The start server SHALL fail a step that passes its time limit (3 minutes for joining the tailnet, 2 minutes for each other step, the clone included) and report `failed` with that step, and `install.py` SHALL end an outside tool that passes its limit with exit 3 naming the tool.
+
+#### Scenario: A clone that hangs fails the run
+- **WHEN** the clone of a start runs past its limit
+- **THEN** the start server reports `failed` with the step `clone`
+
 ### Requirement: Model and effort of a run
 The start form SHALL take a model and an effort for the run, and the start server SHALL start the session with them. Both are optional: a run without them starts its session with Claude Code's defaults.
 
@@ -172,7 +186,7 @@ The start form SHALL take a model and an effort for the run, and the start serve
 - **THEN** the start request holds them, and the session starts with `--model opus --effort high`
 
 ### Requirement: Run state survives suspend, resume and the end of a sandbox
-The management UI SHALL delete a sandbox only when the owner confirms the delete by typing its run name, and SHALL delete no sandbox by itself.
+The management UI SHALL delete a sandbox only when the owner confirms the delete by typing its run name, SHALL delete no sandbox by itself, and SHALL answer 404 for a sandbox that is gone and 502 with Substrate's error when Substrate refuses the delete.
 
 #### Scenario: A delete without the typed name is refused
 - **WHEN** the owner sends a delete of `demo` with no confirmation or another name
@@ -181,6 +195,14 @@ The management UI SHALL delete a sandbox only when the owner confirms the delete
 #### Scenario: A delete with the typed name removes the sandbox
 - **WHEN** the owner sends a delete of `demo` with the typed name `demo`
 - **THEN** the UI deletes the actor `i2c-demo` and its row is gone from the list
+
+#### Scenario: A delete of a sandbox that is gone answers 404
+- **WHEN** the owner sends a delete of `demo` with the typed name `demo` and no actor `i2c-demo` exists
+- **THEN** the UI answers 404
+
+#### Scenario: A delete that Substrate refuses answers 502
+- **WHEN** Substrate refuses the delete of `i2c-demo`
+- **THEN** the UI answers 502 with Substrate's error and the actor stays
 
 ### Requirement: A failed start leaves a clear state
 The UI SHALL refuse a run name that a sandbox of the install already holds before it creates anything, SHALL leave nothing behind when Substrate refuses the actor, and SHALL show a sandbox whose start failed as `failed` with the step and its error, with a delete button.

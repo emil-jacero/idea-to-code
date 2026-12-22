@@ -9,6 +9,7 @@ calls the start needs; tailscaled and ttyd stay up as daemons until the test end
 reaches the network, and every token is fake.
 """
 
+import importlib.util
 import json
 import os
 import re
@@ -208,6 +209,27 @@ sys.exit(0)
 '''
 
 
+# Runs start.py with its module constant STEP_TIMEOUT set to the seconds of argv[2] before any
+# definition binds it, so a test of a step's time limit does not wait the real 2 minutes.
+# Usage: python3 -c STEP_LIMIT_RUNNER <start.py> <seconds> [start.py's own arguments]
+STEP_LIMIT_RUNNER = r'''
+import ast, sys
+path, seconds = sys.argv[1], int(sys.argv[2])
+with open(path) as f:
+    tree = ast.parse(f.read(), path)
+found = False
+for node in tree.body:
+    if isinstance(node, ast.Assign) and [getattr(t, "id", None) for t in node.targets] == ["STEP_TIMEOUT"]:
+        node.value = ast.Constant(seconds)
+        found = True
+if not found:
+    sys.exit("start.py has no module constant STEP_TIMEOUT")
+ast.fix_missing_locations(tree)
+sys.argv = [path] + sys.argv[3:]
+exec(compile(tree, path, "exec"), {"__name__": "__main__", "__file__": path})
+'''
+
+
 def free_port():
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -217,7 +239,9 @@ def free_port():
 class StartServer:
     """One start server with its stand-ins, in a temporary folder."""
 
-    def __init__(self, delay=None, fail=None):
+    def __init__(self, delay=None, fail=None, step_timeout=None):
+        """step_timeout, when set, is the time limit of a step in seconds in place of
+        start.py's STEP_TIMEOUT."""
         self._tmp = tempfile.TemporaryDirectory()
         self.root = Path(self._tmp.name)
         self.home = self.root / "home"
@@ -248,8 +272,11 @@ class StartServer:
         env.update({"PATH": "%s%s%s" % (bin_dir, os.pathsep, os.environ.get("PATH", "")),
                     "HOME": str(self.home)})
         self._output = open(self.output_file, "w")
+        command = [sys.executable, str(START)]
+        if step_timeout is not None:
+            command = [sys.executable, "-c", STEP_LIMIT_RUNNER, str(START), str(step_timeout)]
         self.process = subprocess.Popen(
-            [sys.executable, str(START), "--port", str(self.port)],
+            command + ["--port", str(self.port)],
             cwd=self.root, env=env, stdin=subprocess.DEVNULL,
             stdout=self._output, stderr=subprocess.STDOUT, start_new_session=True,
         )
@@ -398,6 +425,7 @@ STEPS = (("hostname", is_hostname), ("tailnet", is_tailscale_up), ("inbox", is_i
 class ServerCase(unittest.TestCase):
     delay = None
     fail = None
+    step_timeout = None
 
     def new_server(self):
         server = StartServer(self.delay, self.fail)
@@ -1158,7 +1186,7 @@ class FailedStartCase(ServerCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.server = StartServer(fail=cls.fail)
+        cls.server = StartServer(delay=cls.delay, fail=cls.fail, step_timeout=cls.step_timeout)
         cls.answer = None
         cls.status = None
         cls.status_text = ""
@@ -1271,6 +1299,42 @@ class TestAFailedTailnetShowsInTheStatus(FailedStartCase):
         link, the clone, the terminal or the session.
         """
         self.assertEqual(self.ran(), ["hostname", "tailnet"])
+
+
+class TestAHungCloneFailsTheRun(FailedStartCase):
+    """The stand-in git sleeps 60 s before it answers, and the step's time limit is 3 s in place
+    of the real 2 minutes (STEP_LIMIT_RUNNER), so the clone runs past its limit."""
+
+    delay = {"git": 60}
+    step_timeout = 3
+
+    def test_status_reports_failed_at_the_step_clone(self):
+        """Scenario: A clone that hangs fails the run
+        Fails when: a `git clone` that runs past the time limit of its step leaves the start
+        `starting`, or `GET /status` reports another phase or step than `failed` at `clone`.
+        """
+        self.assertEqual((self.status.get("phase"), self.status.get("step")), ("failed", "clone"),
+                         self.status_text)
+
+
+def load_start():
+    """start.py as a module, to read its module constants; loading it starts no server."""
+    spec = importlib.util.spec_from_file_location("i2c_sandbox_start", START)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class TestTheTimeLimitsOfTheSteps(unittest.TestCase):
+    def test_tailnet_has_3_minutes_and_each_other_step_2(self):
+        """Scenario: A clone that hangs fails the run (the limits of the requirement: 3 minutes
+        for joining the tailnet, 2 minutes for each other step, the clone included)
+        Fails when: start.py's time limit of a step is not 120 s, or that of the tailnet join is
+        not 180 s, so the hung-clone test above, run with a shorter limit, would test another
+        limit than the spec's.
+        """
+        start = load_start()
+        self.assertEqual((start.STEP_TIMEOUT, start.UP_TIMEOUT), (120, 180))
 
 
 if __name__ == "__main__":

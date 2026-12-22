@@ -45,6 +45,9 @@ The context tool printed this file from the log. Do not edit it: the next print 
 | Keep the seven checks and guards the writers added beyond the spec? | Keep all seven | owner |
 | S1 asked for a first run on a real Substrate cluster; how do we cover it? | A manual first run before merge | owner |
 | Keep the four behaviours that round 1's security fixes and the build added beyond the spec, and write them into the spec? | Keep all four | owner |
+| Keep the time limit on each step of a run's start, and write it into the spec? | Keep the limits | owner |
+| How should the UI's retry of the start request work? | Retry, 409 counts as started | owner |
+| Keep the delete's answers 404 (the run is gone) and 502 (Substrate refused), and write them into the spec? | Keep both | owner |
 
 ### How do several people use the platform?
 
@@ -127,6 +130,43 @@ The context tool printed this file from the log. Do not edit it: the next print 
 **Not chosen:**
 
 - Remove what the spec does not ask: Removes the cross-site and terminal protections, which the security review found missing, and a rerun of apply would fail at the first object that exists
+
+---
+
+### Keep the time limit on each step of a run's start, and write it into the spec?
+
+> Keep the limits
+
+**Why:** 
+
+**Not chosen:**
+
+- Remove the limits: A hung step leaves the run in starting forever, with no error to read
+
+---
+
+### How should the UI's retry of the start request work?
+
+> Retry, 409 counts as started
+
+**Why:** 
+
+**Not chosen:**
+
+- One try, no retry: A start right after the sandbox is created often fails because its server is not up yet
+- Keep as it is: Leaves the bug: a run that started can be shown as not started
+
+---
+
+### Keep the delete's answers 404 (the run is gone) and 502 (Substrate refused), and write them into the spec?
+
+> Keep both
+
+**Why:** 
+
+**Not chosen:**
+
+- Remove them: A failed delete would look like a success or a generic error
 
 ### Critical behaviours
 

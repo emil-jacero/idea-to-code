@@ -70,6 +70,9 @@ type fakeControl struct {
 	// refuseCreate, when set, is Substrate's answer to every CreateActor call: the call is
 	// recorded and no actor is made.
 	refuseCreate error
+	// refuseDelete, when set, is Substrate's answer to every DeleteActor call: the call is
+	// recorded and the actor stays.
+	refuseDelete error
 }
 
 func (f *fakeControl) CreateActor(_ context.Context, req *ateapi.CreateActorRequest) (*ateapi.Actor, error) {
@@ -117,6 +120,9 @@ func (f *fakeControl) DeleteActor(_ context.Context, req *ateapi.DeleteActorRequ
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.deletes = append(f.deletes, proto.Clone(req).(*ateapi.DeleteActorRequest))
+	if f.refuseDelete != nil {
+		return nil, f.refuseDelete
+	}
 	actor, ok := f.actors[req.GetActor().GetName()]
 	if !ok {
 		return nil, status.Errorf(codes.NotFound, "actor %q not found", req.GetActor().GetName())
@@ -149,6 +155,9 @@ type routed struct {
 // fakeRouter stands in for atenet-router and the start server behind it.
 type fakeRouter struct {
 	startCode int // the answer to POST /start
+	// startCodes, when set, holds the answers to the first POST /start requests, in order;
+	// each request after them is answered with startCode.
+	startCodes []int
 	// statuses holds the answer to GET /status of each actor, by its `ate-target-actor`
 	// header (`<atespace>/i2c-<run>`); an actor not in it answers `{"phase":"running"}`.
 	statuses map[string]string
@@ -161,11 +170,15 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	body, _ := io.ReadAll(r.Body)
 	f.mu.Lock()
 	f.requests = append(f.requests, routed{r.Method, r.URL.Path, r.Header.Get("ate-target-actor"), body})
+	code := f.startCode
+	if r.Method == http.MethodPost && r.URL.Path == "/start" && len(f.startCodes) > 0 {
+		code, f.startCodes = f.startCodes[0], f.startCodes[1:]
+	}
 	f.mu.Unlock()
 	switch {
 	case r.Method == http.MethodPost && r.URL.Path == "/start":
-		w.WriteHeader(f.startCode)
-		if f.startCode >= 400 {
+		w.WriteHeader(code)
+		if code >= 400 {
 			fmt.Fprint(w, "the start server failed")
 		}
 	case r.Method == http.MethodGet && r.URL.Path == "/readyz":
