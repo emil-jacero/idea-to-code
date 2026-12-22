@@ -211,7 +211,7 @@ The roads of an answer of `ship.py merge` and of `ship.py checks` other than `me
    - all checks passed, or the host reports none (`checks: green`, `checks: none`): the stage is done, and on
      `none` the session says that the host reported no check;
    - a check failed (`checks: red`): the session writes one finding of the check `host_check` for each failed
-     check, with no place, archives nothing, appends `stopped` with a note that holds `host_check`, and runs the
+     check, with a plain explanation and no place, archives nothing, appends `stopped` with a note that holds `host_check`, and runs the
      fix round, which is a round of its own, and the next pass of verify; the stage Final review starts again
      at item 1;
    - the host says that the pull request does not merge (`checks: conflict`): the session treats it as a

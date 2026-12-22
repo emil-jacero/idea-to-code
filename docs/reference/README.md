@@ -468,7 +468,7 @@ that names no card for a question (the question is sent and not recorded); a sta
 no `started` event; and a round whose blocks hold a path under the home folder (the words before
 the cards from `--intro-file`, a free message and a stage opener hold no such check). Exit 2 is a
 wrong call: an unknown word or option, a missing run folder or file, a file of `ask` that is no
-JSON list of objects, a name that is no stage of the phase, or a slice that is not `S<n>` (for `stage --slice` and for `slice`). Each word, option and exit code is in
+JSON list of objects, a name that is no stage of the phase, or a slice that is not `S<n>` (for `stage --slice` and for the name of `slice`). `slice` also exits 1 on each refusal of its checks: a name that is no slice of the change, a slice with an open task box or with none, a missing summary file, and a summary that breaks a limit. Each word, option and exit code is in
 [`REFERENCE.md`](../../skills/context/REFERENCE.md#511-context-send).
 
 #### The stage opener

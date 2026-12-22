@@ -47,4 +47,4 @@ No config key sets a level: the phase sets it.
 ## The two other files
 
 - Read [QUESTIONS.md](QUESTIONS.md) before you write a question to the owner: it holds the four tests, the background rule and when each form of question fits.
-- Read [MESSAGES.md](MESSAGES.md) before you write a stage opener, a report, the words before a round, an answer to the owner, or a message that says what the run waits for: it holds one form for each.
+- Read [MESSAGES.md](MESSAGES.md) before you write a stage opener, a report with its attached file, the words before a round, an answer to the owner, the hand-over of a build, the end of a fix round, or a message that says what the run waits for: it holds one form for each.

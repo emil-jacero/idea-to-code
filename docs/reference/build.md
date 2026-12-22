@@ -260,7 +260,8 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
 > [!IMPORTANT]
 > **Stops for the owner when** a writer hands back an owner decision
 > ([Who does what](README.md#who-does-what)), a task has no place in the report after one retry,
-> or a task still does not read `done` after the CLI check of step (g).
+> a task still does not read `done` after the CLI check of step (g), or the send command refuses a slice summary a
+> second time.
 
 > [!IMPORTANT]
 > **A design flaw stops the build.** A writer hands back a *design flaw* (a seam that does not
@@ -307,8 +308,9 @@ After the code commit of a slice, the session starts a fresh sub-agent in the fo
 block of the slice in `design.md` and the lines of the build record for the slice, and writes the *slice summary*, the file
 `slices/S<n>.md` in the change folder: what the slice built and why, in plain words, for a junior developer. The summary
 keeps these limits: at most 250 words of prose, at most one diagram, at most one snippet of at most 15 lines (a diagram and a
-snippet are no prose), and one line that starts with `Departures:`, which names each departure from the plan that the
-commits or the build record show, or reads `Departures: none`. The drafter checks its own file with
+snippet are no prose), and one line that starts with `Departures:`, which names each departure that the build record
+shows for the slice (a decision that a writer replaced; an assumption of a writer is no departure and may stand in the
+prose), or reads `Departures: none`. The drafter checks its own file with
 `context-send slice S<n> --run <run folder> --print`, which refuses a file that breaks a limit, and commits nothing.
 
 The session then runs `context-send slice S<n> --run <run folder>`. With Plannotator on, it sends the message of the

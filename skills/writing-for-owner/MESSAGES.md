@@ -4,7 +4,7 @@ Read this before you write a message whose words you write yourself. Each form o
 
 ## The words of a stage opener
 
-The command draws the diagram of the stages and, at Architecture design, Program design, and Slices and tests, lists what the level before settled. You write the words under it: what this stage does and what the owner will be asked.
+The command draws the diagram of the stages (the opener of a build draws the slice diagram when the design holds a Slices section) and, at Architecture design, Program design, and Slices and tests, lists what the level before settled. You write the words under it: what this stage does and what the owner will be asked.
 
 ```text
 **Opening Architecture design. Nothing to answer here.**
