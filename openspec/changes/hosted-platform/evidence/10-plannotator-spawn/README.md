@@ -1,6 +1,6 @@
 # Plannotator: how it starts agent sessions, and whether that can start a run in a sandbox
 
-Sources: upstream `backnotprop/plannotator` at `main` (read-only via `gh api`), local `plannotator --help` and `plannotator inbox --help` (read-only). Nothing cloned, run, or changed. "Guide" means `docs/agent-guides/inbox-launch.md` unless named. Line numbers are of the raw upstream file.
+Sources: upstream `backnotprop/plannotator` at `main`, which when this note was committed (16:40 UTC on 2026-12-21) was commit `488a0fc656b3116ed0e81e1f89890371575cf074`, so each `L<n>` place is a line of the file at that commit (read-only via `gh api`), local `plannotator --help` and `plannotator inbox --help` (read-only). Nothing cloned, run, or changed. "Guide" means `docs/agent-guides/inbox-launch.md` unless named. Line numbers are of the raw upstream file.
 
 ## Summary
 

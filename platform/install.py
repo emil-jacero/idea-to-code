@@ -14,7 +14,8 @@ The out folder of `render` holds the Talos machine configs, which carry the clus
 `cluster` writes `kubeconfig` and `talosconfig` beside the config; they are secrets too.
 
 Exit codes: 0 done; 1 the config or the secrets file is wrong (each fault on its own line), or the
-secrets file or the out folder is inside a git checkout; 2 a wrong call (usage printed); 3 an
+secrets file or the out folder is inside a git checkout, or `cluster` finds HCLOUD_TOKEN unset or
+a `kubeconfig` or `talosconfig` already beside the config; 2 a wrong call (usage printed); 3 an
 outside tool failed (hcloud, talosctl, helm, kubectl, git or go), named with its last lines of output.
 """
 

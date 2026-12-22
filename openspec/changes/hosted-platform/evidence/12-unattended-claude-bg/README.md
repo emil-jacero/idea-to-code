@@ -2,7 +2,7 @@
 
 Research note, 2026-12-21. Primary sources only: code.claude.com docs (fetched as `.md`), the Plannotator launch guide (`docs/agent-guides/inbox-launch.md` in backnotprop/plannotator, read through `gh api`), and `packages/server/inbox-launch-claude.ts` from the same repo. Claude Code was not installed or run. Claims marked `not settled` need a live run.
 
-Source version: no commit or release tag of Plannotator was recorded when the note was written, so each `[PL-src: ...:<line>]` and `[PL-guide: ...]` place is a line of the default branch of backnotprop/plannotator as the GitHub API served it on 2026-12-21, and may have moved since. The platform pins Plannotator 0.29.49 (see `design.md`); re-read a place at that tag before relying on its line number.
+Source version: each `[PL-src: ...:<line>]` and `[PL-guide: ...]` place is a line of `backnotprop/plannotator` at commit `488a0fc656b3116ed0e81e1f89890371575cf074`, the newest commit of its default branch when this note was committed (16:40 UTC on 2026-12-21). The platform pins Plannotator 0.29.49 (see `design.md`); re-read a place at that tag before relying on its line number.
 
 Sources are cited as `[doc: <page>#<anchor>]`, `[PL-guide: "<section>"]` for the launch guide, and `[PL-src: inbox-launch-claude.ts:<line>]` for the source. Everything in a Plannotator source comment about a binary (for example "read from the 2.1.316 binary") is Plannotator's own reading, not a Claude doc.
 

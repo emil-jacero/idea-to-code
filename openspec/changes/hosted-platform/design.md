@@ -81,7 +81,7 @@ Settled at Program design.
 | Subcommand | Does |
 | --- | --- |
 | `check --config <file>` | Validates the config; one line per fault, naming the key |
-| `render --config <file> --out <dir>` | Writes every generated file: Talos machine configs, hcloud user data, Helm values (hcloud cloud controller and storage driver, Substrate with its S3 backend), the hub manifests, the Substrate worker pool, actor template and egress policy. No network |
+| `render --config <file> --out <dir>` | Writes every generated file: Talos machine configs, hcloud user data, Helm values (hcloud cloud controller and storage driver), `substrate/storage-values.yaml` (the S3 snapshot settings, which `apply` turns into `ate-setup` flags and a sidecar patch), the hub manifests, the Substrate worker pool, actor template and egress policy. No network |
 | `cluster --config <file>` | Creates the Hetzner servers from the Talos image and bootstraps Talos; writes `kubeconfig` and `talosconfig` beside the config |
 | `apply --config <file> --secrets <file>` | Renders, then installs Substrate v1.1.0 from its own installer (a git checkout of the tag and `ate-setup` with go; Substrate has no chart) and puts the S3 snapshot settings on its sidecars, runs helm and kubectl apply, and creates the install's Kubernetes Secrets from the secrets file |
 

@@ -3,6 +3,8 @@
 Date: 2026-12-21. Research only: no upstream code was cloned or run, no Inbox was started or stopped, nothing was committed.
 Read sources: the local CLI (`plannotator --version`, `plannotator --help`, `plannotator inbox --help`, `plannotator inbox status --json`, read only), the local plugin cache under `<home>/.claude/plugins/cache/plannotator/`, the local Inbox data folder listing `<home>/.plannotator/inbox/`, and the upstream repo `backnotprop/plannotator` via read-only `gh api` and `gh search`.
 
+Source commits: the upstream places of this note (README line 256, `docs/` lines, and the like) are those of `backnotprop/plannotator` at commit `488a0fc656b3116ed0e81e1f89890371575cf074`, the newest commit of its default branch when this note was committed (16:40 UTC on 2026-12-21). The places of this repo (`i2c.yaml`, `maintainer/test_context_inbox.py`, `skills/context/context-inbox.py`, `skills/setup/CONFIG.md`) are those of `idea-to-code` at commit `f4d834b2433384526e503584fa430f09869bcf59`, the newest commit of its `main` at that time.
+
 ## Summary
 
 1. Plannotator is an Apache-2.0, TypeScript/Bun project shipped as a compiled `plannotator` CLI binary from GitHub Releases, plus a Claude Code plugin; the Inbox is its local web server and always binds `127.0.0.1`.

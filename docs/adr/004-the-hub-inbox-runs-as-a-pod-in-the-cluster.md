@@ -29,7 +29,7 @@ Chosen option: "A hub pod in the cluster", because it stays on while the owner i
 * Good, because the owner reads and answers every thread from any device on the tailnet at any time.
 * Good, because the management UI can run in the same pod and read the hub's threads on loopback.
 * Bad, because one more pod runs, and it joins the tailnet with the owner's identity.
-* Bad, because the hub's data lives in the cluster and goes with it unless it is kept on a volume.
+* Bad, because the hub keeps its data on a volume of the cluster (a PersistentVolumeClaim), and that volume goes with the cluster; this is why ADR-007 keeps snapshots outside it.
 
 ### Confirmation
 

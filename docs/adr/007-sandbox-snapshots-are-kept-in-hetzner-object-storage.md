@@ -14,6 +14,7 @@ When Substrate suspends a sandbox it saves the sandbox's memory and files as a s
 * Durability: snapshots survive a rebuilt or lost cluster.
 * Operability: no stateful service to run and back up inside the cluster.
 * Compatibility with the S3 calls that Substrate makes.
+* One provider: the owner chose Hetzner for the cluster and for the storage, so one provider and one account hold the install.
 
 ## Considered Options
 
@@ -23,7 +24,7 @@ When Substrate suspends a sandbox it saves the sandbox's memory and files as a s
 
 ## Decision Outcome
 
-Chosen option: "Hetzner Object Storage", because it is managed outside the cluster in the same provider and region, so snapshots survive a rebuilt cluster. A store inside the cluster needs no outside keys, but its snapshots live and die with its volume and the cluster, and it is one more stateful service to run. Google Cloud Storage is the other store Substrate supports, but it is in another provider, with a second account and its own credentials and cost, and it adds a cross-provider path for every snapshot.
+Chosen option: "Hetzner Object Storage", because it is managed outside the cluster in the same provider and region, so snapshots survive a rebuilt cluster. A store inside the cluster needs no outside keys, but its snapshots live and die with its volume and the cluster, and it is one more stateful service to run. Google Cloud Storage is the other store Substrate supports, but it breaks the driver of one provider: it is in another provider, with a second account and its own credentials and cost, and it adds a cross-provider path for every snapshot.
 
 ### Consequences
 

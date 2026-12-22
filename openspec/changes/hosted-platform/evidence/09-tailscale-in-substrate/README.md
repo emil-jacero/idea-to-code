@@ -1,5 +1,7 @@
 # 09: Tailscale inside a Substrate actor (gVisor, no inbound TCP/UDP)
 
+Source commits: the places of this note read from the default branch are those of `tailscale/tailscale` at commit `3b4da2449cb98b2c13f0ea47604e39775be7f83d` and of `agent-substrate/substrate` at commit `6a1ae7c539e9280124dd001422422a39f1132a7a`, the newest commit of each default branch (`main`) when this note was committed (16:40 UTC on 2026-12-21). Read a `raw.githubusercontent.com/<repo>/main/<path>` place at that commit instead of `main`.
+
 Summary:
 1. Tailscale's own docs and source say the control plane and DERP both fall back to TCP 443 with TLS, so a TCP-443-only path is plausible.
 2. Userspace networking (`--tun=userspace-networking`) needs no TUN device, and Tailscale's Kubernetes operator uses `TS_USERSPACE` with `serve`-style HTTPS, so `tailscale serve` in userspace mode is plausible but not documented as such.

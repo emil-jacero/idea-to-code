@@ -19,7 +19,7 @@
 
 Citation form: `repo:path:line` means upstream `backnotprop/plannotator`, the default branch, line numbers in the fetched copy. `local:` means a file on this machine.
 
-Source version: no commit or release tag of upstream was recorded when the note was written (2026-12-21), so each `file:line` place of this note is a line of the default branch as the GitHub API served it that day, and may have moved since. The note itself says which release the local `plannotator` binary is was `not settled`. The platform later pins Plannotator 0.29.49 (see `design.md`); re-read a place at that tag before relying on its line number. The `local:` places are lines of `skills/context/context-inbox.py` of this repo as it stood on that day; no commit of it was recorded either.
+Source version: the `file:line` places of this note are lines of `backnotprop/plannotator` at commit `488a0fc656b3116ed0e81e1f89890371575cf074`, the newest commit of its default branch when this note was committed (16:40 UTC on 2026-12-21); the platform pins Plannotator 0.29.49 (see `design.md`), so re-read a place at that tag before relying on its line number. The `local:` places are lines of `skills/context/context-inbox.py` of this repo at commit `f4d834b2433384526e503584fa430f09869bcf59`, the newest commit of its `main` at that time.
 
 ---
 

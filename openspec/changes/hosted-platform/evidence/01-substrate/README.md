@@ -2,6 +2,8 @@
 
 Research date: 2026-12-21. Sources: GitHub API (read-only `gh api`), raw repo files read through the API, and the repo's own docs. Nothing was cloned or run. Citations are `https://github.com/agent-substrate/substrate/blob/main/<path>` unless a full URL is given. Anything not found in a primary source is marked `not settled`.
 
+Source commit: the places `blob/main/<path>` of this note, with their line numbers, are those of `agent-substrate/substrate` at commit `6a1ae7c539e9280124dd001422422a39f1132a7a`, the newest commit of its default branch (`main`) when this note was committed (16:40 UTC on 2026-12-21). To read a place again, use `blob/6a1ae7c539e9280124dd001422422a39f1132a7a/<path>`.
+
 ## Summary
 
 1. Agent Substrate (`agent-substrate/substrate`, Apache-2.0, Go, v1.1.0 released 2026-12-15) is a Kubernetes-native runtime that runs stateful "actors" in gVisor or Cloud Hypervisor microVM sandboxes and suspends or resumes them by snapshot onto a pool of warm worker pods.

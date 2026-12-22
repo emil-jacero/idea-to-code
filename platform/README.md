@@ -132,10 +132,11 @@ it fetches a shallow `git` checkout of the tag v1.1.0 and runs Substrate's `ate-
 `git` and `go` must be on your machine, and the cluster needs Kubernetes 1.36 or later. Only the
 gVisor class is installed.
 
-`apply` also puts the S3 snapshot settings (the bucket, the endpoint, the region, path-style
+`apply` also puts the S3 snapshot settings (the backend, the endpoint, the region, path-style
 addressing, and the key pair as a reference to the Secret `i2c-s3` in `ate-system`) on the
-`objectstore-plugin` sidecars of Substrate's `atelet` and `ate-api-server`. Nothing is done by
-hand. `install.py render` writes the same settings in `substrate/storage-values.yaml` of the out
+`objectstore-plugin` sidecars of Substrate's `atelet` and `ate-api-server`. The bucket does not go
+on the sidecars: it reaches Substrate as the `--snapshot-location` of `ate-setup`. Nothing is done
+by hand. `install.py render` writes the same settings in `substrate/storage-values.yaml` of the out
 folder, so you can read them first.
 
 ## 6. Apply the workloads
