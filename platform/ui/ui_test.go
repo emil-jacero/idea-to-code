@@ -161,6 +161,9 @@ type fakeRouter struct {
 	// statuses holds the answer to GET /status of each actor, by its `ate-target-actor`
 	// header (`<atespace>/i2c-<run>`); an actor not in it answers `{"phase":"running"}`.
 	statuses map[string]string
+	// silent holds the actors, by their `ate-target-actor` header, whose start server does not
+	// answer GET /status: the fake closes the connection with no answer.
+	silent map[string]bool
 
 	mu       sync.Mutex
 	requests []routed
@@ -186,7 +189,14 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodGet && r.URL.Path == "/status":
 		f.mu.Lock()
 		answer, ok := f.statuses[r.Header.Get("ate-target-actor")]
+		silent := f.silent[r.Header.Get("ate-target-actor")]
 		f.mu.Unlock()
+		if silent {
+			if conn, _, err := http.NewResponseController(w).Hijack(); err == nil {
+				_ = conn.Close()
+			}
+			return
+		}
 		if !ok {
 			answer = `{"phase":"running"}`
 		}

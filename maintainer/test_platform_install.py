@@ -6,6 +6,7 @@ the manifests that `install.py render` writes for the example config. `render` n
 and no outside tool, so no stand-in is on PATH here.
 """
 
+import json
 import subprocess
 import sys
 import tempfile
@@ -206,6 +207,111 @@ class TestRenderedHubImage(unittest.TestCase):
         images = sorted({c.get("image") for obj in hubs for spec in pod_specs(obj)
                          for c in spec.get("containers") or []})
         self.assertEqual(images, [HUB_IMAGE])
+
+
+# The hosts a sandbox may reach, by the four groups of the requirement A sandbox reaches only
+# the hosts a run needs. A domain allows the domain and its subdomains; the Anthropic API is
+# one host. Let's Encrypt answers ACME at letsencrypt.org and its certificate status at
+# lencr.org; Tailscale runs at tailscale.com and its log host at tailscale.io; GitHub serves
+# its clones and raw files at github.com and githubusercontent.com.
+EGRESS_GROUPS = {
+    "Tailscale": {"domains": ("tailscale.com", "tailscale.io"), "hosts": ()},
+    "Let's Encrypt": {"domains": ("letsencrypt.org", "lencr.org"), "hosts": ()},
+    "Anthropic API": {"domains": (), "hosts": ("api.anthropic.com",)},
+    "GitHub": {"domains": ("github.com", "githubusercontent.com"), "hosts": ()},
+}
+
+
+def egress_group(hostname):
+    """The group of EGRESS_GROUPS that allows hostname, or None. A leading `*.` is a wildcard
+    over the subdomains of what follows it."""
+    host = hostname.lower().rstrip(".")
+    if host.startswith("*."):
+        host = host[2:]
+    for group, allowed in EGRESS_GROUPS.items():
+        if host in allowed["hosts"]:
+            return group
+        if any(host == d or host.endswith("." + d) for d in allowed["domains"]):
+            return group
+    return None
+
+
+class TestRenderedEgressPolicy(unittest.TestCase):
+    """The egress policy of the sandboxes that `install.py render` writes for the example
+    config: the file `egress-policy.json` and the copy in the ConfigMap that the UI mounts and
+    gives each new sandbox."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = tempfile.TemporaryDirectory()
+        cls.out = Path(cls._tmp.name) / "out"
+        cls.done = run_install("render", "--config", str(EXAMPLE), "--out", str(cls.out))
+        cls.policies = []
+        if cls.out.is_dir():
+            for path in sorted(cls.out.rglob("egress-policy.json")):
+                cls.policies.append((str(path.relative_to(cls.out)),
+                                     json.loads(path.read_text(encoding="utf-8"))))
+            for path, obj in manifests(cls.out):
+                if obj["kind"] == "ConfigMap" and "egress-policy.json" in (obj.get("data") or {}):
+                    cls.policies.append(("%s: ConfigMap %s" % (path, obj["metadata"]["name"]),
+                                         json.loads(obj["data"]["egress-policy.json"])))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._tmp.cleanup()
+
+    def setUp(self):
+        self.assertEqual(self.done.returncode, 0, self.done.stdout + self.done.stderr)
+        self.assertTrue(self.policies, "render wrote no egress policy")
+
+    @staticmethod
+    def rules(policy):
+        """Each rule of a policy as (its kind, its hostnames, its port numbers)."""
+        found = []
+        for rule in policy.get("rules") or []:
+            for kind, body in rule.items():
+                body = body if isinstance(body, dict) else {}
+                found.append((kind, list(body.get("hostnames") or []),
+                              list((body.get("ports") or {}).get("numbers") or [])))
+        return found
+
+    def test_the_policy_allows_only_port_443(self):
+        """Scenario: The policy names only the allowed hosts
+        Fails when: a rule of the sandboxes' egress policy allows another port than 443 (such
+        as 80 or 22), or names no port and so allows every port.
+        """
+        wrong = ["%s: %s %s ports %s" % (where, kind, hosts[:3], ports)
+                 for where, policy in self.policies
+                 for kind, hosts, ports in self.rules(policy) if ports != [443]]
+        self.assertEqual(wrong, [])
+
+    def test_the_policy_names_no_host_outside_the_four_groups(self):
+        """Scenario: The policy names only the allowed hosts
+        Fails when: the egress policy allows a host of none of Tailscale, Let's Encrypt, the
+        Anthropic API and GitHub (a package registry such as pypi.org or registry.npmjs.org,
+        another host of anthropic.com, or `*`), or holds a rule that names no host and so
+        allows every host.
+        """
+        wrong = []
+        for where, policy in self.policies:
+            for kind, hosts, _ in self.rules(policy):
+                if not hosts:
+                    wrong.append("%s: a %s rule names no host" % (where, kind))
+                wrong += ["%s: %s" % (where, h) for h in hosts if egress_group(h) is None]
+        self.assertEqual(wrong, [])
+
+    def test_the_policy_allows_each_of_the_four_groups(self):
+        """Scenario: The policy names only the allowed hosts
+        Fails when: the egress policy leaves out the hosts of Tailscale, Let's Encrypt, the
+        Anthropic API or GitHub, so a run cannot join the tailnet, get its certificate, reach
+        Claude or clone its repo.
+        """
+        for where, policy in self.policies:
+            with self.subTest(where):
+                groups = {egress_group(h) for _, hosts, ports in self.rules(policy)
+                          if 443 in ports for h in hosts}
+                self.assertEqual([g for g in EGRESS_GROUPS if g not in groups], [])
+
 
 if __name__ == "__main__":
     unittest.main()

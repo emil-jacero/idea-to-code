@@ -179,7 +179,7 @@ The start server SHALL fail a step that passes its time limit (3 minutes for joi
 - **THEN** the start server reports `failed` with the step `clone`
 
 ### Requirement: Cluster waits for new Talos nodes
-`install.py cluster` SHALL run `talosctl bootstrap` and `talosctl kubeconfig` again, up to 60 times 10 seconds apart, while talosctl fails on a refused, timed-out or unreachable connection, and SHALL stop at once with exit 3 on any other failure of talosctl.
+`install.py cluster` SHALL run `talosctl bootstrap` and `talosctl kubeconfig` again, up to 60 times 10 seconds apart, while talosctl fails on a connection that is refused, timed out, unreachable, reset or closed early, or on a service that is not yet available, and SHALL stop at once with exit 3 on any other failure of talosctl.
 
 #### Scenario: A node that is still booting is waited for
 - **WHEN** `talosctl bootstrap` first fails with a refused connection and then succeeds
@@ -188,6 +188,27 @@ The start server SHALL fail a step that passes its time limit (3 minutes for joi
 #### Scenario: Another talosctl failure stops at once
 - **WHEN** `talosctl bootstrap` fails with an error that is no connection error
 - **THEN** `cluster` exits 3 naming talosctl, with no second try
+
+### Requirement: A sandbox reaches only the hosts a run needs
+The UI SHALL give each new sandbox an egress policy that allows HTTPS only to Tailscale, Let's Encrypt, the Anthropic API and GitHub, and denies every other host, so a run clones only from GitHub and installs no package from a registry.
+
+#### Scenario: The policy names only the allowed hosts
+- **WHEN** `install.py render` writes the egress policy of the sandboxes
+- **THEN** it allows port 443 to the Tailscale, Let's Encrypt, Anthropic API and GitHub hosts and to no other host
+
+### Requirement: The cluster's keys are readable by the owner only
+`install.py render` SHALL write the Talos folder with mode 0700 and each Talos file with mode 0600, and `install.py cluster` SHALL write `kubeconfig` and `talosconfig` with mode 0600.
+
+#### Scenario: Render keeps the Talos files private
+- **WHEN** `install.py render` writes the Talos files
+- **THEN** the Talos folder has mode 0700 and each file in it mode 0600
+
+### Requirement: The page shows a start in progress
+The UI SHALL list a running sandbox whose start server reports `starting` as `running (starting)`, and one whose start server does not answer as `running (no status)`.
+
+#### Scenario: A start in progress is shown
+- **WHEN** the start server of a running sandbox reports `starting`
+- **THEN** the UI lists the sandbox as `running (starting)`
 
 ### Requirement: Model and effort of a run
 The start form SHALL take a model and an effort for the run, and the start server SHALL start the session with them. Both are optional: a run without them starts its session with Claude Code's defaults.

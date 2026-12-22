@@ -52,6 +52,10 @@ The context tool printed this file from the log. Do not edit it: the next print 
 | Fix the README sentence that says an install needs only this repo and one config file? | Fix it | owner |
 | Fix the design line that says every listener of a sandbox binds loopback? | Fix it | owner |
 | The sandbox image writes a two-line shell wrapper for `hostname`; the repo's rule says scripts are Python. What should happen? | Make it a Python shim | owner |
+| Each sandbox can reach only Tailscale, Let's Encrypt, the Anthropic API and GitHub. Keep that allow-list as it is? | Keep, write it down | owner |
+| Keep the other two behaviours (owner-only file modes on the Talos files, kubeconfig and talosconfig; and the status words `running (starting)` and `running (no status)` on the page), and write them into the spec? | Keep both | owner |
+| Five findings are rule readings that earlier passes judged the other way. Keep them, or fix them? | Keep them | owner |
+| After this fix round, run the next verify pass on the fix commits only? | Scoped to the fix commits | owner |
 
 ### How do several people use the platform?
 
@@ -222,6 +226,55 @@ The context tool printed this file from the log. Do not edit it: the next print 
 - Exempt in-image wrappers: The rule gets a second exemption
 - Keep it as is: The finding stays open as kept and goes to the debt log
 
+---
+
+### Each sandbox can reach only Tailscale, Let's Encrypt, the Anthropic API and GitHub. Keep that allow-list as it is?
+
+> Keep, write it down
+
+**Why:** 
+
+**Not chosen:**
+
+- Add a host list to the config: A new config key, tests and docs: one more fix round and pass
+- Allow all egress: Drops the sandboxing of the network
+
+---
+
+### Keep the other two behaviours (owner-only file modes on the Talos files, kubeconfig and talosconfig; and the status words `running (starting)` and `running (no status)` on the page), and write them into the spec?
+
+> Keep both
+
+**Why:** 
+
+**Not chosen:**
+
+- Remove both: The cluster keys become readable by other users of your machine, and the page hides a start in progress
+
+---
+
+### Five findings are rule readings that earlier passes judged the other way. Keep them, or fix them?
+
+> Keep them
+
+**Why:** 
+
+**Not chosen:**
+
+- Fix them: One more round and pass, which may find more of the same kind
+
+---
+
+### After this fix round, run the next verify pass on the fix commits only?
+
+> Scoped to the fix commits
+
+**Why:** 
+
+**Not chosen:**
+
+- Full, as the tool picks: Likely finds more old behaviour, and another round
+
 ### Critical behaviours
 
 | Behaviour | Criterion | Why | Marked by |
@@ -268,6 +321,7 @@ The context tool printed this file from the log. Do not edit it: the next print 
 | Should the platform be a Kubernetes controller with a Run resource? | No controller yet | owner |
 | Should `install.py apply` install Substrate itself, as your earlier answer (an apply script for the workloads) asks? | apply installs Substrate | owner |
 | May `install.py apply` need Go and git on your machine, to run Substrate's own installer? | Yes: Go and git | owner |
+| ADR-007 says a rebuilt cluster can resume its runs. It cannot: Substrate keeps its run records in its own database inside the cluster. Fix the ADR? | Fix both sentences | owner |
 
 ### Where does the hub Inbox that you open run?
 
@@ -672,6 +726,18 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 - No: kubectl only: Fragile: every Substrate release can change those steps, and we would own a copy of its installer
 - Keep Substrate manual after all: Goes back on your answer of today; the spec, the ADR and the design must name Substrate as a manual prerequisite
+
+---
+
+### ADR-007 says a rebuilt cluster can resume its runs. It cannot: Substrate keeps its run records in its own database inside the cluster. Fix the ADR?
+
+> Fix both sentences
+
+**Why:** 
+
+**Not chosen:**
+
+- Add an outside database now: New design work, a database to run and pay for; well beyond this change
 
 ## Program design
 

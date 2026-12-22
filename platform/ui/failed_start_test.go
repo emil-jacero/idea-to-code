@@ -1,9 +1,11 @@
 // Tests of a failed start in the management UI (slice S8 of the change hosted-platform): a taken
 // name is refused before anything is made, a refusal of Substrate leaves nothing behind, and a
 // sandbox whose start server reports `failed` is listed with its step, its error and a delete
-// button. They use the fakes of ui_test.go: Substrate's Control API (which can refuse
-// CreateActor), the fake atenet-router (which answers GET /status for each actor) and the fake
-// `plannotator` command, which writes each call to a file.
+// button. A sandbox whose start server reports `starting` is listed as `running (starting)`,
+// and one whose start server does not answer as `running (no status)`. They use the fakes of
+// ui_test.go: Substrate's Control API (which can refuse CreateActor), the fake atenet-router
+// (which answers GET /status for each actor, or closes the connection with no answer) and the
+// fake `plannotator` command, which writes each call to a file.
 //
 // Plannotator 0.29.49 has no command that withdraws a link offer: `inbox link --offer` makes a
 // one-time code that stays open until it is redeemed or for 10 minutes (`inbox link --help`).
@@ -337,5 +339,53 @@ func TestNoRequestReachesASandboxThatIsNotRunning(t *testing.T) {
 					len(reqs), state)
 			}
 		})
+	}
+}
+
+// startInProgress is an install with three running sandboxes: `demo`, whose start server
+// reports `starting`, `mute`, whose start server does not answer, and `other`, whose start
+// server reports `running`.
+func startInProgress(t *testing.T) *fixture {
+	t.Helper()
+	f := newFixture(t, http.StatusAccepted)
+	for _, name := range []string{"demo", "mute", "other"} {
+		f.addActor(name, ateapi.ActorState_ACTOR_STATE_RUNNING)
+	}
+	f.router.mu.Lock()
+	f.router.statuses = map[string]string{atespace + "/i2c-demo": `{"phase":"starting"}`}
+	f.router.silent = map[string]bool{atespace + "/i2c-mute": true}
+	f.router.mu.Unlock()
+	return f
+}
+
+func TestAStartInProgressIsListedAsRunningStarting(t *testing.T) {
+	// Scenario: A start in progress is shown
+	// Fails when: the row of a running sandbox whose start server reports `starting` does
+	// not show `running (starting)`, such as a bare `running` that hides the start under way.
+	f := startInProgress(t)
+	if row := textOf(rowOf(t, f.page(t), "demo")); !strings.Contains(row, "running (starting)") {
+		t.Fatalf("the row of demo, whose start server reports starting = %q, want running (starting)", row)
+	}
+}
+
+func TestASandboxWhoseStartServerDoesNotAnswerIsListedAsNoStatus(t *testing.T) {
+	// Scenario: A start in progress is shown (the requirement also names `running (no status)`)
+	// Fails when: the row of a running sandbox whose start server closes the connection with
+	// no answer to GET /status does not show `running (no status)`, or the page fails.
+	f := startInProgress(t)
+	if row := textOf(rowOf(t, f.page(t), "mute")); !strings.Contains(row, "running (no status)") {
+		t.Fatalf("the row of mute, whose start server does not answer = %q, want running (no status)", row)
+	}
+}
+
+func TestARunningStartShowsNeitherStartingNorNoStatus(t *testing.T) {
+	// Scenario: A start in progress is shown (the other side: only the sandbox whose start is
+	// under way or whose start server is silent)
+	// Fails when: the row of the sandbox `other`, whose start server reports `running`, shows
+	// `(starting)` or `(no status)` beside its state.
+	f := startInProgress(t)
+	row := textOf(rowOf(t, f.page(t), "other"))
+	if strings.Contains(row, "(starting)") || strings.Contains(row, "(no status)") {
+		t.Fatalf("the row of other, whose start server reports running = %q, want no (starting) and no (no status)", row)
 	}
 }

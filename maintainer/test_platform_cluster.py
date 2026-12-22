@@ -33,6 +33,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -613,6 +614,51 @@ class TestMachineConfigs(unittest.TestCase):
         self.assertEqual(old, [])
 
 
+class TestRenderKeepsTheTalosFilesPrivate(unittest.TestCase):
+    """The modes of the Talos folder and files that `install.py render` writes for the example
+    config (the requirement The cluster's keys are readable by the owner only). Render runs
+    with the umask 022, so a file that render does not make private comes out readable by
+    every user."""
+
+    @classmethod
+    def setUpClass(cls):
+        old = os.umask(0o022)
+        try:
+            cls.done, cls.out, cls._tmp = render(example_config())
+        finally:
+            os.umask(old)
+        cls.talos = cls.out / "talos"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._tmp.cleanup()
+
+    def setUp(self):
+        self.assertEqual(self.done.returncode, 0, self.done.stdout + self.done.stderr)
+        self.assertTrue(self.talos.is_dir(), "render wrote no Talos folder")
+
+    def test_the_talos_folder_has_mode_0700(self):
+        """Scenario: Render keeps the Talos files private
+        Fails when: the Talos folder that render writes has another mode than 0700, so another
+        user of the machine can list or enter it.
+        """
+        self.assertEqual(oct(stat.S_IMODE(self.talos.stat().st_mode)), oct(0o700))
+
+    def test_each_talos_file_has_mode_0600(self):
+        """Scenario: Render keeps the Talos files private
+        Fails when: a file in the Talos folder (a machine config or the talosconfig, which
+        hold the cluster's keys) has another mode than 0600, or the folder holds no
+        controlplane.yaml, worker.yaml or talosconfig.
+        """
+        names = sorted(p.name for p in self.talos.iterdir())
+        self.assertEqual([n for n in ("controlplane.yaml", "talosconfig", "worker.yaml")
+                          if n not in names], [], names)
+        wrong = ["%s: %s" % (p.name, oct(stat.S_IMODE(p.stat().st_mode)))
+                 for p in sorted(self.talos.iterdir())
+                 if stat.S_IMODE(p.stat().st_mode) != 0o600]
+        self.assertEqual(wrong, [])
+
+
 class SubstrateValuesCase(unittest.TestCase):
     """The Substrate values that `install.py render` writes for one config."""
 
@@ -887,6 +933,38 @@ class TestClusterCallsTheToolsInOrder(unittest.TestCase):
         self.assertEqual(missing, [], self.output())
 
 
+class TestClusterKeepsItsKeysPrivate(unittest.TestCase):
+    """The modes of `kubeconfig` and `talosconfig` that `install.py cluster` writes beside the
+    config, with stand-ins that all succeed. Cluster runs with the umask 022, so a file that
+    cluster does not make private comes out readable by every user."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.box = StandIns(cluster_config())
+        old = os.umask(0o022)
+        try:
+            cls.done = cls.box.run("cluster", "--config", str(cls.box.config))
+        finally:
+            os.umask(old)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.box.close()
+
+    def test_cluster_writes_kubeconfig_and_talosconfig_with_mode_0600(self):
+        """Scenario: Render keeps the Talos files private (the requirement also names the
+        `kubeconfig` and `talosconfig` that `install.py cluster` writes)
+        Fails when: the `kubeconfig` or the `talosconfig` that cluster writes beside the
+        config has another mode than 0600, or cluster writes either of them not at all.
+        """
+        self.assertEqual(self.done.returncode, 0, self.done.stdout + self.done.stderr)
+        modes = {}
+        for name in ("kubeconfig", "talosconfig"):
+            path = self.box.install / name
+            modes[name] = oct(stat.S_IMODE(path.stat().st_mode)) if path.is_file() else None
+        self.assertEqual(modes, {"kubeconfig": oct(0o600), "talosconfig": oct(0o600)})
+
+
 class TestAnOutsideToolFails(unittest.TestCase):
     """An outside tool that fails ends `install.py` with exit 3, its name and its last lines."""
 
@@ -948,17 +1026,25 @@ class TestAnOutsideToolFails(unittest.TestCase):
 
 
 # What talosctl prints while the Talos API of a new node does not answer yet, one line for each
-# kind of connection error that the requirement Cluster waits for new Talos nodes names.
+# kind of error that the requirement Cluster waits for new Talos nodes names. Each line carries
+# its own kind only: no line holds gRPC's `code = Unavailable` but the line of a service that
+# is not yet available, so each line tests its own path of the retry and no line passes on the
+# words of another (F150).
 NODE_BOOTING = {
-    "refused": 'error executing bootstrap: rpc error: code = Unavailable desc = connection '
-               'error: desc = "transport: Error while dialing: dial tcp 203.0.113.10:50000: '
-               'connect: connection refused"',
-    "timed out": 'error executing bootstrap: rpc error: code = Unavailable desc = connection '
-                 'error: desc = "transport: Error while dialing: dial tcp 203.0.113.10:50000: '
-                 'i/o timeout"',
-    "unreachable": 'error executing bootstrap: rpc error: code = Unavailable desc = connection '
-                   'error: desc = "transport: Error while dialing: dial tcp 203.0.113.10:50000: '
-                   'connect: network is unreachable"',
+    "refused": 'error executing bootstrap: dial tcp 203.0.113.10:50000: connect: '
+               'connection refused',
+    "timed out": 'error executing bootstrap: dial tcp 203.0.113.10:50000: i/o timeout',
+    "timed out (deadline)": 'error executing bootstrap: rpc error: code = DeadlineExceeded '
+                            'desc = context deadline exceeded',
+    "unreachable": 'error executing bootstrap: dial tcp 203.0.113.10:50000: connect: '
+                   'network is unreachable',
+    "unreachable (no route)": 'error executing bootstrap: dial tcp 203.0.113.10:50000: '
+                              'connect: no route to host',
+    "reset": 'error executing bootstrap: read tcp 198.51.100.7:41822->203.0.113.10:50000: '
+             'read: connection reset by peer',
+    "closed early": 'error executing bootstrap: error reading server preface: EOF',
+    "service not yet available": 'error executing bootstrap: rpc error: code = Unavailable '
+                                 'desc = the service is currently unavailable',
 }
 
 
@@ -1004,9 +1090,11 @@ class TestClusterWaitsForNewTalosNodes(unittest.TestCase):
 
     def test_a_bootstrap_that_fails_once_on_a_connection_error_goes_on_to_exit_0(self):
         """Scenario: A node that is still booting is waited for
-        Fails when: `install.py cluster` whose first `talosctl bootstrap` fails on a refused,
-        timed-out or unreachable connection and whose second succeeds does not exit 0 (it
-        gives up on a node that is still booting).
+        Fails when: `install.py cluster` whose first `talosctl bootstrap` fails on one kind of
+        error that the requirement names (a connection refused, timed out, unreachable, reset
+        or closed early, or a service not yet available), with no word of another kind in its
+        line, and whose second succeeds does not exit 0 (it gives up on a node that is still
+        booting).
         """
         for kind, line in NODE_BOOTING.items():
             with self.subTest(kind):
