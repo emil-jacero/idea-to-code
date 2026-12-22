@@ -222,6 +222,72 @@ passes:
     six stages, findings.py add); two docs that the change made incomplete (BRIEFS.md
     opening without the Drafter, verify.md Stage 5 without the end message of a round)
     and one lead (the Slices rule of the example config)'
+- number: 5
+  kind: full
+  base: main
+  rules: openspec/verify.md
+  from: f4d834b2433384526e503584fa430f09869bcf59
+  to: 5fc5cd53008097ede2ae7f2c93d5b1c877ca963e
+  at: '2026-12-22T09:09:28Z'
+  ran:
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  - verify_rules
+  - openspec
+  - smell
+  - unasked
+  - decisions
+  - code_review
+  - docs
+  notes:
+  - 'lock block at verify with main as B: no OFFENCE, no UNCOMMITTED, no ANSWERED,
+    no IGNORED RECORD lines'
+  - findings.py docs --base main exit 0, no retired name line
+  - findings.py docs --base main exit 0, no link to removed line
+  - all 133 tests added by the diff carry a Scenario line in the docstring or before
+    the first statement
+  - all tests added by the diff carry a Fails when line; no two share one
+  - no dependency file in the diff of the change
+  - no committed past record in build-report.md at HEAD
+  - 'openspec/verify.md holds only template comments: no rule of the repo and no active
+    check (the user-story check is commented out); nothing to apply'
+  - 'OpenSpec comparison: 45/45 tasks done; 31 ADDED/MODIFIED requirements of 10 delta
+    specs mapped to code or skill text, the fix-round-4 changes included (finding-records
+    now says ''for someone who has not seen the code'', BRIEFS.md names the Drafter
+    and its size, verify.md Stage 5 shows the end message of a round); no code changed
+    since pass 4; every code-proven scenario has a test; design and interface sheet
+    followed but for the answered F26 divergence (F83); 0 critical, 0 warning; tasks
+    1.1, 2.1, 3.1 name test_context_send.py while the tests stand in test_context_send_slice.py,
+    and task 5.4 names test_docs_checks.py, which writes no finding, both named in
+    the build report'
+  - 'smell: four new leads; no CWE Top 25 weakness in the touched code (subprocess
+    calls take lists, the slice name and the git path are checked)'
+  - 'Unasked: every behaviour of the diff maps to a requirement, scenario, task or
+    Done when line; the owner-answered items F1, F2, F26 and F49 now stand in the
+    delta specs.'
+  - 'Held the full diff from f4d834b2 to the decisions of change 3 and the owner answers
+    of the run that bind it, with the entries under Changed in the build read as the
+    decision now: context-send slice and context_slices (word, checks, limits, key,
+    diagram, progress line), the opener of a build, findings.py add --plain and explain,
+    the drafter brief and its size, the summary file on the next commit, the quiet
+    build, the hand-over, the messages of a pass and of a fix round, Ship and the
+    result gate, the line of the write stage and the glossary terms follow them; fix
+    round 4 (2f248997) breaks no decision; no new finding. F78 (Done when line of
+    (g)) stands unchanged as a lead with its debt entry D429 and is not recorded again.'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - 'docs: read every doc the diff touched and searched the repo for each Changed
+    term of the Docs section (closed slice, progress line, context-send say, stage
+    opener, Intake, six stages, final report, hand-over, word for word, findings.py
+    report, Fix round, Report to the owner, findings.py add, --why, report of the
+    last pass); one finding (design exit codes leave out a slice with no task box)
+    and one lead (code-review skill names findings.py report as the verify report)'
 findings:
 - id: F1
   pass: 1
@@ -1620,3 +1686,169 @@ findings:
   route: null
   outcome: null
   debt: D430
+- id: F83
+  pass: 5
+  check: openspec
+  kind: answered
+  cites: null
+  why: The interface sheet of design.md marks a slice as done when its section of
+    tasks.md has every box ticked, while context_slices.finished and context-send
+    slice also need at least one box, as the delta spec context-send says; the owner
+    answered this in F26 of pass 2 with 'Yes, keep it as built' (a slice with no task
+    box is not finished).
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F84
+  pass: 5
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Comments and Duplicated Code: the docstring of explained_record says
+    it returns "the sentence on its route or outcome, and the line of the record",
+    but the function never adds `line_of(record)`; each of its three callers in explain
+    appends it itself (`out += [line_of(record), ""]` at 637 and 661, and `"%s From
+    pass %d, to %s." % (line_of(record), ...)` at 652), so the comment misleads and
+    the last part of one record is built in three places.'
+  where: skills/slice-build/findings.py:612-614
+  introduced_by: 353a5355
+  type: code
+  route: null
+  outcome: null
+  debt: D431
+- id: F85
+  pass: 5
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Repeated Switches and Shotgun Surgery: _parser now branches on the
+    word three times (`if word == "stage"`, `if word == "slice": ... return parser`
+    with an early return in the middle, `if word == "say"`), and each word is named
+    again in WORDS and in the dispatch dict of run_command (`{"say": say, "stage":
+    stage, "ask": ask, "slice": slice_word}` at 1044), so a new word needs edits in
+    three places that can drift apart.'
+  where: skills/context/context-send.py:206-221
+  introduced_by: e900b2a7
+  type: code
+  route: null
+  outcome: null
+  debt: D432
+- id: F86
+  pass: 5
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Magic Number and Duplicate Assert: assertUnreadable checks `self.assertNotIn(SECRET,
+    text)` and then `self.assertNotIn("7f3a9c", text)`, a bare fragment copied out
+    of the constant SECRET (line 2450) with no name or message, so a change of SECRET
+    leaves the second assertion checking a string that no file holds and passing for
+    nothing.'
+  where: maintainer/test_finding_records.py:2620
+  introduced_by: 17d72d40
+  type: test
+  route: null
+  outcome: null
+  debt: D433
+- id: F87
+  pass: 5
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: test_the_diagram_stands_after_the_first_line_and_before_the_summary
+    (677) and test_the_text_of_file_follows_the_slice_diagram (758) each spell the
+    pattern `re.search(r"(?ms)^```mermaid[ \t]*\n.*?^```[ \t]*$", body)` to find the
+    diagram, beside the helpers mermaid_blocks of the same file and base.mermaid_of
+    (test_context_send.py:1548), so the reading of a Mermaid block lives in three
+    forms.'
+  where: maintainer/test_context_send_slice.py:677
+  introduced_by: 787b05d3
+  type: test
+  route: null
+  outcome: null
+  debt: D434
+- id: F88
+  pass: 5
+  check: unasked
+  kind: lead
+  cites: null
+  why: context_slices.diagram rewrites each double quote of a slice title to a single
+    quote and each square bracket to a round one in the box label, an unasked and
+    untested change of the name that the requirement The command draws the slices
+    of a change says each box shows.
+  where: skills/context/context_slices.py:99
+  introduced_by: null
+  type: code
+  route: null
+  outcome: null
+  debt: D435
+- id: F89
+  pass: 5
+  check: decisions
+  kind: answered
+  cites: null
+  why: context-send slice refuses, and the slice diagram never marks as done, a slice
+    whose section of tasks.md holds no task box, while the agent decisions call a
+    slice finished when every box of its section is ticked and refuse only a slice
+    with an open task; the owner answered F26 of pass 2 with 'Yes, keep it as built',
+    as F60 and F76 recorded.
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F90
+  pass: 5
+  check: decisions
+  kind: answered
+  cites: null
+  why: 'The shared reader brief asks for --plain on every lead and outside item, and
+    findings.py refuses an empty or why-equal plain explanation on a record of any
+    kind, beyond the agent decision that other kinds may hold one and need none; the
+    owner answered F1 and F2 of pass 1 with ''Yes, keep it as built'' (decision: Do
+    leads and items outside the change get a plain explanation too?), as F61 and F77
+    recorded.'
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F91
+  pass: 5
+  check: docs
+  kind: finding
+  cites: skills/context/context-send.py:815 refuses a slice with no task box (if not
+    count or ticked != count, exit 1), which docs/reference/README.md:471 and skills/context/REFERENCE.md:1316
+    name as "a slice with an open task box or with none"; the docs of the change are
+    corrected where the change made them false or incomplete (skills/slice-build/AFTER-LAST-SLICE.md:9)
+  why: The exit codes of context-send in the context design list the refusals of the
+    word slice as a name that is no slice of the change, a slice with an open task
+    box, a missing summary file or a summary that breaks a limit, and leave out a
+    slice whose section of tasks.md holds no task box, which slice also refuses with
+    exit 1.
+  where: docs/design/context-system.md:1200
+  introduced_by: 08920977
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F92
+  pass: 5
+  check: docs
+  kind: lead
+  cites: null
+  why: The code-review skill, a doc the diff did not touch, still says that in verify
+    the report is the one that findings.py report prints, while the owner is now shown
+    the explained file that findings.py explain prints; the sentence stays true of
+    the tool report but could name the explained file as the place where the findings
+    of the code review reach the owner.
+  where: skills/code-review/SKILL.md:94
+  introduced_by: null
+  type: docs
+  route: null
+  outcome: null
+  debt: D436

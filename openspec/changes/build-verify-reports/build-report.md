@@ -308,3 +308,13 @@ Pass 4 recorded 3 findings, 3 answered records and 7 leads. After the third roun
 The whole suite: 65 passed after commit `2f248997`; the check command: 11 checks, 0 failed.
 
 Assumptions of the docs writer: the Drafter is named a sub-agent, not a writer, in the opening of the briefs file, because its brief holds no rules for writers. Question answered: what does the opening call the Drafter?
+
+### Round 5, after verify pass 5, on the owner's answer
+
+Pass 5 recorded 1 finding, 3 answered records and 6 leads. The owner answered "Fix it" for the finding:
+
+- F91 (route docs): the list of exit codes of `context-send` in the context design left out a slice with no task box among the refusals of `slice`. Commit `a143dc24`. Outcome: fixed.
+- F83, F89 and F90: the answers of the owner on F26 and on F1 and F2, recorded as answered.
+- Leads F84 to F88 and F92: in the debt log as D431 to D436.
+
+The whole suite: 65 passed after commit `a143dc24`; the check command: 11 checks, 0 failed.
