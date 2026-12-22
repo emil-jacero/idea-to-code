@@ -116,6 +116,15 @@ def token_of(step_id: str) -> re.Pattern:
     return re.compile(r"^\$\{\{\s*steps\.%s\.outputs\.token\s*\}\}$" % re.escape(step_id))
 
 
+def secrets_of(node) -> set:
+    """The names of the secrets that a node of a read workflow names."""
+    found = set()
+    for item in (str(item) for item in walk(node)):
+        found.update(re.findall(r"\bsecrets\.([A-Za-z_][A-Za-z0-9_]*)", item))
+        found.update(re.findall(r"\bsecrets\[\s*['\"]([^'\"]+)['\"]\s*\]", item))
+    return found
+
+
 # --- The release-please files -----------------------------------------------------------------
 
 def root_package(test: unittest.TestCase) -> dict:
@@ -222,18 +231,35 @@ class TheReleaseCredential(unittest.TestCase):
     default GITHUB_TOKEN, never a personal access token."""
 
     def test_names_no_default_token_and_no_other_secret(self):
+        """The requirement covers release-please and the move of `stable`: the jobs `release`
+        and `stable` and the top of the file name no default token and no secret but the App
+        key. The image push of the change hosted-platform (slice S7) logs in to GitHub's
+        container registry, which takes the default token of its own job: any other job may
+        name `GITHUB_TOKEN` and no other secret.
+
+        Fails when: the job `release` or `stable`, or the top of release.yml, names the default
+        GITHUB_TOKEN or a secret other than RELEASE_APP_PRIVATE_KEY; or another job names a
+        secret other than GITHUB_TOKEN.
+        """
         workflow = ReleaseWorkflow(self)
-        scalars = [str(item) for item in walk(workflow.data)]
-        default = [item for item in scalars
-                   if re.search(r"\bgithub\.token\b|\bsecrets\.GITHUB_TOKEN\b|\bGITHUB_TOKEN\b",
-                                item)]
-        self.assertEqual(default, [], "%s names the default GITHUB_TOKEN" % RELEASE_REL)
-        secrets = set()
-        for item in scalars:
-            secrets.update(re.findall(r"\bsecrets\.([A-Za-z_][A-Za-z0-9_]*)", item))
-            secrets.update(re.findall(r"\bsecrets\[\s*['\"]([^'\"]+)['\"]\s*\]", item))
-        self.assertEqual(secrets, {"RELEASE_APP_PRIVATE_KEY"},
-                         "%s names a secret other than the App key" % RELEASE_REL)
+        default = re.compile(r"\bgithub\.token\b|\bsecrets\.GITHUB_TOKEN\b|\bGITHUB_TOKEN\b")
+        top = {key: value for key, value in workflow.data.items() if key != "jobs"}
+        guarded = [("the top", top)] + [("the job `%s`" % name, workflow.jobs.get(name))
+                                        for name in (RELEASE_JOB, STABLE_JOB)]
+        for where, node in guarded:
+            named = [str(item) for item in walk(node) if default.search(str(item))]
+            self.assertEqual(named, [], "%s of %s names the default GITHUB_TOKEN"
+                             % (where, RELEASE_REL))
+            self.assertLessEqual(secrets_of(node), {"RELEASE_APP_PRIVATE_KEY"},
+                                 "%s of %s names a secret other than the App key"
+                                 % (where, RELEASE_REL))
+        self.assertEqual(secrets_of(workflow.jobs.get(RELEASE_JOB)),
+                         {"RELEASE_APP_PRIVATE_KEY"}, "the job `release` names no App key")
+        for name, job in workflow.jobs.items():
+            if name not in (RELEASE_JOB, STABLE_JOB):
+                self.assertLessEqual(secrets_of(job), {"GITHUB_TOKEN"},
+                                     "the job `%s` names a secret other than GITHUB_TOKEN"
+                                     % name)
 
     def test_each_job_makes_its_own_app_token(self):
         # A token of one job does not reach the next job: GitHub drops a job output that holds
@@ -243,6 +269,15 @@ class TheReleaseCredential(unittest.TestCase):
             workflow.app_token_id(name)
 
     def test_grants_contents_read_at_the_top_and_writes_only_on_jobs(self):
+        """The jobs `release` and `stable` may write `contents` and `pull-requests`; any other
+        job, such as the image push of the change hosted-platform (slice S7), may write only
+        `packages`. Which job may write `packages` is tested in
+        maintainer/test_platform_publish.py.
+
+        Fails when: the top of release.yml grants more than `contents: read`, a job asks for
+        every permission, the job `release` or `stable` writes a scope other than `contents`
+        and `pull-requests`, or another job writes a scope other than `packages`.
+        """
         workflow = ReleaseWorkflow(self)
         self.assertEqual(workflow.data.get("permissions"), {"contents": "read"},
                          "%s does not grant only `contents: read` at the top" % RELEASE_REL)
@@ -252,7 +287,9 @@ class TheReleaseCredential(unittest.TestCase):
                              "the job `%s` asks for every permission" % name)
             for scope, value in (permissions or {}).items():
                 if str(value) == "write":
-                    self.assertIn(scope, ("contents", "pull-requests"),
+                    allowed = (("contents", "pull-requests")
+                               if name in (RELEASE_JOB, STABLE_JOB) else ("packages",))
+                    self.assertIn(scope, allowed,
                                   "the job `%s` asks to write `%s`" % (name, scope))
 
     def test_no_step_may_fail_in_silence(self):
