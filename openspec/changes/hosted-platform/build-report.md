@@ -174,3 +174,41 @@ Check command: python3 -I -B maintainer/check_tree.py, 11 checks, 0 failed, befo
 ### Answers
 
 - Whole suite and docs, first run: maintainer/test_check_config.py failed once, outside the change; the owner answered Log it as debt and go on (debt D399).
+
+## Fix round
+
+Round 1, after verify pass 1 (full; 32 findings, 24 leads).
+
+### Findings, routes and outcomes
+
+- Test first, fixed: F2 (hub image pin, guard tests), F10 and F36 (apply installs Substrate v1.1.0 with ate-setup and puts the S3 settings on its sidecars), F11 (the UI refuses a non-https repo before any sandbox), F14 (cross-site posts refused with 403), F15 (ttyd checks the WebSocket origin), F16 (bad Content-Length refused), F19 (the release passes its version as the plugin version), F21 (git, python3, python3-yaml and the Plannotator marketplace pinned), F25 (hub entrypoint, guard tests).
+- Fix, fixed: F4 and F5 (the missing modules added to the Libraries section of design.md).
+- Docs, fixed: F1, F23, F33, F35, F40, F41, F51, F52, F53, F54.
+- Owner, answered: F6, F7, F8, F9, F12, F13 (the owner kept the seven unasked behaviours; the delta spec now asks for them); F37, F38, F39 (the owner exempted evidence checks from the Python rule; CODING_STANDARDS.md says so); F27 (the owner chose a manual first run on a real cluster before merge; it is owed at Ship).
+
+### Questions put to the owner
+
+- Should `install.py apply` install Substrate itself? apply installs Substrate.
+- Keep the seven checks and guards the writers added beyond the spec? Keep all seven.
+- May the runnable checks in a change's evidence folder be shell scripts? Exempt evidence checks.
+- S1 asked for a first run on a real Substrate cluster; how do we cover it? A manual first run before merge.
+- May `install.py apply` need Go and git on your machine? Yes: Go and git.
+
+### Commits
+
+- 157aef5f test(platform): cover the findings of the first verify pass (with the spec edits and the CODING_STANDARDS.md exemption)
+- 0eb84979 fix(platform): close the findings of the first verify pass
+- 86b4b28e docs(platform): correct the docs findings of the first verify pass
+
+### Break checks
+
+- test_the_s3_keys_reach_the_sidecars_by_reference_only, the four TestACrossSite* tests and test_ttyd_refuses_a_websocket_of_another_origin each failed under their break.
+
+### Leads
+
+- The 24 leads of pass 1 stay in the debt log (D400 to D423 range, as the pass report names each).
+- A test helper quirk: `ServerCase.fail = None` in maintainer/test_platform_start.py hides `TestCase.fail`, so a failing assertion there ends in a TypeError.
+- The UI's cross-origin check and ttyd's origin check assume `tailscale serve` passes the Host header through; the manual first run must confirm both.
+
+Project rules: i2c.yaml repo.rules.commit, repo.rules.release, AGENTS.md ## Text rules
+Check command: python3 -I -B maintainer/check_tree.py, 11 checks, 0 failed, before the fix and docs commits
