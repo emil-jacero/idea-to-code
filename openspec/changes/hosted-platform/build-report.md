@@ -384,3 +384,29 @@ Merge round, after Ship's merge test at Push and checks (`merge: conflict` in `G
 
 Project rules: i2c.yaml repo.rules.commit, repo.rules.release, AGENTS.md ## Text rules
 Check command: python3 -I -B maintainer/check_tree.py, 11 checks, 0 failed, before the merge commit
+
+Host-check round, after Ship's push: the check of the pull request was red. The round is outside the count of three.
+
+### Findings, routes and outcomes
+
+- Test first, fixed: F193 (the host check: on the runner's Python 3.12 the recorder of `cluster_in_process` took the short sleeps of `subprocess`, which waits for a child with a timeout, as pauses of `install.py`; it now records only the sleeps that `install.py` itself calls and really sleeps every other; a guard test, with stand-ins that end a moment after they close their output, holds the helper to it). No production code changed.
+
+### Questions put to the owner
+
+- None.
+
+### Commits
+
+- 4e79d100 test(platform): record only the pauses of install.py in the cluster tests
+
+### Break checks
+
+- Under Python 3.12 with the old helper and stand-ins that linger 0.1 s, the two tests of the wait and the new guard failed on the same lists of short sleeps as the CI job; the corrected helper passed under the same condition.
+- With the pause of `install.py` made 5 s, and with a pause added after another failure, the two tests of the wait failed on both Pythons (`(2, [5]) != (2, [10])`, `(3, True, 1, [5]) != (3, True, 1, [])`); the file was restored.
+
+### Whole suite
+
+- 74 of 74 files passed, run with the PATH shim for D511; `maintainer/test_platform_cluster.py` passed under Python 3.15 and under Python 3.12.
+
+Project rules: i2c.yaml repo.rules.commit, repo.rules.release, AGENTS.md ## Text rules
+Check command: not run, tests commit

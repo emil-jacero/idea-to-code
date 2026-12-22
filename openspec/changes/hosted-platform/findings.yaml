@@ -3490,3 +3490,18 @@ findings:
   route: null
   outcome: null
   debt: null
+- id: F193
+  pass: 8
+  check: host_check
+  kind: finding
+  cites: 'check: https://github.com/emil-jacero/idea-to-code/actions/runs/51116570762/job/157850735593'
+  why: 'CI failed two tests of TestClusterWaitsForNewTalosNodes in maintainer/test_platform_cluster.py:
+    the recorder that replaces time.sleep also caught the short sleeps of subprocess
+    waiting for a child to exit (0.001 s up to 0.05 s), so the pauses list held far
+    more than the 10 s pause of install.py.'
+  where: null
+  introduced_by: null
+  type: null
+  route: test-first
+  outcome: fixed
+  debt: null
