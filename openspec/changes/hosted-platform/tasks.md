@@ -31,8 +31,8 @@
 
 ## 6. Guard the install files
 
-- [ ] 6.1 Add tests for the scenarios An unknown or a missing key fails with its name, No generated file holds a secret and A secrets file inside a git checkout is refused
-- [ ] 6.2 Add the key checks to `install.py check`, the secret scan of the rendered files, and the git-checkout refusal to `apply`
+- [x] 6.1 Add tests for the scenarios An unknown or a missing key fails with its name, No generated file holds a secret and A secrets file inside a git checkout is refused
+- [x] 6.2 Add the key checks to `install.py check`, the secret scan of the rendered files, and the git-checkout refusal to `apply`
 
 ## 7. Publish the images with each release
 
