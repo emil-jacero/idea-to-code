@@ -331,3 +331,31 @@ Round 5, after verify pass 5 (full; 10 findings, 7 leads). The ten findings went
 
 Project rules: i2c.yaml repo.rules.commit, repo.rules.release, AGENTS.md ## Text rules
 Check command: python3 -I -B maintainer/check_tree.py, 11 checks, 0 failed, before the docs commit
+
+Round 6, after verify pass 6 (scoped to round 5's commits on the owner's word; 2 findings, 8 leads, 3 items outside). The two findings and one outside item went to the owner, who asked for a fix of each.
+
+### Findings, routes and outcomes
+
+- Test first, fixed: F169 (the spec names `waiting` beside `starting`, and an error answer or an unreadable body beside no answer; guard tests for each case), F171 (the scenario "Another talosctl failure stops at once" speaks of an error that is none of the kinds the requirement waits on), F179 (an outside item the owner asked to fix: `cluster` creates `kubeconfig` and `talosconfig` under an owner-only umask, so they are never readable by another user; the spec says so).
+
+### Questions put to the owner
+
+- Fix the two spec sentences? Fix both.
+- Create the cluster key files owner-only from the start? Fix it in this round.
+- Scope the next pass to this round's commits? Scoped again.
+
+### Commits
+
+- 3f8f2498 test(platform): cover the findings of the sixth verify pass (with the spec edits)
+- 8daecda2 fix(platform): close the findings of the sixth verify pass
+
+### Break checks
+
+- TestClusterNeverLetsItsKeysBeRead failed on its assertion (`['0o644 at os.chmod'] != []`) with the umask set back to 0o022, run by the code writer; the file was restored and compared.
+
+### Leads
+
+- The 11 leads and outside items of pass 6 stay in the debt log (D491 to D501, as the pass report names each).
+
+Project rules: i2c.yaml repo.rules.commit, repo.rules.release, AGENTS.md ## Text rules
+Check command: python3 -I -B maintainer/check_tree.py, 11 checks, 0 failed, before the fix commit

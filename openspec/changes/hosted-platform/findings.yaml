@@ -254,6 +254,63 @@ passes:
     Read the whole diff f4d834b2..7321da4a; all 38 commit messages keep the default
     commit rules; npm scope names such as @anthropic-ai in the Dockerfile and evidence
     not taken as mentions (the same form stands in README.md on main).'
+- number: 6
+  kind: scoped
+  base: main
+  rules: openspec/verify.md
+  from: 7321da4aa3a4804586d9a6c722353e71f7bb0ee3
+  to: 209be3d550a21a37b0ee9ba29546eb94f05453f9
+  at: '2026-12-22T14:57:18Z'
+  ran:
+  - verify_rules
+  - adr
+  - decisions
+  - unasked
+  - openspec
+  - docs
+  - code_review
+  - smell
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - openspec/verify.md holds no active rule or check (unedited template, user-story
+    check commented out; already F57); nothing to apply to fix round 5
+  - 'Reviewed the ADR-007 amendment of fix round 5 (Y-statement, Operability driver,
+    consequences); Q1 passes (owner ticked it on the ADR card, and decisions.md holds
+    the owner''s ''Fix both sentences''); Q2, Q3, Q5, Q6 hold; Q7 not applicable (not
+    on main); one lead on the outcome reason. Project rules: i2c.yaml repo.adr_folder,
+    repo.rules.decision_records'
+  - Held fix round 5 (7321da4a..209be3d5) to every row of decisions.md (no Changed
+    in the build section); the egress allow-list, file modes, status words, ADR-007
+    and talosctl retry follow the owner's answers of round 5; one lead (F168, status
+    word conditions not fully in the spec).
+  - Scoped diff 7321da4a..209be3d5 read in full (tests, docs, spec, openspec records);
+    the commits add no production code, so the check held the three new requirements
+    and the reworded retry requirement against the code they write down. F169 cites
+    'Start server' for the requirement 'The start server takes one start request'.
+    The retry pattern's bare 'unavailable' still matches wider than 'a service not
+    yet available' (lead F146, not recorded again).
+  - scoped to 7321da4a..209be3d5; 22/22 tasks; three new requirements implemented
+    and covered; ADR-007 and README now coherent
+  - 'Scoped to 7321da4a..209be3d5: the guide''s retry sentence (60 tries 10 s apart,
+    matches tool_until_up and its regex), the egress sentence (matches egress_policy
+    hosts, port 443 only) and ADR-007''s PostgreSQL consequence checked true; state
+    list of the page already F114; no false sentence found.'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records.
+    Scoped read of 7321da4a..209be3d5 (ship.py unseen patch, 10 files); the 3 commit
+    messages keep the default commit rules (i2c.yaml has no repo.rules.commit); @classmethod
+    and @anthropic-ai in code and records not taken as mentions (same reading as pass
+    5); ''actor'' in the Go fake''s comments names Substrate''s API object, as the
+    older lines beside it do.'
+  - 'scoped to 7321da4a..209be3d5: three test leads, two outside; no CWE finding in
+    the touched code'
 findings:
 - id: F1
   pass: 1
@@ -2877,3 +2934,240 @@ findings:
   route: owner
   outcome: kept
   debt: D488
+- id: F167
+  pass: 6
+  check: adr
+  kind: lead
+  cites: null
+  why: The Decision Outcome still gives 'so snapshots survive a rebuilt cluster' as
+    the reason over the in-cluster store, but the new bad consequence says a rebuilt
+    cluster cannot resume its runs, so on a rebuild both options lose the run and
+    the ADR does not say what the surviving snapshots buy until an outside database
+    exists.
+  where: docs/adr/007-sandbox-snapshots-are-kept-in-hetzner-object-storage.md:27
+  introduced_by: bdbe6c0e
+  type: docs
+  route: null
+  outcome: null
+  debt: D491
+- id: F168
+  pass: 6
+  check: decisions
+  kind: lead
+  cites: null
+  why: The owner's answer 'Keep both' asked that the status words be written into
+    the spec, but the new requirement The page shows a start in progress names only
+    a start server that reports starting and one that does not answer, while ui.go:255
+    also shows running (starting) for the phase waiting (start.py:55) and ui.go:248
+    shows running (no status) for a non-200 or an unreadable answer, so part of the
+    kept behaviour (F145) is still not in the spec.
+  where: openspec/changes/hosted-platform/specs/hosted-platform/spec.md:207
+  introduced_by: 2335b3d0
+  type: docs
+  route: null
+  outcome: null
+  debt: D492
+- id: F169
+  pass: 6
+  check: unasked
+  kind: finding
+  cites: 'Requirement ''The page shows a start in progress'' and its scenario ''A
+    start in progress is shown'', requirement ''Start server'' (GET /status phases),
+    requirement ''A failed start leaves a clear state'', tasks 3.2 and 8.2, the Done
+    when lines of S3 and S8: none asks for waiting to show as running (starting) or
+    for a non-200 or undecodable answer to show as running (no status)'
+  why: The new requirement The page shows a start in progress asks for 'running (starting)'
+    only when the start server reports starting and for 'running (no status)' only
+    when it does not answer, but ui.go:255 also lists a sandbox whose start server
+    reports waiting as 'running (starting)', and ui.go:249 lists one that answers
+    with a non-200 or an undecodable body as 'running (no status)', so the spec write-down
+    of the owner's answer to F145 leaves two of the kept behaviours unasked and the
+    build report's 'the delta spec now asks for them' is only part true.
+  where: openspec/changes/hosted-platform/specs/hosted-platform/spec.md:207
+  introduced_by: 2335b3d0
+  type: docs
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F170
+  pass: 6
+  check: unasked
+  kind: outside
+  cites: null
+  why: When Substrate refuses the egress policy, createActor fails the start and leaves
+    the new actor in place with an error that asks the owner to delete it, and with
+    no policy file configured it creates the actor with no policy at all; neither
+    the new requirement A sandbox reaches only the hosts a run needs nor A failed
+    start leaves a clear state (which asks that a refused actor leaves nothing behind)
+    asks for either path, so the spec write-down of F143 covers the allow-list but
+    not what a refused or missing policy does.
+  where: platform/ui/ui.go:484
+  introduced_by: null
+  type: code
+  route: null
+  outcome: null
+  debt: D493
+- id: F171
+  pass: 6
+  check: openspec
+  kind: finding
+  cites: 'Requirement Cluster waits for new Talos nodes (spec.md:181): talosctl is
+    tried again also on a service that is not yet available'
+  why: The scenario Another talosctl failure stops at once still says that an error
+    that is no connection error stops at once, but the requirement as widened in fix
+    round 5 retries a service that is not yet available, which is no connection error,
+    so the scenario now contradicts its own requirement.
+  where: openspec/changes/hosted-platform/specs/hosted-platform/spec.md:188
+  introduced_by: 2335b3d0
+  type: docs
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F172
+  pass: 6
+  check: openspec
+  kind: lead
+  cites: null
+  why: The requirement now names a connection closed early and a service not yet available
+    as kinds to wait for, but the retry pattern matches a closed connection only by
+    the word EOF and a service only by the word unavailable, so a bare gRPC 'connection
+    closed before server preface received' or Talos's 'bootstrap is not available
+    yet' (FailedPrecondition) stops cluster at once; the build report names both as
+    unconfirmed, and findings.yaml holds no record to route them.
+  where: platform/install.py:442
+  introduced_by: 2335b3d0
+  type: code
+  route: null
+  outcome: null
+  debt: D494
+- id: F173
+  pass: 6
+  check: openspec
+  kind: lead
+  cites: null
+  why: The new requirement A sandbox reaches only the hosts a run needs makes the
+    UI give each new sandbox the egress policy, but its one scenario and the new tests
+    check only the file and ConfigMap that render writes, and no UI test checks that
+    a new sandbox gets CreateActorEgressPolicy with that policy.
+  where: platform/ui/ui.go:476
+  introduced_by: 2335b3d0
+  type: test
+  route: null
+  outcome: null
+  debt: D495
+- id: F174
+  pass: 6
+  check: docs
+  kind: lead
+  cites: docs/adr/007-sandbox-snapshots-are-kept-in-hetzner-object-storage.md:32 (new
+    bad consequence, bdbe6c0e)
+  why: ADR-007 now says a rebuilt cluster cannot resume the runs it held, because
+    Substrate keeps its run records in its own PostgreSQL inside the cluster, but
+    the guide's Known limits says nothing of it, so an owner who rebuilds a cluster
+    from the guide alone expects the runs whose snapshots sit in Object Storage to
+    come back.
+  where: platform/README.md:214
+  introduced_by: bdbe6c0e
+  type: docs
+  route: null
+  outcome: null
+  debt: D496
+- id: F175
+  pass: 6
+  check: code_review
+  kind: answered
+  cites: CODING_STANDARDS.md, Interfaces; findings.yaml F164 (kept); owner answer
+    'Five findings are rule readings ... Keep them'
+  why: The pass-5 records F143, F148 and F151, committed in 209be3d5, name a second
+    file and line in their why or cites (install.py:185, spec.md:180, test_platform_cluster.py:969)
+    beside the one introduced_by of their where, which the Interfaces rule of CODING_STANDARDS.md
+    reads against; the owner kept that rule reading (F164, D486, answer 'Keep them').
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F176
+  pass: 6
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: the new fixture startInProgress repeats failedSandbox
+    (line 237) line for line ("f := newFixture(t, http.StatusAccepted)", addActor
+    of running sandboxes, "f.router.mu.Lock(); f.router.statuses = map[string]string{...};
+    f.router.mu.Unlock()") and differs only in the names and the status map, which
+    one helper taking the running names and the answers could give.'
+  where: platform/ui/failed_start_test.go:348
+  introduced_by: 2335b3d0
+  type: test
+  route: null
+  outcome: null
+  debt: D497
+- id: F177
+  pass: 6
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication and slow fixture: TestRenderKeepsTheTalosFilesPrivate
+    renders the unchanged example config again ("cls.done, cls.out, cls._tmp = render(example_config())",
+    as TestMachineConfigs does at line 552), and TestRenderedEgressPolicy in maintainer/test_platform_install.py:248
+    repeats the inline render setUpClass of TestRenderedManifests (line 112) on the
+    same EXAMPLE, so the fix round adds two more full renders, each running talosctl
+    gen config (F46), where the umask and the egress reads could share the existing
+    renders.'
+  where: maintainer/test_platform_cluster.py:627
+  introduced_by: 2335b3d0
+  type: test
+  route: null
+  outcome: null
+  debt: D498
+- id: F178
+  pass: 6
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: TestClusterKeepsItsKeysPrivate repeats the
+    whole stand-in cluster run of TestClusterCallsTheToolsInOrder (line 870, "cls.box
+    = StandIns(cluster_config())" and "cls.box.run(\"cluster\", \"--config\", ...)"),
+    with only the umask 022 added, where that class could run under the umask and
+    read the modes beside its own test_cluster_writes_kubeconfig_and_talosconfig_beside_the_config.'
+  where: maintainer/test_platform_cluster.py:946
+  introduced_by: 2335b3d0
+  type: test
+  route: null
+  outcome: null
+  debt: D499
+- id: F179
+  pass: 6
+  check: smell
+  kind: outside
+  cites: null
+  why: 'Possible window of readable keys: cmd_cluster writes the talosconfig with
+    "shutil.copyfile(files[\"talosconfig\"], beside / \"talosconfig\")", which creates
+    the file with the umask mode (0644 under 022), and only then "chmod(0o600)" (the
+    kubeconfig likewise gets talosctl''s own mode until line 549), so another user
+    can read the keys between the two calls; an os.open with mode 0o600 closes it,
+    and the new test TestClusterKeepsItsKeysPrivate checks only the final mode.'
+  where: platform/install.py:554
+  introduced_by: null
+  type: security
+  route: null
+  outcome: fixed
+  debt: D500
+- id: F180
+  pass: 6
+  check: smell
+  kind: outside
+  cites: null
+  why: 'Possible Primitive Obsession: the Start field of a sandbox is a bare string
+    with the values "", "starting", "failed" and "no status", assigned as literals
+    in startStatus ("box.Start = \"no status\"" three times, lines 233, 239, 249)
+    and compared as a literal in the page template ("{{if eq .Start \"failed\"}}",
+    line 548), so a typo in one place shows no error.'
+  where: platform/ui/ui.go:146
+  introduced_by: null
+  type: code
+  route: null
+  outcome: null
+  debt: D501
