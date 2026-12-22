@@ -311,7 +311,7 @@ The owner reads the leads in the debt log, which the debt skill works through
 | Goes in | The findings of the report. |
 | Who acts | The agent: the session sorts and commits, fresh writers do the work; the owner answers each question of the round. |
 | Checks | The red check; the test-lock check; the test command; the check command, which `commit` runs; the next pass. |
-| Comes out | The fix commits, the round's report appended to `build-report.md`, and the next pass. |
+| Comes out | The fix commits, the round's report appended to `build-report.md`, one short message to the thread of the run (or the chat) with `build-report.md` attached, and the next pass. |
 | Stops for the owner | Each unanswered test-lock offending commit (keep edit or restore test); each unanswered past-commit finding (keep or stop); each finding still open after the third round; each question of [The fix round](#the-fix-round). |
 
 1. The verify session loads `slice-build`
@@ -321,6 +321,7 @@ The owner reads the leads in the debt log, which the debt skill works through
 2. The session puts each Owner finding and each Past commit finding to the owner.
 3. The round runs its parts in order, for the Fix, Test first and Docs findings.
 4. The session writes the outcome of each record, appends the round's report to `build-report.md`, commits it with `findings.yaml`, which holds the routes and the outcomes, and nothing else,
+   sends one short message that the round ends to the thread of the run (or the chat), with `build-report.md` attached,
    and starts the next pass ([Passes, finding records and the debt log](#passes-finding-records-and-the-debt-log)),
    with new sub-agents and a report of its own.
 5. A verify run runs up to three rounds this way. A finding still open in the pass after the third round goes to the
