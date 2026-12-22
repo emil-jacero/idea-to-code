@@ -252,7 +252,7 @@ passes:
     Q7 not applicable (none on main)
   - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records.
     Read the whole diff f4d834b2..7321da4a; all 38 commit messages keep the default
-    commit rules; npm scope names such as @anthropic-ai in the Dockerfile and evidence
+    commit rules; npm scope names such as the anthropic-ai scope in the Dockerfile and evidence
     not taken as mentions (the same form stands in README.md on main).'
 - number: 6
   kind: scoped
@@ -305,8 +305,8 @@ passes:
     list of the page already F114; no false sentence found.'
   - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records.
     Scoped read of 7321da4a..209be3d5 (ship.py unseen patch, 10 files); the 3 commit
-    messages keep the default commit rules (i2c.yaml has no repo.rules.commit); @classmethod
-    and @anthropic-ai in code and records not taken as mentions (same reading as pass
+    messages keep the default commit rules (i2c.yaml has no repo.rules.commit); the classmethod decorator
+    and the anthropic-ai npm scope in code and records not taken as mentions (same reading as pass
     5); ''actor'' in the Go fake''s comments names Substrate''s API object, as the
     older lines beside it do.'
   - 'scoped to 7321da4a..209be3d5: three test leads, two outside; no CWE finding in
@@ -360,8 +360,8 @@ passes:
   - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records.
     Scoped read of 209be3d5..4768c4e3 (ship.py unseen patch, 8 files); the 3 commit
     messages keep the default commit rules (i2c.yaml has no repo.rules.commit; tests
-    commit has its Tests-For trailer, attribution exact); @classmethod in code and
-    @anthropic-ai in records not taken as mentions (same reading as passes 5 and 6);
+    commit has its Tests-For trailer, attribution exact); the classmethod decorator in code and
+    the anthropic-ai npm scope in records not taken as mentions (same reading as passes 5 and 6);
     ''actor'' in the Go fake''s comment and F170 names Substrate''s API object; no
     breach in the umask fix, the new tests or the spec edits.'
   - 'scoped to 209be3d5..4768c4e3 (ship.py unseen patch, 8 files): six test leads
@@ -425,7 +425,7 @@ passes:
     Scoped read of 4768c4e3..cb5951aa (ship.py unseen patch, 4 files); the 4 commit
     messages keep the default commit rules (i2c.yaml has no repo.rules.commit; type
     and scope, no body, attribution exact); the GLOSSARY.md resolution keeps the term
-    form, no marker, no duplicate term; @classmethod and @anthropic-ai in the pass-7
+    form, no marker, no duplicate term; the classmethod decorator and the anthropic-ai npm scope in the pass-7
     note not taken as mentions (same reading as passes 5 to 7); one answered record
     (F192)'
   - 74 passed, 0 failed, 0 errored; run with the PATH shim for debt D511
@@ -437,6 +437,77 @@ passes:
   - go.mod added in platform/ui and evidence/15-hetzner-s3-check; all named in design.md
     Libraries
   - no committed past record in build-report.md at HEAD
+- number: 9
+  kind: scoped
+  base: origin/main
+  rules: openspec/verify.md
+  from: cb5951aa24b6f4a4183bcbe6cd37ce2dd68cd35e
+  to: 9ce8ae0cbed4e4b9d5470872dedbf1bcc6b137f3
+  at: '2026-12-22T17:32:21Z'
+  ran:
+  - verify_rules
+  - decisions
+  - unasked
+  - docs
+  - openspec
+  - code_review
+  - smell
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - openspec/verify.md is still the unedited template (no active check, no repo rule;
+    the commented-out user-story check is D354); the scoped commits do not touch it,
+    so no rule applies
+  - 'scoped pass 9 (cb5951aa..9ce8ae0c, ship.py unseen patch, 4 files): the recorder
+    fix of cluster_in_process and its guard test keep the owner''s talosctl retry
+    and the test seam of the cluster files (stand-ins, Python, maintainer/); the pass-8,
+    result-gate and host-check records depart from no decision, and decisions.md still
+    has no Changed in the build section, as the gate reason says; no finding'
+  - 'scoped to cb5951aa..9ce8ae0c (ship.py unseen patch, 4 files): no production code
+    changed; the cluster_in_process recorder fix, the stand-in linger option and the
+    guard test are test code under F193 (route test-first) and cite the scenario A
+    node that is still booting is waited for; the records add no behaviour; no finding'
+  - 'scoped to cb5951aa..9ce8ae0c (ship.py unseen patch, 4 files): the new docstrings
+    of maintainer/test_platform_cluster.py match the recorder and the 10 s pause of
+    platform/install.py; README.md, platform/README.md and maintainer/README.md untouched
+    and name nothing these commits changed; no finding'
+  - 'Scoped to cb5951aa..9ce8ae0c (ship.py unseen patch, 4 files): tasks 22/22; the
+    corrected recorder of cluster_in_process takes only the time.sleep(pause) of install.py
+    tool_until_up (platform/install.py:447), so the tests of Cluster waits for new
+    Talos nodes still hold its 10 s pause and 60 tries; the guard test names the scenario
+    A node that is still booting is waited for; no production code, requirement or
+    design decision touched; no finding'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records.
+    Scoped read of cb5951aa..9ce8ae0c (ship.py unseen patch, 4 files); the 4 commit
+    messages keep the default commit rules (no repo.rules.commit; type and scope,
+    trailers only, Tests-For on the tests commit); no record names a file and a line
+    without a commit; one Mentions finding (F194) in the pass-8 note, older notes
+    outside (F195)'
+  - 'scoped to cb5951aa..9ce8ae0c (ship.py unseen patch, 4 files): read maintainer/test_platform_cluster.py
+    in full and tool and tool_until_up of platform/install.py; the frame-based recorder
+    of cluster_in_process deepens the time.sleep patch that F151 (D479) already names,
+    so no new record for it; the linger stand-in, StandIns(linger=) and the records
+    add no CWE weakness; one test lead (F196)'
+  - 'suite ran with the PATH shim (pbin) for debt D511: 74 passed, 0 failed, 0 errored,
+    exit=0; no base failure'
+  - 11 checks, 0 failed
+  - no OFFENCE or UNCOMMITTED line; no ANSWERED line; no IGNORED RECORD line; build-report.md
+    holds no Answer record
+  - findings.py docs --base origin/main exited 0 with no line
+  - findings.py docs --base origin/main exited 0 with no line
+  - '240 added tests checked, each has a Scenario: line before its first statement'
+  - '240 added tests checked, each has a Fails when: line; no two added tests share
+    a whole Fails when statement'
+  - every library the diff adds or re-versions (platform/ui/go.mod, go.sum, evidence/15-hetzner-s3-check
+    go.mod, go.sum) is named in design.md Libraries
+  - no committed record of kind past in build-report.md at HEAD
 findings:
 - id: F1
   pass: 1
@@ -3505,3 +3576,53 @@ findings:
   route: test-first
   outcome: fixed
   debt: null
+- id: F194
+  pass: 9
+  check: code_review
+  kind: finding
+  cites: 'AGENTS.md, ## Text rules, Mentions: no @ before a word, code spans and fenced
+    code included; glue the @ to a word or drop it'
+  why: The pass-8 note of the code_review check, committed in 4d8a7269, writes an
+    at sign before a word twice (before classmethod and before anthropic-ai) on line
+    428; the rule allows the sign only glued after a word (as upload-client@2) or
+    dropped, and archived runs fixed the same form in findings.yaml (F22 of plannotator-0-29-47).
+  where: openspec/changes/hosted-platform/findings.yaml:428
+  introduced_by: 4d8a7269365011f21a4161760fac29d88f8bbeba
+  type: docs
+  route: docs
+  outcome: null
+  debt: null
+- id: F195
+  pass: 9
+  check: code_review
+  kind: outside
+  cites: 'AGENTS.md, ## Text rules, Mentions'
+  why: 'Older pass notes in findings.yaml, not touched by cb5951aa..9ce8ae0c, hold
+    the same at sign before a word: line 255 (before anthropic-ai, from 209be3d5),
+    lines 308 and 309 (from 4768c4e3) and lines 363 and 364 (from b5957faf), each
+    before classmethod or anthropic-ai.'
+  where: openspec/changes/hosted-platform/findings.yaml:255
+  introduced_by: 209be3d5
+  type: docs
+  route: null
+  outcome: null
+  debt: D512
+- id: F196
+  pass: 9
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Resource Optimism: the guard "box = StandIns(cluster_config(), linger=0.1)"
+    ... "self.assertEqual((code, pauses), (0, []), stderr)" assumes an interpreter
+    whose subprocess busy-waits with time.sleep, but on Linux Python 3.14 and later
+    Popen._wait takes the pidfd_open and poll path and sleeps not at all, so on the
+    local Python 3.15 (and on ubuntu-latest once its python3 is 3.14 or later) the
+    guard passes with the old recorder too and says nothing; a skipUnless on sys.version_info
+    < (3, 14), or a check that the real sleep path ran at least once, would keep it
+    from passing in silence.'
+  where: maintainer/test_platform_cluster.py:1277
+  introduced_by: 4e79d100386dfa263c58bd6bbbdc57490fabae71
+  type: test
+  route: null
+  outcome: null
+  debt: D513
