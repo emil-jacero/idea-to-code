@@ -18,8 +18,10 @@ a copy of the stand-in at PATH, so a built `ate-setup` is a stand-in too. No sta
 the network or Hetzner, and every token is fake.
 
 The tests of the wait for new Talos nodes run `install.py cluster` in this process, through its
-`main`, with the same stand-ins on PATH and `time.sleep` replaced by a recorder: the command
-line has no setting for the 10 s pause, and a test that slept it would take 10 s per try.
+`main`, with the same stand-ins on PATH and `time.sleep` replaced by a recorder of the sleeps
+that install.py itself calls: the command line has no setting for the 10 s pause, and a test
+that slept it would take 10 s per try. Every other sleep, such as the short ones `subprocess`
+makes on a Python before 3.14 while it waits for a child, is really slept and is no pause.
 
 The validation needs the real talosctl (Talos v1.14.8 in evidence 13 of the change). Without
 talosctl on the PATH that test skips, except when the environment variable `CI` is set: then it
@@ -28,6 +30,7 @@ fails, so a CI job that lost talosctl cannot pass in silence.
 
 import contextlib
 import importlib.util
+import inspect
 import io
 import json
 import os
@@ -37,6 +40,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -86,6 +90,21 @@ here = globals().get("STANDIN_BIN") or os.path.dirname(os.path.abspath(sys.argv[
 with open(os.path.join(here, "standin.json")) as f:
     cfg = json.load(f)
 args = sys.argv[1:]
+
+if cfg.get("linger"):
+    # `linger`: at its exit the stand-in closes its output and error, then lives on for so many
+    # seconds, so that the caller reads to the end before the child is gone and has to wait.
+    import atexit, time
+
+    def linger():
+        sys.stdout.flush()
+        sys.stderr.flush()
+        null = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(null, 1)
+        os.dup2(null, 2)
+        time.sleep(cfg["linger"])
+
+    atexit.register(linger)
 
 # The settings of the environment that a call records: those that Substrate's ate-setup reads
 # (docs/guides/operator-install.md of Substrate v1.1.0, the Settings table) and kubectl's own.
@@ -765,9 +784,10 @@ class TestSubstrateValuesOfAnotherConfig(SubstrateValuesCase):
 
 class StandIns:
     """A temporary root with HOME, an install config, a secrets file and a folder of stand-ins
-    first on PATH. `fail` maps a tool to the text its call must hold to fail, and its lines."""
+    first on PATH. `fail` maps a tool to the text its call must hold to fail, and its lines.
+    `linger`: the seconds each stand-in lives on after it closed its output (None: none)."""
 
-    def __init__(self, config, fail=None):
+    def __init__(self, config, fail=None, linger=None):
         self._tmp = tempfile.TemporaryDirectory()
         self.root = Path(self._tmp.name)
         self.home = self.root / "home"
@@ -783,7 +803,8 @@ class StandIns:
         bin_dir = self.root / "bin"
         bin_dir.mkdir()
         (bin_dir / "standin.json").write_text(
-            json.dumps({"log": str(self.log), "fail": fail or {}}), encoding="utf-8")
+            json.dumps({"log": str(self.log), "fail": fail or {}, "linger": linger}),
+            encoding="utf-8")
         for name in STANDIN_TOOLS:
             path = bin_dir / name
             path.write_text("#!%s\n%s" % (sys.executable, STANDIN), encoding="utf-8")
@@ -1138,14 +1159,28 @@ def cluster_in_process(box):
     """Run `install.py cluster` of a StandIns box through install.py's `main` in this process,
     with the box's environment and `time.sleep` replaced by a recorder (install.py is loaded
     inside the replacement, so a `from time import sleep` gets the recorder too). Return the
-    exit code, the error output and the pauses in seconds."""
+    exit code, the error output and the pauses in seconds.
+
+    The recorder takes only a sleep that install.py's own code calls, known by the module of
+    the calling frame, and never sleeps it. Every other sleep is really slept: on a Python
+    before 3.14 `subprocess` sleeps in short steps while it waits for a child with a timeout,
+    and those waits are no pause of install.py."""
     pauses = []
     stderr = io.StringIO()
+    real_sleep = time.sleep
+    spec = importlib.util.spec_from_file_location("i2c_install_wait", INSTALL)
+    install = importlib.util.module_from_spec(spec)
+
+    def sleep(seconds):
+        caller = inspect.currentframe().f_back
+        if caller is not None and caller.f_globals is vars(install):
+            pauses.append(seconds)
+        else:
+            real_sleep(seconds)
+
     with mock.patch.dict(os.environ, box.env, clear=True), \
-            mock.patch("time.sleep", side_effect=pauses.append), \
+            mock.patch("time.sleep", new=sleep), \
             contextlib.redirect_stderr(stderr), contextlib.redirect_stdout(io.StringIO()):
-        spec = importlib.util.spec_from_file_location("i2c_install_wait", INSTALL)
-        install = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(install)
         try:
             code = install.main(["cluster", "--config", str(box.config)])
@@ -1226,6 +1261,23 @@ class TestClusterWaitsForNewTalosNodes(unittest.TestCase):
             (code, names_tool(stderr, "talosctl"), len([c for c in calls if is_bootstrap(c)]),
              pauses),
             (3, True, 1, []), stderr)
+
+
+class TestClusterInProcessRecordsOnlyThePausesOfInstall(unittest.TestCase):
+    """The recorder of cluster_in_process, which the tests of the wait read."""
+
+    def test_the_waits_of_subprocess_for_its_children_are_no_pause(self):
+        """Scenario: A node that is still booting is waited for (the pauses its tests read)
+        Fails when: a cluster run with every tool answering at once, by stand-ins that end a
+        moment after they close their output so that `subprocess` has to wait for each,
+        gives back a pause from cluster_in_process (the recorder takes the short sleeps that
+        `subprocess` makes in its wait for a child, on a Python before 3.14, as pauses of
+        install.py), or does not exit 0 (the recorder broke those waits).
+        """
+        box = StandIns(cluster_config(), linger=0.1)
+        self.addCleanup(box.close)
+        code, stderr, pauses = cluster_in_process(box)
+        self.assertEqual((code, pauses), (0, []), stderr)
 
 
 def is_ate_create(call, noun):
