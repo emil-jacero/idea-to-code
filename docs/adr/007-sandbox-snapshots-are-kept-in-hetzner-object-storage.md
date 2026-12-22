@@ -14,7 +14,7 @@ When Substrate suspends a sandbox it saves the sandbox's memory and files as a s
 * Durability: snapshots survive a rebuilt or lost cluster.
 * Operability: no stateful service to run and back up inside the cluster.
 * Compatibility with the S3 calls that Substrate makes.
-* One provider: the owner chose Hetzner for the cluster and for the storage, so one provider and one account hold the install.
+* One provider: the cluster runs on Hetzner Cloud, so storage at the same provider adds no second account, credentials or bill.
 
 ## Considered Options
 

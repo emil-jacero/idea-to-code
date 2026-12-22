@@ -85,7 +85,7 @@ Settled at Program design.
 | `cluster --config <file>` | Creates the Hetzner servers from the Talos image and bootstraps Talos; writes `kubeconfig` and `talosconfig` beside the config |
 | `apply --config <file> --secrets <file>` | Renders, then installs Substrate v1.1.0 from its own installer (a git checkout of the tag and `ate-setup` with go; Substrate has no chart) and puts the S3 snapshot settings on its sidecars, runs helm and kubectl apply, and creates the install's Kubernetes Secrets from the secrets file |
 
-- Exit codes: 0 done; 1 the config or the secrets file is wrong (each fault on its own line), or the secrets file is inside a git checkout; 2 a wrong call (usage printed); 3 an outside tool failed (hcloud, talosctl, helm, kubectl, git or go), with its name and its last lines.
+- Exit codes: 0 done; 1 the config or the secrets file is wrong (each fault on its own line), or the secrets file or the out folder is inside a git checkout, or `cluster` finds HCLOUD_TOKEN unset or a `kubeconfig` or `talosconfig` already beside the config; 2 a wrong call (usage printed); 3 an outside tool failed (hcloud, talosctl, helm, kubectl, git or go), with its name and its last lines.
 - Hides: the Talos and hcloud command lines, the chart names and versions, the image digests, the manifests.
 
 ### Sandbox image

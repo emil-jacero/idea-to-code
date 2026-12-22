@@ -167,13 +167,18 @@ The hub joins your tailnet as `i2c-hub`:
 - The hub Inbox is at `https://i2c-hub.<your tailnet>:3939/`.
 
 On the UI page, fill the start form: a name, the repo, the idea, the model and the effort. The UI
-creates the sandbox `i2c-<name>`, links its Inbox to the hub, and sends the start request. The
-sandbox then joins the tailnet as `i2c-<name>`, opens its Inbox, clones the repo, opens a web
-terminal and starts `claude --bg` on the idea. The run's thread shows in the hub Inbox. The page
-lists each run with its state (`running`, `suspended`, or `failed` with the step and its error), a
-thread link and a terminal link.
+creates the sandbox `i2c-<name>`, asks the hub Inbox for a link offer, and sends the start request
+with the offer as `hub_offer`. A new sandbox may not answer at once, so the UI sends the start
+request again, up to 10 times, 2 seconds apart; a 409 on a later try counts as started. The
+sandbox then runs its steps in this order: it sets its hostname, joins the tailnet as
+`i2c-<name>`, opens its Inbox, redeems the link offer (step `link`, which links its Inbox to the
+hub), clones the repo, opens a web terminal and starts `claude --bg` on the idea. Each step has a
+time limit: 3 minutes for the tailnet join, 2 minutes for each other step. The run's thread shows
+in the hub Inbox. The page lists each run with its state (`running`, `suspended`, or `failed` with
+the step and its error), a thread link and a terminal link. A failed `link` step is a fault of
+the sandbox's own step, not of the UI.
 
-A run is deleted only by typing its name in the delete form; any other text is refused.
+A run is deleted only by typing its name in the delete form; any other text is refused. A delete answers 404 for a sandbox that is gone and 502 with Substrate's error when Substrate refuses it.
 
 ## What reaches the tailnet
 
