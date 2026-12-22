@@ -395,5 +395,136 @@ class TestSecretsFileOutsideACheckout(ApplyCase):
                         done.stdout + done.stderr)
 
 
+# ---- Render refuses an output folder inside git --------------------------------------------
+
+def written(folder: Path):
+    """The files under folder that git did not make: all but those under its `.git`."""
+    if not folder.exists():
+        return []
+    return [str(p.relative_to(folder)) for p in files_under(folder)
+            if p.relative_to(folder).parts[0] != ".git"]
+
+
+class RenderCase(ApplyCase):
+    def render(self, out, cwd=None):
+        return run_install("render", "--config", str(self.box.config), "--out", str(out),
+                           env=self.box.env, cwd=cwd or self.box.root)
+
+    def assert_refused_render(self, done, out: Path, checkout: Path):
+        output = done.stdout + done.stderr
+        self.assertEqual(done.returncode, 1, output)
+        named = str(out) in output or str(out.resolve()) in output
+        self.assertTrue(named, "the output does not name %s: %s" % (out, output))
+        self.assertEqual(written(checkout), [], output)
+
+
+class TestRenderIntoACheckout(RenderCase):
+    def test_render_into_the_root_of_a_checkout_is_refused(self):
+        """Scenario: Render refuses an output folder inside git (the root of the checkout; F71,
+        F80: CWE-200)
+        Fails when: render looks for `.git` only in the parents of the out folder, so an out
+        folder that is the root of a git checkout is taken and the Talos files with the
+        cluster's CA keys are written beside its `.git`.
+        """
+        repo = self.checkout("repo")
+        self.assert_refused_render(self.render(repo), repo, repo)
+
+    def test_render_into_the_checkout_it_runs_in_given_as_dot_is_refused(self):
+        """Scenario: Render refuses an output folder inside git (`--out .` at the root of a
+        checkout; F71)
+        Fails when: `install.py render --out .` run from the root of a git checkout exits
+        other than 1 or writes any file into that checkout.
+        """
+        repo = self.checkout("repo")
+        done = self.render(".", cwd=repo)
+        self.assertEqual((done.returncode, written(repo)), (1, []),
+                         done.stdout + done.stderr)
+
+    def test_render_into_the_root_of_a_worktree_is_refused(self):
+        """Scenario: Render refuses an output folder inside git (the root of a linked worktree,
+        whose `.git` is a file; F71)
+        Fails when: render takes the root of a worktree made by `git worktree add` as an out
+        folder, as a guard that checks the parents only, or a `.git` folder only, does.
+        """
+        main = self.checkout("repo")
+        git(self.git_env, *self.git_flags, "commit", "-q", "--allow-empty", "--no-verify",
+            "-m", "init", cwd=main)
+        tree = self.box.root / "tree"
+        git(self.git_env, *self.git_flags, "worktree", "add", "-q", str(tree), cwd=main)
+        self.assertTrue((tree / ".git").is_file(), "git worktree add made no .git file")
+        self.assert_refused_render(self.render(tree), tree, tree)
+
+    def test_render_into_a_new_folder_inside_a_checkout_is_refused(self):
+        """Scenario: Render refuses an output folder inside git
+        Fails when: render with an out folder two levels down in a git checkout, which does
+        not exist yet, exits other than 1, does not name the folder, or creates any file in
+        the checkout.
+        """
+        repo = self.checkout("repo")
+        out = repo / "deploy" / "out"
+        self.assert_refused_render(self.render(out), out, repo)
+
+
+class TestRenderOutsideACheckout(RenderCase):
+    def test_render_into_a_folder_outside_any_checkout_is_taken(self):
+        """Scenario: Render refuses an output folder inside git (the other side)
+        Fails when: render refuses an out folder outside any git checkout (beside a checkout),
+        or writes there no Talos `controlplane.yaml`, as a refusal of every folder would.
+        """
+        self.checkout("repo")
+        out = self.box.root / "private" / "out"
+        done = self.render(out)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("talos/controlplane.yaml", written(out), done.stdout + done.stderr)
+
+
+# ---- Cluster refuses to run twice ----------------------------------------------------------
+
+class ClusterCase(unittest.TestCase):
+    def setUp(self):
+        self.box = StandIns(example_config())
+        self.addCleanup(self.box.close)
+
+    def cluster_beside(self, *names):
+        """Run `install.py cluster` with each named file already beside the config."""
+        for name in names:
+            (self.box.install / name).write_text("kept: %s\n" % name, encoding="utf-8")
+        return self.box.run("cluster", "--config", str(self.box.config))
+
+    def hcloud_calls(self):
+        return [" ".join(c["argv"]) for c in self.box.calls() if c["tool"] == "hcloud"]
+
+
+class TestClusterRefusesToRunTwice(ClusterCase):
+    def test_cluster_with_a_kubeconfig_beside_the_config_is_refused(self):
+        """Scenario: Cluster refuses to run twice
+        Fails when: `install.py cluster` with a `kubeconfig` beside the config exits other
+        than 1, or makes any hcloud call (a load balancer or a server on Hetzner).
+        """
+        done = self.cluster_beside("kubeconfig")
+        self.assertEqual((done.returncode, self.hcloud_calls()), (1, []),
+                         done.stdout + done.stderr)
+
+    def test_cluster_with_a_talosconfig_beside_the_config_is_refused(self):
+        """Scenario: Cluster refuses to run twice (a `talosconfig` alone, as the requirement
+        names it)
+        Fails when: cluster checks only for a `kubeconfig`, so a `talosconfig` alone beside
+        the config lets it call hcloud, or it exits other than 1.
+        """
+        done = self.cluster_beside("talosconfig")
+        self.assertEqual((done.returncode, self.hcloud_calls()), (1, []),
+                         done.stdout + done.stderr)
+
+    def test_a_refused_cluster_leaves_the_kubeconfig_as_it_was(self):
+        """Scenario: Cluster refuses to run twice (each refusal changes nothing)
+        Fails when: a refused cluster writes over the `kubeconfig` beside the config, or runs
+        any talosctl call, so the secrets of the cluster that was built are lost.
+        """
+        done = self.cluster_beside("kubeconfig")
+        kept = (self.box.install / "kubeconfig").read_text(encoding="utf-8")
+        talosctl = [c["argv"] for c in self.box.calls() if c["tool"] == "talosctl"]
+        self.assertEqual((kept, talosctl), ("kept: kubeconfig\n", []), done.stdout + done.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

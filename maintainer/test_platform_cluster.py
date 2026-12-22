@@ -9,7 +9,10 @@ talosctl, helm, kubectl, git and go (git and go: the install of Substrate v1.1.0
 outside HOME (its arguments, its folder, the settings in its environment, what it read on its
 standard input, and the text of each file or folder its arguments name, read at the time of
 the call) and answers as the real tool would for the calls a build of the cluster makes; a
-stand-in told to fail prints known lines and exits 1. `go build -o PATH` and `go install` write
+stand-in told to fail prints known lines and exits 1. As the real tools do, the stand-in git
+refuses a clone into a destination that exists and is not an empty folder (git's own message,
+exit 128), and the stand-in kubectl refuses a second `kubectl ate create` of the same atespace
+or of the install's actor template with AlreadyExists (exit 1). `go build -o PATH` and `go install` write
 a copy of the stand-in at PATH, so a built `ate-setup` is a stand-in too. No stand-in reaches
 the network or Hetzner, and every token is fake.
 
@@ -138,6 +141,26 @@ def go_cwd(argv):
     return cwd
 
 
+def git_words(argv):
+    """The words of a git call that are no flag and no flag's value."""
+    return [w for i, w in enumerate(argv) if not w.startswith("-")
+            and not (i > 0 and argv[i - 1] in ("-C", "-c", "--branch", "-b", "--depth",
+                                                "--origin", "-o", "--filter"))]
+
+
+def clone_target(argv):
+    """The destination of a `git clone`, as given and as a path; None for another call."""
+    found = git_words(argv)
+    if found[:1] != ["clone"]:
+        return None
+    rest = found[1:]
+    source = rest[0] if rest else "repo"
+    given = rest[1] if len(rest) > 1 else os.path.basename(source.rstrip("/"))
+    if len(rest) == 1 and given.endswith(".git"):
+        given = given[:-4]
+    return given, os.path.join(go_cwd(argv), given)
+
+
 STDIN = sys.stdin.read() if "-" in args and not sys.stdin.isatty() else None
 
 
@@ -157,6 +180,13 @@ def record():
         config = config or os.environ.get("ATE_CONFIG")
         rec["config_text"] = read_text(os.path.join(cwd, config)) if config else None
         rec["checkout_files"] = checkout_files(cwd) if "deploy" in args else {}
+    if tool == "git" and clone_target(args):
+        # What the destination of a clone holds at the time of the call (entries None: no
+        # folder there).
+        path = clone_target(args)[1]
+        rec["clone_target"] = {"path": path, "exists": os.path.exists(path),
+                               "entries": sorted(os.listdir(path)) if os.path.isdir(path)
+                               else None}
     with open(cfg["log"], "a") as log:
         fcntl.flock(log, fcntl.LOCK_EX)
         log.write(json.dumps(rec) + "\n")
@@ -329,27 +359,36 @@ elif tool == "talosctl":
     elif words[:1] == ["version"]:
         print("Client:\n\tTag:         v1.14.8")
 elif tool == "kubectl":
+    def created_key(found):
+        """What a `kubectl ate create` makes: the atespace by its name, the actor template of
+        the install (one per install) by its kind."""
+        if found[:2] != ["ate", "create"] or len(found) < 3:
+            return None
+        return tuple(found[2:4]) if found[2] == "atespace" else (found[2],)
+
+    key = created_key(words)
+    if key and len([rec for rec in calls() if rec["tool"] == "kubectl"
+                    and created_key(positionals(rec["argv"])) == key]) > 1:
+        sys.stderr.write("Error: rpc error: code = AlreadyExists desc = %s already exists\n"
+                         % " ".join(key))
+        sys.exit(1)
     if wants_json():
         print(json.dumps({"apiVersion": "v1", "kind": "List", "items": []}))
 elif tool == "helm":
     if words[:1] == ["version"]:
         print('version.BuildInfo{Version:"v3.19.0"}')
 elif tool == "git":
-    git_words = [w for i, w in enumerate(args) if not w.startswith("-")
-                 and not (i > 0 and args[i - 1] in ("-C", "-c", "--branch", "-b", "--depth",
-                                                     "--origin", "-o", "--filter"))]
-    if git_words[:1] == ["clone"]:
-        rest = git_words[1:]
-        source = rest[0] if rest else "repo"
-        target = rest[1] if len(rest) > 1 else os.path.basename(source.rstrip("/"))
-        if len(rest) == 1 and target.endswith(".git"):
-            target = target[:-4]
-        target = os.path.join(go_cwd(args), target)
+    if clone_target(args):
+        given, target = clone_target(args)
+        if os.path.exists(target) and not (os.path.isdir(target) and not os.listdir(target)):
+            sys.stderr.write("fatal: destination path '%s' already exists and is not an empty "
+                             "directory.\n" % given)
+            sys.exit(128)
         os.makedirs(os.path.join(target, ".git"), exist_ok=True)
         with open(os.path.join(target, "go.mod"), "w") as f:
             f.write("module go.ate.dev/substrate\n\ngo 1.26\n")
         sys.stderr.write("Cloning into '%s'...\n" % os.path.basename(target))
-    elif git_words[:1] == ["rev-parse"]:
+    elif git_words(args)[:1] == ["rev-parse"]:
         print("16a64bfc" + "0" * 32)
 elif tool == "go":
     go_words = [w for i, w in enumerate(args) if not w.startswith("-")
@@ -893,6 +932,65 @@ class TestAnOutsideToolFails(unittest.TestCase):
         """
         done, lines, calls = self.run_failing("talosctl", "bootstrap", "cluster")
         self.assert_named_failure(done, "talosctl", lines)
+
+
+def is_ate_create(call, noun):
+    found = words(call["argv"])
+    return call["tool"] == "kubectl" and found[:3] == ["ate", "create", noun]
+
+
+def names_actor_template(call):
+    """True when a kubectl call names the actor template: by its noun or by its file."""
+    return call["tool"] == "kubectl" and any(
+        arg == "actor-template" or arg.endswith("actor-template.yaml") for arg in call["argv"])
+
+
+class TestApplyRunsAgain(unittest.TestCase):
+    """`install.py apply` twice on one cluster. The stand-in kubectl answers a second
+    `kubectl ate create` of the atespace or the actor template with AlreadyExists, as
+    Substrate's API does."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.box = StandIns(cluster_config())
+        # What `install.py cluster` leaves beside the config, so apply finds its cluster.
+        for name in ("kubeconfig", "talosconfig"):
+            (cls.box.install / name).write_text("stand-in: true\n", encoding="utf-8")
+        args = ("apply", "--config", str(cls.box.config), "--secrets", str(cls.box.secrets))
+        cls.first = cls.box.run(*args)
+        cls.first_count = len(cls.box.calls())
+        cls.second = cls.box.run(*args)
+        cls.second_calls = cls.box.calls()[cls.first_count:]
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.box.close()
+
+    def output(self):
+        return "first: exit %d\n%s\nsecond: exit %d\n%s\nsecond calls: %s" % (
+            self.first.returncode, self.first.stderr, self.second.returncode,
+            self.second.stderr, [" ".join([c["tool"]] + c["argv"]) for c in self.second_calls])
+
+    def test_a_second_apply_exits_0(self):
+        """Scenario: A second apply goes through
+        Fails when: a second `install.py apply` on the same cluster exits other than 0 when
+        Substrate answers its create of the existing atespace and actor template with
+        AlreadyExists, or never reaches that create.
+        """
+        self.assertEqual(self.first.returncode, 0, self.output())
+        self.assertTrue([c for c in self.second_calls if is_ate_create(c, "atespace")],
+                        self.output())
+        self.assertEqual(self.second.returncode, 0, self.output())
+
+    def test_a_second_apply_leaves_the_actor_template_as_it_is(self):
+        """Scenario: A second apply goes through (the existing actor template is left as it is)
+        Fails when: a second apply deletes, replaces or applies over the existing actor
+        template: a kubectl call names it other than by `kubectl ate create actor-template`.
+        """
+        self.assertEqual(self.first.returncode, 0, self.output())
+        touched = [" ".join(c["argv"]) for c in self.second_calls
+                   if names_actor_template(c) and not is_ate_create(c, "actor-template")]
+        self.assertEqual(touched, [], self.output())
 
 
 if __name__ == "__main__":

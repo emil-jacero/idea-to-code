@@ -15,7 +15,7 @@ On a start request, the start server SHALL run its steps in order: set the hostn
 - **THEN** it runs the steps hostname, tailnet, Inbox, link, clone and session in that order, and the sandbox's hostname, its tailnet host and its Inbox are named `i2c-demo`
 
 ### Requirement: The start server takes one start request
-The start server SHALL listen on port 80, answer `GET /readyz` with 200, take `POST /start` once, and report its phase on `GET /status` as `waiting`, `starting`, `running` or `failed` with the failed step and its error. A start request that lacks a field, or whose name is no DNS label or whose repo does not start with `https://`, SHALL be refused with 400 and the name of the field, and a second start request SHALL be refused with 409.
+The start server SHALL listen on port 80, answer `GET /readyz` with 200, take `POST /start` once, and report its phase on `GET /status` as `waiting`, `starting`, `running` or `failed` with the failed step and its error. A start request that lacks a field, holds a field that is not text, or whose name is no DNS label or whose repo does not start with `https://`, SHALL be refused with 400 and the name of the field, and a second start request SHALL be refused with 409.
 
 #### Scenario: Before a start the server waits
 - **WHEN** the start server runs and has taken no start request
@@ -138,6 +138,31 @@ The UI SHALL refuse a start form whose name is no DNS label, whose repo does not
 #### Scenario: A repo that is not https is refused before the sandbox
 - **WHEN** the owner submits the start form with the repo `ssh://github.com/owner/repo.git`
 - **THEN** the UI answers 400 naming the repo, and no actor is created
+
+### Requirement: The start server checks the body of a start request
+The start server SHALL refuse with 400, before it reads the body, a start request whose length is no number, is negative or is over 1 MiB, and SHALL refuse with 400 a body that is not one JSON object.
+
+#### Scenario: A negative length is refused
+- **WHEN** the start server takes a start request with `Content-Length: -1`
+- **THEN** it answers 400 and starts nothing
+
+### Requirement: Other sites cannot act for the owner
+The management UI SHALL refuse a POST that comes from another site with 403 and change nothing, and each web terminal SHALL refuse a WebSocket from another origin, so a page the owner opens cannot start, delete or type into a run.
+
+#### Scenario: A cross-site start is refused
+- **WHEN** a page of another site posts the start form to the UI
+- **THEN** the UI answers 403 and creates no actor
+
+#### Scenario: A same-origin start still works
+- **WHEN** the owner posts the start form from the UI's own page
+- **THEN** the run starts as before
+
+### Requirement: Apply can run again
+`install.py apply` SHALL treat an object that already exists as done, so a second run goes through; it SHALL leave an existing atespace and actor template as they are.
+
+#### Scenario: A second apply goes through
+- **WHEN** `install.py apply` runs a second time on the same cluster
+- **THEN** it exits 0 and leaves the existing actor template as it is
 
 ### Requirement: Model and effort of a run
 The start form SHALL take a model and an effort for the run, and the start server SHALL start the session with them. Both are optional: a run without them starts its session with Claude Code's defaults.

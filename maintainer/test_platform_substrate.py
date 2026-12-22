@@ -272,6 +272,21 @@ class TestApplyInstallsSubstrate(SubstrateInstallCase):
                   and SUBSTRATE_TAG in c["argv"]]
         self.assertTrue(fetched and tagged, self.output())
 
+    def test_substrate_is_cloned_into_a_new_or_empty_folder(self):
+        """Scenario: An outside tool fails (the other side: a Substrate checkout that git does
+        not refuse; F74, design.md: apply installs Substrate v1.1.0 from a git checkout of the
+        tag)
+        Fails when: apply clones Substrate into a folder that already holds a file, such as
+        the rendered `substrate/storage-values.yaml`, which the real git refuses with
+        "destination path already exists and is not an empty directory" (exit 128).
+        """
+        clones = [c for c in self.calls if c["tool"] == "git" and "clone_target" in c
+                  and SUBSTRATE_SOURCE in " ".join(c["argv"])]
+        self.assertTrue(clones, "apply clones no Substrate:\n%s" % self.output())
+        held = {c["clone_target"]["path"]: c["clone_target"]["entries"] for c in clones
+                if c["clone_target"]["exists"] and c["clone_target"]["entries"] != []}
+        self.assertEqual(held, {}, self.output())
+
     def test_substrate_reaches_the_cluster_of_the_kubeconfig_beside_the_config(self):
         """Scenario: An outside tool fails (the apply reaches the install's own cluster; F10)
         Fails when: the Substrate install is not given the kubeconfig that `install.py cluster`

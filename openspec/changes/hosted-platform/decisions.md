@@ -44,6 +44,7 @@ The context tool printed this file from the log. Do not edit it: the next print 
 | Does the first change build its own management UI? | A small UI in the first change | agent |
 | Keep the seven checks and guards the writers added beyond the spec? | Keep all seven | owner |
 | S1 asked for a first run on a real Substrate cluster; how do we cover it? | A manual first run before merge | owner |
+| Keep the four behaviours that round 1's security fixes and the build added beyond the spec, and write them into the spec? | Keep all four | owner |
 
 ### How do several people use the platform?
 
@@ -114,6 +115,18 @@ The context tool printed this file from the log. Do not edit it: the next print 
 **Not chosen:**
 
 - Accept the stand-ins for now: The first proof on a real cluster comes after merge
+
+---
+
+### Keep the four behaviours that round 1's security fixes and the build added beyond the spec, and write them into the spec?
+
+> Keep all four
+
+**Why:** 
+
+**Not chosen:**
+
+- Remove what the spec does not ask: Removes the cross-site and terminal protections, which the security review found missing, and a rerun of apply would fail at the first object that exists
 
 ### Critical behaviours
 
