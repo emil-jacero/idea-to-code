@@ -35,6 +35,16 @@ Set up a repo once with `/idea-to-code:setup`. Then start each phase with its co
 (checked on `agy` 1.5.24), OpenSpec 2.x (checked on OpenSpec 2.1.1), git (checked on git
 2.56.0), and `python3` with the YAML parser PyYAML, which the check script of `i2c.yaml` needs.
 
+Plannotator is a choice of setup (`/idea-to-code:setup plannotator`), not a requirement of the plugin. The hosted platform below runs a pinned Plannotator in its images and needs more tools: see [platform/README.md](platform/README.md).
+
+### Run it hosted
+
+idea-to-code can run hosted on Kubernetes, as one person's install: one gVisor sandbox per run on
+Substrate, a hub Plannotator Inbox that shows the threads of every run, and a management UI that
+starts runs. Everything is reached only over your own tailnet. It runs on Hetzner Cloud with
+Talos, from this repo and one config file. [platform/README.md](platform/README.md) tells how to
+deploy an install.
+
 ### Install the plugin
 
 Each person installs the plugin by hand, once. Install from the branch `stable`: it holds only

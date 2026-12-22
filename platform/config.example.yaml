@@ -30,7 +30,7 @@ hetzner:
   control_planes: 1
   workers: 2
   # The ID of the Hetzner snapshot that holds the Talos v1.14.8 image for hcloud (see
-  # https://docs.siderolabs.com/talos/v1.12/platform-specific-installations/cloud-platforms/hetzner
+  # https://docs.siderolabs.com/talos/v1.14/platform-specific-installations/cloud-platforms/hetzner
   # for making it); every server of the install boots from it.
   talos_image: 123456789
 
