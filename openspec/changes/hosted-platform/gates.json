@@ -2,10 +2,26 @@
   "plan": {
     "outcome": "reviewed",
     "source": "criteria",
-    "criteria": ["assumption", "contract"],
+    "criteria": [
+      "assumption",
+      "contract"
+    ],
     "reason": "Several choices are the agent's own (the platform/ folder, the link direction, the UI reading the plannotator command line, the trimmed evidence), and the change adds public contracts: the install config, the install command and the published images.",
     "result": "approve",
     "comments": [],
     "datetime": "2026-12-21T16:48:35Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "fix-round",
+      "open-finding"
+    ],
+    "reason": "Verify needed six fix rounds over seven passes, and leads of the change remain in the debt log. The build report names no disputed test, bug or stop, and decisions.md has no changed decision.",
+    "result": "approve",
+    "comments": [],
+    "commit": "b5957faf245e892a9c7d3008dfc2cba34bfe7c61",
+    "datetime": "2026-12-22T16:08:44Z"
   }
 }
