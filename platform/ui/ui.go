@@ -20,6 +20,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	ateapi "go.ate.dev/substrate/api/ateapi/v1"
@@ -32,6 +33,9 @@ import (
 // sandboxPrefix starts the name of each sandbox: the actor and the tailnet host of the run
 // `demo` are `i2c-demo`.
 const sandboxPrefix = "i2c-"
+
+// statusTimeout bounds each GET /status to a start server, so a page load stays fast.
+const statusTimeout = 3 * time.Second
 
 // The files of Config.SecretsDir, one for each token.
 const (
@@ -133,6 +137,12 @@ type sandbox struct {
 	State    string
 	Terminal string // https://i2c-<name>.<Tailnet>/, empty when the config holds no tailnet
 	Thread   string // <InboxURL>#thread=<id>, empty when the run has no thread yet
+	// Start is what the sandbox's start server reports, asked only of a running sandbox: "" when
+	// it reports `running` or was not asked, `starting` while the start is under way (also
+	// `waiting`), `failed` with Step and Error, and `no status` when the answer did not come.
+	Start string
+	Step  string
+	Error string
 }
 
 type pageData struct {
@@ -187,8 +197,61 @@ func (s *server) sandboxes(ctx context.Context) ([]sandbox, error) {
 		}
 		out = append(out, box)
 	}
+	s.startStatuses(ctx, out)
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out, nil
+}
+
+// startStatuses asks the start server of each running sandbox for its status, all at once, each
+// call bounded by statusTimeout so a slow sandbox cannot hold the page. The UI never deletes an
+// actor on what it reads here: a failed start only shows in the row, with its delete form. It
+// asks no sandbox in another state, because a request through the router wakes a suspended actor.
+func (s *server) startStatuses(ctx context.Context, boxes []sandbox) {
+	var wg sync.WaitGroup
+	for i := range boxes {
+		if boxes[i].State != "running" {
+			continue
+		}
+		wg.Add(1)
+		go func(box *sandbox) {
+			defer wg.Done()
+			s.startStatus(ctx, box)
+		}(&boxes[i])
+	}
+	wg.Wait()
+}
+
+// startStatus sets the Start, Step and Error of one running sandbox from its GET /status.
+func (s *server) startStatus(ctx context.Context, box *sandbox) {
+	ctx, cancel := context.WithTimeout(ctx, statusTimeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(s.cfg.RouterURL, "/")+"/status", nil)
+	if err != nil {
+		box.Start = "no status"
+		return
+	}
+	req.Header.Set("ate-target-actor", s.cfg.Atespace+"/"+sandboxPrefix+box.Name)
+	resp, err := s.cfg.RouterClient.Do(req)
+	if err != nil {
+		box.Start = "no status"
+		return
+	}
+	defer resp.Body.Close()
+	var got struct {
+		Phase string `json:"phase"`
+		Step  string `json:"step"`
+		Error string `json:"error"`
+	}
+	if resp.StatusCode != http.StatusOK || json.NewDecoder(io.LimitReader(resp.Body, 1<<16)).Decode(&got) != nil {
+		box.Start = "no status"
+		return
+	}
+	switch got.Phase {
+	case "failed":
+		box.Start, box.Step, box.Error = "failed", got.Step, got.Error
+	case "starting", "waiting":
+		box.Start = "starting"
+	}
 }
 
 // threadIDs maps the name of each computer of the hub Inbox to the id of its thread: the one
@@ -265,6 +328,10 @@ func (s *server) handleStart(w http.ResponseWriter, r *http.Request) {
 	if err := s.startRun(r.Context(), data.Name, data.Repo, data.Idea, data.Model, data.Effort); err != nil {
 		slog.Error("start a run", "run", data.Name, "error", err.Error())
 		data.Error = "The run did not start: " + err.Error()
+		var taken errTaken
+		if errors.As(err, &taken) {
+			data.Error = err.Error()
+		}
 		s.render(w, r, http.StatusBadGateway, data)
 		return
 	}
@@ -302,9 +369,16 @@ func (s *server) handleDelete(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
-// startRun makes the link offer of the hub Inbox, creates the actor `i2c-<name>` and sends its
-// start server the one start request.
+// startRun refuses a taken name, creates the actor `i2c-<name>`, makes the link offer of the hub
+// Inbox and sends the start server the one start request. The order leaves nothing behind when
+// a step before the offer fails: Plannotator cannot withdraw an offer, which stays open for 10
+// minutes, so the offer comes after the actor exists. When a step after CreateActor fails, the
+// actor stays and the page lists it with its delete button.
 func (s *server) startRun(ctx context.Context, name, repo, idea, model, effort string) error {
+	actor := sandboxPrefix + name
+	if err := s.checkFree(ctx, name); err != nil {
+		return err
+	}
 	tokens := map[string]string{}
 	for _, file := range []string{secretClaude, secretGitHub, secretTailscale} {
 		value, err := s.secret(file)
@@ -313,20 +387,43 @@ func (s *server) startRun(ctx context.Context, name, repo, idea, model, effort s
 		}
 		tokens[file] = value
 	}
-	offer, err := s.linkOffer(ctx)
-	if err != nil {
-		return err
-	}
-	actor := sandboxPrefix + name
 	if err := s.createActor(ctx, actor); err != nil {
 		return err
+	}
+	offer, err := s.linkOffer(ctx)
+	if err != nil {
+		return fmt.Errorf("%w (the sandbox %s exists: delete it)", err, name)
 	}
 	body := map[string]string{"name": name, "repo": repo, "idea": idea, "model": model, "effort": effort,
 		"hub_offer": offer}
 	for field, value := range tokens {
 		body[field] = value
 	}
-	return s.sendStart(ctx, actor, body)
+	if err := s.sendStart(ctx, actor, body); err != nil {
+		return fmt.Errorf("%w (the sandbox %s exists: delete it)", err, name)
+	}
+	return nil
+}
+
+// errTaken is the error of a run name that a sandbox holds, in any state.
+type errTaken string
+
+func (e errTaken) Error() string { return "The name " + string(e) + " is taken by a sandbox." }
+
+// checkFree lists the actors and refuses the name of a sandbox `i2c-<name>` in any state.
+func (s *server) checkFree(ctx context.Context, name string) error {
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	resp, err := s.cfg.Control.ListActors(ctx, &ateapi.ListActorsRequest{Atespace: s.cfg.Atespace})
+	if err != nil {
+		return fmt.Errorf("Substrate could not list the sandboxes: %w", err)
+	}
+	for _, actor := range resp.GetActors() {
+		if actor.GetMetadata().GetName() == sandboxPrefix+name {
+			return errTaken(name)
+		}
+	}
+	return nil
 }
 
 // secret reads one token from the mounted Kubernetes Secret. Its errors name the file, never
@@ -381,7 +478,7 @@ func (s *server) createActor(ctx context.Context, actor string) error {
 		EgressPolicy: policy,
 	})
 	if err != nil {
-		return fmt.Errorf("Substrate refused the egress policy: %w", err)
+		return fmt.Errorf("Substrate refused the egress policy: %w (the sandbox %s exists: delete it)", err, strings.TrimPrefix(actor, sandboxPrefix))
 	}
 	return nil
 }
@@ -438,7 +535,7 @@ const pageHTML = `<!doctype html>
 {{if .Error}}<p role="alert">{{.Error}}</p>{{end}}
 <table>
 <tr><th>Run</th><th>State</th><th>Thread</th><th>Terminal</th><th>Delete</th></tr>
-{{range .Sandboxes}}<tr><td>{{.Name}}</td><td>{{.State}}</td><td>{{if .Thread}}<a href="{{.Thread}}">Thread</a>{{end}}</td><td>{{if .Terminal}}<a href="{{.Terminal}}">Terminal</a>{{end}}</td><td><form method="post" action="/runs/{{.Name}}/delete"><input name="confirm" placeholder="type {{.Name}}" required autocomplete="off"> <button type="submit">Delete</button></form></td></tr>
+{{range .Sandboxes}}<tr><td>{{.Name}}</td><td>{{if eq .Start "failed"}}failed: step {{.Step}}: {{.Error}}{{else}}{{.State}}{{if .Start}} ({{.Start}}){{end}}{{end}}</td><td>{{if .Thread}}<a href="{{.Thread}}">Thread</a>{{end}}</td><td>{{if .Terminal}}<a href="{{.Terminal}}">Terminal</a>{{end}}</td><td><form method="post" action="/runs/{{.Name}}/delete"><input name="confirm" placeholder="type {{.Name}}" required autocomplete="off"> <button type="submit">Delete</button></form></td></tr>
 {{else}}<tr><td colspan="5">No sandboxes yet.</td></tr>
 {{end}}</table>
 <h2>Start a run</h2>

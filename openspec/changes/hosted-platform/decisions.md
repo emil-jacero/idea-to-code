@@ -28,6 +28,12 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 **Doubt:** TS_ASSUME_NETWORK_UP_FOR_TEST is named for tests and may change or vanish in a Tailscale release, so the pinned Tailscale cannot be bumped without rerunning check 11.
 
+### When does the UI make the link offer of a new run?
+
+> After CreateActor succeeds
+
+**Doubt:** An offer is still open for up to 10 minutes when the link offer is made and the start request then fails; the actor stays for the owner's delete.
+
 ## Product design
 
 | Decision | Decided | By |
@@ -523,6 +529,7 @@ The context tool printed this file from the log. Do not edit it: the next print 
 | How does the UI reach the hub Inbox? | The plannotator CLI on loopback (inbox call, threads list, link --offer) | agent |
 | Keep Python for scripts as a rule of the repo? | As a rule of the repo | owner |
 | Which new terms should go into the glossary? | Start server | owner |
+| When does the UI make the link offer of a new run? | After CreateActor succeeds | agent |
 
 ### How does a new sandbox get its run's settings and tokens?
 
@@ -664,6 +671,18 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 **Note:** The owner gave no note.
 
+---
+
+### When does the UI make the link offer of a new run?
+
+> After CreateActor succeeds
+
+**Why:** Plannotator 0.29.49 has no call that withdraws an offer (an offer lapses after 10 minutes), so only an offer made after Substrate accepts the actor leaves no open offer on a refusal, as the spec asks.
+
+**Not chosen:**
+
+- Before CreateActor, withdrawn on a refusal
+
 ## Slices and tests
 
 | Decision | Decided | By |
@@ -671,6 +690,7 @@ The context tool printed this file from the log. Do not edit it: the next print 
 | How is the change cut into slices? | S1 Start one run from the management UI (tracer; Seam: Cluster files; Sandbox image; Sandbox start; Management UI; depends on none): a run started in the UI gets its sandbox named i2c-<run> and its thread in the hub Inbox; the UI and Inboxes listen on loopback behind tailscale serve; the hub has no LoadBalancer, NodePort or Ingress; tokens reach the sandbox only in the start request and are never logged; the example config passes the check; the image reports the pinned Plannotator and Claude Code versions. S2 Build the cluster on Hetzner (Cluster files; S1): install.py cluster builds Talos on Hetzner; Substrate keeps snapshots in Hetzner Object Storage. S3 Web terminal (Sandbox image; Sandbox start; Management UI; S1): ttyd on claude agents behind tailscale serve; the UI lists each sandbox with its thread and terminal links. S4 Model and effort (Management UI; Sandbox start; S1). S5 Delete only on the typed name (Management UI; S1). S6 Guard the install files (Cluster files; S1): unknown or missing key fails with its name; apply refuses a secrets file inside a git checkout; no generated file holds a secret. S7 Publish the images with each release (Release publish; S1): pull requests build both images without push; a release pushes them tagged with the plugin version. S8 Start failures show in the UI (Management UI; Sandbox start; S1, S5): a failed start shows its step and error with a delete button; a taken name or a Substrate refusal leaves nothing behind. | agent |
 | What must the docs learn from the change? | New: platform/README.md, the install guide (config, secrets file, cluster, apply, first run); README.md, a section that points to it. Changed: README.md dependencies (search: Dependencies, plannotator). Retired: none. Removed: none. | agent |
 | What of the evidence goes into the public change folder? | Each note and the own files of each check, scrubbed of the tailnet name, tailnet addresses and local paths; downloads, logs, login links and the kubeconfig stay in the run folder | agent |
+| Do the Go tests of the UI count as test files of the repo? | Add platform/**/*_test.go to repo.commands.test_files | agent |
 
 ### How is the change cut into slices?
 
@@ -701,3 +721,15 @@ The context tool printed this file from the log. Do not edit it: the next print 
 **Not chosen:**
 
 - Every file of each evidence folder: About 790 MB of downloaded binaries and source in a public repo, and logs and links that name the owner's tailnet and machine
+
+---
+
+### Do the Go tests of the UI count as test files of the repo?
+
+> Add platform/**/*_test.go to repo.commands.test_files
+
+**Why:** The test lock and the tests commit cover only files that match a pattern; the Go tests of the management UI are tests of the change like the Python ones.
+
+**Not chosen:**
+
+- Keep only maintainer/test_*.py: The Go tests would fall outside the tests commit and the test lock, so a code writer could change them unseen

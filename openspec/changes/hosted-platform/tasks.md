@@ -41,5 +41,5 @@
 
 ## 8. A failed start leaves a clear state
 
-- [ ] 8.1 Add tests for the scenarios A taken name is refused, A refusal of Substrate leaves nothing behind, A failed step shows in the status and A failed start shows its step
-- [ ] 8.2 Add the name check, the withdrawal of the offer on a refusal, the `failed` status of the start server, and the failed row with its delete button to the UI
+- [x] 8.1 Add tests for the scenarios A taken name is refused, A refusal of Substrate leaves nothing behind, A failed step shows in the status and A failed start shows its step
+- [x] 8.2 Add the name check, the link offer after CreateActor (none on a refusal), the `failed` status of the start server, and the failed row with its delete button to the UI

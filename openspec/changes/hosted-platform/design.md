@@ -128,7 +128,7 @@ A Go program in the hub pod; listens on `127.0.0.1`, published by `tailscale ser
 | `POST /runs/{name}/delete` | Form: `confirm` | 303 to `/` after the actor is deleted; 400 when `confirm` is not the run name |
 
 - Calls out: Substrate's `Control` service (CreateActor, GetActor, ListActors, DeleteActor) over gRPC with a projected ServiceAccount token; the start server through `atenet-router` with the router-client bundle; the hub Inbox through `plannotator inbox` on loopback (the thread list and a link offer).
-- Order: the name check, then the link offer, then CreateActor, then the start request. A Substrate refusal withdraws the offer.
+- Order: the name check, then CreateActor, then the link offer, then the start request. A Substrate refusal makes no offer, because Plannotator 0.29.49 has no call that withdraws an offer.
 - Reads the tokens from the install's Kubernetes Secrets, mounted into the pod; logs no token.
 - Hides: gRPC, the router, Plannotator's command line, the naming `i2c-<name>`.
 
