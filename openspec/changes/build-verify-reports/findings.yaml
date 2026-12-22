@@ -288,6 +288,55 @@ passes:
     report, Fix round, Report to the owner, findings.py add, --why, report of the
     last pass); one finding (design exit codes leave out a slice with no task box)
     and one lead (code-review skill names findings.py report as the verify report)'
+- number: 6
+  kind: scoped
+  base: main
+  rules: openspec/verify.md
+  from: 5fc5cd53008097ede2ae7f2c93d5b1c877ca963e
+  to: 2a733487c88bf4cc6c8660ed7cf47bb6dfa3786e
+  at: '2026-12-22T10:36:36Z'
+  ran:
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  - verify_rules
+  - smell
+  - unasked
+  - openspec
+  - docs
+  - decisions
+  - code_review
+  notes:
+  - 'openspec/verify.md is the unedited template: the user-story check is commented
+    out and Rules of the repo is empty, so no rule applies'
+  - scoped diff 5fc5cd53..2a733487 touches only docs (context-system.md exit codes
+    line, build-report.md fix round 5, findings.yaml pass 5 records); no code or test
+    changed, so no smell, test smell or CWE Top 25 weakness to judge
+  - 'Scoped diff 5fc5cd53..2a733487: the one behaviour sentence (context-system.md
+    exit 1 for a slice with no task box) is asked by the context-send delta spec scenario
+    A slice with no task box; build-report.md and findings.yaml add only the fix round
+    5 report and pass 5 records; no finding.'
+  - 'OpenSpec comparison, scoped to 5fc5cd53..2a733487: 45/45 tasks done; no code,
+    spec, design or tasks change in scope; the one doc fix (a143dc24, docs/design/context-system.md:1200)
+    now matches context-send.py:815, the delta spec context-send scenario A slice
+    with no task box, docs/reference/README.md:471 and REFERENCE.md:1316; the round
+    5 section of build-report.md keeps the fix-rounds requirement; 0 critical, 0 warning'
+  - 'docs: scoped to 5fc5cd53..2a733487; context-system.md:1200 now matches context-send.py:815
+    and README.md:471, REFERENCE.md:1316; no other doc lists the refusals of slice;
+    round 5 report counts (1 finding, 3 answered, 6 leads, D431-D436) match findings.yaml
+    and the debt log; no finding'
+  - 'Held the scoped diff 5fc5cd53..2a733487 (a143dc24: one line of docs/design/context-system.md;
+    2a733487: fix round 5 section of build-report.md and pass 5 records of findings.yaml)
+    to decisions.md with Changed in the build read as the decision now; the added
+    refusal of a slice with no task box follows the owner answer F26 (recorded as
+    answered F93); the round 5 report breaks no decision; no new finding.'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
 findings:
 - id: F1
   pass: 1
@@ -1852,3 +1901,18 @@ findings:
   route: null
   outcome: null
   debt: D436
+- id: F93
+  pass: 6
+  check: decisions
+  kind: answered
+  cites: null
+  why: Commit a143dc24 makes the context design name a slice with no task box among
+    the refusals of context-send slice, beyond the agent decision that refuses only
+    a slice with an open task; the owner answered F26 of pass 2 with 'Yes, keep it
+    as built' (a slice with no task box is not finished), as F60, F76 and F89 recorded.
+  where: null
+  introduced_by: a143dc24
+  type: null
+  route: null
+  outcome: null
+  debt: null
