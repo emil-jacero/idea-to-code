@@ -67,12 +67,18 @@ type fakeControl struct {
 	actors  map[string]*ateapi.Actor
 	creates []*ateapi.CreateActorRequest
 	deletes []*ateapi.DeleteActorRequest // every DeleteActor call, refused ones included
+	// refuseCreate, when set, is Substrate's answer to every CreateActor call: the call is
+	// recorded and no actor is made.
+	refuseCreate error
 }
 
 func (f *fakeControl) CreateActor(_ context.Context, req *ateapi.CreateActorRequest) (*ateapi.Actor, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.creates = append(f.creates, proto.Clone(req).(*ateapi.CreateActorRequest))
+	if f.refuseCreate != nil {
+		return nil, f.refuseCreate
+	}
 	actor := proto.Clone(req.GetActor()).(*ateapi.Actor)
 	if actor.GetMetadata() == nil {
 		actor.Metadata = &ateapi.ResourceMetadata{}
@@ -143,6 +149,9 @@ type routed struct {
 // fakeRouter stands in for atenet-router and the start server behind it.
 type fakeRouter struct {
 	startCode int // the answer to POST /start
+	// statuses holds the answer to GET /status of each actor, by its `ate-target-actor`
+	// header (`<atespace>/i2c-<run>`); an actor not in it answers `{"phase":"running"}`.
+	statuses map[string]string
 
 	mu       sync.Mutex
 	requests []routed
@@ -162,8 +171,14 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodGet && r.URL.Path == "/readyz":
 		w.WriteHeader(http.StatusOK)
 	case r.Method == http.MethodGet && r.URL.Path == "/status":
+		f.mu.Lock()
+		answer, ok := f.statuses[r.Header.Get("ate-target-actor")]
+		f.mu.Unlock()
+		if !ok {
+			answer = `{"phase":"running"}`
+		}
 		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprint(w, `{"phase":"running"}`)
+		fmt.Fprint(w, answer)
 	default:
 		http.NotFound(w, r)
 	}

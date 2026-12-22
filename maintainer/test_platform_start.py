@@ -122,6 +122,13 @@ if tool == "tailscale" and subcommand(args) == "up":
 else:
     record()
 
+# A call named in `fail` ("<tool> <subcommand>") writes its stderr and exits with its code, as
+# the real tool does when it fails.
+failure = cfg.get("fail", {}).get("%s %s" % (tool, subcommand(args, ("-c", "-C", "--socket"))))
+if failure:
+    sys.stderr.write(failure["stderr"])
+    sys.exit(failure["code"])
+
 if tool in ("tailscaled", "ttyd"):
     daemon()
 elif tool == "tailscale":
@@ -210,7 +217,7 @@ def free_port():
 class StartServer:
     """One start server with its stand-ins, in a temporary folder."""
 
-    def __init__(self, delay=None):
+    def __init__(self, delay=None, fail=None):
         self._tmp = tempfile.TemporaryDirectory()
         self.root = Path(self._tmp.name)
         self.home = self.root / "home"
@@ -228,7 +235,7 @@ class StartServer:
         (bin_dir / "standin.json").write_text(json.dumps({
             "log": str(self.calls_file), "pids": str(self.pids_file),
             "stop": str(self.stop_file), "clones": str(self.clones_file),
-            "delay": delay or {},
+            "delay": delay or {}, "fail": fail or {},
         }))
         script = "#!%s\n%s" % (sys.executable, STANDIN)
         for tool in TOOLS:
@@ -390,9 +397,10 @@ STEPS = (("hostname", is_hostname), ("tailnet", is_tailscale_up), ("inbox", is_i
 
 class ServerCase(unittest.TestCase):
     delay = None
+    fail = None
 
     def new_server(self):
-        server = StartServer(self.delay)
+        server = StartServer(self.delay, self.fail)
         self.addCleanup(server.close)
         server.wait_ready(self)
         return server
@@ -997,6 +1005,136 @@ class TestNoModelOrEffort(SessionOfOneStartCase):
         argv = self.session_of(dict(start_request(), model="", effort=""))
         self.assertEqual((has_flag(argv, "--model"), has_flag(argv, "--effort")),
                          (False, False), argv)
+
+
+
+# A failed step (slice S8): the status reports `failed` with the step and the tool's error, and
+# the steps after it do not run.
+
+CLONE_ERROR = "fatal: repository 'https://github.com/example/demo.git/' not found"
+# The real `tailscale up` names the key it refused; the status must still hold no token.
+TAILNET_ERROR = "backend error: invalid key"
+
+
+class FailedStartCase(ServerCase):
+    """One start server whose stand-in named in `fail` fails, after the start request of `demo`
+    and the end of its start."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.server = StartServer(fail=cls.fail)
+        cls.answer = None
+        cls.status = None
+        cls.status_text = ""
+        try:
+            deadline = time.monotonic() + 15
+            while time.monotonic() < deadline and cls.server.process.poll() is None:
+                try:
+                    if cls.server.request("GET", "/readyz")[0] == 200:
+                        cls.answer = cls.server.request("POST", "/start", start_request())
+                        break
+                except OSError:
+                    time.sleep(0.1)
+            if cls.answer and cls.answer[0] == 202:
+                deadline = time.monotonic() + 30
+                while time.monotonic() < deadline:
+                    cls.status_code, cls.status_text = cls.server.request("GET", "/status")
+                    try:
+                        cls.status = json.loads(cls.status_text)
+                    except ValueError:
+                        cls.status = {"unparsed": cls.status_text}
+                    if cls.status.get("phase") not in ("waiting", "starting"):
+                        break
+                    time.sleep(0.2)
+            # A step that would still run after the failure has a moment to show in the calls.
+            time.sleep(1.0)
+        except Exception:
+            cls.server.close()
+            raise
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.close()
+
+    def setUp(self):
+        self.assertIsNotNone(self.answer, "the start server did not take the start request: %s"
+                             % self.server.output())
+        self.assertEqual(self.answer[0], 202, self.answer[1])
+
+    def ran(self):
+        """The names of the steps whose tool call the stand-ins saw."""
+        calls = self.server.calls()
+        return [step for step, match in STEPS if any(match(c) for c in calls)]
+
+
+class TestAFailedCloneShowsInTheStatus(FailedStartCase):
+    fail = {"git clone": {"code": 128, "stderr": CLONE_ERROR + "\n"}}
+
+    def test_status_reports_failed_at_the_step_clone(self):
+        """Scenario: A failed step shows in the status
+        Fails when: after `git clone` exits 128, `GET /status` does not report the phase
+        `failed` with the step `clone`.
+        """
+        self.assertEqual((self.status.get("phase"), self.status.get("step")), ("failed", "clone"),
+                         self.status_text)
+
+    def test_status_holds_the_error_of_git(self):
+        """Scenario: A failed step shows in the status
+        Fails when: the `error` of the failed status does not hold what `git clone` wrote to
+        its standard error.
+        """
+        self.assertIn(CLONE_ERROR, str(self.status.get("error")), self.status_text)
+
+    def test_the_steps_after_the_clone_do_not_run(self):
+        """Scenario: A failed step shows in the status
+        Fails when: after the clone failed, the start runs ttyd, `tailscale serve` or the
+        `claude --bg` session.
+        """
+        later = [(c["tool"], c["argv"]) for c in self.server.calls()
+                 if is_terminal(c) or is_serve(c) or is_session(c)]
+        self.assertEqual(later, [])
+
+    def test_the_steps_before_the_clone_ran(self):
+        """Scenario: A failed step shows in the status (the other side: the steps before it)
+        Fails when: the start reports the clone failed without having run the steps before it,
+        hostname, tailnet, inbox and link, and the clone itself.
+        """
+        self.assertEqual(self.ran(), ["hostname", "tailnet", "inbox", "link", "clone"])
+
+
+class TestAFailedTailnetShowsInTheStatus(FailedStartCase):
+    fail = {"tailscale up": {"code": 1, "stderr": "%s: %s not valid\n"
+                             % (TAILNET_ERROR, TOKENS["tailscale_key"])}}
+
+    def test_status_reports_failed_at_the_step_tailnet(self):
+        """Scenario: A failed step shows in the status
+        Fails when: after `tailscale up` exits 1, `GET /status` does not answer 200 with the
+        phase `failed` and the step `tailnet`.
+        """
+        self.assertEqual((self.status_code, self.status.get("phase"), self.status.get("step")),
+                         (200, "failed", "tailnet"), self.status_text)
+
+    def test_status_holds_the_error_of_tailscale(self):
+        """Scenario: A failed step shows in the status
+        Fails when: the `error` of the failed status does not hold what `tailscale up` wrote
+        to its standard error.
+        """
+        self.assertIn(TAILNET_ERROR, str(self.status.get("error")), self.status_text)
+
+    def test_status_holds_no_token(self):
+        """Scenario: A failed step shows in the status (the tool's error named the key)
+        Fails when: the failed status, whose error comes from a tool that wrote the Tailscale
+        key, holds a token, or the output of the start server does.
+        """
+        text = self.status_text + "\n" + self.server.output()
+        self.assertEqual([field for field, value in TOKENS.items() if value in text], [])
+
+    def test_the_steps_after_the_tailnet_do_not_run(self):
+        """Scenario: A failed step shows in the status
+        Fails when: after the tailnet join failed, the start runs a later step: the Inbox, the
+        link, the clone, the terminal or the session.
+        """
+        self.assertEqual(self.ran(), ["hostname", "tailnet"])
 
 
 if __name__ == "__main__":
