@@ -276,3 +276,21 @@ Assumptions of the writers:
 - Test writer: a `tasks.md` with no section `## 2.` while the design holds S2 is refused as not finished, not as no slice. Question answered: which refusal does a missing section get?
 - Docs writer: the Stage 4 table names the drafter, the summary file and the message under "Comes out". Question answered: where does the table show the drafter?
 - Docs writer: the example of `workflow.html` names `slices/S2.md` on the commit of the report, as it has two slices and no docs commit. Question answered: which summary does that commit carry?
+
+### Round 3, after verify pass 3
+
+Pass 3 recorded 10 findings, 2 answered records and 9 leads. Routes and outcomes:
+
+- F49, F50 and F62 (route owner): the scenario `A departure is named` of the delta spec `slice-build` had the line on departures name an assumption of the code writer, while the glossary term Departure and the drafter brief after round 2 name only a decision that a writer replaced. The owner answered "Only real departures"; the scenario now names a replaced decision and no assumption. Fix commit `b4e04487`. Outcome: answered.
+- F64 (route fix): the brief of the readers and `findings.py` called the person a plain explanation is written for "the reader", a glossary term for a sub-agent of verify. Fix commit `b4e04487`. Outcome: fixed.
+- F69 (route fix): the whole suite of the mechanical checks failed in one test of the tree copy, on a temporary file of a `findings.yaml` write that a reader made while the suite copied the tree. No code of the change caused it. The whole suite passed 65 of 65 at `b4e04487` and at `c52892f4`, with no other writer; the race is lead D398, and pass 4 starts its readers only after the suite. No commit changed code for it. Outcome: fixed.
+- F63 and F65 to F68 (route docs): the line on departures and the stops of Stage 4 in the build reference, and the exits of `slice` in the reference of the context skill and in the reference README; with them three looser places (the opener of a build in `MESSAGES.md`, the plain explanation of a host check in the Ship reference, and the forms that `writing-for-owner` names). Docs commit `c52892f4`. Outcome: fixed.
+- F60 and F61: the answers of the owner on F26 and on F1 and F2, recorded as answered by the decisions check.
+- Leads F51 to F59: in the debt log as D389 to D397.
+
+Commits of the round: `b4e04487` (fix), `c52892f4` (docs). The whole suite: 65 passed after the fix commit and after the docs commit; the check command: 11 checks, 0 failed.
+
+Assumptions of the writers:
+
+- Code writer: the plan and decision records of the change keep their own wording of "reader". Question answered: do the files of the change folder change too?
+- Docs writer: the glossary entry Slice summary and the proposal keep "each departure from the plan", which the term Departure already narrows. Question answered: do those two change?
