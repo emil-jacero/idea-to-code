@@ -3399,3 +3399,16 @@ findings:
   route: null
   outcome: null
   debt: D510
+- id: F191
+  pass: 7
+  check: merge
+  kind: finding
+  cites: main at 2055337854e57e1d5112cbbba58241c66d2911a3
+  why: 'The branch conflicts with main in GLOSSARY.md: both sides added terms at the
+    end of the file.'
+  where: null
+  introduced_by: null
+  type: null
+  route: merge
+  outcome: fixed
+  debt: null

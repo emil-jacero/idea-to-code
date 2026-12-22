@@ -359,3 +359,28 @@ Round 6, after verify pass 6 (scoped to round 5's commits on the owner's word; 2
 
 Project rules: i2c.yaml repo.rules.commit, repo.rules.release, AGENTS.md ## Text rules
 Check command: python3 -I -B maintainer/check_tree.py, 11 checks, 0 failed, before the fix commit
+
+Merge round, after Ship's merge test at Push and checks (`merge: conflict` in `GLOSSARY.md` against main at 0.18.0). The round is outside the count of three.
+
+### Findings, routes and outcomes
+
+- Merge, fixed: F191 (the branch and main both added terms at the end of `GLOSSARY.md`; the merge keeps this change's four terms, then main's five).
+
+### Questions put to the owner
+
+- None.
+
+### Commits
+
+- b2d20f65 chore(platform): merge main 0.18.0 into hosted-platform
+
+### Whole suite
+
+- The first run on the merged tree passed 72 of 74 files. The two failures (`test_context_inbox.py` and `test_context_send.py`, the tests that run the real Plannotator) came from the machine: `plannotator` had become the Towpath container wrapper, which looks for its folder under the scratch `HOME` of the tests. Both passed on the merged tree with a shim ahead in `PATH` that names the wrapper's folder, and the whole suite then passed, 74 of 74, with that shim.
+
+### Leads
+
+- D511: the real-Plannotator tests fail when `plannotator` is the Towpath container wrapper.
+
+Project rules: i2c.yaml repo.rules.commit, repo.rules.release, AGENTS.md ## Text rules
+Check command: python3 -I -B maintainer/check_tree.py, 11 checks, 0 failed, before the merge commit
