@@ -509,6 +509,68 @@ passes:
   - every library the diff adds or re-versions (platform/ui/go.mod, go.sum, evidence/15-hetzner-s3-check
     go.mod, go.sum) is named in design.md Libraries
   - no committed record of kind past in build-report.md at HEAD
+- number: 10
+  kind: scoped
+  base: origin/main
+  rules: openspec/verify.md
+  from: 9ce8ae0cbed4e4b9d5470872dedbf1bcc6b137f3
+  to: 34dc7247913ef4925bf8495c11ef801651d3b403
+  at: '2026-12-22T18:06:10Z'
+  ran:
+  - unasked
+  - verify_rules
+  - smell
+  - openspec
+  - docs
+  - decisions
+  - code_review
+  - test
+  - check
+  - test_lock
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  - retired_name
+  - removed_link
+  notes:
+  - 'scoped to 9ce8ae0c..34dc7247 (ship.py unseen patch, 2 files): only the records
+    build-report.md and findings.yaml changed (round 7 record, pass-9 records, the
+    at sign dropped in four pass notes); no code, test or behaviour added, so nothing
+    needs a requirement, scenario, task or Done when line; no finding'
+  - openspec/verify.md is still the unedited template (no active check, no repo rule;
+    already F57 and D354); the scoped commits 9ce8ae0c..34dc7247 (2 files, records
+    only) do not touch it, so no rule applies; no finding
+  - 'scoped to 9ce8ae0c..34dc7247 (ship.py unseen patch, 2 files): only the records
+    build-report.md and findings.yaml changed (the at-sign rewording of seven notes,
+    the pass-9 records, the round-7 record); no code, test or command touched, so
+    no smell, test smell or CWE weakness; findings.yaml still parses; no finding'
+  - 'scoped to 9ce8ae0c..34dc7247 (ship.py unseen patch, 2 files): tasks 22/22; only
+    findings.yaml and build-report.md changed, no spec, design, task or code; the
+    seven pass notes now name the classmethod decorator and the anthropic-ai npm scope
+    without an at sign, none left before a word at HEAD; no finding'
+  - 'scoped to 9ce8ae0c..34dc7247 (ship.py unseen patch, 2 files): only build-report.md
+    and findings.yaml records changed; the seven at signs before a word are gone (7
+    at 9ce8ae0c, 0 at HEAD) and the rewordings keep the meaning; README.md, platform/README.md
+    and maintainer/README.md untouched and name nothing these commits changed; no
+    finding'
+  - 'scoped pass 10 (9ce8ae0c..34dc7247, ship.py unseen patch, 2 files): only verify
+    records changed (the at sign dropped at seven places of findings.yaml, the pass-9
+    records, the round-7 record of build-report.md); no code, spec or design touched,
+    the round keeps the owner answer to scope the pass to the round, and decisions.md
+    has no Changed in the build section; no finding'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records.
+    Scoped read of 9ce8ae0c..34dc7247 (ship.py unseen patch, 2 files); the 2 commit
+    messages keep the default commit rules (no repo.rules.commit; type and scope,
+    no body, attribution exact); no at sign before a word left in findings.yaml or
+    build-report.md at HEAD (the cites of F194 quotes the rule with the sign before
+    a space); the new records that name a file and a line name a commit (F194 to F196
+    by introduced_by, the pass-9 note on platform/install.py:447 by its range ending
+    at 9ce8ae0c, unchanged since cb5951aa); no finding'
+  - no OFFENCE, UNCOMMITTED, ANSWERED or IGNORED RECORD line; the block printed nothing
+  - no committed record of the kind past in build-report.md
+  - findings.py docs printed no line and exited 0
+  - findings.py docs printed no line and exited 0
 findings:
 - id: F1
   pass: 1
@@ -3627,3 +3689,42 @@ findings:
   route: null
   outcome: null
   debt: D513
+- id: F197
+  pass: 10
+  check: fails_when_line
+  kind: finding
+  cites: Each added test has its own Fails when line (check fails_when_line)
+  why: Two tests share the Fails when line 'no kubectl call after the install (and
+    no file of the checkout) sets the' (their continuation lines differ)
+  where: maintainer/test_platform_substrate.py:373
+  introduced_by: null
+  type: null
+  route: null
+  outcome: kept
+  debt: D514
+- id: F198
+  pass: 10
+  check: fails_when_line
+  kind: finding
+  cites: Each added test has its own Fails when line (check fails_when_line)
+  why: Two tests share the Fails when line 'a delete whose confirm is missing, empty
+    or not exactly the run name of the' (their continuation lines differ)
+  where: platform/ui/delete_test.go:62
+  introduced_by: null
+  type: null
+  route: null
+  outcome: kept
+  debt: D515
+- id: F199
+  pass: 10
+  check: fails_when_line
+  kind: finding
+  cites: Each added test has its own Fails when line (check fails_when_line)
+  why: Two tests share the Fails when line 'the row of the sandbox other, whose start
+    server reports running, shows' (their continuation lines differ)
+  where: platform/ui/failed_start_test.go:294
+  introduced_by: null
+  type: null
+  route: null
+  outcome: kept
+  debt: D516
