@@ -9,18 +9,26 @@ talosctl, helm, kubectl, git and go (git and go: the install of Substrate v1.1.0
 outside HOME (its arguments, its folder, the settings in its environment, what it read on its
 standard input, and the text of each file or folder its arguments name, read at the time of
 the call) and answers as the real tool would for the calls a build of the cluster makes; a
-stand-in told to fail prints known lines and exits 1. As the real tools do, the stand-in git
+stand-in told to fail prints known lines and exits 1, on each matching call or on the first
+so many. As the real tools do, the stand-in git
 refuses a clone into a destination that exists and is not an empty folder (git's own message,
 exit 128), and the stand-in kubectl refuses a second `kubectl ate create` of the same atespace
 or of the install's actor template with AlreadyExists (exit 1). `go build -o PATH` and `go install` write
 a copy of the stand-in at PATH, so a built `ate-setup` is a stand-in too. No stand-in reaches
 the network or Hetzner, and every token is fake.
 
+The tests of the wait for new Talos nodes run `install.py cluster` in this process, through its
+`main`, with the same stand-ins on PATH and `time.sleep` replaced by a recorder: the command
+line has no setting for the 10 s pause, and a test that slept it would take 10 s per try.
+
 The validation needs the real talosctl (Talos v1.14.8 in evidence 13 of the change). Without
 talosctl on the PATH that test skips, except when the environment variable `CI` is set: then it
 fails, so a CI job that lost talosctl cannot pass in silence.
 """
 
+import contextlib
+import importlib.util
+import io
 import json
 import os
 import re
@@ -30,6 +38,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import yaml
 
@@ -234,7 +243,11 @@ def wants_json(argv=args):
 record()
 
 failure = cfg.get("fail", {}).get(tool)
-if failure and failure["match"] in " ".join(args):
+# `times`: the failure holds for the first so many matching calls only (no `times`: for each).
+if failure and failure["match"] in " ".join(args) and (
+        failure.get("times") is None
+        or len([rec for rec in calls() if rec["tool"] == tool
+                and failure["match"] in " ".join(rec["argv"])]) <= failure["times"]):
     sys.stderr.write("\n".join(failure["lines"]) + "\n")
     sys.exit(failure.get("code", 1))
 
@@ -932,6 +945,117 @@ class TestAnOutsideToolFails(unittest.TestCase):
         """
         done, lines, calls = self.run_failing("talosctl", "bootstrap", "cluster")
         self.assert_named_failure(done, "talosctl", lines)
+
+
+# What talosctl prints while the Talos API of a new node does not answer yet, one line for each
+# kind of connection error that the requirement Cluster waits for new Talos nodes names.
+NODE_BOOTING = {
+    "refused": 'error executing bootstrap: rpc error: code = Unavailable desc = connection '
+               'error: desc = "transport: Error while dialing: dial tcp 203.0.113.10:50000: '
+               'connect: connection refused"',
+    "timed out": 'error executing bootstrap: rpc error: code = Unavailable desc = connection '
+                 'error: desc = "transport: Error while dialing: dial tcp 203.0.113.10:50000: '
+                 'i/o timeout"',
+    "unreachable": 'error executing bootstrap: rpc error: code = Unavailable desc = connection '
+                   'error: desc = "transport: Error while dialing: dial tcp 203.0.113.10:50000: '
+                   'connect: network is unreachable"',
+}
+
+
+def is_kubeconfig(call):
+    return call["tool"] == "talosctl" and words(call["argv"])[:1] == ["kubeconfig"]
+
+
+def cluster_in_process(box):
+    """Run `install.py cluster` of a StandIns box through install.py's `main` in this process,
+    with the box's environment and `time.sleep` replaced by a recorder (install.py is loaded
+    inside the replacement, so a `from time import sleep` gets the recorder too). Return the
+    exit code, the error output and the pauses in seconds."""
+    pauses = []
+    stderr = io.StringIO()
+    with mock.patch.dict(os.environ, box.env, clear=True), \
+            mock.patch("time.sleep", side_effect=pauses.append), \
+            contextlib.redirect_stderr(stderr), contextlib.redirect_stdout(io.StringIO()):
+        spec = importlib.util.spec_from_file_location("i2c_install_wait", INSTALL)
+        install = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(install)
+        try:
+            code = install.main(["cluster", "--config", str(box.config)])
+        except SystemExit as exit_:
+            code = exit_.code
+    return code, stderr.getvalue(), pauses
+
+
+class TestClusterWaitsForNewTalosNodes(unittest.TestCase):
+    """`install.py cluster` against Talos nodes whose API does not answer yet (the requirement
+    Cluster waits for new Talos nodes)."""
+
+    def cluster(self, match, line, times=None):
+        """Run cluster with a talosctl that fails on the calls holding `match` with `line`
+        (on the first `times` of them; None: on each). Return the exit code, the error output,
+        the pauses and the calls."""
+        failure = {"match": match, "lines": [line], "code": 1}
+        if times is not None:
+            failure["times"] = times
+        box = StandIns(cluster_config(), fail={"talosctl": failure})
+        self.addCleanup(box.close)
+        code, stderr, pauses = cluster_in_process(box)
+        return code, stderr, pauses, box.calls()
+
+    def test_a_bootstrap_that_fails_once_on_a_connection_error_goes_on_to_exit_0(self):
+        """Scenario: A node that is still booting is waited for
+        Fails when: `install.py cluster` whose first `talosctl bootstrap` fails on a refused,
+        timed-out or unreachable connection and whose second succeeds does not exit 0 (it
+        gives up on a node that is still booting).
+        """
+        for kind, line in NODE_BOOTING.items():
+            with self.subTest(kind):
+                code, stderr, pauses, calls = self.cluster("bootstrap", line, times=1)
+                self.assertEqual(code, 0, stderr)
+
+    def test_a_refused_bootstrap_runs_again_after_a_pause_of_10_s(self):
+        """Scenario: A node that is still booting is waited for
+        Fails when: after one refused `talosctl bootstrap`, cluster does not run bootstrap
+        exactly twice with one pause of 10 s between (no second try, more tries than needed,
+        or another pause than the requirement's 10 seconds).
+        """
+        code, stderr, pauses, calls = self.cluster("bootstrap", NODE_BOOTING["refused"],
+                                                   times=1)
+        self.assertEqual((len([c for c in calls if is_bootstrap(c)]), pauses), (2, [10]),
+                         stderr)
+
+    def test_a_refused_kubeconfig_is_waited_for_too(self):
+        """Scenario: A node that is still booting is waited for (the requirement names
+        `talosctl kubeconfig` beside bootstrap)
+        Fails when: cluster whose first `talosctl kubeconfig` fails on a refused connection
+        does not run kubeconfig a second time and exit 0.
+        """
+        code, stderr, pauses, calls = self.cluster("kubeconfig", NODE_BOOTING["refused"],
+                                                   times=1)
+        self.assertEqual((code, len([c for c in calls if is_kubeconfig(c)])), (0, 2), stderr)
+
+    def test_a_bootstrap_refused_each_time_stops_after_60_tries_with_exit_3(self):
+        """Scenario: A node that is still booting is waited for (the limit of the
+        requirement: up to 60 times)
+        Fails when: cluster against a node whose `talosctl bootstrap` is refused on every call
+        does not stop with exit 3 after exactly 60 tries (it waits for ever, stops early, or
+        exits 0).
+        """
+        code, stderr, pauses, calls = self.cluster("bootstrap", NODE_BOOTING["refused"])
+        self.assertEqual((code, len([c for c in calls if is_bootstrap(c)])), (3, 60), stderr)
+
+    def test_another_bootstrap_failure_exits_3_naming_talosctl_with_no_second_try(self):
+        """Scenario: Another talosctl failure stops at once
+        Fails when: cluster whose `talosctl bootstrap` fails with an error that is no
+        connection error (a quota error) runs bootstrap a second time, pauses, or does not
+        exit 3 with `talosctl` named in its error.
+        """
+        line = failing_lines("b7d")[-2]
+        code, stderr, pauses, calls = self.cluster("bootstrap", line)
+        self.assertEqual(
+            (code, names_tool(stderr, "talosctl"), len([c for c in calls if is_bootstrap(c)]),
+             pauses),
+            (3, True, 1, []), stderr)
 
 
 def is_ate_create(call, noun):

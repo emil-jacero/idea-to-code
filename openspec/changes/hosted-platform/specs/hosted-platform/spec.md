@@ -178,6 +178,17 @@ The start server SHALL fail a step that passes its time limit (3 minutes for joi
 - **WHEN** the clone of a start runs past its limit
 - **THEN** the start server reports `failed` with the step `clone`
 
+### Requirement: Cluster waits for new Talos nodes
+`install.py cluster` SHALL run `talosctl bootstrap` and `talosctl kubeconfig` again, up to 60 times 10 seconds apart, while talosctl fails on a refused, timed-out or unreachable connection, and SHALL stop at once with exit 3 on any other failure of talosctl.
+
+#### Scenario: A node that is still booting is waited for
+- **WHEN** `talosctl bootstrap` first fails with a refused connection and then succeeds
+- **THEN** `cluster` goes on and exits 0
+
+#### Scenario: Another talosctl failure stops at once
+- **WHEN** `talosctl bootstrap` fails with an error that is no connection error
+- **THEN** `cluster` exits 3 naming talosctl, with no second try
+
 ### Requirement: Model and effort of a run
 The start form SHALL take a model and an effort for the run, and the start server SHALL start the session with them. Both are optional: a run without them starts its session with Claude Code's defaults.
 

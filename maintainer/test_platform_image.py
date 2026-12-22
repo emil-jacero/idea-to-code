@@ -9,7 +9,8 @@ minutes the first time; later builds reuse the engine's cache under the tag belo
 Without docker and podman on the PATH the image tests skip, except when the environment
 variable `CI` is set: then they fail, so a CI job that lost its container engine cannot pass
 in silence. The pin tests read only the Dockerfiles (of the sandbox and of the hub) and the
-sandbox's settings.json, and run everywhere.
+sandbox's settings.json, and run everywhere; so do the tests of the hostname wrapper, which
+read the Dockerfile and run the wrapper of the build context with a stand-in sudo on PATH.
 
 The token is fake and goes to the container by name only (`-e CLAUDE_CODE_OAUTH_TOKEN`).
 """
@@ -20,6 +21,8 @@ import os
 import re
 import shutil
 import subprocess
+import sys
+import tempfile
 import time
 import unittest
 from pathlib import Path
@@ -262,6 +265,134 @@ class TestEveryToolIsPinned(unittest.TestCase):
         hub, sandbox = pins(HUB_DOCKERFILE), pins()
         self.assertTrue(VERSION.match(hub.get("TAILSCALE_VERSION", "")), hub)
         self.assertEqual(hub.get("TAILSCALE_VERSION"), sandbox.get("TAILSCALE_VERSION"))
+
+
+HOSTNAME_WRAPPER = "/usr/local/bin/hostname"
+SUDOERS_RULE = "agent ALL=(root) NOPASSWD: /bin/hostname i2c-*"
+SHELL_SHEBANG = re.compile(r"#!\s*(?:/usr)?/bin/(?:env\s+)?(?:ba|da|k|z)?sh\b")
+PYTHON_SHEBANG = re.compile(r"^#!\s*(?:/usr/bin/env\s+python3|/usr/bin/python3)\s*$")
+
+# A stand-in sudo: it writes its arguments as JSON to the file that SUDO_LOG names and exits
+# with the code that SUDO_EXIT names.
+SUDO_STANDIN = r'''
+import json, os, sys
+with open(os.environ["SUDO_LOG"], "w") as f:
+    json.dump(sys.argv[1:], f)
+sys.exit(int(os.environ.get("SUDO_EXIT", "0")))
+'''
+
+
+def hostname_wrapper_source(dockerfile=DOCKERFILE):
+    """The file of the build context that a `COPY [--flag ...] <src> /usr/local/bin/hostname`
+    of the Dockerfile puts in the image, or None when no COPY puts a file there."""
+    for line in expanded(dockerfile).splitlines():
+        words = line.split()
+        if not words or words[0].upper() != "COPY":
+            continue
+        paths = [w for w in words[1:] if not w.startswith("--")]
+        if len(paths) == 2 and paths[1] == HOSTNAME_WRAPPER:
+            return dockerfile.parent / paths[0]
+    return None
+
+
+class TestTheHostnameWrapper(unittest.TestCase):
+    """The `hostname` of the sandbox image goes through sudo; the wrapper that does it is a
+    Python program, as a script of the repo is (CODING_STANDARDS.md, Layout and names; F142 of
+    verify). Read from the Dockerfile and run from the build context: no image build."""
+
+    def run_wrapper(self, *args, sudo_exit=0):
+        """Run the wrapper of the build context with a stand-in sudo first on PATH; return the
+        finished process and the arguments sudo got (None: sudo was not called)."""
+        source = hostname_wrapper_source()
+        self.assertIsNotNone(source, "no COPY of the Dockerfile puts a file of the build "
+                                     "context at %s" % HOSTNAME_WRAPPER)
+        self.assertTrue(source.is_file(), "%s is not in the build context" % source)
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        bin_dir = Path(tmp.name) / "bin"
+        bin_dir.mkdir()
+        sudo = bin_dir / "sudo"
+        sudo.write_text("#!%s\n%s" % (sys.executable, SUDO_STANDIN), encoding="utf-8")
+        sudo.chmod(0o755)
+        log = Path(tmp.name) / "sudo.json"
+        env = dict(os.environ, PATH="%s%s%s" % (bin_dir, os.pathsep, os.environ.get("PATH", "")),
+                   SUDO_LOG=str(log), SUDO_EXIT=str(sudo_exit))
+        done = subprocess.run([sys.executable, str(source), *args], capture_output=True,
+                              text=True, env=env, timeout=60)
+        called = json.loads(log.read_text(encoding="utf-8")) if log.is_file() else None
+        return done, called
+
+    def test_the_dockerfile_writes_no_shell_script(self):
+        """Scenario: The sandbox image reports the pinned versions (closest scenario of the
+        requirement on the sandbox image; F142: a script of the repo is written in Python)
+        Fails when: the sandbox Dockerfile writes a file that starts with a shell shebang
+        (`#!/bin/sh`, `#!/bin/bash`, `#!/usr/bin/env sh` and the like) into the image, so the
+        image ships a script that no test of maintainer/run_tests.py runs.
+        """
+        text = DOCKERFILE.read_text(encoding="utf-8")
+        self.assertEqual(SHELL_SHEBANG.findall(text), [])
+
+    def test_the_hostname_wrapper_is_a_python_program_of_the_build_context(self):
+        """Scenario: The sandbox image reports the pinned versions (closest scenario; F142)
+        Fails when: the file that the Dockerfile copies to /usr/local/bin/hostname is missing
+        from platform/sandbox, or its first line is not `#!/usr/bin/env python3` or
+        `#!/usr/bin/python3`, so the image's hostname is no Python program.
+        """
+        source = hostname_wrapper_source()
+        self.assertIsNotNone(source, "no COPY of the Dockerfile puts a file of the build "
+                                     "context at %s" % HOSTNAME_WRAPPER)
+        self.assertTrue(source.is_file(), "%s is not in the build context" % source)
+        first = source.read_text(encoding="utf-8").splitlines()[:1]
+        self.assertRegex(first[0] if first else "", PYTHON_SHEBANG)
+
+    def test_the_hostname_wrapper_runs_sudo_n_bin_hostname_with_its_arguments(self):
+        """Scenario: The sandbox image reports the pinned versions (closest scenario; F142:
+        the wrapper keeps what the shell wrapper did: `exec sudo -n /bin/hostname` with each of
+        its arguments)
+        Fails when: the Python hostname wrapper, run with the arguments `i2c-demo` and
+        `two words`, does not call sudo with exactly `-n /bin/hostname i2c-demo two words`
+        (an argument dropped, split on its space or reordered, or no `-n`).
+        """
+        done, called = self.run_wrapper("i2c-demo", "two words")
+        self.assertEqual(called, ["-n", "/bin/hostname", "i2c-demo", "two words"],
+                         done.stdout + done.stderr)
+
+    def test_the_hostname_wrapper_exits_with_the_code_of_sudo(self):
+        """Scenario: The sandbox image reports the pinned versions (closest scenario; F142:
+        the shell wrapper's `exec` handed sudo's exit code to its caller)
+        Fails when: the Python hostname wrapper exits other than 7 when sudo exits 7, so the
+        start server's hostname step cannot see that sudo refused the name.
+        """
+        done, called = self.run_wrapper("i2c-demo", sudo_exit=7)
+        self.assertEqual((called is not None, done.returncode), (True, 7),
+                         done.stdout + done.stderr)
+
+    def test_the_hostname_wrapper_is_made_executable(self):
+        """Scenario: The sandbox image reports the pinned versions (closest scenario; F142;
+        guard)
+        Fails when: nothing in the sandbox Dockerfile makes /usr/local/bin/hostname executable
+        (no `COPY --chmod=` with an execute bit, no `chmod 0755` or `chmod +x` of it), so the
+        start server's `hostname` call is refused with a permission error.
+        """
+        text = expanded()
+        copy_mode = re.search(r"COPY\s[^\n]*--chmod=0?[1-7][1-7][1-7]\s[^\n]*\s%s\s*$"
+                              % re.escape(HOSTNAME_WRAPPER), text, re.MULTILINE)
+        run_mode = re.search(r"chmod\s+(?:0?755|\+x|a\+x|u\+x)\s+%s\b"
+                             % re.escape(HOSTNAME_WRAPPER), text)
+        self.assertTrue(copy_mode or run_mode, "no mode with an execute bit for %s"
+                        % HOSTNAME_WRAPPER)
+
+    def test_the_sudoers_rule_allows_only_an_i2c_hostname(self):
+        """Scenario: The sandbox image reports the pinned versions (closest scenario; F142:
+        the sudoers line stays as it is; guard)
+        Fails when: the sandbox Dockerfile's sudoers rules are not exactly the one line
+        `agent ALL=(root) NOPASSWD: /bin/hostname i2c-*` (a wider command, another user, a
+        second NOPASSWD rule, or none), so the agent could run more as root than setting an
+        `i2c-` hostname.
+        """
+        text = expanded()
+        rules = [r.strip() for r in re.findall(r"[\w-]+\s+ALL=\S+\s+NOPASSWD:[^'\"\n\\]*", text)]
+        self.assertEqual(rules, [SUDOERS_RULE])
 
 
 class TestSessionStartsWithNoPrompt(ImageCase):

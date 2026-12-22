@@ -48,6 +48,10 @@ The context tool printed this file from the log. Do not edit it: the next print 
 | Keep the time limit on each step of a run's start, and write it into the spec? | Keep the limits | owner |
 | How should the UI's retry of the start request work? | Retry, 409 counts as started | owner |
 | Keep the delete's answers 404 (the run is gone) and 502 (Substrate refused), and write them into the spec? | Keep both | owner |
+| Keep the retry of talosctl while new Talos nodes boot, and write it into the spec? | Keep it, write it in the spec | owner |
+| Fix the README sentence that says an install needs only this repo and one config file? | Fix it | owner |
+| Fix the design line that says every listener of a sandbox binds loopback? | Fix it | owner |
+| The sandbox image writes a two-line shell wrapper for `hostname`; the repo's rule says scripts are Python. What should happen? | Make it a Python shim | owner |
 
 ### How do several people use the platform?
 
@@ -167,6 +171,56 @@ The context tool printed this file from the log. Do not edit it: the next print 
 **Not chosen:**
 
 - Remove them: A failed delete would look like a success or a generic error
+
+---
+
+### Keep the retry of talosctl while new Talos nodes boot, and write it into the spec?
+
+> Keep it, write it in the spec
+
+**Why:** 
+
+**Not chosen:**
+
+- Keep it as is: The finding stays open in the record as kept, and goes to the debt log
+- Remove the retry: `cluster` fails while the servers boot, and you run it again by hand
+
+---
+
+### Fix the README sentence that says an install needs only this repo and one config file?
+
+> Fix it
+
+**Why:** 
+
+**Not chosen:**
+
+- Keep it: A reader of the README misses the secrets file until the guide
+
+---
+
+### Fix the design line that says every listener of a sandbox binds loopback?
+
+> Fix it
+
+**Why:** 
+
+**Not chosen:**
+
+- Keep it: The design states a security property the code does not have
+
+---
+
+### The sandbox image writes a two-line shell wrapper for `hostname`; the repo's rule says scripts are Python. What should happen?
+
+> Make it a Python shim
+
+**Why:** 
+
+**Not chosen:**
+
+- Exempt in-image wrappers: The rule gets a second exemption
+- Keep it as is: The finding stays open as kept and goes to the debt log
 
 ### Critical behaviours
 
