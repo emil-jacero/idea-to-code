@@ -410,3 +410,29 @@ Host-check round, after Ship's push: the check of the pull request was red. The 
 
 Project rules: i2c.yaml repo.rules.commit, repo.rules.release, AGENTS.md ## Text rules
 Check command: not run, tests commit
+
+Round 7, after verify pass 9 (scoped to the host-check round on the owner's word; 1 finding, 1 lead, 1 item outside).
+
+### Findings, routes and outcomes
+
+- Docs, fixed: F194 (the pass-8 note of the code review wrote an at sign straight before a word, against the Mentions rule of `AGENTS.md`); the docs writer dropped the sign at all seven places of `findings.yaml` that held it, the outside item of the same text included, and kept the meaning ("the classmethod decorator", "the anthropic-ai npm scope").
+
+### Questions put to the owner
+
+- Scope the next pass to the host-check round? Scoped to the round.
+
+### Commits
+
+- 9555ee0e docs(openspec): drop the at sign before words in the verify records
+
+### Whole suite
+
+- 74 of 74 files passed after the docs commit, run with the PATH shim for D511; the check command passed, 11 checks.
+
+### Leads
+
+- D512: older pass notes held the same form (now corrected with the finding).
+- D513: the guard test of the sleep recorder only bites on a Python before 3.14.
+
+Project rules: i2c.yaml repo.rules.commit, repo.rules.release, AGENTS.md ## Text rules
+Check command: python3 -I -B maintainer/check_tree.py, 11 checks, 0 failed, before the docs commit

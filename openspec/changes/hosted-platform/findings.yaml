@@ -252,8 +252,8 @@ passes:
     Q7 not applicable (none on main)
   - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records.
     Read the whole diff f4d834b2..7321da4a; all 38 commit messages keep the default
-    commit rules; npm scope names such as the anthropic-ai scope in the Dockerfile and evidence
-    not taken as mentions (the same form stands in README.md on main).'
+    commit rules; npm scope names such as the anthropic-ai scope in the Dockerfile
+    and evidence not taken as mentions (the same form stands in README.md on main).'
 - number: 6
   kind: scoped
   base: main
@@ -305,10 +305,10 @@ passes:
     list of the page already F114; no false sentence found.'
   - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records.
     Scoped read of 7321da4a..209be3d5 (ship.py unseen patch, 10 files); the 3 commit
-    messages keep the default commit rules (i2c.yaml has no repo.rules.commit); the classmethod decorator
-    and the anthropic-ai npm scope in code and records not taken as mentions (same reading as pass
-    5); ''actor'' in the Go fake''s comments names Substrate''s API object, as the
-    older lines beside it do.'
+    messages keep the default commit rules (i2c.yaml has no repo.rules.commit); the
+    classmethod decorator and the anthropic-ai npm scope in code and records not taken
+    as mentions (same reading as pass 5); ''actor'' in the Go fake''s comments names
+    Substrate''s API object, as the older lines beside it do.'
   - 'scoped to 7321da4a..209be3d5: three test leads, two outside; no CWE finding in
     the touched code'
 - number: 7
@@ -360,10 +360,11 @@ passes:
   - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records.
     Scoped read of 209be3d5..4768c4e3 (ship.py unseen patch, 8 files); the 3 commit
     messages keep the default commit rules (i2c.yaml has no repo.rules.commit; tests
-    commit has its Tests-For trailer, attribution exact); the classmethod decorator in code and
-    the anthropic-ai npm scope in records not taken as mentions (same reading as passes 5 and 6);
-    ''actor'' in the Go fake''s comment and F170 names Substrate''s API object; no
-    breach in the umask fix, the new tests or the spec edits.'
+    commit has its Tests-For trailer, attribution exact); the classmethod decorator
+    in code and the anthropic-ai npm scope in records not taken as mentions (same
+    reading as passes 5 and 6); ''actor'' in the Go fake''s comment and F170 names
+    Substrate''s API object; no breach in the umask fix, the new tests or the spec
+    edits.'
   - 'scoped to 209be3d5..4768c4e3 (ship.py unseen patch, 8 files): six test leads
     (F185 to F190); no CWE finding in the touched code (umask 0o077 restored in finally;
     the umask scope is already F181)'
@@ -425,9 +426,9 @@ passes:
     Scoped read of 4768c4e3..cb5951aa (ship.py unseen patch, 4 files); the 4 commit
     messages keep the default commit rules (i2c.yaml has no repo.rules.commit; type
     and scope, no body, attribution exact); the GLOSSARY.md resolution keeps the term
-    form, no marker, no duplicate term; the classmethod decorator and the anthropic-ai npm scope in the pass-7
-    note not taken as mentions (same reading as passes 5 to 7); one answered record
-    (F192)'
+    form, no marker, no duplicate term; the classmethod decorator and the anthropic-ai
+    npm scope in the pass-7 note not taken as mentions (same reading as passes 5 to
+    7); one answered record (F192)'
   - 74 passed, 0 failed, 0 errored; run with the PATH shim for debt D511
   - 11 checks, 0 failed
   - 'findings.py docs --base origin/main: no lines, exit 0'
@@ -3590,7 +3591,7 @@ findings:
   introduced_by: 4d8a7269365011f21a4161760fac29d88f8bbeba
   type: docs
   route: docs
-  outcome: null
+  outcome: fixed
   debt: null
 - id: F195
   pass: 9
