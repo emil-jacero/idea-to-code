@@ -36,8 +36,8 @@
 
 ## 7. Publish the images with each release
 
-- [ ] 7.1 Add tests for the scenarios A pull request builds both images, A release pushes both images and A pull request that breaks an image, through the workflow files
-- [ ] 7.2 Add the image builds and the pinned Go toolchain and talosctl to `.github/workflows/ci.yml`, and the image push to `.github/workflows/release.yml`
+- [x] 7.1 Add tests for the scenarios A pull request builds both images, A release pushes both images and A pull request that breaks an image, through the workflow files
+- [x] 7.2 Add the image builds and the pinned Go toolchain and talosctl to `.github/workflows/ci.yml`, and the image push to `.github/workflows/release.yml`
 
 ## 8. A failed start leaves a clear state
 

@@ -65,11 +65,37 @@ jobs:
           "$RUNNER_TEMP/site-venv/bin/python" -m pip install --require-hashes -r maintainer/requirements-site.txt
           echo "$RUNNER_TEMP/site-venv/bin" >> "$GITHUB_PATH"
 
+      # The tests of platform/ need a Go toolchain, the one that platform/ui/go.mod names.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: platform/ui/go.mod
+
+      # A new talosctl is a commit that changes the version and the digest together.
+      - name: Install talosctl
+        env:
+          TALOS_VERSION: "1.14.8"
+          TALOS_SHA256: "cb13f4841d9c41763bf5e95a8a069bfac5d5e914bb99d4d0f3d53ce3b63a7ece"
+        run: |
+          asset="$RUNNER_TEMP/talosctl-linux-amd64"
+          curl -fsSL --retry 3 -o "$asset" \
+            "https://github.com/siderolabs/talos/releases/download/v${TALOS_VERSION}/talosctl-linux-amd64"
+          echo "${TALOS_SHA256}  $asset" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/talosctl/bin"
+          install -m 0755 "$asset" "$RUNNER_TEMP/talosctl/bin/talosctl"
+          echo "$RUNNER_TEMP/talosctl/bin" >> "$GITHUB_PATH"
+
       - name: Check the tree
         run: python3 -I -B maintainer/check_tree.py
 
       - name: Run the unit tests
         run: python3 maintainer/run_tests.py
+
+      # Both images are built and none is pushed: a Dockerfile that breaks fails the job.
+      - name: Build the sandbox image
+        run: docker build -f platform/sandbox/Dockerfile platform/sandbox
+
+      - name: Build the hub image
+        run: docker build -f platform/hub/Dockerfile platform
 
       - name: Build the site
         run: python3 maintainer/build_site.py --out "$RUNNER_TEMP/site"
