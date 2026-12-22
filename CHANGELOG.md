@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.0](https://github.com/emil-jacero/idea-to-code/compare/v0.17.0...v0.18.0) (2026-12-22)
+
+
+### Features
+
+* **skills:** make a build quiet and verify explain each finding ([#93](https://github.com/emil-jacero/idea-to-code/issues/93)) ([a2312d5](https://github.com/emil-jacero/idea-to-code/commit/a2312d5b4c66fe0e381ede176ed7dc3527b83adb))
+
 ## [0.17.0](https://github.com/emil-jacero/idea-to-code/compare/v0.16.0...v0.17.0) (2026-12-21)
 
 
