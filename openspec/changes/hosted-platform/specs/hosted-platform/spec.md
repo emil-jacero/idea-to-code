@@ -186,7 +186,7 @@ The start server SHALL fail a step that passes its time limit (3 minutes for joi
 - **THEN** `cluster` goes on and exits 0
 
 #### Scenario: Another talosctl failure stops at once
-- **WHEN** `talosctl bootstrap` fails with an error that is no connection error
+- **WHEN** `talosctl bootstrap` fails with an error that is none of the kinds this requirement waits on, such as a quota error
 - **THEN** `cluster` exits 3 naming talosctl, with no second try
 
 ### Requirement: A sandbox reaches only the hosts a run needs
@@ -197,14 +197,14 @@ The UI SHALL give each new sandbox an egress policy that allows HTTPS only to Ta
 - **THEN** it allows port 443 to the Tailscale, Let's Encrypt, Anthropic API and GitHub hosts and to no other host
 
 ### Requirement: The cluster's keys are readable by the owner only
-`install.py render` SHALL write the Talos folder with mode 0700 and each Talos file with mode 0600, and `install.py cluster` SHALL write `kubeconfig` and `talosconfig` with mode 0600.
+`install.py render` SHALL write the Talos folder with mode 0700 and each Talos file with mode 0600, and `install.py cluster` SHALL create `kubeconfig` and `talosconfig` with mode 0600 from their first byte, so that no other user can read them at any moment.
 
 #### Scenario: Render keeps the Talos files private
 - **WHEN** `install.py render` writes the Talos files
 - **THEN** the Talos folder has mode 0700 and each file in it mode 0600
 
 ### Requirement: The page shows a start in progress
-The UI SHALL list a running sandbox whose start server reports `starting` as `running (starting)`, and one whose start server does not answer as `running (no status)`.
+The UI SHALL list a running sandbox whose start server reports `waiting` or `starting` as `running (starting)`, and one whose start server does not answer, answers with an error, or answers with a body it cannot read as `running (no status)`.
 
 #### Scenario: A start in progress is shown
 - **WHEN** the start server of a running sandbox reports `starting`

@@ -965,6 +965,88 @@ class TestClusterKeepsItsKeysPrivate(unittest.TestCase):
         self.assertEqual(modes, {"kubeconfig": oct(0o600), "talosconfig": oct(0o600)})
 
 
+# The files that a watched in-process run must never let another user read, and what was seen
+# of them; empty when no run is watched. Python cannot remove an audit hook, so the hook stays
+# for the rest of the process and does nothing while this list is empty.
+_WATCHED = []
+_HOOKED = []
+
+
+def _watch_modes(event, args):
+    """An audit hook: at each audited operation of a watched run (each open, chmod, copy,
+    rename and start of a process, before it acts), note each watched file that exists with a
+    group or other permission bit."""
+    if not _WATCHED:
+        return
+    paths, seen = _WATCHED[-1]
+    for path in paths:
+        try:
+            mode = stat.S_IMODE(os.lstat(path).st_mode)
+        except OSError:
+            continue
+        if mode & 0o077:
+            seen.setdefault(path.name, []).append("%s at %s" % (oct(mode), event))
+
+
+class TestClusterNeverLetsItsKeysBeRead(unittest.TestCase):
+    """The modes of `kubeconfig` and `talosconfig` beside the config during the whole of
+    `install.py cluster`, not only at its end: a key file that exists for a moment with mode
+    0644 before a chmod can be read by another user of the machine in that moment.
+
+    Cluster runs in this process, through its `main` (cluster_in_process), with the umask 022
+    and stand-ins that all succeed. An audit hook (sys.addaudithook) looks at the two files at
+    each audited operation of the run, before the operation acts: a chmod that narrows a file
+    from 0644 shows the file at 0644, and a file that talosctl wrote shows its mode at the next
+    operation of install.py. No sleep and no race: the hook runs inside the operations."""
+
+    @classmethod
+    def setUpClass(cls):
+        if not _HOOKED:
+            sys.addaudithook(_watch_modes)
+            _HOOKED.append(True)
+        cls.box = StandIns(cluster_config())
+        cls.seen = {}
+        paths = [cls.box.install / "kubeconfig", cls.box.install / "talosconfig"]
+        old = os.umask(0o022)
+        _WATCHED.append((paths, cls.seen))
+        try:
+            cls.code, cls.stderr, _ = cluster_in_process(cls.box)
+        finally:
+            _WATCHED.pop()
+            os.umask(old)
+        # The end of the run is a moment too.
+        for path in paths:
+            if path.is_file() and stat.S_IMODE(path.stat().st_mode) & 0o077:
+                cls.seen.setdefault(path.name, []).append(
+                    "%s at the end" % oct(stat.S_IMODE(path.stat().st_mode)))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.box.close()
+
+    def test_kubeconfig_never_exists_with_a_group_or_other_bit(self):
+        """Scenario: Render keeps the Talos files private (the requirement also names the
+        `kubeconfig` that `install.py cluster` writes with mode 0600)
+        Fails when: at any moment of cluster under the umask 022, the `kubeconfig` beside the
+        config exists with a group or other permission bit (such as 0644 between talosctl's
+        write and a later chmod), or cluster does not exit 0 and write it.
+        """
+        self.assertEqual(self.code, 0, self.stderr)
+        self.assertTrue((self.box.install / "kubeconfig").is_file(), self.stderr)
+        self.assertEqual(self.seen.get("kubeconfig", []), [])
+
+    def test_talosconfig_never_exists_with_a_group_or_other_bit(self):
+        """Scenario: Render keeps the Talos files private (the requirement also names the
+        `talosconfig` that `install.py cluster` writes with mode 0600)
+        Fails when: at any moment of cluster under the umask 022, the `talosconfig` beside the
+        config exists with a group or other permission bit (such as 0644 between its copy and
+        a later chmod), or cluster does not exit 0 and write it.
+        """
+        self.assertEqual(self.code, 0, self.stderr)
+        self.assertTrue((self.box.install / "talosconfig").is_file(), self.stderr)
+        self.assertEqual(self.seen.get("talosconfig", []), [])
+
+
 class TestAnOutsideToolFails(unittest.TestCase):
     """An outside tool that fails ends `install.py` with exit 3, its name and its last lines."""
 

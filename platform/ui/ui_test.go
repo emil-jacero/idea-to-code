@@ -164,6 +164,10 @@ type fakeRouter struct {
 	// silent holds the actors, by their `ate-target-actor` header, whose start server does not
 	// answer GET /status: the fake closes the connection with no answer.
 	silent map[string]bool
+	// statusCodes holds the HTTP status of the answer to GET /status of each actor, by its
+	// `ate-target-actor` header; an actor not in it answers 200. The body is still the one of
+	// statuses.
+	statusCodes map[string]int
 
 	mu       sync.Mutex
 	requests []routed
@@ -190,6 +194,7 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.mu.Lock()
 		answer, ok := f.statuses[r.Header.Get("ate-target-actor")]
 		silent := f.silent[r.Header.Get("ate-target-actor")]
+		statusCode, coded := f.statusCodes[r.Header.Get("ate-target-actor")]
 		f.mu.Unlock()
 		if silent {
 			if conn, _, err := http.NewResponseController(w).Hijack(); err == nil {
@@ -201,6 +206,9 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			answer = `{"phase":"running"}`
 		}
 		w.Header().Set("Content-Type", "application/json")
+		if coded {
+			w.WriteHeader(statusCode)
+		}
 		fmt.Fprint(w, answer)
 	default:
 		http.NotFound(w, r)

@@ -56,6 +56,9 @@ The context tool printed this file from the log. Do not edit it: the next print 
 | Keep the other two behaviours (owner-only file modes on the Talos files, kubeconfig and talosconfig; and the status words `running (starting)` and `running (no status)` on the page), and write them into the spec? | Keep both | owner |
 | Five findings are rule readings that earlier passes judged the other way. Keep them, or fix them? | Keep them | owner |
 | After this fix round, run the next verify pass on the fix commits only? | Scoped to the fix commits | owner |
+| Fix the two spec sentences I wrote too narrowly in round 5? | Fix both | owner |
+| Also make `cluster` create the kubeconfig and talosconfig owner-only from the start? | Fix it in this round | owner |
+| Run the pass after this round scoped to the round's commits again? | Scoped again | owner |
 
 ### How do several people use the platform?
 
@@ -274,6 +277,42 @@ The context tool printed this file from the log. Do not edit it: the next print 
 **Not chosen:**
 
 - Full, as the tool picks: Likely finds more old behaviour, and another round
+
+---
+
+### Fix the two spec sentences I wrote too narrowly in round 5?
+
+> Fix both
+
+**Why:** 
+
+**Not chosen:**
+
+- Keep both: The spec stays partly wrong; both go to the debt log
+
+---
+
+### Also make `cluster` create the kubeconfig and talosconfig owner-only from the start?
+
+> Fix it in this round
+
+**Why:** 
+
+**Not chosen:**
+
+- Debt log: The window stays until someone picks it up
+
+---
+
+### Run the pass after this round scoped to the round's commits again?
+
+> Scoped again
+
+**Why:** 
+
+**Not chosen:**
+
+- Full: About 25 minutes, and likely more old behaviour noticed for the first time
 
 ### Critical behaviours
 

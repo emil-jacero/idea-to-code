@@ -389,3 +389,76 @@ func TestARunningStartShowsNeitherStartingNorNoStatus(t *testing.T) {
 		t.Fatalf("the row of other, whose start server reports running = %q, want no (starting) and no (no status)", row)
 	}
 }
+
+// oneStatus is an install with the running sandbox `demo`, whose start server answers GET
+// /status with the HTTP status code and the body given (code 0: 200).
+func oneStatus(t *testing.T, code int, body string) *fixture {
+	t.Helper()
+	f := newFixture(t, http.StatusAccepted)
+	f.addActor("demo", ateapi.ActorState_ACTOR_STATE_RUNNING)
+	f.router.mu.Lock()
+	f.router.statuses = map[string]string{atespace + "/i2c-demo": body}
+	if code != 0 {
+		f.router.statusCodes = map[string]int{atespace + "/i2c-demo": code}
+	}
+	f.router.mu.Unlock()
+	return f
+}
+
+func TestAWaitingStartIsListedAsRunningStarting(t *testing.T) {
+	// Scenario: A start in progress is shown (the requirement names `waiting` beside
+	// `starting`)
+	// Fails when: the row of a running sandbox whose start server reports the phase `waiting`
+	// does not show `running (starting)`, such as a bare `running` or `running (no status)`.
+	f := oneStatus(t, 0, `{"phase":"waiting"}`)
+	if row := textOf(rowOf(t, f.page(t), "demo")); !strings.Contains(row, "running (starting)") {
+		t.Fatalf("the row of demo, whose start server reports waiting = %q, want running (starting)", row)
+	}
+}
+
+func TestAStatusAnsweredWithAnErrorIsListedAsNoStatus(t *testing.T) {
+	// Scenario: A start in progress is shown (the requirement also names an answer with an
+	// error as `running (no status)`)
+	// Fails when: the row of a running sandbox whose GET /status is answered with an HTTP
+	// error (500 with a body that reads `running`, 502 with a text body) does not show
+	// `running (no status)`, such as a bare `running` read from the body of the error.
+	cases := []struct {
+		label string
+		code  int
+		body  string
+	}{
+		{"500 with a running body", http.StatusInternalServerError, `{"phase":"running"}`},
+		{"502 with a text body", http.StatusBadGateway, "upstream connect error"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.label, func(t *testing.T) {
+			f := oneStatus(t, tc.code, tc.body)
+			if row := textOf(rowOf(t, f.page(t), "demo")); !strings.Contains(row, "running (no status)") {
+				t.Fatalf("the row of demo, whose GET /status is answered %d = %q, want running (no status)", tc.code, row)
+			}
+		})
+	}
+}
+
+func TestAStatusWithAnUnreadableBodyIsListedAsNoStatus(t *testing.T) {
+	// Scenario: A start in progress is shown (the requirement also names an answer with a body
+	// the UI cannot read as `running (no status)`)
+	// Fails when: the row of a running sandbox whose GET /status is answered 200 with a body
+	// that is no JSON object of a phase (an HTML page, JSON cut off mid-way) does not show
+	// `running (no status)`, or the page fails.
+	cases := []struct {
+		label string
+		body  string
+	}{
+		{"an HTML page", "<html><body>Service Unavailable</body></html>"},
+		{"JSON cut off", `{"phase":"star`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.label, func(t *testing.T) {
+			f := oneStatus(t, 0, tc.body)
+			if row := textOf(rowOf(t, f.page(t), "demo")); !strings.Contains(row, "running (no status)") {
+				t.Fatalf("the row of demo, whose GET /status body is %s = %q, want running (no status)", tc.label, row)
+			}
+		})
+	}
+}
