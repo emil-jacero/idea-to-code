@@ -5,7 +5,7 @@ idea-to-code runs on one machine today: one home folder, one Plannotator Inbox o
 ## What Changes
 
 - A hosted platform in a new `platform/` folder of this repo: one person's install on a Kubernetes cluster, with one sandbox per run on agent-substrate/substrate (gVisor class), a hub Inbox, and a management UI.
-- `platform/install.py`: checks an install config, renders every generated file, builds a Talos cluster on Hetzner Cloud, and applies the workloads (Hetzner's cloud controller and storage driver, Substrate with snapshots in Hetzner Object Storage, the hub pod) with the install's Kubernetes Secrets.
+- `platform/install.py`: checks an install config, renders every generated file, builds a Talos cluster on Hetzner Cloud, and applies the workloads (Hetzner's cloud controller and storage driver, Substrate v1.1.0, installed from its own installer and never through a chart, with snapshots in Hetzner Object Storage, the hub pod) with the install's Kubernetes Secrets.
 - A sandbox image with pinned Claude Code, the idea-to-code plugin, Plannotator, OpenSpec, git, gh, Tailscale and ttyd, and a start server inside it that joins the owner's tailnet, opens the sandbox's Inbox, links it to the hub, clones the repo and starts `claude --bg` on the idea.
 - A hub image with the pinned Plannotator, Tailscale and the management UI, a Go program that starts runs in new sandboxes, lists them with their threads and terminal links, and deletes a sandbox only on the owner's typed confirmation.
 - Everything the platform opens is reached only over the owner's tailnet through `tailscale serve`; nothing is exposed by a public Service.

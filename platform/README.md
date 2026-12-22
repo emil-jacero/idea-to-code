@@ -36,11 +36,14 @@ server), `hub/` (the hub image) and `ui/` (the management UI, a Go program).
 - A tailnet (Tailscale), with a reusable auth key. The hub and every sandbox join it.
 - A Claude subscription, and its one-year token from `claude setup-token`.
 - A GitHub token that can clone the repos your runs use.
-- On your machine: `python3` with PyYAML, `hcloud`, `talosctl`, `helm` and `kubectl`, and the
-  `kubectl ate` plugin that comes with Substrate.
+- On your machine: `python3` with PyYAML, `hcloud`, `talosctl`, `helm`, `kubectl`, `git` and
+  `go`, and the `kubectl ate` plugin that comes with Substrate. `apply` uses `git` and `go` to
+  install Substrate from its own installer (section 5).
 - The two images of a release of this repo, `ghcr.io/emil-jacero/idea-to-code-sandbox` and
   `ghcr.io/emil-jacero/idea-to-code-hub`, each tagged with the plugin's version. Substrate runs
-  an image only by its digest, so the config pins each image by digest.
+  an image only by its digest, so the config pins each image by digest. The release passes its
+  version into the sandbox image as the plugin version, so a sandbox of that image installs the
+  plugin of the same release.
 
 ## 1. The config
 
@@ -64,8 +67,10 @@ python3 platform/install.py check --config <your config>
 ```
 
 Exit codes of every subcommand: 0 done; 1 the config or the secrets file is wrong, or a file that
-must stay private is inside a git checkout; 2 a wrong call; 3 an outside tool (hcloud, talosctl,
-helm or kubectl) failed, named with its last lines of output.
+must stay private is inside a git checkout; `cluster` also exits 1 when `HCLOUD_TOKEN` is unset
+or when `kubeconfig` or `talosconfig` already stands beside the config; 2 a wrong call; 3 an
+outside tool (hcloud, talosctl, helm, kubectl, git or go) failed, named with its last lines of
+output.
 
 ## 2. The secrets file
 
@@ -118,22 +123,20 @@ hcloud server delete <each server>
 hcloud load-balancer delete <name>-api
 ```
 
-## 5. Install Substrate by hand
+## 5. Substrate
 
-Substrate v1.1.0 has no Helm chart, and `apply` does not install it. Install it yourself, as its
-own documentation gives it (its `ate-setup` and its manifests):
-<https://github.com/agent-substrate/substrate/blob/main/docs/guides/operator-install.md>. This
-document gives no Substrate commands of its own.
+Substrate v1.1.0 has no Helm chart. `apply` installs it for you, with Substrate's own installer:
+it fetches a shallow `git` checkout of the tag v1.1.0 and runs Substrate's `ate-setup` with `go`
+(see its install guide:
+<https://github.com/agent-substrate/substrate/blob/main/docs/guides/operator-install.md>). So
+`git` and `go` must be on your machine, and the cluster needs Kubernetes 1.36 or later. Only the
+gVisor class is installed.
 
-- Substrate needs Kubernetes 1.36 or later. Its own guide lists the other requirements.
-- Substrate keeps its snapshots in your bucket through its S3 backend. `install.py render` writes
-  the settings that point it there, in `substrate/storage-values.yaml` of the out folder (the
-  bucket, the endpoint, the region, path-style addressing, and the key pair as a reference to the
-  Secret `i2c-s3` in `ate-system`). Put them on the `objectstore-plugin` sidecars of Substrate's
-  `atelet` and `ate-api-server`, as Substrate's guide describes for its own settings.
-- `apply` creates the namespace `ate-system` and the Secret `i2c-s3` before it needs Substrate,
-  and stops with exit 3 at the worker pool when Substrate is not there yet. It is safe to run
-  again: run it, install Substrate, and run it again.
+`apply` also puts the S3 snapshot settings (the bucket, the endpoint, the region, path-style
+addressing, and the key pair as a reference to the Secret `i2c-s3` in `ate-system`) on the
+`objectstore-plugin` sidecars of Substrate's `atelet` and `ate-api-server`. Nothing is done by
+hand. `install.py render` writes the same settings in `substrate/storage-values.yaml` of the out
+folder, so you can read them first.
 
 ## 6. Apply the workloads
 
@@ -145,7 +148,15 @@ python3 platform/install.py apply --config <your config> --secrets <your secrets
 standard input, so no file holds one), installs Hetzner's cloud controller and storage driver with
 Helm, and applies the namespaces, the Substrate worker pool, the atespace, the sandbox actor
 template and the hub pod. It uses the `kubeconfig` that `cluster` wrote beside the config, else
-your own `KUBECONFIG`. A second run changes only what changed.
+your own `KUBECONFIG`.
+
+A second run is safe, but it does not update everything. It applies again the Secrets, the Helm
+releases, the namespaces, the worker pool and the hub pod, and changes what differs. It skips the
+atespace and the sandbox actor template when they exist (`kubectl ate create` finds them there),
+so a changed `images.sandbox` digest does not reach the template that is already there. To run a
+new sandbox image, the actor template must be recreated: remove the old one with `kubectl ate`
+(see its help for the delete command), then run `apply` again. A sandbox that was made from the
+old template keeps the old image.
 
 ## 7. The first run
 
@@ -165,8 +176,12 @@ A run is deleted only by typing its name in the delete form; any other text is r
 
 ## What reaches the tailnet
 
-Everything the platform opens is reached only over your tailnet, through `tailscale serve`. Each
-listener (the UI, the hub Inbox, each sandbox's Inbox and web terminal) binds loopback. The hub
+Everything a person reaches is reached only over your tailnet, through `tailscale serve`. Each
+listener of that kind (the UI, the hub Inbox, each sandbox's Inbox and web terminal) binds
+loopback. One more listener is not on the tailnet: each sandbox's start server, on port 80, which
+Substrate's router reaches inside the cluster to send the start request.  The UI refuses a cross-site post with 403 and a repo that does not start
+with `https://`, before it makes any sandbox, and the web terminal checks the origin of its
+WebSocket. The hub
 pod has no Service, no Ingress and no host port, and nothing uses Tailscale funnel, so nothing is
 on the public internet. A sandbox's outbound traffic is limited by its egress policy to the hosts
 Tailscale, Claude Code and git over HTTPS need (`install.py render` writes it as

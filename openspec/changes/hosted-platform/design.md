@@ -83,9 +83,9 @@ Settled at Program design.
 | `check --config <file>` | Validates the config; one line per fault, naming the key |
 | `render --config <file> --out <dir>` | Writes every generated file: Talos machine configs, hcloud user data, Helm values (hcloud cloud controller and storage driver, Substrate with its S3 backend), the hub manifests, the Substrate worker pool, actor template and egress policy. No network |
 | `cluster --config <file>` | Creates the Hetzner servers from the Talos image and bootstraps Talos; writes `kubeconfig` and `talosconfig` beside the config |
-| `apply --config <file> --secrets <file>` | Renders, then runs helm and kubectl apply, and creates the install's Kubernetes Secrets from the secrets file |
+| `apply --config <file> --secrets <file>` | Renders, then installs Substrate v1.1.0 from its own installer (a git checkout of the tag and `ate-setup` with go; Substrate has no chart) and puts the S3 snapshot settings on its sidecars, runs helm and kubectl apply, and creates the install's Kubernetes Secrets from the secrets file |
 
-- Exit codes: 0 done; 1 the config or the secrets file is wrong (each fault on its own line), or the secrets file is inside a git checkout; 2 a wrong call (usage printed); 3 an outside tool failed (hcloud, talosctl, helm or kubectl), with its name and its last lines.
+- Exit codes: 0 done; 1 the config or the secrets file is wrong (each fault on its own line), or the secrets file is inside a git checkout; 2 a wrong call (usage printed); 3 an outside tool failed (hcloud, talosctl, helm, kubectl, git or go), with its name and its last lines.
 - Hides: the Talos and hcloud command lines, the chart names and versions, the image digests, the manifests.
 
 ### Sandbox image
@@ -143,7 +143,7 @@ Settled at Program design.
 - go golang.org/x/net v0.62.0, golang.org/x/sys v0.49.0, golang.org/x/text v0.43.0 and google.golang.org/genproto/googleapis/rpc v0.0.0-20261019180522-ce908d29299b, indirect, known, pulled in by grpc (in `platform/ui/go.mod`), no sheet of their own
 - ttyd 1.7.7 (binary in the sandbox image): not checked, a binary outside the registries the check reads
 - Claude Code, Plannotator 0.29.49, OpenSpec, gh, Tailscale 1.106.6 (binaries in the images): not checked, binaries outside the registries the check reads
-- talosctl and Talos v1.14.8, the hcloud cloud controller and storage driver charts, the Substrate v1.1.0 chart: not checked, binaries and charts outside the registries the check reads
+- talosctl and Talos v1.14.8, the hcloud cloud controller and storage driver charts, the Substrate v1.1.0 installer (`ate-setup`, run from a git checkout of the tag; Substrate has no chart): not checked, binaries and charts outside the registries the check reads
 
 ## Docs
 

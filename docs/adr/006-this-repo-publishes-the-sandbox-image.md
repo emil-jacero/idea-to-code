@@ -33,4 +33,4 @@ Chosen option: "Published by this repo", because the release that tags the plugi
 
 ### Confirmation
 
-The image test checks that `plannotator` and `claude` report the pinned versions, and the workflow builds the image on every pull request; a review checks that the release workflow tags the image with the plugin's version.
+The image test checks that `plannotator` and `claude` report the pinned versions, and the workflow builds the image on every pull request; a review checks that the release workflow tags the image with the plugin's version and passes that version to the build as the plugin version (`--build-arg PLUGIN_VERSION`), so the image installs the plugin of its own release.

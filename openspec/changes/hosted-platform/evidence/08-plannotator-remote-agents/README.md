@@ -19,6 +19,8 @@
 
 Citation form: `repo:path:line` means upstream `backnotprop/plannotator`, the default branch, line numbers in the fetched copy. `local:` means a file on this machine.
 
+Source version: no commit or release tag of upstream was recorded when the note was written (2026-12-21), so each `file:line` place of this note is a line of the default branch as the GitHub API served it that day, and may have moved since. The note itself says which release the local `plannotator` binary is was `not settled`. The platform later pins Plannotator 0.29.49 (see `design.md`); re-read a place at that tag before relying on its line number. The `local:` places are lines of `skills/context/context-inbox.py` of this repo as it stood on that day; no commit of it was recorded either.
+
 ---
 
 ## 1. Every supported way an agent on another machine reaches an Inbox

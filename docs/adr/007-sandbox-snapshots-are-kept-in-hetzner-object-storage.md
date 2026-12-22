@@ -19,10 +19,11 @@ When Substrate suspends a sandbox it saves the sandbox's memory and files as a s
 
 * Hetzner Object Storage
 * An S3 store inside the cluster (RustFS or MinIO on a Hetzner volume)
+* Google Cloud Storage
 
 ## Decision Outcome
 
-Chosen option: "Hetzner Object Storage", because it is managed outside the cluster in the same provider and region, so snapshots survive a rebuilt cluster. A store inside the cluster needs no outside keys, but its snapshots live and die with its volume and the cluster, and it is one more stateful service to run.
+Chosen option: "Hetzner Object Storage", because it is managed outside the cluster in the same provider and region, so snapshots survive a rebuilt cluster. A store inside the cluster needs no outside keys, but its snapshots live and die with its volume and the cluster, and it is one more stateful service to run. Google Cloud Storage is the other store Substrate supports, but it is in another provider, with a second account and its own credentials and cost, and it adds a cross-provider path for every snapshot.
 
 ### Consequences
 
