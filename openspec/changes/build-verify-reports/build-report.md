@@ -258,3 +258,21 @@ Assumptions of the writers:
 - Docs writer: the old example "Report of verify, pass 1" of `MESSAGES.md` was removed, as no doc uses `verify-report.md` any more. Question answered: keep it as a second form?
 
 Lead found by the test writer, D379 in the debt log: the reader of the sections of `tasks.md` does not end a section `## <n>.` at a later `## ` heading with no number, so a box under such a heading counts for the slice before it.
+
+### Round 2, after verify pass 2
+
+Pass 2 recorded 13 findings, 1 answered record, 8 leads and 1 item outside the change. Routes and outcomes:
+
+- F26 (route owner): a slice whose section of `tasks.md` holds no box never counts as finished, as the checklist of the thread already counts it. The owner answered "Yes, keep it as built"; the delta spec `context-send` now holds the scenario `A slice with no task box` and the words "has a box and every box ticked" in the requirement of the slice diagram. Guard tests in tests commit `42302255` test(context): cover a slice with no task box, each shown red under a break of the code and green again. Outcome: answered.
+- F36 and F37 (route fix): the drafter brief called an assumption of a writer a departure, against the glossary term Departure. Fix commit `42017a81`. Outcome: fixed.
+- F38 and F40 to F48 (route docs): the commit that carries a slice summary, the Stage 4 table of the build reference, the summary line of the Slices section in the Idea reference, the build report and the explained file in `workflow.html`, the lead note of the context skill, the plain explanation on leads in the verify reference and the docstring of `findings.py`, the status `withdrawn` of `slice` in the docstring of `context-send.py`, and the exits of `slice` in the context design. Docs commit `08920977`. Outcome: fixed.
+- F39: the answer of the owner on F1 and F2, recorded as answered by the decisions check.
+- Leads F27 to F34 and outside item F35: in the debt log as D380 to D388.
+
+Commits of the round: `42302255` (tests), `42017a81` (fix), `08920977` (docs). The whole suite: 65 passed after the fix commit and after the docs commit; the check command: 11 checks, 0 failed.
+
+Assumptions of the writers:
+
+- Test writer: a `tasks.md` with no section `## 2.` while the design holds S2 is refused as not finished, not as no slice. Question answered: which refusal does a missing section get?
+- Docs writer: the Stage 4 table names the drafter, the summary file and the message under "Comes out". Question answered: where does the table show the drafter?
+- Docs writer: the example of `workflow.html` names `slices/S2.md` on the commit of the report, as it has two slices and no docs commit. Question answered: which summary does that commit carry?
