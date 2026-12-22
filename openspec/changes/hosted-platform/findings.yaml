@@ -376,6 +376,67 @@ passes:
   - scoped pass 7 (209be3d5..4768c4e3), no finding
   - scoped pass 7 (209be3d5..4768c4e3), no finding
   - scoped pass 7 (209be3d5..4768c4e3), no finding
+- number: 8
+  kind: scoped
+  base: origin/main
+  rules: openspec/verify.md
+  from: 4768c4e31c6c8bfeda98d795b6f7dc0c5730b3a6
+  to: cb5951aa24b6f4a4183bcbe6cd37ce2dd68cd35e
+  at: '2026-12-22T16:37:36Z'
+  ran:
+  - verify_rules
+  - smell
+  - unasked
+  - decisions
+  - docs
+  - openspec
+  - code_review
+  - test
+  - check
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - openspec/verify.md is the unedited template with no rule and no active check (already
+    F57); nothing to apply to 4768c4e3..cb5951aa
+  - 'scoped to 4768c4e3..cb5951aa (ship.py unseen patch, 4 files: GLOSSARY.md merge
+    resolution and the records build-report.md, findings.yaml, gates.json); no code
+    or test touched, no smell and no CWE finding; the glossary keeps no conflict marker
+    and no duplicate term'
+  - 'scoped to 4768c4e3..cb5951aa (ship.py unseen patch, 4 files): records of pass
+    7, the result gate and the merge round add no behaviour; the GLOSSARY.md merge
+    resolution keeps the four terms of the change and the five of main, no conflict
+    markers left; no finding'
+  - 'scoped pass 8 (4768c4e3..cb5951aa, ship.py unseen patch, 4 files): the GLOSSARY.md
+    merge keeps the owner''s terms Sandbox, Hub Inbox, Management UI and Start server
+    word for word as decisions.md prints them, and no Install term (not picked); decisions.md
+    has no Changed in the build section, as the result-gate reason says; the pass-7
+    and merge-round records depart from no decision; no finding'
+  - 'scoped to 4768c4e3..cb5951aa: GLOSSARY.md merge resolution is clean (no markers,
+    the change''s four terms then main''s five), README.md and platform/README.md
+    untouched by these commits or by main; record files make no doc false'
+  - 'Scoped to 4768c4e3..cb5951aa: tasks 22/22; the GLOSSARY.md merge keeps the four
+    terms of the change (Sandbox, Hub Inbox, Management UI, Start server) intact with
+    no conflict markers; the records touch no requirement, scenario or design decision.'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records.
+    Scoped read of 4768c4e3..cb5951aa (ship.py unseen patch, 4 files); the 4 commit
+    messages keep the default commit rules (i2c.yaml has no repo.rules.commit; type
+    and scope, no body, attribution exact); the GLOSSARY.md resolution keeps the term
+    form, no marker, no duplicate term; @classmethod and @anthropic-ai in the pass-7
+    note not taken as mentions (same reading as passes 5 to 7); one answered record
+    (F192)'
+  - 74 passed, 0 failed, 0 errored; run with the PATH shim for debt D511
+  - 11 checks, 0 failed
+  - 'findings.py docs --base origin/main: no lines, exit 0'
+  - 'findings.py docs --base origin/main: no lines, exit 0'
+  - 239 added tests checked; each has a Scenario line
+  - 239 added tests checked; each has a Fails when line, none repeated
+  - go.mod added in platform/ui and evidence/15-hetzner-s3-check; all named in design.md
+    Libraries
+  - no committed past record in build-report.md at HEAD
 findings:
 - id: F1
   pass: 1
@@ -3411,4 +3472,21 @@ findings:
   type: null
   route: merge
   outcome: fixed
+  debt: null
+- id: F192
+  pass: 8
+  check: code_review
+  kind: answered
+  cites: CODING_STANDARDS.md, Interfaces; findings.yaml F163 to F166 (kept); owner
+    answer 'Five findings are rule readings ... Keep them'
+  why: 'The pass-7 records committed in b5957faf read against the Interfaces rule
+    of CODING_STANDARDS.md in the two ways the owner already kept (as F184 recorded
+    for pass 6): F183 names a file and a line with introduced_by null (as F163, F165,
+    F166), and F185 names a further line (line 936) in its why beside the one introduced_by
+    of its where (as F164 and F175).'
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
   debt: null
