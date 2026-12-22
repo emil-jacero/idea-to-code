@@ -9,5 +9,19 @@
     "result": "approve",
     "comments": [],
     "datetime": "2026-12-21T16:43:48Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "fix-round",
+      "open-finding",
+      "changed-decision"
+    ],
+    "reason": "Verify needed five fix rounds over six passes; 42 leads of the change stand in the debt log; the build replaced the architecture decision on which commit carries the summary of a slice. The build report names no disputed test, bug or stop.",
+    "result": "approve",
+    "comments": [],
+    "commit": "2dd273de2decabf3e99004d543617a6d2a25724b",
+    "datetime": "2026-12-22T11:05:34Z"
   }
 }
