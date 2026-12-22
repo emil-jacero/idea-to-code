@@ -227,7 +227,7 @@ class Steps:
         with open(os.path.join(self.data, "ttyd.log"), "ab") as out:
             subprocess.Popen(
                 ["ttyd", "--interface", "127.0.0.1", "--port", TERMINAL_PORT, "--writable",
-                 "--cwd", self.workdir, "claude", "agents"],
+                 "--check-origin", "--cwd", self.workdir, "claude", "agents"],
                 env=self.claude_env(), cwd=self.workdir, stdin=subprocess.DEVNULL, stdout=out,
                 stderr=out, start_new_session=True)
         self.run(["tailscale", "--socket=" + self.socket, "serve", "--bg",
@@ -310,7 +310,14 @@ def handler_for(run):
             if self.path != "/start":
                 self.reply(404, {"error": "not found"})
                 return
-            length = int(self.headers.get("Content-Length") or 0)
+            # Refuse a bad length before any read: a negative one would read until the peer closes.
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                length = -1
+            if length < 0:
+                self.reply(400, {"error": "the Content-Length is not a length"})
+                return
             if length > MAX_BODY:
                 self.reply(400, {"error": "the body is too large"})
                 return

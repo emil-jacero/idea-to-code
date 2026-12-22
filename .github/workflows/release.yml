@@ -93,7 +93,7 @@ jobs:
       - name: Push the sandbox image
         run: |
           ref="${REGISTRY}/${OWNER}/idea-to-code-sandbox:${VERSION}"
-          docker build -f platform/sandbox/Dockerfile -t "$ref" platform/sandbox
+          docker build -f platform/sandbox/Dockerfile --build-arg "PLUGIN_VERSION=${VERSION}" -t "$ref" platform/sandbox
           docker push "$ref"
 
       - name: Push the hub image

@@ -6,8 +6,8 @@ Usage: python3 platform/install.py check|render|cluster|apply ...
   check  --config FILE                     validate the install config, one line per fault
   render --config FILE --out DIR           write every generated file; no network
   cluster --config FILE                    create the Hetzner cluster; needs HCLOUD_TOKEN
-  apply  --config FILE --secrets FILE      render, then helm and kubectl apply, and create the
-                                           Secrets
+  apply  --config FILE --secrets FILE      render, then install Substrate (git and go), helm and
+                                           kubectl apply, and create the Secrets
 
 The out folder of `render` holds the Talos machine configs, which carry the cluster's secrets
 (its CA keys): keep it outside any git checkout. `render` refuses an out folder inside one.
@@ -15,7 +15,7 @@ The out folder of `render` holds the Talos machine configs, which carry the clus
 
 Exit codes: 0 done; 1 the config or the secrets file is wrong (each fault on its own line), or the
 secrets file or the out folder is inside a git checkout; 2 a wrong call (usage printed); 3 an
-outside tool failed (hcloud, talosctl, helm or kubectl), named with its last lines of output.
+outside tool failed (hcloud, talosctl, helm, kubectl, git or go), named with its last lines of output.
 """
 
 import argparse
@@ -49,7 +49,10 @@ API_PORT = 6443
 # its own with the address of the load balancer it makes.
 PLACEHOLDER_ENDPOINT = "https://192.0.2.1:6443"
 SANDBOX_TEMPLATE = "i2c-sandbox"
-WORKER_IMAGE = "ghcr.io/agent-substrate/substrate/ateworker-gvisor:v1.1.0"
+SUBSTRATE_VERSION = "v1.1.0"
+SUBSTRATE_SOURCE = "https://github.com/agent-substrate/substrate.git"
+SUBSTRATE_IMAGES = "ghcr.io/agent-substrate/substrate"
+WORKER_IMAGE = SUBSTRATE_IMAGES + "/ateworker-gvisor:" + SUBSTRATE_VERSION
 # Where the sandbox keeps what must survive a suspend: the template mounts a durable folder here.
 SANDBOX_DATA = "/srv/agent/data"
 
@@ -324,9 +327,10 @@ def hcloud_csi_values(config):
 
 def substrate_storage_values(config):
     """The settings of Substrate's S3 snapshot backend (evidence 13, A1 to A3). Substrate v1.1.0
-    has no chart: it installs by ate-setup and kustomize, and these settings go on the
-    `objectstore-plugin` sidecars of atelet and ate-api-server, as the kind overlay of its
-    manifests does. The key pair is a reference to a Secret, never a value."""
+    has no chart: `apply` installs it with ate-setup (install_substrate), and puts these settings
+    on the `objectstore-plugin` sidecars of atelet and ate-api-server (substrate_sidecar_patch),
+    as the kind overlay of its manifests does. The key pair is a reference to a Secret, never a
+    value."""
     storage = config["storage"]
 
     def from_secret(key):
@@ -407,15 +411,15 @@ class ToolFailed(Exception):
     pass
 
 
-def tool(argv, stdin=None, secrets=(), env=None):
+def tool(argv, stdin=None, secrets=(), env=None, timeout=600):
     """Run an outside tool; on failure raise ToolFailed with its name and its last lines."""
     try:
-        done = subprocess.run(argv, input=stdin, capture_output=True, text=True, timeout=600,
+        done = subprocess.run(argv, input=stdin, capture_output=True, text=True, timeout=timeout,
                               env=env)
     except FileNotFoundError:
         raise ToolFailed("%s: not installed" % argv[0])
     except subprocess.TimeoutExpired:
-        raise ToolFailed("%s: did not finish within 600 s" % argv[0])
+        raise ToolFailed("%s: did not finish within %d s" % (argv[0], timeout))
     if done.returncode != 0:
         output = (done.stderr + done.stdout).strip()
         for secret in secrets:
@@ -570,6 +574,42 @@ def cluster_secret_manifests(secrets):
     ]}
 
 
+def substrate_sidecar_patch(config):
+    """The patch that puts the S3 snapshot settings on the `objectstore-plugin` sidecar (an init
+    container) of a Substrate workload; the same patch fits atelet and ate-api-server. It holds
+    the key pair by secretKeyRef only."""
+    return {"spec": {"template": {"spec": {"initContainers": [{
+        "name": "objectstore-plugin",
+        "env": substrate_storage_values(config)["objectstorePluginEnv"]}]}}}}
+
+
+def install_substrate(config, out, env, kubeconfig, secrets):
+    """Install Substrate v1.1.0 with its own installer, then put the rendered S3 snapshot
+    settings on its two sidecars. Substrate has no chart and ships no ate-setup binary: the
+    installer runs from a checkout of the tag, with go, and takes the release images. Only the
+    gVisor class is installed (the worker pool's one class; the microVM class needs a second
+    bucket outside GKE), egress credential injection is off (the sandboxes' egress policy
+    passes TLS through), and the router admits the hub pod's service account."""
+    checkout = Path(out) / "substrate"
+    tool(["git", "clone", "--depth", "1", "--branch", SUBSTRATE_VERSION, SUBSTRATE_SOURCE,
+          str(checkout)], env=env)
+    hub = "spiffe://cluster.local/ns/%s/sa/i2c-hub" % config["name"]
+    argv = ["go", "-C", str(checkout), "run", "./cmd/ate-setup", "deploy", SUBSTRATE_NAMESPACE,
+            "--image-repo", SUBSTRATE_IMAGES, "--image-tag", SUBSTRATE_VERSION,
+            "--snapshot-location", substrate_storage_values(config)["storage"]["snapshotLocation"],
+            "--sandbox-classes", "gvisor",
+            "--credential-provider", json.dumps({"enabled": False}),
+            "--ingress-allowed-spiffe-ids", hub]
+    if kubeconfig.is_file():
+        argv += ["--kubeconfig", str(kubeconfig)]
+    tool(argv, env=env, secrets=secrets, timeout=1800)
+    patch = Path(out) / "substrate-sidecar-patch.json"
+    patch.write_text(json.dumps(substrate_sidecar_patch(config)), encoding="utf-8")
+    for kind, name in (("daemonset", "atelet"), ("deployment", "ate-api-server")):
+        tool(["kubectl", "patch", kind, name, "--namespace", SUBSTRATE_NAMESPACE,
+              "--patch-file", str(patch)], env=env)
+
+
 def cmd_apply(args):
     config = load_config(args.config)
     secrets = load_secrets(args.secrets)
@@ -596,6 +636,8 @@ def cmd_apply(args):
             tool(["kubectl", "apply", "-f", str(out / "00-namespaces.yaml")], env=env)
             tool(["kubectl", "apply", "-f", "-"],
                  stdin=json.dumps(secret_manifest(config, secrets)), secrets=values, env=env)
+            # Substrate comes before what needs its CRDs and its API.
+            install_substrate(config, out, env, kubeconfig, values)
             tool(["kubectl", "apply", "-f", str(out / "10-worker-pool.yaml")], env=env)
             tolerate_existing(["kubectl", "ate", "create", "atespace", config["atespace"]],
                               env=env)
@@ -639,7 +681,7 @@ def build_parser():
     cluster = sub.add_parser("cluster", help="create the Hetzner cluster (needs HCLOUD_TOKEN)")
     cluster.add_argument("--config", required=True)
     cluster.set_defaults(run=cmd_cluster)
-    apply = sub.add_parser("apply", help="render, then helm and kubectl apply, and create the Secrets")
+    apply = sub.add_parser("apply", help="render, then install Substrate, helm and kubectl apply, and create the Secrets")
     apply.add_argument("--config", required=True)
     apply.add_argument("--secrets", required=True)
     apply.set_defaults(run=cmd_apply)

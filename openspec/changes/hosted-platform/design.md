@@ -139,6 +139,8 @@ Settled at Program design.
 - go go.ate.dev/substrate v1.1.0 (source github.com/agent-substrate/substrate; its go.mod declares the module path go.ate.dev/substrate), new (only its package `api/ateapi/v1`), sheet `evidence/16-library-checks/github-com-agent-substrate-substrate/sheet.md`
 - go google.golang.org/grpc v1.86.0, new, sheet `evidence/16-library-checks/google-golang-org-grpc/sheet.md`
 - go google.golang.org/protobuf v1.36.12, new, sheet `evidence/16-library-checks/google-golang-org-protobuf/sheet.md`
+- go github.com/aws/aws-sdk-go-v2 v1.41.7, with its modules config v1.32.17, feature/s3/manager v1.22.10 and service/s3 v1.101.0 (and their indirect requires), used only by the evidence check `evidence/15-hetzner-s3-check` and shipped in no image, not checked (an evidence check, not part of the platform)
+- go golang.org/x/net v0.62.0, golang.org/x/sys v0.49.0, golang.org/x/text v0.43.0 and google.golang.org/genproto/googleapis/rpc v0.0.0-20261019180522-ce908d29299b, indirect, known, pulled in by grpc (in `platform/ui/go.mod`), no sheet of their own
 - ttyd 1.7.7 (binary in the sandbox image): not checked, a binary outside the registries the check reads
 - Claude Code, Plannotator 0.29.49, OpenSpec, gh, Tailscale 1.106.6 (binaries in the images): not checked, binaries outside the registries the check reads
 - talosctl and Talos v1.14.8, the hcloud cloud controller and storage driver charts, the Substrate v1.1.0 chart: not checked, binaries and charts outside the registries the check reads

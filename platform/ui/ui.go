@@ -86,6 +86,7 @@ type server struct {
 }
 
 // New returns the UI's HTTP handler: `GET /`, `POST /runs` and `POST /runs/{name}/delete`.
+// A post from another origin is refused with 403.
 func New(cfg Config) (http.Handler, error) {
 	switch {
 	case cfg.Atespace == "":
@@ -123,7 +124,9 @@ func New(cfg Config) (http.Handler, error) {
 	mux.HandleFunc("GET /{$}", s.handleIndex)
 	mux.HandleFunc("POST /runs", s.handleStart)
 	mux.HandleFunc("POST /runs/{name}/delete", s.handleDelete)
-	return mux, nil
+	// A form post from another origin is refused with 403 before a handler runs (CWE-352): the
+	// standard library compares the Origin and Sec-Fetch-Site headers of the browser.
+	return http.NewCrossOriginProtection().Handler(mux), nil
 }
 
 // Listen opens the UI's listener on the given port of the loopback address 127.0.0.1.
@@ -318,6 +321,8 @@ func (s *server) handleStart(w http.ResponseWriter, r *http.Request) {
 		data.Error = "The name must be lower case letters, digits and dashes, and start and end with a letter or a digit."
 	case data.Repo == "":
 		data.Error = "The repo is missing."
+	case !strings.HasPrefix(data.Repo, "https://"):
+		data.Error = "The repo must be an https:// URL."
 	case data.Idea == "":
 		data.Error = "The idea is missing."
 	}

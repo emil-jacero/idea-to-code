@@ -6,7 +6,7 @@
   "permissions": { "defaultMode": "default", "allow": ["mcp__plannotator__plannotator_inbox"] },
   "extraKnownMarketplaces": {
     "idea-to-code": { "source": { "source": "github", "repo": "emil-jacero/idea-to-code", "ref": "__PLUGIN_REF__" } },
-    "plannotator": { "source": { "source": "github", "repo": "backnotprop/plannotator" } }
+    "plannotator": { "source": { "source": "github", "repo": "backnotprop/plannotator", "ref": "__PLANNOTATOR_REF__" } }
   },
   "enabledPlugins": {
     "idea-to-code@idea-to-code": true,

@@ -16,9 +16,12 @@ ARG GH_VERSION=2.108.0
 ARG TTYD_VERSION=1.7.7
 ARG PLUGIN_VERSION=0.17.0
 
-# python3-yaml: the plugin's Stop hook imports yaml (evidence 14).
+# python3-yaml: the plugin's Stop hook imports yaml (evidence 14). git, python3 and python3-yaml
+# are pinned to the versions of the base image's Debian release (bookworm), found with
+# `apt-cache policy` in the base image.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends git python3 python3-yaml ca-certificates curl procps sudo \
+    && apt-get install -y --no-install-recommends git=1:2.39.5-0+deb12u3 python3=3.11.2-1+b1 \
+        python3-yaml=6.0-3+b2 ca-certificates curl procps sudo \
     && rm -rf /var/lib/apt/lists/*
 
 RUN npm install -g @anthropic-ai/claude-code@${CLAUDE_VERSION} @fission-ai/openspec@${OPENSPEC_VERSION}
@@ -63,11 +66,13 @@ RUN mkdir -p .claude work && cd work && git init -q && git config user.email a@b
     && echo "# work" > README.md && git add . && git commit -qm init
 COPY --chown=agent:agent claude.json /srv/agent/.claude.json
 COPY --chown=agent:agent settings.json /srv/agent/.claude/settings.json
-RUN sed -i "s|__PLUGIN_REF__|v${PLUGIN_VERSION}|" /srv/agent/.claude/settings.json
+RUN sed -i -e "s|__PLUGIN_REF__|v${PLUGIN_VERSION}|" -e "s|__PLANNOTATOR_REF__|v${PLANNOTATOR_VERSION}|" \
+        /srv/agent/.claude/settings.json
 
-# Seed build: the network is on once. The plugin is pinned to the tag of its release.
+# Seed build: the network is on once. The plugin is pinned to the tag of its release, and the
+# Plannotator marketplace to the tag of the pinned Plannotator.
 RUN claude plugin marketplace add "emil-jacero/idea-to-code#v${PLUGIN_VERSION}" \
-    && claude plugin marketplace add backnotprop/plannotator \
+    && claude plugin marketplace add "backnotprop/plannotator#v${PLANNOTATOR_VERSION}" \
     && claude plugin install idea-to-code@idea-to-code \
     && claude plugin install plannotator@plannotator \
     && claude plugin install plannotator-run@plannotator
