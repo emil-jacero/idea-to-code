@@ -18,10 +18,10 @@
       "fix-round",
       "open-finding"
     ],
-    "reason": "Verify needed six fix rounds over seven passes, and leads of the change remain in the debt log. The build report names no disputed test, bug or stop, and decisions.md has no changed decision.",
+    "reason": "Verify needed six fix rounds over seven passes, and leads of the change remain in the debt log. The build report names no disputed test, bug or stop, and decisions.md has no changed decision. A second review after the merge of main 0.18.0 showed the commits since the first approval (the glossary resolution and the records of verify), and the owner approved it.",
     "result": "approve",
     "comments": [],
-    "commit": "b5957faf245e892a9c7d3008dfc2cba34bfe7c61",
-    "datetime": "2026-12-22T16:08:44Z"
+    "commit": "4d8a7269365011f21a4161760fac29d88f8bbeba",
+    "datetime": "2026-12-22T16:57:15Z"
   }
 }
