@@ -9,6 +9,7 @@
     context-send say --run <run folder> --file <text file> [--print] [--reply-to <message id>]
                      [--attach <file>]... [--pull <ref>]... [--done <message id>/<key>]...
                      [--supersedes <message id>/<key>]...
+    context-send slice S<n> --run <run folder> [--print]
 
 ask writes one `question` record for each item of the file (a JSON list of objects with the fields of a
 `question` record), then sends every open question of the run that has no status `sent` as one message to
@@ -59,6 +60,28 @@ calls no program and exits 0. A run with no thread and the switch on is refused 
 Plannotator refused or that could not run exits 1, with the words of the failure on standard error and
 nothing on standard output.
 
+slice sends the summary of a finished slice. It reads `slices/S<n>.md` in the change folder of the run
+(`openspec/changes/<name of the run folder>/` in the checkout of the working folder) and the slices of the
+change with `context_slices.read`, and checks in this order: a name that is no slice of the change (exit 1, the
+slices of the change named on standard error), a slice with an open box in its section of `tasks.md` (exit 1, the
+slice is not finished), a missing summary file (exit 1, the file named), a summary that breaks a limit (exit 1, one
+line on standard error for each cause with its count, nothing sent: more than 250 words of prose, more than one
+diagram, more than one snippet, a snippet of more than 15 lines, or no line that starts with `Departures:`). A name that is not `S` and a whole
+number from 1 exits 2 with the form `S<n>` named. The checks run with `--print` too. The message holds, in this
+order, a first line in bold that names the slice and says that nothing is asked, the slice diagram, the text of
+the summary file,
+and the progress line `S<n> of <total> done \u00b7 <done>/<all> tasks` (`<done>/<all>` count the boxes of the
+whole of `tasks.md`). The slice diagram is one Mermaid flowchart from left to right (`context_slices.diagram`),
+one box `S<n>: <title>` for each slice of the `## Slices` section of `design.md`, in the colours of the diagram of
+the stages: a slice with every box ticked is marked done (green), the slice of the message is marked current
+(yellow) in place of done, the others carry no mark. A change whose design holds no `## Slices` section (or no
+design) has each section `## <n>.` of `tasks.md` as a slice, and its message holds no diagram. It goes to the thread of the run, with an idempotency key made from the name of the run, the
+slice and the text of the summary, so that a second run with the same summary posts no second message; it
+prints one line, the word `slice` and the message id. With `global.plannotator` off, with `--print`, or in a
+shell that names no session, it prints the body on standard output, calls no program and exits 0. A run with no
+thread and the switch on is refused with exit 1; a send that Plannotator refused or that could not run exits 1,
+with the words of the failure on standard error and nothing on standard output. It writes no record but the status withdrawn of each card that it names in supersedes.
+
 stage writes one `stage` record with the name, in the phase of the newest `started` event of the run, by
 `agent`, with the source `tool:context-send` and the session of CLAUDE_CODE_SESSION_ID when the shell names
 one. A name that the phase does not hold, matched as written, exits 2 with the stages of the phase on standard
@@ -66,7 +89,9 @@ error and writes nothing; a run with no `started` event exits 1. At a stage that
 (in the Idea phase Product design, Architecture design, Program design and Slices and tests; Intake in
 Build; Mechanical checks in Verify; Final review in Ship) it then sends one opener to the thread of the
 run: a Mermaid diagram of the stages of the phase in order, the stages before the named one marked as done
-and the named one as current; at Architecture design, Program design and Slices and tests then the list of what
+and the named one as current (the opener of a build, where the design of the change holds a `## Slices` section,
+draws the slice diagram in place of the stages, with the finished slices marked done and none as current); at
+Architecture design, Program design and Slices and tests then the list of what
 the level before settled since the newest `stage` record `Intake` of the Idea phase (the heading `### Settled at <level before>` and one
 line for each decision and each answered question of its scope, or the sentence that nothing new was settled, or past
 twelve lines the count with the list in `openers/<stage name in kebab form>.md` under the run folder, attached) and
@@ -121,6 +146,7 @@ that the checks refuse, a run with no thread, a send that Plannotator refused or
 for a wrong call, a missing file or folder, or a file that is no JSON list.
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -132,10 +158,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import context_cards  # noqa: E402
 import context_core  # noqa: E402
 import context_key  # noqa: E402
+import context_slices  # noqa: E402
 
 wrong = context_core.wrong
 SOURCE = "tool:context-send"
-WORDS = ("ask", "stage", "say")
+WORDS = ("ask", "stage", "say", "slice")
 PHASES = (("idea", "Idea"), ("build", "Build"), ("verify", "Verify"), ("ship", "Ship"))
 LIMIT_OF_STEPS = 12  # the limit of Plannotator for the steps of a thread
 SLICE_FORM = re.compile(r"S[1-9][0-9]*\Z")
@@ -179,6 +206,11 @@ def _parser(word):
     if word == "stage":
         parser.add_argument("name")
         parser.add_argument("--slice", type=_slice)
+    if word == "slice":
+        parser.add_argument("name", type=_slice)
+        parser.add_argument("--run", required=True)
+        parser.add_argument("--print", action="store_true")
+        return parser
     parser.add_argument("--run", required=True)
     parser.add_argument("--file")
     parser.add_argument("--intro-file")
@@ -361,48 +393,6 @@ def _part_step(part, status):
     return {"step": "Part %d: %s" % (first, name) if name else "Part %d" % first, "status": status}
 
 
-def _change_slices(change):
-    """The slices of a change folder: `(numbers, boxes)`, the numbers of the headings `### S<n>:` under
-    `## Slices` of `design.md`, and `{n: (ticked, all)}` for the section `## <n>.` of `tasks.md`. None when
-    the folder or a file of it is missing, cannot be read, or holds no slice."""
-    try:
-        with open(os.path.join(change, "design.md"), encoding="utf-8") as handle:
-            design = handle.read().splitlines()
-        with open(os.path.join(change, "tasks.md"), encoding="utf-8") as handle:
-            tasks = handle.read().splitlines()
-    except (OSError, UnicodeDecodeError):
-        return None
-    numbers, in_slices, fence = [], False, False
-    for line in design:
-        if line.lstrip().startswith(("```", "~~~")):
-            fence = not fence
-        heading = None if fence else re.match(r"(#{2,3}) (.*?)\s*$", line)
-        if heading and len(heading.group(1)) == 2:
-            in_slices = heading.group(2) == "Slices"
-        elif heading and in_slices:
-            found = re.match(r"S([1-9][0-9]*):", heading.group(2))
-            if found and int(found.group(1)) not in numbers:
-                numbers.append(int(found.group(1)))
-    if not numbers:
-        return None
-    boxes, section, fence = {}, None, False
-    for line in tasks:
-        if line.lstrip().startswith(("```", "~~~")):
-            fence = not fence
-        if fence:
-            continue
-        head = re.match(r"## ([0-9]+)\.", line)
-        if head:
-            section = int(head.group(1))
-            boxes.setdefault(section, [0, 0])
-            continue
-        box = re.match(r"\s*- \[([ xX])\]", line)
-        if box and section is not None:
-            boxes[section][1] += 1
-            boxes[section][0] += box.group(1) != " "
-    return numbers, {n: tuple(v) for n, v in boxes.items()}
-
-
 def _slice_name(first, last):
     return "Build: S%d" % first if first == last else "Build: S%d to S%d" % (first, last)
 
@@ -464,7 +454,7 @@ def _checklist(run, records):
     found = None
     if any(r.get("phase") == "build" for r in stages):
         root = context_key._checkout_root(os.getcwd()) or os.getcwd()
-        found = _change_slices(os.path.join(root, "openspec", "changes",
+        found = context_slices.read(os.path.join(root, "openspec", "changes",
                                             os.path.basename(os.path.normpath(run))))
     if found is None:
         done, todo = _fold_parts(done, todo, len(PHASES))
@@ -807,6 +797,68 @@ def say(args):
     return 0
 
 
+def slice_message(args):
+    """The word `slice`: `((body, summary), None)` for the message of a finished slice and the text of its
+    summary file, else `(None, why)`. The checks run in this order: the slice is one of the change, every box of its
+    section of `tasks.md` is ticked, `slices/S<n>.md` of the change folder exists, and its text keeps the limits of
+    `context_slices.check_summary` (one line for each cause, joined by newlines in the refusal)."""
+    root = context_key._checkout_root(os.getcwd()) or os.getcwd()
+    change = os.path.join(root, "openspec", "changes", os.path.basename(os.path.normpath(args.run)))
+    found = context_slices.read_or_sections(change)
+    number = int(args.name[1:])
+    if found is None or number not in found[0]:
+        names = ", ".join("S%d" % n for n in found[0]) if found else "none"
+        return None, "%s is no slice of the change %s; its slices are %s" % (
+            args.name, os.path.basename(change), names)
+    numbers, boxes = found
+    ticked, count = boxes.get(number, (0, 0))
+    if not count or ticked != count:
+        return None, "%s is not finished: %d of %d tasks of its section in tasks.md are ticked" % (
+            args.name, ticked, count)
+    path = os.path.join(change, "slices", "%s.md" % args.name)
+    try:
+        with open(path, encoding="utf-8") as handle:
+            summary = handle.read().strip()
+    except (OSError, UnicodeDecodeError):
+        return None, "no summary file %s" % os.path.join("slices", "%s.md" % args.name)
+    causes = context_slices.check_summary(summary)
+    if causes:
+        return None, "\n".join(causes)
+    progress = "%s of %d done \u00b7 %d/%d tasks" % (
+        (args.name, len(numbers)) + context_slices.count_all(change))
+    first = "**Slice %s is finished. Nothing is asked.**" % args.name
+    drawing = context_slices.diagram(change, context_slices.finished(change), number)
+    parts = [first] + ([drawing] if drawing else []) + [summary, progress]
+    return ("\n\n".join(parts), summary), None
+
+
+def slice_word(args):
+    run = args.run
+    if not os.path.isdir(run):
+        return wrong("no run folder: %s" % run)
+    found, why = slice_message(args)
+    if why:
+        print(why, file=sys.stderr)
+        return 1
+    body, summary = found
+    if args.print or not os.environ.get("CLAUDE_CODE_SESSION_ID") or not context_key.plannotator_on(os.getcwd()):
+        sys.stdout.write(body + "\n")
+        return 0
+    thread = _thread_of(context_core.read(run)[0])
+    if thread is None:
+        print("the run has no thread: link one with `context-record add event --kind thread` first",
+              file=sys.stderr)
+        return 1
+    key = hashlib.sha256("\n".join([os.path.basename(os.path.normpath(run)), args.name, summary]).encode("utf-8")
+                         ).hexdigest()[:16]
+    result, why = _send(_program(), {"body": body, "reply_to": thread, "idempotency_key": key}, run)
+    if why:
+        print(why, file=sys.stderr)
+        return 1
+    print("slice %s" % result["message_id"])
+    return 0
+
+
 def _diagram(stages, current):
     """The Mermaid diagram of the stages of a phase in order: the stages before `current` are marked `done`,
     `current` is marked `now`, the later ones carry no mark."""
@@ -937,7 +989,12 @@ def stage(args):
     sent = context_key.plannotator_on(os.getcwd()) and not prints
     settled, path, content = _settled(run, context_core.read(run)[0], args.name, sent) if args.name in SETTLED and \
         phase == "idea" else ("", None, None)
-    parts = [_diagram(stages, args.name)] + [p for p in (settled, words.strip()) if p]
+    drawing = None
+    if phase == "build":
+        root = context_key._checkout_root(os.getcwd()) or os.getcwd()
+        change = os.path.join(root, "openspec", "changes", os.path.basename(os.path.normpath(run)))
+        drawing = context_slices.diagram(change, context_slices.finished(change))
+    parts = [drawing or _diagram(stages, args.name)] + [p for p in (settled, words.strip()) if p]
     text = "\n\n".join(parts)
     if not context_key.plannotator_on(os.getcwd()):
         print(_chat_line(stages, args.name))
@@ -984,7 +1041,7 @@ def run_command(argv):
         args = _parser(argv[0]).parse_args(argv[1:])
     except SystemExit as stop:
         return stop.code if isinstance(stop.code, int) else 2
-    return {"say": say, "stage": stage, "ask": ask}[argv[0]](args)
+    return {"say": say, "stage": stage, "ask": ask, "slice": slice_word}[argv[0]](args)
 
 
 if __name__ == "__main__":

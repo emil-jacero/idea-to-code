@@ -76,6 +76,8 @@ STILL_OPEN = dict(DOCS_FIRST, why="The guide still names a dry run that the uplo
 # A fifth finding beside the four of the other test files, at a place of its own.
 SIZE_FINDING = {"check": "test", "cites": "Scenario: The size of a file",
                 "why": "No test asserts the size of an empty file, which the change added.",
+                "plain": "The change added a way to measure a file, but no test tries it on an "
+                         "empty one. A mistake there would go out unseen.",
                 "where": "src/upload.py:7"}
 
 

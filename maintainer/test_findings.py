@@ -79,13 +79,19 @@ PASS_LINE = re.compile(r"^pass (\d+) (full|scoped) ([0-9a-f]{7,40})\.\.([0-9a-f]
 # A finding of the test command, as the mechanical sub-agent records it.
 TEST_FINDING = {"check": "test", "cites": "Scenario: A file is uploaded",
                 "why": "The test of the upload exits 1, so a file is not uploaded.",
+                "plain": "The test that sends a file to the store ends with an error. So the "
+                         "change cannot show that a file reaches the store at all.",
                 "where": "tests/test_upload.py:4"}
 # Two findings of the docs check and a lead of the smell check.
 DOCS_FIRST = {"check": "docs", "cites": "Requirement: The guide names each flag",
               "why": "The guide names a dry run that the upload does not take.",
+              "plain": "The guide tells the reader to try a dry run first. The command has no "
+                       "such option, so a reader who follows the guide gets an error.",
               "where": "docs/guide.md:4"}
 DOCS_SECOND = {"check": "docs", "cites": "Requirement: The README names the command",
                "why": "The README names no upload command at all.",
+               "plain": "A new reader opens the README first and learns nothing of the command "
+                        "there. They have to read the code to find out how to upload a file.",
                "where": "README.md:1"}
 SMELL_LEAD = {"check": "smell", "type": "code",
               "why": "The name is checked here and again in the store, so the two drift apart.",
@@ -562,7 +568,7 @@ class AChangeNameThatIsAPath(FindingsCase):
             "pass": ["--base", BASE, "--rules", "none"],
             "add": ["--pass", "1", "--kind", "finding", "--check", DOCS_FIRST["check"],
                     "--cites", DOCS_FIRST["cites"], "--why", DOCS_FIRST["why"],
-                    "--where", DOCS_FIRST["where"]],
+                    "--plain", DOCS_FIRST["plain"], "--where", DOCS_FIRST["where"]],
             "done": ["--pass", "1", "--check", "docs"],
             "set": ["--id", self.first_id, "--route", "fix"],
             "report": ["--pass", "1"],

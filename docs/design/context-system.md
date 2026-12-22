@@ -688,7 +688,7 @@ it is meant to show.
 ### The sender: context-send
 
 **What it does.** It builds, sends and records each message of a run to its owner, so that the
-session types no question block, no diagram and no checklist. It has three words.
+session types no question block, no diagram and no checklist. It has four words.
 
 - `ask` takes a round of questions as a JSON list, writes one `question` record for each item,
   sends every open question that has no `status` `sent` as one Inbox message to the thread of the
@@ -699,11 +699,12 @@ session types no question block, no diagram and no checklist. It has three words
 - `stage <name>` writes a `stage` record in the phase of the newest `started` event and, at the
   four design levels of the Idea phase, Intake of the build, Mechanical checks of verify and Final
   review of Ship, sends a stage opener: a diagram of the stages of the phase with the current one
-  marked; at Architecture design, Program design and Slices and tests it also lists what the level before settled. An opener stops nothing.
+  marked (the opener of a build draws the slice diagram in place of the stages, with the finished slices marked and no slice current); at Architecture design, Program design and Slices and tests it also lists what the level before settled. An opener stops nothing.
 - `say` sends the text of a file, unchanged, as one message. It writes no record but the status `withdrawn` of each card that it named. `--done
   <message id>/<key>` and `--supersedes <message id>/<key>`, each as often as needed, reach
   Plannotator as the lists `done` and `supersedes` of the message.
   `context-record add status --state withdrawn` is refused on a question that is still open: a withdrawal settles no question.
+- `slice S<n>` sends the summary of a finished slice of a build from the file `slices/S<n>.md`, with the slice diagram and the progress line. It refuses a slice with an open box, a missing file and a summary that breaks a limit, and writes no record but the `status` `withdrawn` of a card that it named.
 
 A message that it sends carries the checklist of the thread, built from the log and from the
 change folder at the send; when Plannotator refuses a message that carries the list with a
@@ -1179,12 +1180,13 @@ It hides the replay, the layout of each print and the first line of each card.
 ```text
 context-send ask   --run <run folder> [--file <JSON file> | --file -] [--intro-file <text file>] [--print] [--reply-to <message id>] [--attach <file>]... [--pull <ref>]...
 context-send stage <stage name> --run <run folder> [--slice S<n>] [--file <text file>] [--print] [--reply-to <message id>] [--attach <file>]... [--pull <ref>]...
+context-send slice S<n> --run <run folder> [--print]
 context-send say   --run <run folder> --file <text file> [--print] [--reply-to <message id>] [--attach <file>]... [--pull <ref>]... [--done <message id>/<key>]... [--supersedes <message id>/<key>]...
 ```
 
 - For each message sent it prints one line: the word, the message id, then the id of each record that
   it wrote and that the line can name: `ask` prints the id of each question and of each `sent` status.
-  `stage` prints `stage <message id> <record id>` (the id of its `stage` record), or `stage <record id>`
+  `slice` prints `slice <message id>` and no record id. `stage` prints `stage <message id> <record id>` (the id of its `stage` record), or `stage <record id>`
   where it sent nothing; `say` prints `say <message id>` and no record id. A `status` `withdrawn` that a
   send writes (for a card that the send names, or for a replaced question) prints no id.
 - `--print`, no `global.plannotator`, or no `CLAUDE_CODE_SESSION_ID` in the shell: it sends nothing,
@@ -1195,7 +1197,7 @@ context-send say   --run <run folder> --file <text file> [--print] [--reply-to <
   home folder (the words of `--intro-file`, a free message and an opener are not checked), a round
   that Plannotator took with an answer that names no card for a question, or a
   send that Plannotator refused or that could not run. Exit 2: an unknown word or option, no run folder, a missing file, a file that is no
-  JSON list of objects, a name that is no stage of the phase, or a slice that is not `S<n>`.
+  JSON list of objects, a name that is no stage of the phase, or a slice that is not `S<n>`. Exit 1 also: `slice` for a name that is no slice of the change, a slice with an open task box or with none, a missing summary file, or a summary that breaks a limit.
 
 Every field, option and exit code is in section 5.11 of
 [`REFERENCE.md`](../../skills/context/REFERENCE.md#511-context-send).
@@ -1324,7 +1326,7 @@ with `context-record add confirm`.
 
 1. During verify, each lead (a smell or a suggestion that cites no written rule) and each finding that the owner kept goes into the
    debt log of the project, with its entry id (`debt.py`). The debt log is the one list of them.
-2. After the report of the pass is shown, the agent writes one note for each lead of the report and each
+2. After the explained file of the pass is shown, the agent writes one note for each lead of the report and each
    item outside the change that got a debt entry: `context-record add lead --text "..." --file
    skills/build/SKILL.md:40 --read-at <commit> --found-by "code review" --debt D12`. It runs `context-print resume` first,
    and writes no second note for an id that a `Leads:` line already names.

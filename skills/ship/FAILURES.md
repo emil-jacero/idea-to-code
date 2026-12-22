@@ -6,7 +6,7 @@ The roads of an answer of `ship.py merge` or of `ship.py checks` other than `mer
 
 ### Push and checks, merge conflict
 
-`merge: conflict` (exit 1): the line is followed by the path of each conflicted file. Push nothing. Run `python3 <folder of the slice-build skill>/findings.py add --change <name> --pass <n> --check merge --kind finding --why <one sentence that names the conflicted files> --cites <the default branch and its commit>` once, with the `<n>` of the last pass. Write the event `stopped` and a note that holds `merge`. Then run the merge round of the fix round of the `idea-to-code:slice-build` skill and the next pass of verify. The stage Final review starts again at item 1, so the final review comes before the next push.
+`merge: conflict` (exit 1): the line is followed by the path of each conflicted file. Push nothing. Run `python3 <folder of the slice-build skill>/findings.py add --change <name> --pass <n> --check merge --kind finding --why <one sentence that names the conflicted files> --plain <two to four sentences that name what conflicts and what the merge round does> --cites <the default branch and its commit>` once, with the `<n>` of the last pass. Write the event `stopped` and a note that holds `merge`. Then run the merge round of the fix round of the `idea-to-code:slice-build` skill and the next pass of verify. The stage Final review starts again at item 1, so the final review comes before the next push.
 
 ### Push and checks, merge exit 2
 
@@ -16,7 +16,7 @@ Exit 2 of `ship.py merge`: show the line of the tool, write the event `stopped`,
 
 ### Push and checks, checks red
 
-`checks: red` (exit 1): run `python3 <folder of the slice-build skill>/findings.py add --change <name> --pass <n> --check host_check --kind finding --why <one sentence> --cites <the name and the link of the check>` once for each line with the bucket `fail`, with the `<n>` of the last pass. Archive nothing. Write the event `stopped` and a note that holds `host_check`, then run the fix round of the `idea-to-code:slice-build` skill, which is a round of its own, and the next pass of verify. The stage Final review starts again at item 1, so the final review comes before the next push.
+`checks: red` (exit 1): run `python3 <folder of the slice-build skill>/findings.py add --change <name> --pass <n> --check host_check --kind finding --why <one sentence> --plain <two to four sentences that say which check failed and what it means> --cites <the name and the link of the check>` once for each line with the bucket `fail`, with the `<n>` of the last pass. Archive nothing. Write the event `stopped` and a note that holds `host_check`, then run the fix round of the `idea-to-code:slice-build` skill, which is a round of its own, and the next pass of verify. The stage Final review starts again at item 1, so the final review comes before the next push.
 
 ### Push and checks, checks conflict
 

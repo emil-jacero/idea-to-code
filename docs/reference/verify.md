@@ -70,8 +70,15 @@ A record has one of four kinds:
 
 Each record names its place as a file and a line, except a record of the kind answered, and a finding of the check `host_check` or `merge`, which needs no place (a lead or an item outside the change of those checks still names one), and the commit at which it was written. The type of a lead and of an
 outside item is `security`, `code`, `test` or `docs`. The records are the source of the report: no sub-agent writes the
-report, and the session prints it with `findings.py report`
+report, and the session prints it with `findings.py report`, and the explained file of the pass with `findings.py explain`
 ([Stage 4: Report and verdict](#stage-4-report-and-verdict)).
+
+Each record of the kind finding, lead or outside holds a *plain explanation*, the field `plain`: what is wrong and why
+it matters, in two to four sentences, for a junior developer who has not seen the code, with no path, no id and no rule
+name that needs the code to be understood. The sub-agent writes it with `findings.py add --plain <text>` or
+`--plain-file <path>`. A finding needs one, and the call is refused, with exit 2 and nothing written, for a finding with none. On a record of any
+kind it is refused for an empty one, one equal to its `--why`, both options at once, and a file that cannot be read. A lead
+and an item outside the change get one too, and need none. A record from before the field holds none, and `report` and `explain` work on it as before.
 
 The *debt log* holds each lead, each item outside the change and each finding that the owner chose to keep, so that
 debt that no change fixes is not lost. The record tool adds an entry for each of them with the debt tool
@@ -227,17 +234,21 @@ adds, and skips a check that it names and that another reader runs.
 | Goes in | The finding records of the pass, and each finding that an earlier pass left open. |
 | Who acts | The session. |
 | Checks | No script check. |
-| Comes out | The report to the owner, and the verdict: passed, or findings for the fix round. |
+| Comes out | The explained file of the pass for the owner, and the verdict: passed, or findings for the fix round. |
 | Stops for the owner | None |
 
-1. The session runs `findings.py report` and shows its output to the owner word for word: with Plannotator on, in the
-   thread of the run, as a file attached to a message of `context-send say`; with Plannotator off, as text in its reply. It changes no word
-   and adds none. The report starts with the lines `Verify rules:`, `Base:` and `Pass:`. Then come `## Findings`, with
+1. The session runs `findings.py explain` ([The explained file of a pass](#the-explained-file-of-a-pass)), keeps its
+   output in the run folder as `explained/pass-<n>.md` and shows that file to the owner word for word: with Plannotator
+   on, in the thread of the run, as a file attached to one short message of `context-send say` that names the pass, the
+   count of its findings and what comes next (a pass with no finding sends it too), and the chat holds one line that
+   names the thread; with Plannotator off, as text in its reply. It changes no word and adds none, and the file is kept in no
+   commit. The session shows it on every pass, also on a pass of the fix round, before starting a fix round.
+   `findings.py report` stays the report that a tool or a gate reads for itself: it starts with the lines
+   `Verify rules:`, `Base:` and `Pass:`, then come `## Findings`, with
    a section for each check that ran (a check with no finding says `No finding.`), `## Open from earlier passes` (each
    finding of an earlier pass that is still open, with its pass and the full `to` commit of that pass on its line, or
    `None.`), `## Leads`, `## Outside the change` and `## Answered`,
-   and the notes of the checks. The session shows it on every pass, also on a pass of the fix round,
-   before starting a fix round.
+   and the notes of the checks.
 2. If no finding of the change is open, one of this pass or one of an earlier pass (a record of the kind `finding`
    whose outcome is empty or `open`; the section `## Open from earlier passes` lists those of earlier passes): verify
    passes. A finding that the owner kept after the third round has the outcome `kept` and is no longer open.
@@ -250,6 +261,22 @@ adds, and skips a check that it names and that another reader runs.
 > ([The rules of every phase](README.md#the-rules-of-every-phase)): a rule of the repo guide may
 > say that a listed lead is an open finding.
 
+### The explained file of a pass
+
+The *explained file* is the print of one pass that the owner gets in place of the report. `findings.py explain --change
+<name> --pass <n>` builds it from the records, writes no file and prints it in Markdown. It opens with the three first
+lines of the report. Then each finding of the pass stands under a heading with its id and its check in plain words, with
+its plain explanation (the one-sentence why of a record from before the field), the code lines of its place, a plain
+sentence on its route or outcome, and the line of the record as `report` prints it. After the findings come one line of
+the checks that ran with no finding, the open findings of earlier passes (each with its explanation and the code lines of
+its place), the leads, the items outside the change, the answered items and the notes; a group with no record is left out.
+
+The code lines of a place are the cited lines with three lines before and after, each with its number, read with git from
+the commit that the pass of the record ended at and never from the working tree: at most forty lines, with a note that the
+rest is left out, in a fence of backticks longer than any run of backticks in the lines. A place whose path is absolute,
+leaves the repo, names no file of that commit or names a line that the file does not hold prints one sentence that the lines
+could not be read and no line of any file, with exit 0. An unknown pass is refused with exit 2 and nothing on standard output.
+
 ### Leads in the context log
 
 The debt log is the one list of leads ([Passes, finding records and the debt log](#passes-finding-records-and-the-debt-log)). The
@@ -257,7 +284,7 @@ run's context log holds a note of each: a `lead` record that names its debt entr
 The note lets `context-print resume` and `context-search find` see the lead in the run; the debt log holds
 the lead and its state, which `debt.py list` and `debt.py close` read and write.
 
-After the report of a pass is shown, the session writes one note for each lead of the report and each item
+After the explained file of a pass is shown, the session writes one note for each lead of the report and each item
 outside the change that got a debt entry, once, with `context-record add lead --run <run folder> --text
 "<text>" --file "<place>" --read-at <commit> --found-by "<check>" --debt D<n>`. `--read-at` is the commit at which the line of `file` was read (`git rev-parse HEAD` of the pass); `--debt` is the id of the entry in the debt log.
 The call exits 1 when `--text`, `--file` or `--found-by` is missing, or when `--file` names a line and `--read-at` is missing. Before it writes, the session runs
@@ -284,7 +311,7 @@ The owner reads the leads in the debt log, which the debt skill works through
 | Goes in | The findings of the report. |
 | Who acts | The agent: the session sorts and commits, fresh writers do the work; the owner answers each question of the round. |
 | Checks | The red check; the test-lock check; the test command; the check command, which `commit` runs; the next pass. |
-| Comes out | The fix commits, the round's report appended to `build-report.md`, and the next pass. |
+| Comes out | The fix commits, the round's report appended to `build-report.md`, one short message to the thread of the run (or the chat) with `build-report.md` attached, and the next pass. |
 | Stops for the owner | Each unanswered test-lock offending commit (keep edit or restore test); each unanswered past-commit finding (keep or stop); each finding still open after the third round; each question of [The fix round](#the-fix-round). |
 
 1. The verify session loads `slice-build`
@@ -294,6 +321,7 @@ The owner reads the leads in the debt log, which the debt skill works through
 2. The session puts each Owner finding and each Past commit finding to the owner.
 3. The round runs its parts in order, for the Fix, Test first and Docs findings.
 4. The session writes the outcome of each record, appends the round's report to `build-report.md`, commits it with `findings.yaml`, which holds the routes and the outcomes, and nothing else,
+   sends one short message that the round ends to the thread of the run (or the chat), with `build-report.md` attached,
    and starts the next pass ([Passes, finding records and the debt log](#passes-finding-records-and-the-debt-log)),
    with new sub-agents and a report of its own.
 5. A verify run runs up to three rounds this way. A finding still open in the pass after the third round goes to the
@@ -365,7 +393,9 @@ The round runs its parts in order:
    session makes the docs commit again.
 6. The session writes the outcome of each record (`fixed`, `answered` or `open`), appends the round's report
    (findings, commits, questions, leads, `Project rules:`, `Check command:`, and any `lock`/`past`/`base` answers) to
-   `build-report.md`, commits it with `findings.yaml` and nothing else, and starts the next pass.
+   `build-report.md`, commits it with `findings.yaml` and nothing else, sends one short message that the round ends with
+   (what the round fixed, what stays open and what comes next, with `build-report.md` attached) with `context-send say`
+   to the thread of the run, or to the chat with Plannotator off, and starts the next pass.
 
 A round makes only the commits whose part ran: the tests commit, the fix commit, the docs commit and the commit of the
 report.
@@ -383,12 +413,12 @@ outside the count of three. Ship starts each of them, and the next pass of verif
 - **The round of the final review.** A comment of the owner at the result gate of Ship
   ([Owner gates](optional-parts.md#owner-gates)) that asks for a change to code, a test or a doc starts it. The session
   writes each such change as a record of the kind `finding` of the last pass, with the check `result_gate` that cites the
-  owner's comment and the line of the comment as its place. A record whose place is a doc takes the Docs route. The round
+  owner's comment, a plain explanation of what the owner asked for and the line of the comment as its place. A record whose place is a doc takes the Docs route. The round
   then sorts and routes the record as any finding and writes its outcome, and while the record is open, the report of
   the next pass lists it under `## Open from earlier passes`. After a passed verdict, the owner gets a review of the new
   commits, so a change never goes on with no second review.
 - **The round of a check of the host.** A check of the host that failed for the pull request starts it. Ship writes
-  one finding of the check `host_check` for each failed check, with no place, and the round sorts it as a Fix finding.
+  one finding of the check `host_check` for each failed check, with a plain explanation and no place, and the round sorts it as a Fix finding.
 - **The merge round.** A finding of the check `merge` starts it, also after the third round. The session starts the
   merge of the default branch in the working tree without a commit and keeps the lists of the conflicted, the staged
   and the untracked files. One fresh merge writer, at the size `medium`, resolves the conflicted files and no other
@@ -432,7 +462,7 @@ session starts no fourth round before the answers, and verify has not passed. Ea
 
 This section is no stage. Verify applies no owner gate, pushes nothing and marks no pull request ready.
 
-1. When verify has passed, with the report of the pass that passed shown, the session appends the `event` of the kind `ended` to the log
+1. When verify has passed, with the explained file of the pass that passed shown, the session appends the `event` of the kind `ended` to the log
    and names `/idea-to-code:ship <change>`. At `run`, the session then starts Ship itself, in the same session, with no
    word of the owner. At `step`, it starts no Ship: the owner starts it in a fresh session.
 2. When a finding of the change is still open after the third round and waits for the owner's answer, the session
