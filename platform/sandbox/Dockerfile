@@ -51,11 +51,10 @@ RUN curl -fsSL -o /usr/local/bin/ttyd "https://github.com/tsl0922/ttyd/releases/
 RUN useradd -m -d /srv/agent -s /bin/sh -u 1001 agent \
     && mkdir -p /opt/claude-seed /srv/agent/data /var/run/tailscale \
     && chown agent:agent /opt/claude-seed /srv/agent/data /var/run/tailscale \
-    && printf '#!/bin/sh\nexec sudo -n /bin/hostname "$@"\n' > /usr/local/bin/hostname \
-    && chmod 0755 /usr/local/bin/hostname \
     && printf 'agent ALL=(root) NOPASSWD: /bin/hostname i2c-*\n' > /etc/sudoers.d/i2c-hostname \
     && chmod 0440 /etc/sudoers.d/i2c-hostname
 
+COPY --chmod=0755 hostname.py /usr/local/bin/hostname
 COPY start.py /opt/i2c/start.py
 
 USER agent
