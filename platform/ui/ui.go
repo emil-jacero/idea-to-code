@@ -490,6 +490,7 @@ func (s *server) createActor(ctx context.Context, actor string) error {
 
 // sendStart posts the start request through atenet-router. A new actor may need a moment
 // before the router reaches it, so a transport error and a 502, 503 or 504 are tried again.
+// A 409 on a later try counts as an accepted start (an earlier try got through); a 409 on the first try is an error.
 func (s *server) sendStart(ctx context.Context, actor string, body map[string]string) error {
 	payload, err := json.Marshal(body)
 	if err != nil {
@@ -520,6 +521,10 @@ func (s *server) sendStart(ctx context.Context, actor string, body map[string]st
 		answer, _ := io.ReadAll(io.LimitReader(resp.Body, 200))
 		_ = resp.Body.Close()
 		if resp.StatusCode == http.StatusAccepted {
+			return nil
+		}
+		if resp.StatusCode == http.StatusConflict && attempt > 0 {
+			// An earlier try reached the start server, whose answer was lost: the start was accepted.
 			return nil
 		}
 		last = fmt.Errorf("the start server answered %d: %s", resp.StatusCode, strings.TrimSpace(string(answer)))
