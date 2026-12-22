@@ -87,3 +87,14 @@ The table of the plugin SHALL hold one row for each of five types of task, and e
 #### Scenario: A project changes the model of a size
 - **WHEN** `i2c.yaml` holds `global.models.small: sonnet`
 - **THEN** each role of the types Gather facts and Run and compare runs on Sonnet, and no key names a type
+
+### Requirement: The drafter of a slice summary is medium
+The drafter of a slice summary SHALL have the size `medium`, because it writes a draft to a brief and judges no code. The table of sizes SHALL name it among the roles of the type Write to a plan.
+
+#### Scenario: The drafter of a slice
+- **WHEN** a build starts the drafter after the code commit of a slice
+- **THEN** the drafter is started at the size `medium`
+
+#### Scenario: The table names the drafter
+- **WHEN** the row Write to a plan of the table of sizes is read
+- **THEN** it names the drafter of a slice summary among its roles

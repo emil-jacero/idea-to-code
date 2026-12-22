@@ -149,11 +149,11 @@ The thread of a run SHALL carry the run name, a short title with no project part
 - **THEN** the change, the branch and the run folder are `upload-retries`, and the thread is still named `Upload retries`
 
 ### Requirement: The messages of a run from its first step to its ready pull request
-The session SHALL send one short message when a slice of the build closes, one when a side step finishes, with its finding and its folder, a hand-over when a step ends, one when the run waits for the owner, one when the owner parks the change, and one when the run ends. A run at `run` SHALL end when the draft pull request is marked ready for review. With Plannotator on they SHALL go to the thread of the run; with Plannotator off, to the chat.
+The session SHALL send one message with the slice summary when a slice of the build closes, one short message when a side step finishes, with its finding and its folder, a hand-over when a step ends, one when the run waits for the owner, one when the owner parks the change, and one when the run ends. A run at `run` SHALL end when the draft pull request is marked ready for review. With Plannotator on they SHALL go to the thread of the run; with Plannotator off, to the chat.
 
 #### Scenario: A slice closes
 - **WHEN** a slice of the build closes with its code commit in a run with Plannotator on
-- **THEN** the thread of the run gets one short message that names the slice and its commit
+- **THEN** the thread of the run gets one message that names the slice and holds its summary, the slice diagram and the progress line
 
 #### Scenario: A side step finishes
 - **WHEN** a research run of the run reports
