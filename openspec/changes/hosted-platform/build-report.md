@@ -273,3 +273,32 @@ Round 3, after verify pass 3 (full; 9 findings, 14 leads).
 
 Project rules: i2c.yaml repo.rules.commit, repo.rules.release, AGENTS.md ## Text rules
 Check command: python3 -I -B maintainer/check_tree.py, 11 checks, 0 failed, before the fix and docs commits
+
+Round 4, after verify pass 4 (full; 4 findings, 13 leads). Four findings were still open after the third round, so each went to the owner, who asked for a fix of each.
+
+### Findings, routes and outcomes
+
+- Test first, fixed: F142 (the `hostname` wrapper of the sandbox image is now the Python program `platform/sandbox/hostname.py`, with the same sudo rule).
+- Docs, fixed: F127 (README.md names the secrets file), F135 (design.md: the start server binds all interfaces on port 80; every other listener of the sandbox binds loopback).
+- Owner, answered: F126 (the owner kept the talosctl retry of `cluster`; the delta spec now asks for it as "Cluster waits for new Talos nodes", covered by guard tests).
+
+### Questions put to the owner
+
+- Keep the retry of talosctl while new Talos nodes boot? Keep it, write it in the spec.
+- Fix the README sentence on one config file? Fix it.
+- Fix the design line on loopback listeners? Fix it.
+- The shell wrapper of `hostname`? Make it a Python shim.
+
+### Commits
+
+- 0a86e4d6 test(platform): cover the findings of the fourth verify pass (with the spec edit)
+- 087a7457 fix(platform): close the findings of the fourth verify pass
+- 0160ce1b docs(platform): correct the docs findings of the fourth verify pass
+
+### Leads
+
+- The 13 leads of pass 4 stay in the debt log (D464 to D476, as the pass report names each).
+- `COPY --chmod` of the shim needs BuildKit (the default builder of current Docker); the image tests built the image.
+
+Project rules: i2c.yaml repo.rules.commit, repo.rules.release, AGENTS.md ## Text rules
+Check command: python3 -I -B maintainer/check_tree.py, 11 checks, 0 failed, before the fix and docs commits

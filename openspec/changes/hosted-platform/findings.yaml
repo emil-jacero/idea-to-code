@@ -158,6 +158,51 @@ passes:
   - rerun passed 73 of 73; a first run failed on a findings.yaml temp file that the
     record tool wrote mid-run, not on the change
   - check command passed, 11 checks, 0 failed
+- number: 4
+  kind: full
+  base: main
+  rules: openspec/verify.md
+  from: f4d834b2433384526e503584fa430f09869bcf59
+  to: f443cd3e424a63a6413bbad735ca16f4c6c0316c
+  at: '2026-12-22T13:17:33Z'
+  ran:
+  - verify_rules
+  - decisions
+  - adr
+  - unasked
+  - docs
+  - smell
+  - openspec
+  - code_review
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - 'openspec/verify.md holds no active check or rule: the user-story check and the
+    rules section are template comments only'
+  - Each decision of decisions.md (no Changed in the build section) holds in the code;
+    leads F64 (D440) and F101 (D451) stand in the debt log and are not recorded again
+  - ADR-004 to ADR-007 reviewed; Q1 passes by the owner's ADR card; questions 2 to
+    6 hold; Q7 does not apply (all four are new)
+  - read the whole diff f4d834b2..f443cd3e against spec.md (both capabilities, with
+    the round-3 requirements that now ask for F105 to F107), tasks.md and the Done
+    when lines of design.md; 1 finding (talosctl retry in cluster); behaviours of
+    earlier unasked findings now asked by the spec or answered, not recorded again
+  - Read README.md, platform/README.md, config.example.yaml, GLOSSARY.md, maintainer/README.md
+    and code docstrings against install.py, start.py, ui.go and the hub entrypoint;
+    earlier docs leads F55, F56, F79, F114, F116 still stand and were not recorded
+    again
+  - nine leads, no CWE finding; leads of passes 1 to 3 not recorded again
+  - 22/22 tasks done; 23 requirements (21 hosted-platform, 1 plugin-release ADDED),
+    44 scenarios read against the whole diff f4d834b2..f443cd3e; every scenario has
+    a test; 1 WARNING (design.md stale on the start server's bind), 2 leads, 1 answered
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
 findings:
 - id: F1
   pass: 1
@@ -2034,3 +2079,368 @@ findings:
   route: null
   outcome: null
   debt: D463
+- id: F119
+  pass: 4
+  check: adr
+  kind: lead
+  cites: null
+  why: 'ADR-006 was changed on 2026-12-22 (86b4b28e) but still says ''Date: 2026-12-21'',
+    while the template asks for the day of the last change; pass 3 lead F104 named
+    only ADR-004 and ADR-007.'
+  where: docs/adr/006-this-repo-publishes-the-sandbox-image.md:4
+  introduced_by: 86b4b28e
+  type: docs
+  route: null
+  outcome: null
+  debt: D464
+- id: F120
+  pass: 4
+  check: decisions
+  kind: answered
+  cites: 'Owner answer to ''Keep Python for scripts as a rule of the repo?'': As a
+    rule of the repo; owner answer ''Exempt evidence checks'''
+  why: The shell scripts of evidence/11, evidence/14 and evidence/15 break the owner's
+    answer to keep Python for scripts as a rule of the repo, but the owner exempted
+    runnable evidence checks (F37 to F39, a line of CODING_STANDARDS.md).
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F121
+  pass: 4
+  check: adr
+  kind: answered
+  cites: findings.yaml F3, debt D400
+  why: The ADR-006 consequence that a failed image push can fail a release is still
+    in the text; pass 1 lead F3 sent it to the debt log as D400.
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F122
+  pass: 4
+  check: adr
+  kind: answered
+  cites: findings.yaml F60, debt D438
+  why: The ADR-007 Y-statement still names only the in-cluster S3 store as neglected,
+    not Google Cloud Storage; pass 2 lead F60 sent it to the debt log as D438.
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F123
+  pass: 4
+  check: adr
+  kind: answered
+  cites: findings.yaml F61, debt D439
+  why: ADR-006 still speaks of one image though the hub image is published too; pass
+    2 lead F61 sent it to the debt log as D439.
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F124
+  pass: 4
+  check: adr
+  kind: answered
+  cites: findings.yaml F103, debt D452
+  why: ADR-005 still says the script runs helm and kubectl with one config file, though
+    apply also takes a secrets file and needs Go and git; pass 3 lead F103 sent it
+    to the debt log as D452.
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F125
+  pass: 4
+  check: adr
+  kind: answered
+  cites: findings.yaml F104, debt D453
+  why: 'ADR-004 and ADR-007 still carry ''Date: 2026-12-21'' after their changes of
+    2026-12-22; pass 3 lead F104 sent it to the debt log as D453.'
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F126
+  pass: 4
+  check: unasked
+  kind: finding
+  cites: 'Requirement The cluster runs Talos on Hetzner Cloud (bootstrap Talos); requirement
+    The install command and scenario An outside tool fails (exit 3 naming the tool);
+    requirement Each step of a start has a time limit (install.py ends an outside
+    tool past its limit with exit 3); task 2.2; S2 Done when (hcloud and talosctl
+    in order): none names a retry of a tool'
+  why: install.py cluster runs talosctl bootstrap and talosctl kubeconfig through
+    tool_until_up, which tries again up to 60 times, 10 s apart, whenever the error
+    text matches refused, timeout, unavailable, EOF and the like, so such a talosctl
+    failure does not end in exit 3 at once and the step can run far past the 600 s
+    limit of one tool; no requirement, scenario, task or Done when line asks for a
+    retry.
+  where: platform/install.py:435
+  introduced_by: 72e024a8
+  type: code
+  route: owner
+  outcome: answered
+  debt: null
+- id: F127
+  pass: 4
+  check: docs
+  kind: finding
+  cites: 'platform/install.py: the apply subcommand requires --secrets FILE and load_secrets
+    refuses a missing key; platform/README.md:10 and section 2 name the secrets file'
+  why: 'The README says an install runs from this repo and one config file, but install.py
+    apply also requires a separate secrets file (--secrets, six keys, kept outside
+    git), as platform/README.md:10 says: one config file and one secrets file.'
+  where: README.md:45
+  introduced_by: abbe61ea
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F128
+  pass: 4
+  check: docs
+  kind: lead
+  cites: platform/install.py:547-555 writes kubeconfig before the talosconfig steps;
+    platform/install.py:501-506 refuses a run when kubeconfig or talosconfig stands
+    beside the config
+  why: The recovery steps after a failed cluster run name only the load balancer and
+    the servers, but a failure after talosctl kubeconfig (such as talosctl config
+    endpoint) leaves kubeconfig beside the config, and the next cluster run then exits
+    1 until the owner removes it, a step the guide does not give.
+  where: platform/README.md:117
+  introduced_by: abbe61ea
+  type: docs
+  route: null
+  outcome: null
+  debt: D465
+- id: F129
+  pass: 4
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Insider Trading: STEP_LIMIT_RUNNER rewrites the AST of start.py ("node.value
+    = ast.Constant(seconds)" on the module constant STEP_TIMEOUT) and execs the result,
+    so the hung-clone test runs a patched copy of the code and breaks if the limit
+    is renamed or computed; the need comes from "def run(self, argv, env=None, cwd=None,
+    stdin=None, timeout=STEP_TIMEOUT)" binding the limit at definition time (platform/sandbox/start.py:125).'
+  where: maintainer/test_platform_start.py:215
+  introduced_by: 506047b6
+  type: test
+  route: null
+  outcome: null
+  debt: D466
+- id: F130
+  pass: 4
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Temporary Field: ServerCase gains "step_timeout = None", but its
+    new_server still calls "StartServer(self.delay, self.fail)" and only FailedStartCase.setUpClass
+    passes step_timeout, so a ServerCase subclass that sets it gets the real 120 s
+    limit in silence.'
+  where: maintainer/test_platform_start.py:428
+  introduced_by: 506047b6
+  type: test
+  route: null
+  outcome: null
+  debt: D467
+- id: F131
+  pass: 4
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Sleepy Test: each test of a second try waits the real pause of sendStart
+    ("case <-time.After(2 * time.Second):" in platform/ui/ui.go:506, with "const attempts
+    = 10" inline), as the file says ("each test of a second try takes about 2 s");
+    the pause and the count have no seam, so a test of the last try would wait 18
+    s.'
+  where: platform/ui/start_retry_test.go:6
+  introduced_by: 506047b6
+  type: test
+  route: null
+  outcome: null
+  debt: D468
+- id: F132
+  pass: 4
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible misleading time limit: threadIDs sets "context.WithTimeout(ctx, 30*time.Second)",
+    but its only caller sandboxes passes a context already bounded by "context.WithTimeout(ctx,
+    15*time.Second)" (line 180), so the 30 s never applies and the thread list, then
+    startStatuses, share the 15 s of ListActors.'
+  where: platform/ui/ui.go:268
+  introduced_by: 496bf3d3
+  type: code
+  route: null
+  outcome: null
+  debt: D469
+- id: F133
+  pass: 4
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code: the suffix "(the sandbox %s exists: delete it)"
+    is formatted in three places (ui.go:400 and :408 in startRun, and :486 in createActor
+    with strings.TrimPrefix(actor, sandboxPrefix)), so the message of a half-made
+    run lives in no one place.'
+  where: platform/ui/ui.go:400
+  introduced_by: 4173ba6b
+  type: code
+  route: null
+  outcome: null
+  debt: D470
+- id: F134
+  pass: 4
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible hidden coupling: the TLS config of the Control client fixes "ServerName:
+    \"api.ate-system.svc\"" while the address comes from the flag -control-addr (default
+    "api.ate-system.svc:443"), so a changed address keeps checking the certificate
+    against the old name.'
+  where: platform/ui/cmd/ui/main.go:131
+  introduced_by: 3e7f638b
+  type: code
+  route: null
+  outcome: null
+  debt: D471
+- id: F135
+  pass: 4
+  check: openspec
+  kind: finding
+  cites: 'design.md interface sheet, Sandbox start: ''Every listener binds loopback'';
+    platform/sandbox/start.py:356 (ThreadingHTTPServer on 0.0.0.0)'
+  why: 'Design decision not followed (openspec-verify-change WARNING): the Sandbox
+    start part of the interface sheet says every listener binds loopback, but the
+    start server, that part''s own listener, binds 0.0.0.0 port 80 so that the router
+    can reach it, as build-report.md records only as an S1 assumption and as platform/README.md
+    now says; design.md was not updated.'
+  where: openspec/changes/hosted-platform/design.md:113
+  introduced_by: 3e7f638b
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F136
+  pass: 4
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Primitive Obsession and Shotgun Surgery: the hub name "i2c-hub" is
+    spelled as a literal in hub_objects (lines 243, 247, 253, 262, 271, 278, 280)
+    and in install_substrate (line 599), and the Inbox port "3939" twice here (253,
+    257), beside INBOX_PORT of start.py and the hub Dockerfile ENV, so a rename or
+    a new port is edits in many places.'
+  where: platform/install.py:253
+  introduced_by: 496bf3d3
+  type: code
+  route: null
+  outcome: null
+  debt: D472
+- id: F137
+  pass: 4
+  check: openspec
+  kind: lead
+  cites: null
+  why: The requirement Each step of a start has a time limit gives joining the tailnet
+    3 minutes, but the tailnet step first waits up to 30 s (plus one 30 s status call)
+    for tailscaled and then gives tailscale up its own 180 s, so the step can run
+    about 4 minutes before it fails; a deadline for the whole step would match the
+    spec.
+  where: platform/sandbox/start.py:177
+  introduced_by: null
+  type: code
+  route: null
+  outcome: null
+  debt: D473
+- id: F138
+  pass: 4
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Eager Test and Conditional Test Logic: test_names_no_default_token_and_no_other_secret
+    now checks the top, the job release, the job stable and every other job, with
+    two loops and an "if name not in (RELEASE_JOB, STABLE_JOB)" branch, so one failure
+    hides the checks after it.'
+  where: maintainer/test_release_workflow.py:233
+  introduced_by: 057807d1
+  type: test
+  route: null
+  outcome: null
+  debt: D474
+- id: F139
+  pass: 4
+  check: openspec
+  kind: lead
+  cites: null
+  why: The interface sheet's row POST /runs/{name}/delete lists only 303 and 400,
+    while fix round 3 wrote the 404 for a sandbox that is gone and the 502 with Substrate's
+    error into the delete requirement; the same staleness as lead F99 on the rows
+    of POST /start and POST /runs.
+  where: openspec/changes/hosted-platform/design.md:128
+  introduced_by: null
+  type: docs
+  route: null
+  outcome: null
+  debt: D475
+- id: F140
+  pass: 4
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Resource Optimism: TestSessionStartsWithNoPrompt assumes the network
+    (the build pulls npm, GitHub and Tailscale downloads) and a reachable api.anthropic.com
+    for "reached_the_model", and every run shares the fixed tag "i2c-sandbox-test:local",
+    so two runs side by side rebuild one tag (possible Test Run War).'
+  where: maintainer/test_platform_image.py:286
+  introduced_by: 3f3ea597
+  type: test
+  route: null
+  outcome: null
+  debt: D476
+- id: F141
+  pass: 4
+  check: openspec
+  kind: answered
+  cites: null
+  why: The last clause of the scenario A run started in the UI reaches the hub Inbox
+    (the thread appears in the hub Inbox) and the S1 Done when run on a real Substrate
+    cluster still have no automated test; the owner answered with a manual first run
+    before merge (F27, F73, F100).
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F142
+  pass: 4
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md, Layout and names: A script of the repo is written in
+    Python, so its tests run in maintainer/run_tests.py with the rest (the owner''s
+    answer Keep Python for scripts as a rule of the repo, decisions.md)'
+  why: The sandbox Dockerfile writes the shell script /usr/local/bin/hostname (#!/bin/sh,
+    exec sudo -n /bin/hostname) into the published image, so the repo ships a script
+    that is not written in Python and that no test in maintainer/run_tests.py covers.
+  where: platform/sandbox/Dockerfile:54
+  introduced_by: 3e7f638b
+  type: code
+  route: test-first
+  outcome: fixed
+  debt: null
