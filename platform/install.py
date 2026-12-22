@@ -150,7 +150,8 @@ def load_config(path):
 
 
 def inside_git_checkout(path):
-    for folder in Path(path).resolve().parents:
+    here = Path(path).resolve()
+    for folder in (here, *here.parents):
         if (folder / ".git").exists():
             return True
     return False
@@ -590,9 +591,10 @@ def install_substrate(config, out, env, kubeconfig, secrets):
     gVisor class is installed (the worker pool's one class; the microVM class needs a second
     bucket outside GKE), egress credential injection is off (the sandboxes' egress policy
     passes TLS through), and the router admits the hub pod's service account."""
-    checkout = Path(out) / "substrate"
-    tool(["git", "clone", "--depth", "1", "--branch", SUBSTRATE_VERSION, SUBSTRATE_SOURCE,
-          str(checkout)], env=env)
+    checkout = Path(out) / "substrate-src"
+    if not (checkout / ".git").exists():
+        tool(["git", "clone", "--depth", "1", "--branch", SUBSTRATE_VERSION, SUBSTRATE_SOURCE,
+              str(checkout)], env=env)
     hub = "spiffe://cluster.local/ns/%s/sa/i2c-hub" % config["name"]
     argv = ["go", "-C", str(checkout), "run", "./cmd/ate-setup", "deploy", SUBSTRATE_NAMESPACE,
             "--image-repo", SUBSTRATE_IMAGES, "--image-tag", SUBSTRATE_VERSION,
