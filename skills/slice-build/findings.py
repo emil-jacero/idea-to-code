@@ -10,9 +10,15 @@ before. Leads, items outside the change and answered records do not count.
 
 `findings.py add --change <name> --pass <n> --check <check> --kind
 <finding|lead|outside|answered> --why <one sentence> [--where <path>:<line>[-<line>]]
-[--cites <text>] [--introduced-by <commit>] [--type <security|code|test|docs>]
+[--cites <text>] [--plain <text>|--plain-file <path>] [--introduced-by <commit>] [--type <security|code|test|docs>]
 [--thread-id <id>] [--thread-name <name>]` writes one record and prints its id, `F<n>`. A finding
 needs `--cites`: the rule, the requirement, the scenario, the CWE id or the answer that it breaks.
+A finding also needs a plain explanation, from `--plain <text>` or `--plain-file <path>` (the text
+of the file): what is wrong and why it matters, for someone who has not seen the code. The record
+keeps it as the field `plain`. A lead and an outside item get one too, and only a finding needs one. The call is
+refused, with exit 2 and nothing written, for a finding with none, and on a record of any kind
+for an empty one, one equal to its `--why`, both options at once, and a file that cannot be read (the line names the path). A record
+from before this field holds no `plain`; `report` and `set` work on it as before.
 Each kind but `answered` needs `--where`, except a finding of the check `host_check` or `merge`,
 which needs none. A lead and an outside item need `--where` too, also under those two checks,
 because their debt entry holds the place; they need `--type`, and the call also adds a debt entry
@@ -37,6 +43,23 @@ passes`, `## Leads`, `## Outside the change`, `## Answered`, then the notes. `##
 passes` lists each record of the kind `finding` of an earlier pass whose outcome is empty or
 `open`, in the line form of a finding with `From pass <n>, to <commit>.` at its end: the pass of
 the record and the full `to` commit of that pass. It says `None.` with no such record.
+
+`findings.py explain --change <name> --pass <n>` prints the explained file of the pass in Markdown, from
+the records, and writes no file. It opens with the three first lines of the report. Then each finding
+of the pass stands under a heading `### <id>: <its check in plain words>`, with its plain explanation
+(the one-sentence why of a record from before the field `plain`), the code lines of its place, a
+plain sentence on its route or outcome (the route `docs` says that a docs writer corrects it in the
+fix round), and the line of the record as `report` prints it. After the findings come one line of the
+checks that ran with no finding, `## Open findings of earlier passes` (each with its explanation and
+the code lines of its place at the last commit of its own pass), `## Leads`, `## Outside the change`,
+`## Answered`, and the notes; a group with no record is left out. The code lines of a place are the
+cited lines with three lines before and after, each with its number, read with git from the `to`
+commit of the pass of the record, never from the working tree; at most forty, with a note that the
+rest is left out; in one fence of backticks longer than any run of backticks in the lines. A place
+whose path is absolute, leaves the repo with `..`, names no file of that commit (a folder included)
+or names a line that the file does not hold prints one sentence that the lines could not be read and
+no line of any file; that is no error, and the exit is 0. An unknown pass is refused with exit 2 and
+nothing on standard output.
 
 `findings.py docs --change <name> --base <branch>` runs the docs checks by machine. It reads, writes
 no file and takes no lock. It prints one line per hit, `<path>:<line>: retired name <name>` or
@@ -68,6 +91,7 @@ stderr that starts with `findings:`, with nothing written.
 import argparse
 import contextlib
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -131,6 +155,10 @@ def build_parser():
     add.add_argument("--why", required=True, help="one sentence")
     add.add_argument("--where", help="<path>:<line>[-<line>]")
     add.add_argument("--cites", help="what the finding breaks")
+    add.add_argument("--plain", help="what is wrong and why it matters, for someone who has not "
+                                     "seen the code")
+    add.add_argument("--plain-file", dest="plain_file", help="a text file that holds the plain "
+                                                             "explanation")
     add.add_argument("--introduced-by", dest="introduced_by", help="the commit that brought it in")
     add.add_argument("--type", dest="debt_type", help="|".join(debt.TYPES))
     add.add_argument("--thread-id", dest="thread_id", help="the id of the thread of the run")
@@ -152,6 +180,9 @@ def build_parser():
     report = sub.add_parser("report", help="print the report of a pass")
     report.add_argument("--change", required=True)
     report.add_argument("--pass", dest="pass_number", required=True, type=int)
+    explain = sub.add_parser("explain", help="print the explained file of a pass")
+    explain.add_argument("--change", required=True)
+    explain.add_argument("--pass", dest="pass_number", required=True, type=int)
     docs = sub.add_parser("docs", help="the docs checks by machine: print each hit")
     docs.add_argument("--change", required=True)
     docs.add_argument("--base", required=True, help="the default branch")
@@ -288,6 +319,29 @@ def start_pass(root, change, base, rules):
     print("pass %d %s %s..%s" % (number, kind, first, head))
 
 
+def plain_text(args):
+    """The plain explanation of `add`, from `--plain` or `--plain-file`; None when neither is
+    given. Refuses both at once, a file that cannot be read, an empty text and a text equal to
+    the why."""
+    if args.plain is not None and args.plain_file is not None:
+        raise Refusal("give --plain or --plain-file, not both")
+    text = args.plain
+    if args.plain_file is not None:
+        try:
+            text = Path(args.plain_file).read_text(encoding="utf-8")
+        except (OSError, ValueError) as err:  # a missing file, a folder, a text that is no UTF-8
+            raise Refusal("--plain-file %s cannot be read: %s" % (args.plain_file, err))
+    if text is None:
+        return None
+    text = text.strip()
+    if not text:
+        raise Refusal("the plain explanation is empty")
+    if text == args.why.strip():
+        raise Refusal("the plain explanation repeats the why: say what is wrong and why it "
+                      "matters, for someone who has not seen the code")
+    return text
+
+
 def add_record(root, args):
     check_name(args.check)
     if args.kind not in KINDS:
@@ -296,6 +350,9 @@ def add_record(root, args):
         raise Refusal("a record needs a why")
     if args.kind == "finding" and not (args.cites or "").strip():
         raise Refusal("a finding needs --cites: the rule or requirement that it breaks")
+    plain = plain_text(args)
+    if args.kind == "finding" and plain is None:
+        raise Refusal("a finding needs a plain explanation: --plain <text> or --plain-file <path>")
     if args.kind != "answered" and not args.where and args.check not in NO_PLACE:
         raise Refusal("a record needs --where <path>:<line>[-<line>]")
     if args.where is not None and not PLACE.match(args.where):
@@ -326,12 +383,15 @@ def add_record(root, args):
                 raise Refusal(str(err))
             except debt.Failure as err:
                 raise Failure(str(err))
-        data["findings"].append({
+        record = {
             "id": record_id, "pass": args.pass_number, "check": args.check, "kind": args.kind,
             "cites": args.cites, "why": args.why, "where": args.where,
             "introduced_by": args.introduced_by, "type": args.debt_type, "route": None,
             "outcome": None, "debt": debt_id,
-        })
+        }
+        if plain is not None:
+            record["plain"] = plain
+        data["findings"].append(record)
         save(path, data)
     print(record_id + (" " + debt_id if debt_id else ""))
 
@@ -456,6 +516,155 @@ def report(root, change, number):
         print()
         for note in notes:
             print("- %s" % note)
+
+
+CHECK_WORDS = {
+    "test": "the test run", "check": "the check command", "slice_check": "the slice check",
+    "test_lock": "the lock on the tests", "doc_examples": "the examples of the docs",
+    "retired_name": "the retired names", "removed_link": "the links to removed files",
+    "scenario_line": "the Scenario line of a test", "fails_when_line": "the Fails when line of a test",
+    "libraries": "the libraries", "past_commits": "the commits before the change",
+    "code_review": "the code review", "smell": "the smell check", "unasked": "the unasked changes",
+    "docs": "the docs check", "adr": "the ADR check", "decisions": "the decisions check",
+    "verify_rules": "the rules of verify", "openspec": "the OpenSpec check",
+    "leads": "the check of the leads", "result_gate": "the comment of the owner at the result gate",
+    "host_check": "the check of the host", "merge": "the merge with the default branch",
+}
+ROUTE_SENTENCES = {
+    "fix": "A code writer corrects it in the fix round.",
+    "test-first": "A test writer writes a failing test for it first, then a code writer corrects "
+                  "it in the fix round.",
+    "owner": "The owner decides what happens to it.",
+    "past-commit": "A commit from before the change brought it in, so it goes to the debt log and "
+                   "not to the fix round.",
+    "docs": "A docs writer corrects it in the fix round.",
+    "merge": "The session settles the conflict with the default branch in the fix round.",
+}
+OUTCOME_SENTENCES = {
+    "fixed": "It is fixed.",
+    "kept": "It is kept as it is, and its debt entry holds it.",
+    "answered": "The owner answered it.",
+    "open": "It is still open.",
+}
+MAX_SHOWN = 40
+AROUND = 3
+UNREADABLE_SENTENCE = "The lines of this place could not be read."
+HEX = re.compile(r"^[0-9a-f]{7,64}$")
+
+
+def check_words(check):
+    return CHECK_WORDS.get(check, "the check %s" % check)
+
+
+def place_range(where):
+    """The first and the last line of a place `<path>:<line>[-<line>]`, with its path; None when
+    the text is no place."""
+    match = re.match(r"^(.+):(\d+)(?:-(\d+))?$", str(where or ""))
+    if not match:
+        return None
+    first = int(match.group(2))
+    last = int(match.group(3)) if match.group(3) else first
+    return match.group(1), first, last
+
+
+def blob_lines(root, commit, path):
+    """The lines of a file as the commit holds it; None when the path is absolute or leaves the
+    repo, or the commit holds no file of that path. Nothing is read from the working tree."""
+    if not isinstance(commit, str) or not HEX.match(commit):
+        return None
+    if path.startswith(("/", "\\")) or os.path.isabs(path) or "\0" in path:
+        return None
+    clean = posixpath.normpath(path)
+    if clean == ".." or clean.startswith("../") or clean == ".":
+        return None
+    done = subprocess.run(["git", "cat-file", "blob", "%s:%s" % (commit, clean)], cwd=root,
+                          capture_output=True)
+    if done.returncode != 0:
+        return None
+    text = done.stdout.decode("utf-8", errors="replace")
+    lines = text.replace("\r\n", "\n").split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    return lines
+
+
+def code_lines(root, commit, where):
+    """The lines that the explained file shows for a place, as Markdown lines: the cited lines
+    with three lines around them, numbered, at most forty, in a fence longer than any fence in
+    them; or one sentence when the lines cannot be read."""
+    cited = place_range(where)
+    lines = blob_lines(root, commit, cited[0]) if cited else None
+    if lines is None or cited[1] < 1 or cited[2] < cited[1] or cited[2] > len(lines):
+        return [UNREADABLE_SENTENCE]
+    _, first, last = cited
+    low, high = max(1, first - AROUND), min(len(lines), last + AROUND)
+    left_out = max(0, high - low + 1 - MAX_SHOWN)
+    high -= left_out
+    shown = ["%4d  %s" % (n, lines[n - 1]) for n in range(low, high + 1)]
+    longest = max([len(m) for line in shown for m in re.findall(r"`+", line)] or [0])
+    fence = "`" * max(3, longest + 1)
+    out = [fence] + shown + [fence]
+    if left_out:
+        out += ["", "The rest of this place, %d more lines, is left out." % left_out]
+    return out
+
+
+def explained_record(root, record, commit, heading, with_code):
+    """The lines of one record of the explained file: the explanation, the code lines of its
+    place, the sentence on its route or outcome, and the line of the record."""
+    out = [heading, "", record.get("plain") or record["why"], ""]
+    if with_code and record.get("where"):
+        out += code_lines(root, commit, record["where"]) + [""]
+    if record.get("kind") == "finding":
+        sentence = (OUTCOME_SENTENCES.get(record.get("outcome"))
+                    or ROUTE_SENTENCES.get(record.get("route")))
+        if sentence:
+            out += [sentence, ""]
+    return out
+
+
+def explain(root, change, number):
+    data = load(file_of(root, change))
+    current = find_pass(data, number)
+    records = [r for r in data["findings"] if r.get("pass") == number]
+    out = ["Verify rules: %s" % current["rules"], "Base: %s" % current["base"],
+           "Pass: %d, %s, %s..%s" % (number, current["kind"], current["from"], current["to"]),
+           "", "## Findings", ""]
+    own = [r for r in records if r["kind"] == "finding"]
+    for record in own:
+        heading = "### %s: %s" % (record["id"], check_words(record["check"]))
+        out += explained_record(root, record, current["to"], heading, True)
+        out += [line_of(record), ""]
+    ran = set(current.get("ran") or []) | {r["check"] for r in records}
+    quiet = [c for c in [c for c in CHECKS if c in ran] + sorted(ran - set(CHECKS))
+             if not any(r["check"] == c for r in own)]
+    if quiet:
+        out += ["The checks with no finding: %s." % ", ".join(check_words(c) for c in quiet), ""]
+    tos = {p.get("number"): p.get("to") for p in data["passes"]}
+    earlier = [r for r in data["findings"]
+               if r.get("kind") == "finding" and isinstance(r.get("pass"), int)
+               and r["pass"] < number and r.get("outcome") in (None, "open")]
+    if earlier:
+        out += ["## Open findings of earlier passes", ""]
+        for record in earlier:
+            out += explained_record(root, record, tos.get(record["pass"]),
+                                    "**%s**, from pass %d:" % (record["id"], record["pass"]), True)
+            out += ["%s From pass %d, to %s." % (line_of(record), record["pass"],
+                                                  tos.get(record["pass"])), ""]
+    for kind, heading in (("lead", "Leads"), ("outside", "Outside the change"),
+                          ("answered", "Answered")):
+        group = [r for r in records if r["kind"] == kind]
+        if group:
+            out += ["## %s" % heading, ""]
+        for record in group:
+            out += explained_record(root, record, current["to"], "**%s**:" % record["id"], False)
+            out += [line_of(record), ""]
+    notes = current.get("notes") or []
+    if notes:
+        out += ["## Notes", ""] + ["- %s" % note for note in notes]
+    while out and out[-1] == "":
+        out.pop()
+    print("\n".join(out))
 
 
 LINK = re.compile(r"\[[^\]]*\]\(\s*(<[^>]*>|[^)\s]*)[^)]*\)")
@@ -654,6 +863,8 @@ def run(argv):
         for hit in hits:
             print(hit)
         return 1 if hits else 0
+    elif args.command == "explain":
+        explain(root, args.change, args.pass_number)
     else:
         report(root, args.change, args.pass_number)
     return 0

@@ -277,8 +277,8 @@ details li + li { margin-top: 6px; }
         <div class="state"><code class="ok">test files changed since the tests commit: none</code><code class="ok">$ pytest   13 passed</code></div></li>
       <li data-step id="build-8"><p class="cap"><b>(g) Code commit.</b> The task boxes of the slice are ticked, and the slice is closed.</p>
         <div class="state"><code class="commit">feat(upload): refuse an empty file name</code><code>tasks.md   section 1 ticked</code></div></li>
-      <li data-step id="build-9"><p class="cap"><b>The next slice</b> runs the same seven parts. Then the report is committed alone.</p>
-        <div class="state"><code class="commit">test(upload): cover a file name of only spaces</code><code class="commit">feat(upload): refuse a file name of only spaces</code><code class="commit">build-report.md, alone</code><code>next: /idea-to-code:verify, in a fresh session</code></div></li>
+      <li data-step id="build-9"><p class="cap"><b>The next slice</b> runs the same seven parts. Then the report is committed, with the summary of the last slice.</p>
+        <div class="state"><code class="commit">test(upload): cover a file name of only spaces</code><code class="commit">feat(upload): refuse a file name of only spaces</code><code class="commit">build-report.md and slices/S2.md</code><code>next: /idea-to-code:verify, in a fresh session</code></div></li>
     </ol>
     <div class="repo-nav" hidden><button type="button">Back</button><button type="button">Next</button></div>
   </div>
@@ -341,7 +341,7 @@ details li + li { margin-top: 6px; }
         <div class="state"><code class="ok">$ pytest   14 passed</code><code class="ok">check command: passed</code><code class="ok">slice check: passed</code><code class="ok">test lock, main..HEAD: passed</code></div></li>
       <li data-step id="verify-3"><p class="cap"><b>Reading checks.</b> A reader for each check: the code review reads the diff against the written standards, the smell check looks for smells, and OpenSpec compares the code with the change folder.</p>
         <div class="state"><code class="bad">code review: error text inline, not in upload/messages.py   Fix</code><code>smell check: Primitive Obsession, no written rule   Lead</code><code class="ok">OpenSpec: specs, design and tasks met</code></div></li>
-      <li data-step id="verify-4"><p class="cap"><b>Report and verdict.</b> The report goes to you. One finding is open, so a fix round runs.</p>
+      <li data-step id="verify-4"><p class="cap"><b>Report and verdict.</b> The explained file of the pass goes to you. One finding is open, so a fix round runs.</p>
         <div class="state"><code>report: 1 finding, 1 lead</code><code class="bad">verdict: fix round</code></div></li>
       <li data-step id="verify-5"><p class="cap"><b>Fix round.</b> A fresh code writer fixes the finding, with the tests locked.</p>
         <div class="state"><code>~ upload/messages.py</code><code>~ upload/handler.py</code><code class="commit">refactor(upload): keep the error text in upload/messages.py</code><code class="commit">build-report.md and findings.yaml: the fix round</code></div></li>
@@ -351,7 +351,7 @@ details li + li { margin-top: 6px; }
     <div class="repo-nav" hidden><button type="button">Back</button><button type="button">Next</button></div>
   </div>
   <div class="more">
-    <p data-owner><strong>What you do:</strong> start it with <code>/idea-to-code:verify</code> in a fresh session, read the report, and answer the questions of the fix round. Verify applies no owner gate: it ends at its verdict and names <code>/idea-to-code:ship</code>.</p>
+    <p data-owner><strong>What you do:</strong> start it with <code>/idea-to-code:verify</code> in a fresh session, read the explained file of each pass, and answer the questions of the fix round. Verify applies no owner gate: it ends at its verdict and names <code>/idea-to-code:ship</code>.</p>
     <details data-what-if><summary>What if verify finds something?</summary>
       <ul>
         <li>A finding needs a change of the spec, or keeps behaviour nobody asked for: it goes to you as one question.</li>

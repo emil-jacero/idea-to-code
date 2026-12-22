@@ -757,3 +757,14 @@ The rule that asks the owner which run to take, when the Idea command starts wit
 #### Scenario: Several runs wait for the write stage
 - **WHEN** the Idea command starts with no input and two runs wait for the write stage
 - **THEN** the session asks the owner in the chat one question that lists the two runs, sends no message to a thread for it, and writes no record of it
+
+### Requirement: A new design points to the summaries of its slices
+The write stage SHALL add one line to the `## Slices` section of each `design.md` that it writes, before the first block of a slice: the summary of each slice stands in `slices/S<n>.md` of the change folder after its build. The build SHALL change no block of the design for a summary.
+
+#### Scenario: A design of three slices
+- **WHEN** the write stage writes a `design.md` with three slices
+- **THEN** its `## Slices` section holds one line that names `slices/S<n>.md` as the place of each summary, before the block of S1
+
+#### Scenario: The build leaves the design as it is
+- **WHEN** a slice of a build closes and its summary is written
+- **THEN** `design.md` is the file of the plan commit, and `slices/S<n>.md` holds the summary

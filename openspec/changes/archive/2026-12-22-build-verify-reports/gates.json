@@ -1,0 +1,27 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "assumption"
+    ],
+    "reason": "The plan rests on choices of the agent that no answer of the owner settles, such as one new word of the send command where the draft had three, the explained file in place of the report, and what the send command refuses in a summary. The change touches no public contract and is not breaking.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-21T16:43:48Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "fix-round",
+      "open-finding",
+      "changed-decision"
+    ],
+    "reason": "Verify needed five fix rounds over six passes; 42 leads of the change stand in the debt log; the build replaced the architecture decision on which commit carries the summary of a slice. The build report names no disputed test, bug or stop.",
+    "result": "approve",
+    "comments": [],
+    "commit": "2dd273de2decabf3e99004d543617a6d2a25724b",
+    "datetime": "2026-12-22T11:05:34Z"
+  }
+}

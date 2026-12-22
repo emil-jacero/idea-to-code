@@ -1,8 +1,8 @@
 # Briefs
 
-The briefs you send in a slice build and in its fix round after verify, one per writer: the test writer, the code writer, in a fix round that holds a Docs finding the docs writer, and in a merge round the merge writer. Send each one as the fresh sub-agent's whole prompt: fill every `<placeholder>`, leave out each input line and paragraph that does not fit the repo or the round (a repeat-round line in a first round, the tests commit in a repo without specs, the glossary or the ADR folder in a repo that has none), and append [Rules for both writers](#rules-for-both-writers). Append [Four cases of a design flaw](#four-cases-of-a-design-flaw) too, to the brief of the test writer and of the code writer only. Each input carries a "why" line: with the reason in hand, the writer can handle a case the brief did not foresee.
+The briefs you send in a slice build and in its fix round after verify, one per sub-agent: the test writer, the code writer, the drafter of a slice summary (after each code commit of a slice build), in a fix round that holds a Docs finding the docs writer, and in a merge round the merge writer. Send each one as the fresh sub-agent's whole prompt: fill every `<placeholder>`, leave out each input line and paragraph that does not fit the repo or the round (a repeat-round line in a first round, the tests commit in a repo without specs, the glossary or the ADR folder in a repo that has none), and append [Rules for both writers](#rules-for-both-writers) to the brief of each writer, never to the Drafter brief: its report has its own form and hands back no owner decision. Append [Four cases of a design flaw](#four-cases-of-a-design-flaw) too, to the brief of the test writer and of the code writer only. Each input carries a "why" line: with the reason in hand, the writer can handle a case the brief did not foresee.
 
-The test writer runs at the size `large`, and the code writer, the docs writer and the merge writer at the size `medium`; [MODELS.md](../grilling/MODELS.md) holds the model of each size, and you name no model.
+The test writer runs at the size `large`, and the code writer, the drafter, the docs writer and the merge writer at the size `medium`; [MODELS.md](../grilling/MODELS.md) holds the model of each size, and you name no model.
 
 For a design that holds no seam map, leave out the paragraph on the seam map in the test writer brief and the paragraph on the interface sheet in the code writer brief; the `Seam` line of the slice then stays an interface in words.
 
@@ -106,6 +106,33 @@ Report:
 - Breaks: each break you made, with its test, its file and its edit, and the output of the test under it; each listed test that was green under its break. With no listed test, the word `none`.
 - Bugs left: each bug you left as it is, with the minimised repro and the seam.
 
+## Drafter
+
+You write the summary of slice `S<n>` of the OpenSpec change `<change>`, after its code commit.
+
+Inputs:
+
+- The commits of the slice: `<each hash and title, from the first tests commit or the one text-only commit to the code commit>`, and the diff command `<diff command>`. Why: the summary says what the slice built, as the commits show it.
+- The block of the slice in `design.md`: `<Delivers and Done when of S<n>>`. Why: it is the plan that the commits are held against.
+- The lines of the build record for the slice: `<the lines of build-record.md that name S<n>, with the assumptions of the writers>`. Why: each choice of the agent that a writer replaced is a departure, and the record shows it as a replacing decision; an assumption of a writer that the plan does not hold is no departure.
+- The path of the file to write, `openspec/changes/<change>/slices/S<n>.md`, the run folder `<run folder>`, and the send command `context-send slice S<n> --run <run folder> --print`. Why: the print mode shows what the send would refuse, with no message sent.
+- The repo, with its root at `<repo root>`. Why: run every command from the root.
+- In a second draft, the lines of the refusal of the send command: `<refusal>`. Why: the first drafter's file broke a limit; the file must meet it now.
+
+Steps:
+
+1. Read the commits of the slice, its block of the design and its lines of the build record.
+2. Write `slices/S<n>.md`: what the slice built and why, in plain words, as to a junior developer. The limits: at most 250 words of prose, at most one diagram, at most one snippet of at most 15 lines, and one line that starts with `Departures:`. The diagram and the snippet are not prose.
+3. The line on departures names each departure that the build record shows for the slice (each decision that a writer replaced); an assumption of a writer that the plan does not hold may stand in the prose, never on this line; with none, it reads `Departures: none`.
+4. Run `context-send slice S<n> --run <run folder> --print`. On a refusal, correct the file and run the print mode again, until it accepts the file.
+
+Report:
+
+- The path of the file, and the output of the last print run.
+- The departures that the file names, or `none`.
+
+You commit nothing, send nothing, tick no task box, and start no other agent.
+
 ## Docs writer
 
 You correct the docs after the last code commit of the OpenSpec change `<change>`.
@@ -168,7 +195,7 @@ When a writer finds a design flaw, it stops, writes no further test and no furth
 
 ## Rules for both writers
 
-Append this text to each brief. The brief of the docs writer gets it without the design-flaw parts (the owner-decision clause on a design flaw and the line below on a design flaw) and without the items on `Departures` and on a library: the docs writer reports no departure and adds no library.
+Append this text to the brief of each writer, not to the Drafter brief. The brief of the docs writer gets it without the design-flaw parts (the owner-decision clause on a design flaw and the line below on a design flaw) and without the items on `Departures` and on a library: the docs writer reports no departure and adds no library.
 
 - Owner decisions: apart from a disputed test (code writer, step 4), stop and hand back only for a decision of these five owner kinds: scope, a public contract, a breaking change, a security trade-off, a new dependency; for an answer of the owner in `decisions.md` that you cannot keep; or for a design flaw, which is no owner decision but a hand-back that stops the build and goes to the refine. Hand it back with the question drafted in the form of the `idea-to-code:grilling` skill. Decide every other open choice yourself and list it as an assumption. The session asks the owner; you ask nobody.
 - The owner's answers in `decisions.md` bind you; its column By says who decided. A choice of the agent there is a default. You depart from no answer of the owner; an answer that you cannot keep goes back as the owner-decision rule says.

@@ -86,7 +86,7 @@ Ship marks nothing ready, appends `stopped` and tells the owner, who goes on by 
 | | |
 | --- | --- |
 | Runs | Always |
-| Goes in | A change that verify passed on the head of the working branch, and the report of the last pass. |
+| Goes in | A change that verify passed on the head of the working branch, and the explained file of the last pass. |
 | Who acts | The session applies the result gate itself, with the `idea-to-code:owner-gate` skill; a fresh sub-agent writes the guide of a review in the Inbox; the owner reviews. |
 | Checks | `ship.py verified`: a pass, no open finding and no code commit after it. `ship.py unseen`: what the owner has not seen since the approved commit, or since the head that a waiting review showed; a restarted Ship with a review that waits (the record of the gate holds no outcome, or the `commit` of an earlier review) asks that first, before it applies the gate. |
 | Comes out | `gates.json` with the outcome of the result gate, committed on the working branch. |
@@ -101,9 +101,12 @@ Ship marks nothing ready, appends `stopped` and tells the owner, who goes on by 
    place of the note that holds the line, so that the next start finds the review. When the line says
    that there is no change folder and the change is archived, the session also names the two ways on of
    [After the archive commit](#after-the-archive-commit).
-2. The session shows the report of the last pass, `findings.py report --change <name> --pass <n>`, to the
-   owner word for word: with Plannotator on, in the thread of the run, as a file attached to a message
-   of `context-send say`; with Plannotator off, as text in its reply. The result gate starts only after that report is shown.
+2. The session shows the explained file of the last pass, `findings.py explain --change <name> --pass <n>`
+   ([The explained file](verify.md#the-explained-file-of-a-pass)), to the owner word for word: it keeps the
+   print as `<run folder>/explained/pass-<n>.md`, and with Plannotator on it attaches it, with the summary
+   file `slices/S<n>.md` of each slice of the change beside it, to one message of `context-send say` in the
+   thread of the run; with Plannotator off, it shows the file as text in its reply. The result gate starts
+   only after that file is shown.
 3. When a final review waits (the start of the command kept its commit), the session runs
    `ship.py unseen --base <Base> --since <waiting commit>` from the root of the repo, before any gate and whether
    `gates.json` holds an outcome or not: a review that waits has no answer yet, and its record holds no
@@ -174,7 +177,7 @@ The roads of an answer of `ship.py merge` and of `ship.py checks` other than `me
    The tool writes nothing to the working tree, the index or a branch. On `merge: clean` the stage goes on,
    also when the branch is only behind the default branch, and the session merges nothing. On
    `merge: conflict` nothing is pushed: the session writes one finding of the check `merge` with
-   `findings.py add`, appends `stopped` with a note that holds `merge`, runs the merge round and the next
+   `findings.py add` (with a plain explanation, `--plain`), appends `stopped` with a note that holds `merge`, runs the merge round and the next
    pass of verify ([The rounds](verify.md#the-rounds)), and the stage Final review starts again at item 1, so
    the final review comes before the next push. On exit 2 the session shows the line of the tool, appends
    `stopped` with a note that holds the line, and stops.
@@ -208,7 +211,7 @@ The roads of an answer of `ship.py merge` and of `ship.py checks` other than `me
    - all checks passed, or the host reports none (`checks: green`, `checks: none`): the stage is done, and on
      `none` the session says that the host reported no check;
    - a check failed (`checks: red`): the session writes one finding of the check `host_check` for each failed
-     check, with no place, archives nothing, appends `stopped` with a note that holds `host_check`, and runs the
+     check, with a plain explanation and no place, archives nothing, appends `stopped` with a note that holds `host_check`, and runs the
      fix round, which is a round of its own, and the next pass of verify; the stage Final review starts again
      at item 1;
    - the host says that the pull request does not merge (`checks: conflict`): the session treats it as a
