@@ -110,7 +110,7 @@ The start server, HTTP on port 80, reached only through Substrate's router with 
 
 - Steps, in order: `hostname`, `tailnet` (tailscaled in userspace mode, `tailscale up` with the auth key), `inbox` (`plannotator inbox --open --tailscale`), `link` (redeem `hub_offer`), `clone`, `terminal` (ttyd on loopback, `tailscale serve`), `session` (`claude --bg --name <name>` with the model, the effort and the idea).
 - Only one start per sandbox; the golden snapshot is taken before it, so no two sandboxes share a node key.
-- Tokens stay in the environment of the processes it starts; no file and no log line holds one. Every listener binds loopback.
+- Tokens stay in the environment of the processes it starts; no file and no log line holds one. The start server binds all interfaces on port 80 so that Substrate's router reaches it inside the cluster; every other listener of the sandbox binds loopback.
 - Hides: the Tailscale workarounds (`TS_ASSUME_NETWORK_UP_FOR_TEST=1`, `https_proxy` to tailscaled's outbound proxy), the Claude presets, the link redeem.
 
 ### Hub pod

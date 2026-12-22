@@ -109,7 +109,9 @@ HCLOUD_TOKEN=<the Hetzner token> python3 platform/install.py cluster --config <y
 `cluster` reads the Hetzner token from the environment variable `HCLOUD_TOKEN`. It makes a load
 balancer for the Kubernetes API, creates the control planes and workers from the Talos image,
 bootstraps Talos, and writes `kubeconfig` and `talosconfig` beside the config. Both are secrets:
-keep them private. If either file is already there, `cluster` stops and overwrites nothing.
+keep them private. If either file is already there, `cluster` stops and overwrites nothing. A new node
+needs time to start: `cluster` waits for it, trying `talosctl bootstrap` and `talosctl kubeconfig`
+again for up to 10 minutes while the connection is refused or times out.
 
 **A failed `cluster` run leaves what it made.** The load balancer and the servers stay in your
 Hetzner project, and cost money. `install.py` gives all of them the label `cluster=<name>`

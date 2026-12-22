@@ -42,7 +42,7 @@ Plannotator is a choice of setup (`/idea-to-code:setup plannotator`), not a requ
 idea-to-code can run hosted on Kubernetes, as one person's install: one gVisor sandbox per run on
 Substrate, a hub Plannotator Inbox that shows the threads of every run, and a management UI that
 starts runs. Everything a person reaches is reached only over your own tailnet; each sandbox's start server is reached only by Substrate's router inside the cluster. It runs on Hetzner Cloud with
-Talos, from this repo and one config file. [platform/README.md](platform/README.md) tells how to
+Talos, from this repo, one config file and one secrets file. [platform/README.md](platform/README.md) tells how to
 deploy an install.
 
 ### Install the plugin
