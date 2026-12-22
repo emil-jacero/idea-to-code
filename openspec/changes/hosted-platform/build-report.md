@@ -212,3 +212,34 @@ Round 1, after verify pass 1 (full; 32 findings, 24 leads).
 
 Project rules: i2c.yaml repo.rules.commit, repo.rules.release, AGENTS.md ## Text rules
 Check command: python3 -I -B maintainer/check_tree.py, 11 checks, 0 failed, before the fix and docs commits
+
+Round 2, after verify pass 2 (full; 22 findings, 12 leads).
+
+### Findings, routes and outcomes
+
+- Test first, fixed: F71 and F80 (render refuses the root of a git checkout, `--out .` there included), F74 (apply clones Substrate into `<out>/substrate-src`, a folder that render does not write into; the stand-in git now refuses a clone into a folder that is not empty, as real git does), F69 and F70 (the two new scenarios of round 1 got their tests, as guard tests).
+- Docs, fixed: F58, F59 (a new decision driver, one provider), F75, F76, F77, F78, F88 to F94 (each evidence note names the upstream commit that was newest when the plan was committed, 16:40 UTC on 2026-12-21).
+- Owner, answered: F65, F66, F67, F68 (the owner kept the four behaviours; the delta spec now asks for them in three requirements).
+
+### Questions put to the owner
+
+- Keep the four behaviours that round 1's security fixes and the build added beyond the spec? Keep all four.
+
+### Commits
+
+- 22b3595d test(platform): cover the findings of the second verify pass (with the spec edits)
+- 32dddebf fix(platform): close the findings of the second verify pass
+- 786587f6 docs(platform): correct the docs findings of the second verify pass
+
+### Break checks
+
+- test_render_into_the_root_of_a_checkout_is_refused failed on its assertion (`0 != 1`) with the path itself left out of `inside_git_checkout`, run by the session; the file was restored and compared.
+
+### Leads
+
+- The 12 leads of pass 2 stay in the debt log (D437 to D449, as the pass report names each).
+- The docs writer first named the newest upstream commit of the whole day 2026-12-21, after the plan commit; the session corrected each to the commit newest at the plan commit.
+- The hub runs tailscaled in userspace mode with no outbound proxy for Plannotator (F64, D440); the manual first run must check that the hub reaches each sandbox's Inbox.
+
+Project rules: i2c.yaml repo.rules.commit, repo.rules.release, AGENTS.md ## Text rules
+Check command: python3 -I -B maintainer/check_tree.py, 11 checks, 0 failed, before the fix and docs commits

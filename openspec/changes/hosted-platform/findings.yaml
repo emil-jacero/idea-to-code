@@ -42,6 +42,60 @@ passes:
     Docs lists (v1-mechanical.md holds the same items); ran the Docs check of READERS.md
     with the lists of design.md ## Docs (New: platform/README.md, README.md; Changed:
     README.md; Retired and Removed: none). No past record in build-report.md.'
+- number: 2
+  kind: full
+  base: main
+  rules: openspec/verify.md
+  from: f4d834b2433384526e503584fa430f09869bcf59
+  to: c16b4765ede45cf0f050a4d0c8550308a0d74014
+  at: '2026-12-22T11:06:02Z'
+  ran:
+  - verify_rules
+  - adr
+  - decisions
+  - unasked
+  - openspec
+  - docs
+  - smell
+  - code_review
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - libraries
+  - scenario_line
+  - fails_when_line
+  - past_commits
+  notes:
+  - 'openspec/verify.md holds no active rule or check: the Checks list is commented
+    out and the Rules section is empty'
+  - Reviewed ADR-004 to ADR-007; Q1 passes for all four (owner ticked them on the
+    ADR card); Q7 not applicable (none on main yet).
+  - Held the code to every row of decisions.md (no Changed in the build section; the
+    S8 offer order is the current Program design row and the code follows it); no
+    departure from an owner answer or an agent choice; pass-1 F10 (apply installs
+    Substrate) holds.
+  - read the whole diff f4d834b2..c16b4765 against spec.md (both capabilities, with
+    the fix-round edits that now ask for F6 to F13), tasks.md and the Done when lines
+    of design.md; 4 findings, three of them behaviours added by the fixes of F14,
+    F15 and F16
+  - 22/22 tasks done; 19 requirements and 37 scenarios read against the whole diff
+    f4d834b2..c16b4765; 2 WARNING scenario gaps and 1 WARNING divergence (render guard),
+    1 lead, 1 answered; leads of pass 1 already in the debt log not recorded again
+  - 'Docs lists of design.md ## Docs (New: platform/README.md, README.md; Changed:
+    README.md); read README.md, platform/README.md, GLOSSARY.md, CODING_STANDARDS.md,
+    ADR-004 to ADR-007, maintainer/README.md, the docstrings of platform/ and the
+    release specs against the code; F3, F29, F55, F56 already logged as debt, not
+    recorded again; F74 confirmed with a real git clone into a non-empty folder'
+  - Read in full every touched code and test file of platform/ and maintainer/test_platform_*.py,
+    the workflows and test_release_workflow.py; evidence folders skimmed as prototypes;
+    leads of pass 1 (F15-F50) not recorded again, and the new fixed sleeps of the
+    fix round (assert_refused 0.5 s, the negative-length test 1.0 s) fall under D414
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - findings.py docs --change hosted-platform --base main printed no line (exit 0)
+  - findings.py docs --change hosted-platform --base main printed no line (exit 0)
+  - no committed record of the kind past or base in build-report.md at HEAD
 findings:
 - id: F1
   pass: 1
@@ -909,3 +963,624 @@ findings:
   route: null
   outcome: null
   debt: D423
+- id: F57
+  pass: 2
+  check: verify_rules
+  kind: outside
+  cites: null
+  why: openspec/verify.md is still the unedited template (its 'Delete this comment'
+    notes remain and it holds no rule), and its user-story check stays commented out
+    although the proposals of the repo, hosted-platform included, hold a '## User
+    stories' list, so no verify run checks the stories
+  where: openspec/verify.md:9
+  introduced_by: null
+  type: docs
+  route: null
+  outcome: null
+  debt: D437
+- id: F58
+  pass: 2
+  check: adr
+  kind: finding
+  cites: 'ADR-FORMAT.md Review question 5: are the good and the bad consequences stated
+    as facts?'
+  why: 'The Bad consequence says the hub''s data goes with the cluster ''unless it
+    is kept on a volume'', a hedge rather than a fact: the rendered hub already keeps
+    its data on a PersistentVolumeClaim (install.py), and ADR-007 rejects an in-cluster
+    store because such a volume lives and dies with the cluster, so the consequence
+    neither states the chosen design''s fact nor agrees with ADR-007.'
+  where: docs/adr/004-the-hub-inbox-runs-as-a-pod-in-the-cluster.md:32
+  introduced_by: fb1de081
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F59
+  pass: 2
+  check: adr
+  kind: finding
+  cites: 'ADR-FORMAT.md Review question 4: do its reasons follow from the drivers?
+    (and question 3: do the drivers cover the problem?)'
+  why: Google Cloud Storage meets all three drivers (durable outside the cluster,
+    no stateful service in it, supported by Substrate), and the outcome rejects it
+    for reasons no driver names (a second provider, account, credentials, cost and
+    a cross-provider path), so the choice over it does not follow from the drivers
+    and the drivers miss the one that decides.
+  where: docs/adr/007-sandbox-snapshots-are-kept-in-hetzner-object-storage.md:26
+  introduced_by: 86b4b28e
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F60
+  pass: 2
+  check: adr
+  kind: lead
+  cites: null
+  why: The Y-statement still says 'neglected an S3 store inside the cluster' only,
+    though Google Cloud Storage is now a third considered option, so the summary no
+    longer names all the neglected options as the template's 'neglected {the other
+    options}' asks.
+  where: docs/adr/007-sandbox-snapshots-are-kept-in-hetzner-object-storage.md:6
+  introduced_by: 86b4b28e
+  type: docs
+  route: null
+  outcome: null
+  debt: D438
+- id: F61
+  pass: 2
+  check: adr
+  kind: lead
+  cites: null
+  why: ADR-006 speaks of one image, but release.yml and ci.yml build and push a hub
+    image too and the config pins images.hub as well as images.sandbox, so 'an install
+    pins one image digest' and 'one public artifact' understate the decision and the
+    hub image's publish has no record.
+  where: docs/adr/006-this-repo-publishes-the-sandbox-image.md:29
+  introduced_by: fb1de081
+  type: docs
+  route: null
+  outcome: null
+  debt: D439
+- id: F62
+  pass: 2
+  check: adr
+  kind: answered
+  cites: findings.yaml F3, debt D400
+  why: The ADR-006 consequence that a failed image push can fail a release (the images
+    job runs after release-please releases) is still in the text; pass 1 lead F3 sent
+    it to the debt log as D400.
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F63
+  pass: 2
+  check: decisions
+  kind: answered
+  cites: 'Owner answer to ''Keep Python for scripts as a rule of the repo?'': As a
+    rule of the repo; owner answer ''Exempt evidence checks'''
+  why: The shell scripts of evidence/11, evidence/14 and evidence/15 break the owner's
+    answer to keep Python for scripts as a rule of the repo, but the owner exempted
+    runnable evidence checks (F37 to F39, now a line of CODING_STANDARDS.md).
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F64
+  pass: 2
+  check: decisions
+  kind: lead
+  cites: null
+  why: The hub pod runs tailscaled in userspace mode with no --outbound-http-proxy-listen
+    and starts plannotator with no https_proxy, though evidence 11 (surprise 2) found
+    that userspace mode gives ordinary processes no route to tailnet addresses, so
+    the hub's half of the both-ways link (its forward to each sandbox Inbox door)
+    may never connect; the agent decision on tailscaled covers sandboxes only and
+    no test or decision covers the hub side.
+  where: platform/hub/entrypoint.py:217
+  introduced_by: 3e7f638b
+  type: code
+  route: null
+  outcome: null
+  debt: D440
+- id: F65
+  pass: 2
+  check: unasked
+  kind: finding
+  cites: 'Requirements Start a run from the management UI, The start form checks its
+    fields (400 only for name, repo, idea), Run state survives suspend, resume and
+    the end of a sandbox (delete refused only without the typed name) and Only the
+    owner reaches the hub Inbox, the sandbox Inboxes and the sessions (loopback and
+    tailscale serve only); tasks 1.8, 5.2 and 8.2; S1, S5 and S8 Done when: none names
+    an origin check or a 403'
+  why: The management UI refuses with 403 every POST whose Origin or Sec-Fetch-Site
+    marks it as cross-site (http.NewCrossOriginProtection around the whole mux), a
+    refusal that no requirement, scenario, task or Done when line asks for; it came
+    with the fix of F14, and the build report notes it rests on tailscale serve passing
+    the Host header through, which no scenario checks.
+  where: platform/ui/ui.go:129
+  introduced_by: 0eb84979
+  type: security
+  route: owner
+  outcome: answered
+  debt: null
+- id: F66
+  pass: 2
+  check: unasked
+  kind: finding
+  cites: 'Requirement A web terminal for each run and scenario The terminal opens
+    the run''s sessions (ttyd on loopback with claude agents, published by tailscale
+    serve); requirement Only the owner reaches the hub Inbox, the sandbox Inboxes
+    and the sessions (loopback and tailscale serve only); task 3.2; S3 Done when:
+    none names an origin check'
+  why: The start server runs ttyd with --check-origin, so the web terminal refuses
+    a WebSocket whose Origin differs from its Host; no requirement, scenario, task
+    or Done when line asks for this refusal, which came with the fix of F15 and, as
+    the build report notes, works only if tailscale serve passes the Host header through.
+  where: platform/sandbox/start.py:230
+  introduced_by: 0eb84979
+  type: security
+  route: owner
+  outcome: answered
+  debt: null
+- id: F67
+  pass: 2
+  check: unasked
+  kind: finding
+  cites: 'Requirement The start server takes one start request (400 with the name
+    of the field for a missing field, a name that is no DNS label or a repo that is
+    not https://) and scenario A missing field is refused with its name; tasks 1.3
+    and 1.4: none names a body limit, a Content-Length check or a type check'
+  why: POST /start also answers 400 for a Content-Length that is no length (added
+    with the fix of F16), a body over 1 MiB, a body that is not a JSON object, and
+    a field that is not a string, each with a message that names no field or a field
+    that is present; the requirement lists only a missing field, a name that is no
+    DNS label and a repo that is not https as 400 causes.
+  where: platform/sandbox/start.py:313
+  introduced_by: 0eb84979
+  type: code
+  route: owner
+  outcome: answered
+  debt: null
+- id: F68
+  pass: 2
+  check: unasked
+  kind: finding
+  cites: 'Requirement The install command (exit 0 when the subcommand is done) and
+    scenario An outside tool fails (helm exits with an error, exit 3); requirement
+    Secrets reach a sandbox (apply reads the secrets file); tasks 1.2, 2.2 and 6.2:
+    none names a second run of apply or a create that finds its object'
+  why: install.py apply treats an 'already exists' answer of kubectl ate create (atespace
+    and actor template) as success, so apply may run again on a built install and
+    exits 0 while it leaves an old actor template in place; no requirement, scenario,
+    task or Done when line asks apply to be safe to rerun, and platform/README.md
+    documents this rerun behaviour.
+  where: platform/install.py:448
+  introduced_by: 3e7f638b
+  type: code
+  route: owner
+  outcome: answered
+  debt: null
+- id: F69
+  pass: 2
+  check: openspec
+  kind: finding
+  cites: 'hosted-platform spec, Requirement: The install command guards its own files,
+    Scenario: Render refuses an output folder inside git'
+  why: 'The scenario Render refuses an output folder inside git, added to the delta
+    spec in the fix round, has no test: no test runs install.py render with an out
+    folder inside a git checkout and checks exit 1, the named folder and that nothing
+    was written (openspec-verify-change WARNING: Scenario not covered).'
+  where: openspec/changes/hosted-platform/specs/hosted-platform/spec.md:127
+  introduced_by: 157aef5f
+  type: test
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F70
+  pass: 2
+  check: openspec
+  kind: finding
+  cites: 'hosted-platform spec, Requirement: The install command guards its own files,
+    Scenario: Cluster refuses to run twice'
+  why: 'The scenario Cluster refuses to run twice, added to the delta spec in the
+    fix round, has no test: no test runs install.py cluster with a kubeconfig beside
+    the config and checks exit 1 and that no hcloud call was made (openspec-verify-change
+    WARNING: Scenario not covered).'
+  where: openspec/changes/hosted-platform/specs/hosted-platform/spec.md:131
+  introduced_by: 157aef5f
+  type: test
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F71
+  pass: 2
+  check: openspec
+  kind: finding
+  cites: 'hosted-platform spec, Requirement: The install command guards its own files
+    (render SHALL refuse an output folder inside a git checkout) and Scenario: Render
+    refuses an output folder inside git'
+  why: 'inside_git_checkout looks for .git only in the parents of the resolved path,
+    never in the path itself, so install.py render --out <root of a git checkout>
+    (such as --out . from the repo root) is not refused and writes the Talos files
+    with the cluster''s CA keys into the checkout; checked with a scratch git init:
+    the root gives False, a subfolder True.'
+  where: platform/install.py:153
+  introduced_by: 72e024a8
+  type: code
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F72
+  pass: 2
+  check: openspec
+  kind: lead
+  cites: null
+  why: The requirement named Run state survives suspend, resume and the end of a sandbox
+    asks only that the UI deletes a sandbox on the typed run name and deletes none
+    by itself; nothing in it or its scenarios is about suspend, resume or the state
+    that survives, so the name will mislead once the delta is synced into the main
+    spec; a name such as Delete a sandbox only on its typed name fits the body.
+  where: openspec/changes/hosted-platform/specs/hosted-platform/spec.md:149
+  introduced_by: fb1de081
+  type: docs
+  route: null
+  outcome: null
+  debt: D441
+- id: F73
+  pass: 2
+  check: openspec
+  kind: answered
+  cites: 'Owner answer to ''S1 asked for a first run on a real Substrate cluster;
+    how do we cover it?'': A manual first run before merge (findings.yaml F27, outcome
+    answered)'
+  why: The last clause of the scenario A run started in the UI reaches the hub Inbox
+    (the run's thread appears in the hub Inbox) and the S1 Done when run on a cluster
+    with Substrate still have no automated test; the owner answered F27 with a manual
+    first run on a real cluster before merge, owed at Ship.
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F74
+  pass: 2
+  check: docs
+  kind: finding
+  cites: platform/README.md:128 (apply installs Substrate for you) and design.md:86
+    (apply installs Substrate v1.1.0 from a git checkout of the tag); install.py:382
+    writes substrate/storage-values.yaml into the same out folder at install.py:623
+  why: apply clones Substrate into <out>/substrate, but write_files has already put
+    substrate/storage-values.yaml there, so the real git refuses (destination path
+    already exists and is not an empty directory) and every apply exits 3 before Substrate
+    is installed; the stand-in git of maintainer/test_platform_cluster.py:341-350
+    makes the target without that check, so the tests pass.
+  where: platform/install.py:593
+  introduced_by: 0eb84979
+  type: code
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F75
+  pass: 2
+  check: docs
+  kind: finding
+  cites: platform/install.py:495-504 (cmd_cluster returns EXIT_WRONG_FILE for an unset
+    HCLOUD_TOKEN and for a kubeconfig or talosconfig beside the config); hosted-platform
+    spec.md:78
+  why: The exit codes of the module docstring name exit 1 only for a wrong config
+    or secrets file or a file inside a git checkout, but cluster also exits 1 when
+    HCLOUD_TOKEN is unset or when kubeconfig or talosconfig already stands beside
+    the config (the same sentence F51 corrected in platform/README.md).
+  where: platform/install.py:16
+  introduced_by: 72e024a8
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F76
+  pass: 2
+  check: docs
+  kind: finding
+  cites: platform/install.py:577-583 (substrate_sidecar_patch sets only objectstorePluginEnv)
+    and 597-599 (the bucket goes to ate-setup deploy --snapshot-location)
+  why: The section says apply puts the bucket on the objectstore-plugin sidecars of
+    atelet and ate-api-server, but the sidecar patch holds only the backend, endpoint,
+    region, path-style and key-pair variables; the bucket reaches Substrate as the
+    --snapshot-location of ate-setup.
+  where: platform/README.md:135
+  introduced_by: 86b4b28e
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F77
+  pass: 2
+  check: docs
+  kind: finding
+  cites: platform/sandbox/start.py:354-356 (ThreadingHTTPServer on 0.0.0.0, reached
+    by the router); platform/README.md:179-182
+  why: The README says everything of the hosted platform is reached only over your
+    own tailnet, but each sandbox's start server listens on 0.0.0.0 port 80 and is
+    reached by Substrate's router inside the cluster, as platform/README.md:179-182
+    now says after F53.
+  where: README.md:44
+  introduced_by: abbe61ea
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F78
+  pass: 2
+  check: docs
+  kind: finding
+  cites: platform/install.py:328-333 and 376-388 (substrate/storage-values.yaml, no
+    Substrate chart); platform/README.md:128
+  why: 'The render row of the interface sheet says render writes Helm values for Substrate
+    with its S3 backend, but Substrate v1.1.0 has no chart: render writes substrate/storage-values.yaml,
+    which apply turns into ate-setup flags and a sidecar patch; F23 corrected the
+    apply row at design.md:86 and left this row.'
+  where: openspec/changes/hosted-platform/design.md:84
+  introduced_by: fb1de081
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F79
+  pass: 2
+  check: docs
+  kind: lead
+  cites: maintainer/test_platform_ui.py:4-6, maintainer/test_platform_cluster.py:17,
+    maintainer/test_platform_image.py:9
+  why: The maintainer guide says the unit tests need PyYAML and that a missing site
+    package fails them when CI is set, but the new platform tests also need go, talosctl
+    and docker or podman, skip without them, and fail without them when CI is set;
+    the guide names none of these.
+  where: maintainer/README.md:80
+  introduced_by: 3f3ea597
+  type: docs
+  route: null
+  outcome: null
+  debt: D442
+- id: F80
+  pass: 2
+  check: smell
+  kind: finding
+  cites: CWE-200
+  why: 'inside_git_checkout walks only "Path(path).resolve().parents", never the path
+    itself, so "install.py render --out <root of a checkout>" (such as --out . at
+    the repo root) passes the guard and writes talos/ with the cluster CA keys into
+    the top of the checkout, where "git add -A" commits them; checked: inside_git_checkout(".")
+    is False at this repo root while "./sub" is True.'
+  where: platform/install.py:153
+  introduced_by: 3e7f638b
+  type: security
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F81
+  pass: 2
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible missing integrity check: install_substrate runs "git clone --depth
+    1 --branch v1.1.0" and then "go run ./cmd/ate-setup" from that checkout with the
+    cluster kubeconfig, but checks no commit (the tests name commit 16a64bfc of the
+    tag), so a moved tag runs other code against the cluster; the same class as the
+    unchecked tarballs of F20.'
+  where: platform/install.py:594
+  introduced_by: 0eb84979
+  type: code
+  route: null
+  outcome: null
+  debt: D443
+- id: F82
+  pass: 2
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Long Parameter List and Duplicated Code: "install_substrate(config,
+    out, env, kubeconfig, secrets)" takes five values, and the kubeconfig choice is
+    made twice: cmd_apply puts KUBECONFIG in env when the file is there (line 619),
+    and install_substrate checks "kubeconfig.is_file()" again to add "--kubeconfig".'
+  where: platform/install.py:586
+  introduced_by: 0eb84979
+  type: code
+  route: null
+  outcome: null
+  debt: D444
+- id: F83
+  pass: 2
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible over-wide credential: git_env sets "credential.helper" for every
+    host ("GIT_CONFIG_KEY_0=credential.helper", "echo password=$GITHUB_TOKEN"), not
+    "credential.https://github.com.helper", so any https repo or remote that asks
+    for credentials gets the GitHub token; only the egress policy stands between the
+    token and another host, and claude_env passes the same helper to the session.'
+  where: platform/sandbox/start.py:202
+  introduced_by: 3e7f638b
+  type: code
+  route: null
+  outcome: null
+  debt: D445
+- id: F84
+  pass: 2
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Refused Bequest: ServerCase holds the stand-ins failures in the class
+    attribute "fail = None" (FailedStartCase sets a dict), which hides TestCase.fail,
+    so assertIn, assertIsNotNone, a list assertEqual, StartedRunCase.first and StartServer.wait_ready
+    end in "TypeError: NoneType object is not callable" with no message; the fix round
+    worked around it with FreshServerCase (line 1051), a copy of new_server, instead
+    of renaming the attribute.'
+  where: maintainer/test_platform_start.py:400
+  introduced_by: a36c52cf
+  type: test
+  route: null
+  outcome: null
+  debt: D446
+- id: F85
+  pass: 2
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: serve_targets is a second copy of serve_targets
+    in maintainer/test_platform_start.py:585 (same option list, same loop), and the
+    STANDIN here repeats the core of the start stand-in (standin.json, one JSON line
+    per call, the tailscale status answer).'
+  where: maintainer/test_platform_hub.py:53
+  introduced_by: 157aef5f
+  type: test
+  route: null
+  outcome: null
+  debt: D447
+- id: F86
+  pass: 2
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: flag_of repeats flag of maintainer/test_platform_cluster.py:728
+    although the file already imports from that module; SubstrateInstallCase.deploy
+    and TestAFailedSubstrateInstall.failed_deploy (line 427) are the same method,
+    output() is written a third time (as in TestClusterCallsTheToolsInOrder), and
+    the exit-3 checks of line 440 repeat assert_named_failure of TestAnOutsideToolFails.'
+  where: maintainer/test_platform_substrate.py:98
+  introduced_by: 157aef5f
+  type: test
+  route: null
+  outcome: null
+  debt: D448
+- id: F87
+  pass: 2
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible General Fixture and Large Class: STANDIN is now a script of about
+    310 lines inside a string that emulates hcloud, talosctl, helm, kubectl, git and
+    go (go build copies the stand-in itself), and every call of every tool records
+    its environment, standard input and the text of each named file or folder, though
+    only the Substrate tests read them; no linter or test reaches the script.'
+  where: maintainer/test_platform_cluster.py:67
+  introduced_by: 157aef5f
+  type: test
+  route: null
+  outcome: null
+  debt: D449
+- id: F88
+  pass: 2
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md, Interfaces: A record that names a file and a line also
+    names the commit at which it was written, so the same lines can be found again'
+  why: The note cites about thirty upstream file and line places of agent-substrate/substrate
+    (such as ateapi.proto lines 25 to 383 here, lines 1830 to 1837 at line 43, api-guide.md
+    line 218 at line 45) in a form its line 3 fixes as blob/main, and names no commit
+    or tag they were read at.
+  where: openspec/changes/hosted-platform/evidence/01-substrate/README.md:34
+  introduced_by: fb1de081
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F89
+  pass: 2
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md, Interfaces: A record that names a file and a line also
+    names the commit at which it was written, so the same lines can be found again'
+  why: The note cites upstream Plannotator lines (README line 256 here, environment.md
+    lines 65, 90, 91, 97 and 179 at lines 35 to 56, claude-code-mod.md lines 54 to
+    61 at line 58) and lines of this repo (i2c.yaml line 4, test_context_inbox.py
+    line 4, context-inbox.py line 51 at lines 71 to 76) with no commit of either source.
+  where: openspec/changes/hosted-platform/evidence/04-plannotator-hosting/README.md:21
+  introduced_by: fb1de081
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F90
+  pass: 2
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md, Interfaces: A record that names a file and a line also
+    names the commit at which it was written, so the same lines can be found again'
+  why: The note cites tailscale/tailscale source lines read from the main branch (controlhttp/client.go
+    lines 307-347 and 195 here, tailscaled.go lines 216 and 922-923 at line 28, ipn/serve.go
+    line 88 at line 31) and names no commit or tag.
+  where: openspec/changes/hosted-platform/evidence/09-tailscale-in-substrate/README.md:20
+  introduced_by: fb1de081
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F91
+  pass: 2
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md, Interfaces: A record that names a file and a line also
+    names the commit at which it was written, so the same lines can be found again'
+  why: The note cites about fifty upstream Plannotator lines as L<n> (inbox-launch.md
+    L3 and L45 here, inbox-machines.md L185 and L233, inbox-launch-claude.ts L613,
+    L63 and L8-12) while its line 3 says only that they were read at main, with no
+    commit or tag.
+  where: openspec/changes/hosted-platform/evidence/10-plannotator-spawn/README.md:17
+  introduced_by: fb1de081
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F92
+  pass: 2
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md, Interfaces: A record that names a file and a line also
+    names the commit at which it was written, so the same lines can be found again'
+  why: The Talhelper item cites docs/docs/guides.md lines 385-386 and 411 of budimanjojo/talhelper
+    with no commit or tag, unlike the Substrate and Talos places of the same note,
+    which name v1.1.0 and v1.14.8.
+  where: openspec/changes/hosted-platform/evidence/13-substrate-s3-and-talos-hcloud/README.md:88
+  introduced_by: fb1de081
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F93
+  pass: 2
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md, Interfaces: A record that names a file and a line also
+    names the commit at which it was written, so the same lines can be found again'
+  why: 'The Source version line that the fix of F40 added (86b4b28e) states that no
+    commit was recorded for the fifty upstream file:line places and the local: places,
+    so the note still names no commit; the fix discloses the breach and does not close
+    it.'
+  where: openspec/changes/hosted-platform/evidence/08-plannotator-remote-agents/README.md:22
+  introduced_by: fb1de081
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F94
+  pass: 2
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md, Interfaces: A record that names a file and a line also
+    names the commit at which it was written, so the same lines can be found again'
+  why: The Source version line that the fix of F41 added (86b4b28e) states that no
+    commit of Plannotator was recorded for the PL-src line places, so they still name
+    no commit; the fix discloses the breach and does not close it.
+  where: openspec/changes/hosted-platform/evidence/12-unattended-claude-bg/README.md:5
+  introduced_by: fb1de081
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
