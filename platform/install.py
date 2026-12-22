@@ -508,6 +508,9 @@ def cmd_cluster(args):
     env = dict(os.environ, HCLOUD_TOKEN=token)
     labels = ["--label", "cluster=%s" % name]
     api = "%s-api" % name
+    # The keys are owner-only from their first byte: talosctl and the copy below create the
+    # kubeconfig and the talosconfig under this umask, so no window of a readable mode opens.
+    old_umask = os.umask(0o077)
     try:
         # The API endpoint is a load balancer in front of the control planes, made first so
         # that its address is in every machine config.
@@ -556,6 +559,8 @@ def cmd_cluster(args):
     except ToolFailed as error:
         print(str(error), file=sys.stderr)
         return EXIT_TOOL
+    finally:
+        os.umask(old_umask)
     return EXIT_OK
 
 
