@@ -294,3 +294,17 @@ Assumptions of the writers:
 
 - Code writer: the plan and decision records of the change keep their own wording of "reader". Question answered: do the files of the change folder change too?
 - Docs writer: the glossary entry Slice summary and the proposal keep "each departure from the plan", which the term Departure already narrows. Question answered: do those two change?
+
+### Round 4, after verify pass 4, on the owner's answers
+
+Pass 4 recorded 3 findings, 3 answered records and 7 leads. After the third round, each open finding went to the owner, who answered "Fix it" for each:
+
+- F79 (route fix): the requirement of the plain explanation in the delta spec `finding-records` said "for a reader who has not seen the code", while its scenarios use "reader" for a sub-agent of verify, as the glossary does. The session changed the phrase to "for someone who has not seen the code". Commit `2f248997`. Outcome: fixed.
+- F80 (route docs): the opening of `skills/slice-build/BRIEFS.md` named four briefs and sent the rules for writers with every brief; it now names the Drafter brief, its size, and that the rules for writers go only with the briefs of the writers. Commit `2f248997`. Outcome: fixed.
+- F81 (route docs): the Stage 5 table and steps of `docs/reference/verify.md` now show the short message that ends each fix round. Commit `2f248997`. Outcome: fixed.
+- F70, F76 and F77: the answers of the owner on F26 and on F1 and F2, recorded as answered.
+- Leads F71 to F75, F78 and F82: in the debt log as D424 to D430.
+
+The whole suite: 65 passed after commit `2f248997`; the check command: 11 checks, 0 failed.
+
+Assumptions of the docs writer: the Drafter is named a sub-agent, not a writer, in the opening of the briefs file, because its brief holds no rules for writers. Question answered: what does the opening call the Drafter?

@@ -154,6 +154,74 @@ passes:
     lists Retired: none'
   - 'findings.py docs --base main printed no line (exit 0); design.md Docs section
     lists Removed: none'
+- number: 4
+  kind: full
+  base: main
+  rules: openspec/verify.md
+  from: f4d834b2433384526e503584fa430f09869bcf59
+  to: 91d1c6894b74907d673ad5987dad86291ee01663
+  at: '2026-12-22T08:24:23Z'
+  ran:
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  - verify_rules
+  - unasked
+  - openspec
+  - smell
+  - decisions
+  - code_review
+  - docs
+  notes:
+  - 65 passed, 0 failed (runner log in the verify4 folder)
+  - 11 checks, 0 failed
+  - no OFFENCE, no UNCOMMITTED, no ANSWERED, no IGNORED RECORD line
+  - docs printed no retired name line, exit 0
+  - docs printed no removed link line, exit 0
+  - 133 added tests, all with a Scenario line
+  - 133 added tests, all with a Fails when line, no duplicate
+  - no dependency file in the diff
+  - no committed past record in build-report.md at HEAD
+  - 'openspec/verify.md holds only template comments: no rule of the repo and no active
+    check (the user-story check stays commented out), so nothing to apply'
+  - 'unasked: read the full diff from f4d834b2; each behaviour of context-send slice,
+    context_slices, the build opener, findings.py add --plain and explain, and the
+    skill text of build, drafter, verify, fix round, Ship and the result gate is asked
+    by a requirement, scenario or task; F1, F2, F26 and F49 are now asked by the delta
+    specs as the owner answered; no new finding'
+  - 'OpenSpec comparison: 45/45 tasks done; 31 ADDED/MODIFIED requirements of 10 delta
+    specs mapped to code or skill text, the fix-round-3 changes included (scenario
+    A departure is named now matches the Drafter brief, READERS.md and findings.py
+    no longer name a reader for the plain explanation); every code-proven scenario
+    has a test (the unchanged scenarios of MODIFIED requirements in test_context_send.py
+    and test_findings.py); design and interface sheet followed but for the answered
+    F26 divergence (F70); 0 critical, 0 warning; F15 (bare build-report.md in --attach
+    of the hand-over) stays a lead; tasks 1.1, 2.1, 3.1 name test_context_send.py
+    while the tests stand in test_context_send_slice.py, a departure the build report
+    names'
+  - 'Smell lists: Fowler second edition, test smells, CWE Top 25 of 2025; no CWE weakness
+    found in the touched code (git and Plannotator run as argument lists, blob_lines
+    refuses absolute and up-going paths)'
+  - 'Held the full diff to the decisions of change 3 and to the owner answers of the
+    run that bind it, with the entries under Changed in the build read as the decision
+    now: context-send slice and context_slices, the opener of a build, findings.py
+    add/explain, and the skill text of build, verify, Ship, the result gate, the drafter
+    brief and the forms follow them; fix round 3 (b4e04487, c52892f4) breaks no decision;
+    no new finding. The owner answer ''All five'' (a start message per writer, a message
+    at each departure) is narrowed by the later owner answers ''Summaries only'' and
+    ''No estimate'', so the quiet build follows the owner.'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - 'docs: read every doc the diff touched and searched the Changed terms of the design
+    and the old names (three words, committed alone, report of the pass, closed slice,
+    six stages, findings.py add); two docs that the change made incomplete (BRIEFS.md
+    opening without the Drafter, verify.md Stage 5 without the end message of a round)
+    and one lead (the Slices rule of the example config)'
 findings:
 - id: F1
   pass: 1
@@ -1326,3 +1394,229 @@ findings:
   route: fix
   outcome: fixed
   debt: null
+- id: F70
+  pass: 4
+  check: openspec
+  kind: answered
+  cites: F26, the owner's answer; delta spec context-send, The command draws the slices
+    of a change
+  why: The interface sheet of design.md marks a slice as done when its section of
+    tasks.md has every box ticked, while context_slices.finished and context-send
+    slice also need at least one box, as the delta spec context-send now says; the
+    owner answered this in F26 (a slice with no task box is not finished).
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F71
+  pass: 4
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible General Fixture: ExplainCase.setUp writes and commits src/upload.py
+    (120 lines), src/short.py, docs/usage.md, docs/fences.md and the file outside.txt
+    for every subclass, while APassWithTwoFindings, TheChecksWithNoFindingStandInOneLine,
+    AFindingWithARoute, ALeadWithAPlainExplanation and AnUnknownPass read none of
+    those files and CodeLinesThatHoldAFence reads only the two docs, so each test
+    pays for a set-up wider than it needs and hides which file it rests on.'
+  where: maintainer/test_finding_records.py:2623-2642
+  introduced_by: null
+  type: test
+  route: null
+  outcome: null
+  debt: D424
+- id: F72
+  pass: 4
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Long Function: explain builds every part of the explained file in
+    one body of some forty lines (the three first lines, the findings, the line of
+    the quiet checks through the nested comprehension `[c for c in [c for c in CHECKS
+    if c in ran] + sorted(ran - set(CHECKS)) if not any(r["check"] == c for r in own)]`,
+    the open findings of earlier passes, the three groups and the notes), where one
+    helper per group would let each be read and changed alone.'
+  where: skills/slice-build/findings.py:626-667
+  introduced_by: null
+  type: code
+  route: null
+  outcome: null
+  debt: D425
+- id: F73
+  pass: 4
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Mysterious Name: `WORD_LIMIT, DIAGRAM_LIMIT, SNIPPET_LIMIT, SNIPPET_LINES
+    = 250, 1, 1, 15` names the most snippets SNIPPET_LIMIT and the most lines of one
+    snippet SNIPPET_LINES, two names that do not say which is the count of blocks
+    and which the count of lines, so a reader of `if longest > SNIPPET_LINES` and
+    `if snippets > SNIPPET_LIMIT` must look up the tuple to tell them apart.'
+  where: skills/context/context_slices.py:122
+  introduced_by: null
+  type: code
+  route: null
+  outcome: null
+  debt: D426
+- id: F74
+  pass: 4
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Mysterious Name and Primitive Obsession: slice_message returns the
+    nested tuple `((body, summary), None)` or `(None, why)`, and slice_word takes
+    it as `found, why = slice_message(args)` then `body, summary = found`, the name
+    `found` that slice_message itself uses for the slices of the change, so the message
+    and its summary travel as an anonymous pair under a name that says nothing of
+    them.'
+  where: skills/context/context-send.py:839-843
+  introduced_by: null
+  type: code
+  route: null
+  outcome: null
+  debt: D427
+- id: F75
+  pass: 4
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: write_small_change (622-632) and ready_with_tasks
+    (840-846) each spell the change folder `os.path.join(repo, "openspec", "changes",
+    "my-run")`, makedirs it and write design.md and tasks.md by hand, the job of base.ChecklistBase.change_folder
+    (maintainer/test_context_send.py:1877), and summary_file (94) and drop_sections
+    (888) spell the same folder twice more, so a move of the change folder needs five
+    edits.'
+  where: maintainer/test_context_send_slice.py:622-632
+  introduced_by: null
+  type: test
+  route: null
+  outcome: null
+  debt: D428
+- id: F76
+  pass: 4
+  check: decisions
+  kind: answered
+  cites: 'owner answer to F26 (build-report.md, Fix round, Round 2); decisions: How
+    does the send command draw the slices?; What does the send command refuse in the
+    summary of a slice?'
+  why: context-send slice refuses, and the slice diagram never marks as done, a slice
+    whose section of tasks.md holds no task box, while the agent decisions call a
+    slice finished when every box of its section is ticked and refuse only a slice
+    with an open task; the owner answered F26 of pass 2 with 'Yes, keep it as built'
+    in fix round 2.
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F77
+  pass: 4
+  check: decisions
+  kind: answered
+  cites: 'owner decision: Do leads and items outside the change get a plain explanation
+    too? Yes, keep it as built'
+  why: 'The shared reader brief asks for --plain on every lead and outside item, and
+    findings.py refuses an empty or why-equal plain explanation on a record of any
+    kind, beyond the agent decision that other kinds may hold one and need none; the
+    owner answered F1 and F2 of pass 1 with ''Yes, keep it as built'' (decision: Do
+    leads and items outside the change get a plain explanation too?).'
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F78
+  pass: 4
+  check: decisions
+  kind: lead
+  cites: null
+  why: The Done when line of the code commit says that no file this slice changed
+    is left uncommitted, while the drafter has just written slices/S<n>.md of this
+    slice and the owner's answer (Where is each slice summary kept after it is sent?)
+    has that file ride on the next commit of the build with no commit of its own;
+    a session that reads the Done when line literally may commit the summary on its
+    own.
+  where: skills/slice-build/SKILL.md:107
+  introduced_by: 52767a0d
+  type: docs
+  route: null
+  outcome: null
+  debt: D429
+- id: F79
+  pass: 4
+  check: code_review
+  kind: finding
+  cites: 'GLOSSARY.md, Reader: ''A sub-agent of a pass of verify that runs one reading
+    check, such as the code review or the check for unasked work, and records what
+    it finds.'''
+  why: The requirement A finding holds a plain explanation of the finding-records
+    delta spec says the plain explanation is written 'for a reader who has not seen
+    the code', while its own scenarios use 'a reader records a finding' in the glossary
+    sense of Reader (a sub-agent of verify), so one requirement uses the term for
+    both the sub-agent and the person the text is for; fix commit b4e04487 removed
+    this use from READERS.md and findings.py for F64 but left the spec, which the
+    archive copies into openspec/specs.
+  where: openspec/changes/build-verify-reports/specs/finding-records/spec.md:4
+  introduced_by: b644134f
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F80
+  pass: 4
+  check: docs
+  kind: finding
+  cites: 'skills/slice-build/BRIEFS.md: the section Drafter (line 109) added by 52767a0d,
+    sent in a slice build after each code commit (skills/slice-build/SKILL.md (g)),
+    at the size medium'
+  why: The opening of BRIEFS.md still lists its briefs as one per writer (test writer,
+    code writer, docs writer, merge writer), gives the sizes of those four alone (line
+    5), and tells the session to append Rules for both writers to each brief it sends,
+    while the file now holds a Drafter brief, whose report has no Departures section
+    and which the rules of a writer (hand back an owner decision, end the report with
+    Departures) do not fit.
+  where: skills/slice-build/BRIEFS.md:3
+  introduced_by: 52767a0d
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F81
+  pass: 4
+  check: docs
+  kind: finding
+  cites: 'skills/slice-build/FIX-ROUND.md step 7, changed by 26eb971f: Send one short
+    message that the round ends with ... with context-send say --run <run folder>
+    --file <text> --attach <path of build-report.md>; design.md Docs, Changed: What
+    a fix round sends when it ends'
+  why: 'The frame of Stage 5: Fix round says the round comes out with the fix commits,
+    the report appended to build-report.md and the next pass, and its step 4 (line
+    323) goes from the commit of the report straight to the next pass, while a round
+    now ends with one short message to the thread of the run (or the chat) with build-report.md
+    attached, as step 6 of The fix round in the same doc says.'
+  where: docs/reference/verify.md:314
+  introduced_by: 26eb971f
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F82
+  pass: 4
+  check: docs
+  kind: lead
+  cites: null
+  why: The design rule of the example config (and of this repo's openspec/config.yaml:28)
+    still says that the Slices section holds one block per slice and names no opening
+    line, while the write stage now puts one line before the first block that points
+    to slices/S<n>.md; a propose run that follows the config rule alone may leave
+    it out, and changing the example is a setup file change that raises the version.
+  where: examples/openspec-config.yaml:54
+  introduced_by: null
+  type: docs
+  route: null
+  outcome: null
+  debt: D430
