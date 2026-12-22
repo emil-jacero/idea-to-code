@@ -15,7 +15,7 @@ On a start request, the start server SHALL run its steps in order: set the hostn
 - **THEN** it runs the steps hostname, tailnet, Inbox, link, clone and session in that order, and the sandbox's hostname, its tailnet host and its Inbox are named `i2c-demo`
 
 ### Requirement: The start server takes one start request
-The start server SHALL listen on port 80, answer `GET /readyz` with 200, take `POST /start` once, and report its phase on `GET /status` as `waiting`, `starting`, `running` or `failed` with the failed step and its error. A start request that lacks a field SHALL be refused with 400 and the name of the field, and a second start request SHALL be refused with 409.
+The start server SHALL listen on port 80, answer `GET /readyz` with 200, take `POST /start` once, and report its phase on `GET /status` as `waiting`, `starting`, `running` or `failed` with the failed step and its error. A start request that lacks a field, or whose name is no DNS label or whose repo does not start with `https://`, SHALL be refused with 400 and the name of the field, and a second start request SHALL be refused with 409.
 
 #### Scenario: Before a start the server waits
 - **WHEN** the start server runs and has taken no start request
@@ -75,7 +75,7 @@ An install SHALL be described by one config file in the form of `platform/config
 - **THEN** it exits 1 and prints one line that names `regoin` and one that names `tailnet`
 
 ### Requirement: The install command
-`install.py` SHALL take the subcommands `check`, `render`, `cluster` and `apply`. It SHALL exit 0 when the subcommand is done, 1 when the config or the secrets file is wrong, 2 on a wrong call, and 3 when an outside tool (hcloud, talosctl, helm or kubectl) fails, naming the tool and its last lines of output.
+`install.py` SHALL take the subcommands `check`, `render`, `cluster` and `apply`. It SHALL exit 0 when the subcommand is done, 1 when the config, the secrets file or the files beside the config are wrong or `HCLOUD_TOKEN` is missing, 2 on a wrong call, and 3 when an outside tool (hcloud, talosctl, helm, kubectl, git or go) fails, naming the tool and its last lines of output.
 
 #### Scenario: A wrong call
 - **WHEN** `install.py` runs with a subcommand that does not exist
@@ -86,7 +86,7 @@ An install SHALL be described by one config file in the form of `platform/config
 - **THEN** `install.py` exits 3 and names `helm` with the last lines of its output
 
 ### Requirement: The cluster runs Talos on Hetzner Cloud
-`install.py cluster` SHALL create the servers of the install on Hetzner Cloud from a Talos image and bootstrap Talos with Kubernetes 1.36 or later, and `install.py render` SHALL write Talos machine configs that pass `talosctl validate --mode cloud`.
+`install.py cluster` SHALL create the servers of the install on Hetzner Cloud from a Talos image, behind a Hetzner load balancer for the Kubernetes API, and bootstrap Talos with Kubernetes 1.36 or later, and `install.py render` SHALL write Talos machine configs that pass `talosctl validate --mode cloud`.
 
 #### Scenario: The machine configs validate for the cloud
 - **WHEN** `install.py render` writes the Talos machine configs of the example config
@@ -121,8 +121,26 @@ Each sandbox SHALL serve a web terminal (ttyd) on `claude agents` in the run's f
 - **WHEN** the owner opens the UI with two sandboxes in the install
 - **THEN** the page lists both, each with its state, its thread link and its terminal link
 
+### Requirement: The install command guards its own files
+`install.py render` SHALL refuse an output folder inside a git checkout, because its Talos files hold the cluster's secrets. `install.py cluster` SHALL read the Hetzner token from `HCLOUD_TOKEN`, and SHALL refuse to run when `kubeconfig` or `talosconfig` already sits beside the config. Each refusal exits 1 and changes nothing.
+
+#### Scenario: Render refuses an output folder inside git
+- **WHEN** `install.py render` runs with an output folder inside a git checkout
+- **THEN** it exits 1, names the folder and writes nothing
+
+#### Scenario: Cluster refuses to run twice
+- **WHEN** `install.py cluster` runs and `kubeconfig` already sits beside the config
+- **THEN** it exits 1 and creates nothing on Hetzner
+
+### Requirement: The start form checks its fields
+The UI SHALL refuse a start form whose name is no DNS label, whose repo does not start with `https://`, or whose repo or idea is empty, with 400 and the field, before it creates anything.
+
+#### Scenario: A repo that is not https is refused before the sandbox
+- **WHEN** the owner submits the start form with the repo `ssh://github.com/owner/repo.git`
+- **THEN** the UI answers 400 naming the repo, and no actor is created
+
 ### Requirement: Model and effort of a run
-The start form SHALL take a model and an effort for the run, and the start server SHALL start the session with them.
+The start form SHALL take a model and an effort for the run, and the start server SHALL start the session with them. Both are optional: a run without them starts its session with Claude Code's defaults.
 
 #### Scenario: The start form sets the model and effort
 - **WHEN** the owner starts a run with the model `opus` and the effort `high`

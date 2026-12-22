@@ -663,6 +663,17 @@ class TestTerminalOpensTheRunsSessions(StartedRunCase):
         options = argv[:len(argv) - len(ttyd_command(argv))]
         self.assertTrue("-W" in options or "--writable" in options, argv)
 
+    def test_ttyd_refuses_a_websocket_of_another_origin(self):
+        """Scenario: The UI and the Inboxes listen on loopback only (the requirement Only the
+        owner reaches the hub Inbox, the sandbox Inboxes and the sessions; F15, CWE-1385)
+        Fails when: ttyd starts without `--check-origin` (`-O`), so a page of another site
+        that the owner opens can open a WebSocket to the writable terminal through `tailscale
+        serve` and type into the run's sessions.
+        """
+        argv = self.terminal()["argv"]
+        options = argv[:len(argv) - len(ttyd_command(argv))]
+        self.assertTrue("-O" in options or "--check-origin" in options, argv)
+
     def test_claude_agents_gets_the_claude_token(self):
         """Scenario: The terminal opens the run's sessions
         Fails when: the Claude token of the start request is not in the environment of ttyd
@@ -1012,6 +1023,131 @@ class TestNoModelOrEffort(SessionOfOneStartCase):
 # the steps after it do not run.
 
 CLONE_ERROR = "fatal: repository 'https://github.com/example/demo.git/' not found"
+def raw_post(server, length, body=b"", close_write=False, timeout=5.0):
+    """POST /start on a socket of its own with the Content-Length header given as is, and
+    return the status code of the answer, or None when no answer came within timeout or the
+    server closed the connection without one. The write side stays open unless close_write,
+    so a server that reads to the end of the stream waits for the timeout."""
+    head = ("POST /start HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\n"
+            "Content-Length: %s\r\n\r\n" % length).encode()
+    with socket.create_connection(("127.0.0.1", server.port), timeout=timeout) as sock:
+        sock.sendall(head + body)
+        if close_write:
+            sock.shutdown(socket.SHUT_WR)
+        data = b""
+        deadline = time.monotonic() + timeout
+        try:
+            while b"\r\n" not in data and time.monotonic() < deadline:
+                chunk = sock.recv(4096)
+                if not chunk:
+                    break
+                data += chunk
+        except (socket.timeout, ConnectionResetError):
+            pass
+    match = re.match(rb"HTTP/1\.[01] (\d{3})", data)
+    return int(match.group(1)) if match else None
+
+
+class FreshServerCase(unittest.TestCase):
+    """A start server of its own for each test, with stand-ins that all succeed. Not a
+    ServerCase: its class attribute `fail` (the stand-ins' failures) hides TestCase.fail, so a
+    failed assertion on a sequence there ends in a TypeError instead of its message."""
+
+    def new_server(self):
+        server = StartServer()
+        self.addCleanup(server.close)
+        server.wait_ready(self)
+        return server
+
+
+class TestContentLengthIsChecked(FreshServerCase):
+    """A start request whose Content-Length is no length the server may read (F16: CWE-20,
+    CWE-770). The answer must come while the connection stays open."""
+
+    WHOLE = json.dumps(start_request()).encode()
+
+    def test_a_negative_length_is_refused_without_reading_to_the_end(self):
+        """Scenario: A missing field is refused with its name (a start request the server
+        cannot read; F16, CWE-770)
+        Fails when: a start request with `Content-Length: -1` gets no 400 within 5 s while the
+        peer keeps the connection open, as a server that reads until the peer closes does.
+        """
+        server = self.new_server()
+        self.assertEqual(raw_post(server, "-1", self.WHOLE), 400, server.output())
+
+    def test_a_negative_length_starts_nothing(self):
+        """Scenario: A missing field is refused with its name (and starts nothing; F16)
+        Fails when: a whole start request sent with `Content-Length: -1`, whose peer then
+        closes its side, is taken as a start: a tool runs or the phase leaves `waiting`.
+        """
+        server = self.new_server()
+        raw_post(server, "-1", self.WHOLE, close_write=True)
+        time.sleep(1.0)
+        self.assertEqual(([(c["tool"], c["argv"]) for c in server.calls()],
+                          server.phase()[1].get("phase")), ([], "waiting"))
+
+    def test_a_length_that_is_no_number_is_refused_with_400(self):
+        """Scenario: A missing field is refused with its name (a start request the server
+        cannot read; F16, CWE-20)
+        Fails when: a start request with `Content-Length: abc` is answered with no 400 (a
+        ValueError that ends the handler closes the connection with no answer).
+        """
+        server = self.new_server()
+        self.assertEqual(raw_post(server, "abc", self.WHOLE), 400, server.output())
+
+    def test_an_over_large_length_is_refused_before_its_body(self):
+        """Scenario: A missing field is refused with its name (a body past the limit; F16)
+        Fails when: a start request that announces 100 MiB and sends no body gets no 400 or
+        413 within 5 s, as a server that waits to read the body does.
+        """
+        server = self.new_server()
+        self.assertIn(raw_post(server, str(100 << 20)), (400, 413), server.output())
+
+    def test_an_exact_length_is_still_taken(self):
+        """Scenario: A missing field is refused with its name (the other side: a start request
+        with its true length)
+        Fails when: a whole start request whose Content-Length is the length of its body, sent
+        on a connection that stays open, is not answered 202.
+        """
+        server = self.new_server()
+        self.assertEqual(raw_post(server, str(len(self.WHOLE)), self.WHOLE), 202,
+                         server.output())
+
+
+class TestStartRequestFieldsAreChecked(FreshServerCase):
+    """A start request whose name is no DNS label or whose repo is not https (the requirement
+    The start server takes one start request, as the owner's answer to F11 extended it)."""
+
+    def assert_refused(self, request, field):
+        server = self.new_server()
+        code, text = server.request("POST", "/start", request)
+        time.sleep(0.5)
+        self.assertEqual((code, bool(re.search(r"\b%s\b" % field, text)),
+                          [(c["tool"], c["argv"]) for c in server.calls()]),
+                         (400, True, []), text)
+
+    def test_a_repo_that_is_not_https_is_refused_with_its_name(self):
+        """Scenario: A missing field is refused with its name (a repo that is not https; F11)
+        Fails when: a start request with an SSH, scp-style, plain-http or file repo is not
+        answered 400 naming `repo`, or runs a tool.
+        """
+        for repo in ("git@github.com:owner/repo.git", "ssh://git@github.com/owner/repo.git",
+                     "http://github.com/owner/repo.git", "file:///srv/agent/work"):
+            with self.subTest(repo=repo):
+                self.assert_refused(dict(start_request(), repo=repo), "repo")
+
+    def test_a_name_that_is_no_dns_label_is_refused_with_its_name(self):
+        """Scenario: A missing field is refused with its name (a name that is no DNS label;
+        F11)
+        Fails when: a start request whose name has a capital, an underscore, a leading or
+        trailing dash, or 64 characters (longer than any DNS label) is not answered 400 naming
+        `name`, or runs a tool.
+        """
+        for name in ("Demo", "de_mo", "-demo", "demo-", "a" * 64):
+            with self.subTest(name=name):
+                self.assert_refused(dict(start_request(), name=name), "name")
+
+
 # The real `tailscale up` names the key it refused; the status must still hold no token.
 TAILNET_ERROR = "backend error: invalid key"
 

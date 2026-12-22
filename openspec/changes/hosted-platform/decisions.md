@@ -42,6 +42,8 @@ The context tool printed this file from the log. Do not edit it: the next print 
 | What should the first change of this run deliver? | End-to-end tracer | owner |
 | Where do you start a new run: the management UI or the Inbox? | The management UI | owner |
 | Does the first change build its own management UI? | A small UI in the first change | agent |
+| Keep the seven checks and guards the writers added beyond the spec? | Keep all seven | owner |
+| S1 asked for a first run on a real Substrate cluster; how do we cover it? | A manual first run before merge | owner |
 
 ### How do several people use the platform?
 
@@ -89,6 +91,30 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 - Plannotator and Remote Control first: Overlaps Plannotator
 
+---
+
+### Keep the seven checks and guards the writers added beyond the spec?
+
+> Keep all seven
+
+**Why:** 
+
+**Not chosen:**
+
+- Remove what the spec does not ask: Loses the secret guard on render, the rerun guard and a reachable API endpoint for Talos; SSH repos would still fail later, at the clone
+
+---
+
+### S1 asked for a first run on a real Substrate cluster; how do we cover it?
+
+> A manual first run before merge
+
+**Why:** 
+
+**Not chosen:**
+
+- Accept the stand-ins for now: The first proof on a real cluster comes after merge
+
 ### Critical behaviours
 
 | Behaviour | Criterion | Why | Marked by |
@@ -133,6 +159,8 @@ The context tool printed this file from the log. Do not edit it: the next print 
 | Which new terms should go into the glossary? | Sandbox; Hub Inbox; Management UI | owner |
 | How does tailscaled run inside a sandbox? | Userspace mode, started after the golden snapshot, with TS_ASSUME_NETWORK_UP_FOR_TEST=1, its outbound proxy for plannotator via lowercase https_proxy, and DERP hosts on the egress allowlist | agent |
 | Should the platform be a Kubernetes controller with a Run resource? | No controller yet | owner |
+| Should `install.py apply` install Substrate itself, as your earlier answer (an apply script for the workloads) asks? | apply installs Substrate | owner |
+| May `install.py apply` need Go and git on your machine, to run Substrate's own installer? | Yes: Go and git | owner |
 
 ### Where does the hub Inbox that you open run?
 
@@ -512,6 +540,31 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 - A Run resource with a controller: A new resource type is a public contract with its own versioning; the controller adds code to the first change
 - Run and hub resources: A larger first change that overlaps the apply script you chose to keep things simple
+
+---
+
+### Should `install.py apply` install Substrate itself, as your earlier answer (an apply script for the workloads) asks?
+
+> apply installs Substrate
+
+**Why:** 
+
+**Not chosen:**
+
+- Substrate stays a manual step: Your earlier answer and ADR-005 change: the spec, the design and the ADR then name Substrate as a prerequisite you install by hand
+
+---
+
+### May `install.py apply` need Go and git on your machine, to run Substrate's own installer?
+
+> Yes: Go and git
+
+**Why:** 
+
+**Not chosen:**
+
+- No: kubectl only: Fragile: every Substrate release can change those steps, and we would own a copy of its installer
+- Keep Substrate manual after all: Goes back on your answer of today; the spec, the ADR and the design must name Substrate as a manual prerequisite
 
 ## Program design
 

@@ -68,8 +68,10 @@ TALOS_URL = re.compile(r"siderolabs/talos/releases/download/v(\d+\.\d+\.\d+)/" +
 # --- The fake container engine ----------------------------------------------------------------
 
 def engine_event(argv, cwd):
-    """The event of one call of a container engine: a build (its Dockerfile, context, tags and
-    whether it pushes), a push, a tag, a login, or another call. Paths are absolute."""
+    """The event of one call of a container engine: a build (its Dockerfile, context, tags,
+    build arguments and whether it pushes), a push, a tag, a login, or another call. Paths are
+    absolute. A `--build-arg NAME` with no value takes NAME from the environment, as docker
+    does."""
     import os
 
     takes = {"-f", "--file", "-t", "--tag", "--platform", "--build-arg", "--label", "-o",
@@ -120,8 +122,12 @@ def engine_event(argv, cwd):
         file = (os.path.normpath(os.path.join(cwd, files[-1])) if files
                 else os.path.join(context, "Dockerfile"))
         kind = "check" if ("--check" in flags or values("--call")) else "build"
+        build_args = {}
+        for given in values("--build-arg"):
+            name, eq, value = given.partition("=")
+            build_args[name] = value if eq else os.environ.get(name, "")
         return {"kind": kind, "file": file, "context": context,
-                "tags": values("-t", "--tag"), "push": push}
+                "tags": values("-t", "--tag"), "push": push, "build_args": build_args}
     if sub == "push" or (sub == "manifest" and plain[:1] == ["push"]):
         return {"kind": "push", "ref": plain[-1] if plain else ""}
     if sub == "imagetools" and plain[:1] == ["create"]:
@@ -308,7 +314,11 @@ def run_job(test: unittest.TestCase, data: dict, job: dict, steps: list, values:
                              "context": str((REPO_ROOT / context).resolve()),
                              "tags": [tag.strip() for tag in
                                       re.split(r"[\n,]", given.get("tags", "")) if tag.strip()],
-                             "push": given.get("push", "false").strip().lower() == "true"}
+                             "push": given.get("push", "false").strip().lower() == "true",
+                             "build_args": dict(
+                                 line.strip().partition("=")[::2] for line in
+                                 given.get("build-args", "").splitlines()
+                                 if "=" in line)}
                     if broken and event["file"] == str((REPO_ROOT / broken).resolve()):
                         code = 1
                 elif action == "docker/login-action":
@@ -619,6 +629,35 @@ class AReleasePushesBothImages(unittest.TestCase):
         for name in (RELEASE_JOB, STABLE_JOB):
             self.assertNotIn(name, writers, "the job `%s` may write packages" % name)
 
+
+
+# The build argument of the sandbox Dockerfile that names the release of the idea-to-code
+# plugin the image installs: the one its `claude plugin marketplace add` uses.
+PLUGIN_ARG = re.compile(r"emil-jacero/idea-to-code#v\$\{?(\w+)\}?")
+
+
+class AReleaseSandboxHoldsThePluginOfItsRelease(unittest.TestCase):
+    """The sandbox image of a release installs the idea-to-code plugin of that release (the
+    proposal: the release workflow publishes both images with the plugin's version; F19 of
+    verify)."""
+
+    def test_the_sandbox_of_the_release_0_18_0_installs_the_plugin_0_18_0(self):
+        """Scenario: A release pushes both images (the image tagged 0.18.0 holds the plugin
+        0.18.0; F19)
+        Fails when: a build of platform/sandbox/Dockerfile in the run that makes the release
+        0.18.0 does not pass the Dockerfile's plugin argument (PLUGIN_VERSION) as 0.18.0, so
+        the image keeps the Dockerfile's default plugin, or the run builds no sandbox image.
+        """
+        text = (REPO_ROOT / IMAGES["idea-to-code-sandbox"][0]).read_text(encoding="utf-8")
+        found = PLUGIN_ARG.search(text)
+        self.assertIsNotNone(found, "the sandbox Dockerfile adds no idea-to-code marketplace "
+                             "at a build argument")
+        outcome = run_release_images(self)
+        builds = [event for event in outcome.builds()
+                  if rel(event["file"]) == IMAGES["idea-to-code-sandbox"][0]]
+        self.assertTrue(builds, "the release builds no sandbox image:\n%s" % outcome.output)
+        self.assertEqual([event.get("build_args", {}).get(found.group(1)) for event in builds],
+                         [RELEASE_VERSION] * len(builds), outcome.output)
 
 if __name__ == "__main__":
     unittest.main()

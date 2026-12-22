@@ -165,5 +165,47 @@ class TestRenderedManifests(unittest.TestCase):
         self.assertEqual(open_ports, [])
 
 
+
+# A hub image of these tests, pinned by a digest of its own, so that an image copied from the
+# example config shows.
+HUB_IMAGE = ("ghcr.io/emil-jacero/idea-to-code-hub@sha256:"
+             "4a1b7c9d2e3f405162738495a6b7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f")
+
+
+class TestRenderedHubImage(unittest.TestCase):
+    """The hub Deployment that `install.py render` writes for a config with its own hub image
+    (ADR-004, Confirmation: the validation of the generated manifests shows a hub Deployment
+    with the pinned Plannotator image; F2 of verify)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = tempfile.TemporaryDirectory()
+        root = Path(cls._tmp.name)
+        config = yaml.safe_load(EXAMPLE.read_text(encoding="utf-8"))
+        config["images"]["hub"] = HUB_IMAGE
+        config_path = root / "config.yaml"
+        config_path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
+        cls.out = root / "out"
+        cls.done = run_install("render", "--config", str(config_path), "--out", str(cls.out))
+        cls.objects = manifests(cls.out) if cls.out.is_dir() else []
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._tmp.cleanup()
+
+    def test_the_hub_deployment_runs_the_hub_image_of_the_config(self):
+        """Scenario: The hub has no public Service (the hub Deployment of the rendered
+        manifests runs the pinned hub image; ADR-004 Confirmation; F2)
+        Fails when: render writes no Deployment that runs the hub, or one whose containers do
+        not all run the config's `images.hub` (pinned by its digest), such as a fixed image, a
+        tag or the example's digest.
+        """
+        self.assertEqual(self.done.returncode, 0, self.done.stdout + self.done.stderr)
+        hubs = [obj for _, obj in self.objects if obj["kind"] == "Deployment"
+                and "hub" in str((obj.get("metadata") or {}).get("name", ""))]
+        images = sorted({c.get("image") for obj in hubs for spec in pod_specs(obj)
+                         for c in spec.get("containers") or []})
+        self.assertEqual(images, [HUB_IMAGE])
+
 if __name__ == "__main__":
     unittest.main()

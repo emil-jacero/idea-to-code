@@ -4,7 +4,8 @@ change hosted-platform, slice S6).
 They run `install.py check` on configs with an unknown or a missing key, `install.py render` for
 an install whose secrets file holds known fake values, and `install.py apply` with a secrets
 file inside a git checkout, with the stand-ins of `test_platform_cluster.py` first on PATH for
-hcloud, talosctl, helm and kubectl. They also read the files that git tracks under `platform/`
+hcloud, talosctl, helm, kubectl, git and go. The checkouts these tests make use the real git,
+found on the PATH before the stand-ins are put first. They also read the files that git tracks under `platform/`
 for those fake values and for literals in the form of a real token. Every token here is fake.
 
 `render` needs the real talosctl for the Talos machine configs, as the tests of slices S1 and S2
@@ -14,6 +15,7 @@ do.
 import base64
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -24,6 +26,9 @@ import yaml
 from maintainer.test_platform_cluster import StandIns, example_config, files_under, run_install
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+
+# The real git: the stand-ins of an install put a git of their own first on PATH.
+REAL_GIT = shutil.which("git") or "git"
 
 # The fake secrets of an install of these tests: the three tokens of a sandbox, the Hetzner
 # token and the S3 key pair. They are their own, so that no other tracked file holds them.
@@ -295,7 +300,7 @@ class TestTrackedFilesHoldNoSecret(unittest.TestCase):
 # ---- A secrets file inside a git checkout is refused ---------------------------------------
 
 def git(env, *args, cwd):
-    subprocess.run(["git", *args], cwd=cwd, env=env, check=True, capture_output=True,
+    subprocess.run([REAL_GIT, *args], cwd=cwd, env=env, check=True, capture_output=True,
                    timeout=60)
 
 

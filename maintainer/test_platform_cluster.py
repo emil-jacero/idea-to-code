@@ -4,10 +4,14 @@ the change hosted-platform, slice S2).
 They read what `install.py render` writes for the cluster: the Talos machine configs, checked
 with `talosctl validate --mode cloud`, and the Substrate values of the snapshot store. They run
 `install.py cluster` and `install.py apply` with a folder of stand-ins first on PATH for hcloud,
-talosctl, helm and kubectl. Each stand-in writes one JSON line per call to a log outside HOME
-and answers as the real tool would for the calls a build of the cluster makes; a stand-in told
-to fail prints known lines and exits 1. No stand-in reaches the network or Hetzner, and every
-token is fake.
+talosctl, helm, kubectl, git and go (git and go: the install of Substrate v1.1.0, which runs its
+`ate-setup` from a checkout of its tag). Each stand-in writes one JSON line per call to a log
+outside HOME (its arguments, its folder, the settings in its environment, what it read on its
+standard input, and the text of each file or folder its arguments name, read at the time of
+the call) and answers as the real tool would for the calls a build of the cluster makes; a
+stand-in told to fail prints known lines and exits 1. `go build -o PATH` and `go install` write
+a copy of the stand-in at PATH, so a built `ate-setup` is a stand-in too. No stand-in reaches
+the network or Hetzner, and every token is fake.
 
 The validation needs the real talosctl (Talos v1.14.8 in evidence 13 of the change). Without
 talosctl on the PATH that test skips, except when the environment variable `CI` is set: then it
@@ -30,7 +34,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 INSTALL = REPO_ROOT / "platform" / "install.py"
 EXAMPLE = REPO_ROOT / "platform" / "config.example.yaml"
 
-STANDIN_TOOLS = ("hcloud", "talosctl", "helm", "kubectl")
+STANDIN_TOOLS = ("hcloud", "talosctl", "helm", "kubectl", "git", "go")
 
 # Fake tokens only: never a real secret. The secrets file of an install holds the three tokens
 # of a sandbox (slice S1) and the Hetzner token and the S3 key pair that the cluster needs.
@@ -64,14 +68,95 @@ STANDIN = r'''
 import fcntl, json, os, sys
 
 tool = os.path.basename(sys.argv[0])
-here = os.path.dirname(os.path.abspath(sys.argv[0]))
+# A copy that `go build` or `go install` wrote names the folder of the stand-ins in STANDIN_BIN.
+here = globals().get("STANDIN_BIN") or os.path.dirname(os.path.abspath(sys.argv[0]))
 with open(os.path.join(here, "standin.json")) as f:
     cfg = json.load(f)
 args = sys.argv[1:]
 
+# The settings of the environment that a call records: those that Substrate's ate-setup reads
+# (docs/guides/operator-install.md of Substrate v1.1.0, the Settings table) and kubectl's own.
+ENV_KEYS = ("KUBECONFIG", "KUBECTL_CONTEXT", "BUCKET_NAME", "SNAPSHOT_LOCATION", "SETUP_CSI",
+            "SNAPSHOT_TRANSFER_GSA_NAME", "EXPECTED_JWT_ISSUER", "KO_DOCKER_REPO")
+TEXT_SUFFIXES = (".yaml", ".yml", ".json")
+
+
+def read_text(path):
+    try:
+        if os.path.getsize(path) > (1 << 20):
+            return None
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def named_files(argv, cwd):
+    """The text of each file an argument names (`-f FILE`, `--patch-file=FILE`, `-k DIR`):
+    a folder gives its YAML and JSON files. Read now, as a temporary file is gone later."""
+    found = {}
+    for arg in argv:
+        for candidate in (arg, arg.split("=", 1)[1] if arg.startswith("-") and "=" in arg
+                          else None):
+            if not candidate or candidate in (".", "/") or candidate.startswith("-"):
+                continue
+            path = os.path.join(cwd, candidate)
+            if os.path.isfile(path):
+                text = read_text(path)
+                if text is not None:
+                    found[path] = text
+            elif os.path.isdir(path) and os.path.realpath(path) != os.path.realpath(cwd):
+                for folder, _, names in os.walk(path):
+                    for name in sorted(names)[:200]:
+                        if name.endswith(TEXT_SUFFIXES):
+                            text = read_text(os.path.join(folder, name))
+                            if text is not None:
+                                found[os.path.join(folder, name)] = text
+    return found
+
+
+def checkout_files(cwd):
+    """The YAML and JSON files under the folder of an ate-setup run that hold Substrate's
+    storage settings: a stand-in clone holds none, so each was written by install.py."""
+    found = {}
+    for folder, dirs, names in os.walk(cwd):
+        dirs[:] = [d for d in dirs if d not in (".git", "bin", "home")]
+        for name in names:
+            if name.endswith(TEXT_SUFFIXES):
+                text = read_text(os.path.join(folder, name))
+                if text and "ATE_STORAGE_BACKEND" in text:
+                    found[os.path.join(folder, name)] = text
+    return found
+
+
+def go_cwd(argv):
+    """The folder a call works in: `go -C DIR` and `git -C DIR` move it."""
+    cwd = os.getcwd()
+    for i, arg in enumerate(argv[:-1]):
+        if arg == "-C":
+            cwd = os.path.join(cwd, argv[i + 1])
+    return cwd
+
+
+STDIN = sys.stdin.read() if "-" in args and not sys.stdin.isatty() else None
+
 
 def record():
-    rec = {"tool": tool, "argv": args, "cwd": os.getcwd()}
+    cwd = go_cwd(args)
+    rec = {"tool": tool, "argv": args, "cwd": cwd,
+           "env": {k: v for k, v in os.environ.items()
+                   if k in ENV_KEYS or k.startswith("ATE_")},
+           "stdin": STDIN, "files": named_files(args, cwd)}
+    if tool in ("go",) or tool.startswith("ate-setup"):
+        config = None
+        for i, arg in enumerate(args):
+            if arg == "--config" and i + 1 < len(args):
+                config = args[i + 1]
+            elif arg.startswith("--config="):
+                config = arg.split("=", 1)[1]
+        config = config or os.environ.get("ATE_CONFIG")
+        rec["config_text"] = read_text(os.path.join(cwd, config)) if config else None
+        rec["checkout_files"] = checkout_files(cwd) if "deploy" in args else {}
     with open(cfg["log"], "a") as log:
         fcntl.flock(log, fcntl.LOCK_EX)
         log.write(json.dumps(rec) + "\n")
@@ -249,6 +334,47 @@ elif tool == "kubectl":
 elif tool == "helm":
     if words[:1] == ["version"]:
         print('version.BuildInfo{Version:"v3.19.0"}')
+elif tool == "git":
+    git_words = [w for i, w in enumerate(args) if not w.startswith("-")
+                 and not (i > 0 and args[i - 1] in ("-C", "-c", "--branch", "-b", "--depth",
+                                                     "--origin", "-o", "--filter"))]
+    if git_words[:1] == ["clone"]:
+        rest = git_words[1:]
+        source = rest[0] if rest else "repo"
+        target = rest[1] if len(rest) > 1 else os.path.basename(source.rstrip("/"))
+        if len(rest) == 1 and target.endswith(".git"):
+            target = target[:-4]
+        target = os.path.join(go_cwd(args), target)
+        os.makedirs(os.path.join(target, ".git"), exist_ok=True)
+        with open(os.path.join(target, "go.mod"), "w") as f:
+            f.write("module go.ate.dev/substrate\n\ngo 1.26\n")
+        sys.stderr.write("Cloning into '%s'...\n" % os.path.basename(target))
+    elif git_words[:1] == ["rev-parse"]:
+        print("16a64bfc" + "0" * 32)
+elif tool == "go":
+    go_words = [w for i, w in enumerate(args) if not w.startswith("-")
+                and not (i > 0 and args[i - 1] in ("-C", "-o"))]
+    copy_to = None
+    if go_words[:1] == ["version"]:
+        print("go version go1.26.0 linux/amd64")
+    elif go_words[:1] == ["build"]:
+        out = value("-o")
+        package = go_words[-1] if len(go_words) > 1 else "."
+        copy_to = os.path.join(go_cwd(args), out or os.path.basename(package.rstrip("/")))
+        if os.path.isdir(copy_to):
+            copy_to = os.path.join(copy_to, os.path.basename(package.rstrip("/")))
+    elif go_words[:1] == ["install"]:
+        package = (go_words[-1] if len(go_words) > 1 else ".").split("@")[0]
+        folder = os.environ.get("GOBIN") or os.path.join(
+            os.environ.get("GOPATH") or os.path.join(os.environ["HOME"], "go"), "bin")
+        copy_to = os.path.join(folder, os.path.basename(package.rstrip("/")))
+    if copy_to:
+        os.makedirs(os.path.dirname(os.path.abspath(copy_to)), exist_ok=True)
+        with open(os.path.abspath(sys.argv[0])) as f:
+            body = f.read().split("\n", 1)[1]
+        with open(copy_to, "w") as f:
+            f.write("#!%s\nSTANDIN_BIN = %r\n%s" % (sys.executable, here, body))
+        os.chmod(copy_to, 0o755)
 '''
 
 
