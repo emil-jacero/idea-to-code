@@ -12,8 +12,8 @@ After the code commit of a slice and before the next slice, the session SHALL st
 - **THEN** the summary holds the line `Departures: none`
 
 #### Scenario: A departure is named
-- **WHEN** the build record of the slice holds an assumption of the code writer that the plan does not hold
-- **THEN** the line on departures of the summary names it
+- **WHEN** the build record of the slice holds a decision that a writer replaced, a departure
+- **THEN** the line on departures of the summary names it, and names no assumption of a writer
 
 #### Scenario: A slice of text only
 - **WHEN** the one commit of a slice of text only is made

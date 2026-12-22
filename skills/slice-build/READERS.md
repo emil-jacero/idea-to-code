@@ -17,7 +17,7 @@ Record what you find with the record tool, from the root of the repo, and only w
 
 The plain explanation of each record, a `finding`, a `lead` and an `outside` alike:
 
-- The reader is a junior developer who has not seen the code.
+- It is written for a junior developer who has not seen the code.
 - It says what is wrong and why it matters, and holds no path, no id and no rule name that needs the code to be understood.
 - It is two to four sentences long.
 

@@ -14,7 +14,7 @@ before. Leads, items outside the change and answered records do not count.
 [--thread-id <id>] [--thread-name <name>]` writes one record and prints its id, `F<n>`. A finding
 needs `--cites`: the rule, the requirement, the scenario, the CWE id or the answer that it breaks.
 A finding also needs a plain explanation, from `--plain <text>` or `--plain-file <path>` (the text
-of the file): what is wrong and why it matters, for a reader who has not seen the code. The record
+of the file): what is wrong and why it matters, for someone who has not seen the code. The record
 keeps it as the field `plain`. A lead and an outside item get one too, and only a finding needs one. The call is
 refused, with exit 2 and nothing written, for a finding with none, and on a record of any kind
 for an empty one, one equal to its `--why`, both options at once, and a file that cannot be read (the line names the path). A record
@@ -155,7 +155,7 @@ def build_parser():
     add.add_argument("--why", required=True, help="one sentence")
     add.add_argument("--where", help="<path>:<line>[-<line>]")
     add.add_argument("--cites", help="what the finding breaks")
-    add.add_argument("--plain", help="what is wrong and why it matters, for a reader who has not "
+    add.add_argument("--plain", help="what is wrong and why it matters, for someone who has not "
                                      "seen the code")
     add.add_argument("--plain-file", dest="plain_file", help="a text file that holds the plain "
                                                              "explanation")
@@ -338,7 +338,7 @@ def plain_text(args):
         raise Refusal("the plain explanation is empty")
     if text == args.why.strip():
         raise Refusal("the plain explanation repeats the why: say what is wrong and why it "
-                      "matters, for a reader who has not seen the code")
+                      "matters, for someone who has not seen the code")
     return text
 
 
