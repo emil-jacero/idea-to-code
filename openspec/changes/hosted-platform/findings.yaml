@@ -203,6 +203,57 @@ passes:
     44 scenarios read against the whole diff f4d834b2..f443cd3e; every scenario has
     a test; 1 WARNING (design.md stale on the start server's bind), 2 leads, 1 answered
   - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+- number: 5
+  kind: full
+  base: main
+  rules: openspec/verify.md
+  from: f4d834b2433384526e503584fa430f09869bcf59
+  to: 7321da4aa3a4804586d9a6c722353e71f7bb0ee3
+  at: '2026-12-22T14:13:57Z'
+  ran:
+  - verify_rules
+  - unasked
+  - openspec
+  - docs
+  - decisions
+  - smell
+  - adr
+  - code_review
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - openspec/verify.md holds no active rule or check (unedited template, outside item
+    F57 logged as D437 in pass 2); nothing to apply
+  - full diff read; earlier unasked findings now asked by spec requirements were not
+    recorded again; F108 lead still open, not repeated
+  - 22/22 tasks; 24 requirements (23 hosted-platform, 1 plugin-release ADDED) and
+    44 scenarios read against the whole diff f4d834b2..7321da4a; every scenario has
+    a test (three under older scenario names); F135 fix holds in design.md; no CRITICAL
+    or WARNING, 1 lead (talosctl retry match wider than the new requirement), 1 answered;
+    leads F29, F64, F72, F99, F137, F139 stand and were not recorded again
+  - Read platform/README.md, README.md, ADR-004 to ADR-007, GLOSSARY.md, CODING_STANDARDS.md,
+    maintainer/README.md and the doc comments of install.py, start.py, ui.go, the
+    Dockerfiles and config.example.yaml against the code; open leads F3, F55, F56,
+    F60, F61, F79, F103, F104, F114, F116, F119 and F128 not recorded again.
+  - Held the whole diff to every row of decisions.md (no Changed in the build section);
+    no new departure. Open leads F64 (D440, hub tailscaled proxy) and F101 (D451,
+    run name hub) still stand and were not recorded again.
+  - Full read of production code (install.py, start.py, hostname.py, ui.go, main.go,
+    entrypoint.py, both Dockerfiles, workflows) and the tests the fix round 4 touched;
+    leads of passes 1 to 4 still open (F17 to F140) not recorded again; no CWE finding
+  - ADR-004 to ADR-007 reviewed; Q1 passes for all four (ticked on the ADR card);
+    Q7 not applicable (none on main)
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records.
+    Read the whole diff f4d834b2..7321da4a; all 38 commit messages keep the default
+    commit rules; npm scope names such as @anthropic-ai in the Dockerfile and evidence
+    not taken as mentions (the same form stands in README.md on main).'
 findings:
 - id: F1
   pass: 1
@@ -2444,3 +2495,385 @@ findings:
   route: test-first
   outcome: fixed
   debt: null
+- id: F143
+  pass: 5
+  check: unasked
+  kind: finding
+  cites: 'Requirement ''Start a run from the management UI'' (create the actor, make
+    the link offer, send one start request), its scenario, task 1.2 (render the egress
+    policy only), tasks 1.8 and 8.2, and the Done when lines of S1 and S8: none asks
+    for an egress policy on each actor or for a host allow-list'
+  why: After CreateActor the UI also calls CreateActorEgressPolicy with the rendered
+    allow-list (Tailscale, Let's Encrypt, api.anthropic.com and a few GitHub hosts,
+    all else denied; install.py:185), and a refusal fails the start and leaves the
+    actor; no requirement, scenario, task or Done when line asks the UI to create
+    a policy per actor or limits what a sandbox reaches, so an https repo off GitHub
+    passes the form and the start server but cannot clone, and the build report lists
+    the policy only as an S1 assumption.
+  where: platform/ui/ui.go:481
+  introduced_by: 3e7f638b
+  type: null
+  route: owner
+  outcome: answered
+  debt: null
+- id: F144
+  pass: 5
+  check: unasked
+  kind: finding
+  cites: 'Requirements ''The install command guards its own files'', ''The cluster
+    runs Talos on Hetzner Cloud'' and ''Secrets reach a sandbox'', tasks 2.2 and 6.2,
+    and the Done when lines of S2 and S6: none asks for file modes on the generated
+    files or the cluster''s secrets'
+  why: install.py render makes out/talos mode 0700 and each Talos file mode 0600,
+    and install.py cluster sets kubeconfig and talosconfig beside the config to mode
+    0600 (lines 549 and 555); no requirement, scenario, task or Done when line asks
+    for these file modes.
+  where: platform/install.py:404
+  introduced_by: 72e024a8
+  type: null
+  route: owner
+  outcome: answered
+  debt: null
+- id: F145
+  pass: 5
+  check: unasked
+  kind: finding
+  cites: Requirements 'A web terminal for each run' (each sandbox with its state)
+    and 'A failed start leaves a clear state' (failed with step and error), the scenarios
+    'The UI lists each sandbox with its links' and 'A failed start shows its step',
+    tasks 3.2 and 8.2, and the Done when lines of S3 and S8
+  why: Beyond a failed start, the page marks a running sandbox as 'running (starting)'
+    when its start server reports starting or waiting, and 'running (no status)' when
+    GET /status gives no answer within 3 s or a non-200; no requirement, scenario,
+    task or Done when line asks for these two marks, and the build report lists them
+    only as an S8 assumption.
+  where: platform/ui/ui.go:255
+  introduced_by: 4173ba6b
+  type: null
+  route: owner
+  outcome: answered
+  debt: null
+- id: F146
+  pass: 5
+  check: openspec
+  kind: lead
+  cites: null
+  why: The requirement Cluster waits for new Talos nodes tries talosctl again only
+    on a refused, timed-out or unreachable connection, but tool_until_up also retries
+    on any output that holds unavailable, deadline exceeded, connection reset or EOF,
+    so a talosctl failure such as a gRPC Unavailable that is no connection error is
+    tried 60 times instead of stopping at once as the scenario Another talosctl failure
+    stops at once asks; either the spec should name the wider set the owner kept,
+    or the match should narrow to the three kinds.
+  where: platform/install.py:442
+  introduced_by: 72e024a8
+  type: code
+  route: null
+  outcome: null
+  debt: D477
+- id: F147
+  pass: 5
+  check: openspec
+  kind: answered
+  cites: null
+  why: The last clause of the scenario A run started in the UI reaches the hub Inbox
+    (the thread appears in the hub Inbox) and the S1 Done when run on a real Substrate
+    cluster still have no automated test; the owner answered with a manual first run
+    before merge (F27, F73, F100, F141).
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F148
+  pass: 5
+  check: docs
+  kind: finding
+  cites: 'platform/install.py:435-447 (tool_until_up: tries=60, pause=10, each try
+    bounded only by tool''s timeout=600) and the requirement Cluster waits for new
+    Talos nodes (spec.md:180: up to 60 times 10 seconds apart)'
+  why: The guide says cluster retries talosctl bootstrap and talosctl kubeconfig for
+    up to 10 minutes while the connection is refused or times out, but the code retries
+    up to 60 tries 10 seconds apart with no overall deadline, so 10 minutes is only
+    the sum of the pauses and a run of timed-out tries (each one as long as talosctl's
+    own dial timeout, up to the 600 s limit of a tool call) waits far longer.
+  where: platform/README.md:113
+  introduced_by: 0160ce1b
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F149
+  pass: 5
+  check: decisions
+  kind: answered
+  cites: 'Owner answer to ''Keep Python for scripts as a rule of the repo?'': As a
+    rule of the repo; owner answer ''Exempt evidence checks'''
+  why: The shell scripts of evidence/11, evidence/14 and evidence/15 break the owner's
+    answer to keep Python for scripts as a rule of the repo, but the owner exempted
+    runnable evidence checks (F37 to F39, a line of CODING_STANDARDS.md).
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F150
+  pass: 5
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Lazy Test: the three NODE_BOOTING lines ("refused", "timed out",
+    "unreachable") all hold "rpc error: code = Unavailable", which the alternative
+    "unavailable" of the retry pattern in tool_until_up matches alone, so the subTest
+    loop of test_a_bootstrap_that_fails_once_on_a_connection_error_goes_on_to_exit_0
+    checks one behaviour three times and stays green with "refused", "timed out|timeout"
+    and "unreachable" dropped from the pattern.'
+  where: maintainer/test_platform_cluster.py:952
+  introduced_by: 0a86e4d6
+  type: test
+  route: null
+  outcome: null
+  debt: D478
+- id: F151
+  pass: 5
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Speculative Generality: "def tool_until_up(argv, env=None, tries=60,
+    pause=10)" takes tries and pause that neither caller (lines 546 and 548) passes,
+    while the new tests of the wait reach the pause only by patching "time.sleep"
+    for the whole process and re-executing install.py as a fresh module in cluster_in_process
+    (maintainer/test_platform_cluster.py:969); a seam that main or cmd_cluster passes
+    on would serve both.'
+  where: platform/install.py:435
+  introduced_by: 72e024a8
+  type: code
+  route: null
+  outcome: null
+  debt: D479
+- id: F152
+  pass: 5
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible weak assertion: test_the_hostname_wrapper_is_made_executable accepts
+    "COPY ... --chmod=0?[1-7][1-7][1-7]", which matches 0644, 0444 or 0666, modes
+    with no execute bit, so the test passes on the very fault its Fails when names
+    (no mode with an execute bit for /usr/local/bin/hostname).'
+  where: maintainer/test_platform_image.py:378
+  introduced_by: 0a86e4d6
+  type: test
+  route: null
+  outcome: null
+  debt: D480
+- id: F153
+  pass: 5
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible over-wide wrapper: "os.execvp(\"sudo\", [\"sudo\", \"-n\", \"/bin/hostname\",
+    *sys.argv[1:]])" sends every hostname call through sudo, also a plain "hostname"
+    or "hostname -f" that only reads the name, and the sudoers rule "/bin/hostname
+    i2c-*" matches no call without an i2c- argument, so a read of the hostname by
+    the session or a script in the sandbox fails with a sudo refusal; going through
+    sudo only when an argument is given would keep reads working (the shell wrapper
+    it replaces did the same).'
+  where: platform/sandbox/hostname.py:7
+  introduced_by: 087a7457
+  type: code
+  route: null
+  outcome: null
+  debt: D481
+- id: F154
+  pass: 5
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible guard that locks in a known hole: test_the_sudoers_rule_allows_only_an_i2c_hostname
+    asserts the exact line "agent ALL=(root) NOPASSWD: /bin/hostname i2c-*" and its
+    Fails when promises that the agent can run no more as root than setting an i2c-
+    hostname, but the trailing wildcard of that line matches further arguments too
+    (lead F18 of pass 1), so the guard passes with the hole open and fails on a rule
+    that would close it.'
+  where: maintainer/test_platform_image.py:394
+  introduced_by: 0a86e4d6
+  type: test
+  route: null
+  outcome: null
+  debt: D482
+- id: F155
+  pass: 5
+  check: adr
+  kind: finding
+  cites: 'ADR-FORMAT.md Review question 5: are the good and the bad consequences stated
+    as facts?'
+  why: 'The good consequence ''a rebuilt cluster can resume the runs it held'' is
+    not a fact: install.py sets no Postgres connection, so ate-setup deploys Substrate''s
+    bundled PostgreSQL StatefulSet (on a PVC in the cluster), which holds the actor
+    records that map runs to their snapshots, so a rebuilt cluster keeps the snapshots
+    in the bucket but loses the records it needs to resume them.'
+  where: docs/adr/007-sandbox-snapshots-are-kept-in-hetzner-object-storage.md:31
+  introduced_by: fb1de081
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F156
+  pass: 5
+  check: adr
+  kind: lead
+  cites: null
+  why: '''No stateful store runs in the cluster'' (and ''no stateful service of our
+    own'' in the Y-statement) reads wider than it is: Substrate''s bundled PostgreSQL
+    StatefulSet and the hub''s PVC both keep state in the cluster, so the line holds
+    only for the snapshot store and should say so.'
+  where: docs/adr/007-sandbox-snapshots-are-kept-in-hetzner-object-storage.md:32
+  introduced_by: fb1de081
+  type: docs
+  route: null
+  outcome: null
+  debt: D483
+- id: F157
+  pass: 5
+  check: adr
+  kind: answered
+  cites: findings.yaml F3, debt D400
+  why: The ADR-006 consequence that a failed image push can fail a release is still
+    in the text; pass 1 lead F3 sent it to the debt log as D400.
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F158
+  pass: 5
+  check: adr
+  kind: answered
+  cites: findings.yaml F60, debt D438
+  why: The ADR-007 Y-statement still names only the in-cluster S3 store as neglected,
+    not Google Cloud Storage; pass 2 lead F60 sent it to the debt log as D438.
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F159
+  pass: 5
+  check: adr
+  kind: answered
+  cites: findings.yaml F61, debt D439
+  why: ADR-006 still speaks of one image though the hub image is published too; pass
+    2 lead F61 sent it to the debt log as D439.
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F160
+  pass: 5
+  check: adr
+  kind: answered
+  cites: findings.yaml F103, debt D452
+  why: ADR-005 still says the script runs helm and kubectl with one config file, though
+    apply also takes a secrets file and needs Go and git; pass 3 lead F103 sent it
+    to the debt log as D452.
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F161
+  pass: 5
+  check: adr
+  kind: answered
+  cites: findings.yaml F104, F119
+  why: 'ADR-004, ADR-006 and ADR-007 still carry ''Date: 2026-12-21'' after their
+    changes of 2026-12-22; pass 3 lead F104 (D453) and pass 4 lead F119 (debt range
+    D464 to D476) sent it to the debt log.'
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F162
+  pass: 5
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md, Layout and names: A script of the repo is written in
+    Python, so its tests run in maintainer/run_tests.py with the rest (the same rule
+    as F142, fixed by a Python shim)'
+  why: The UI test fixture writes its fake plannotator as a /bin/sh script (a case
+    on the arguments, a loop over them, cat of the thread files), so the repo holds
+    a shell script that is not written in Python, while the stand-ins of the maintainer
+    tests are Python.
+  where: platform/ui/ui_test.go:251
+  introduced_by: 3f3ea597
+  type: test
+  route: owner
+  outcome: kept
+  debt: D484
+- id: F163
+  pass: 5
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md, Interfaces: A record that names a file and a line also
+    names the commit at which it was written, so the same lines can be found again'
+  why: The finding record F57 names the place openspec/verify.md:9 with introduced_by
+    null, so it names a file and a line and no commit at which that line was written.
+  where: openspec/changes/hosted-platform/findings.yaml:1082
+  introduced_by: 9b6ac4c8
+  type: docs
+  route: owner
+  outcome: kept
+  debt: D485
+- id: F164
+  pass: 5
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md, Interfaces: A record that names a file and a line also
+    names the commit at which it was written, so the same lines can be found again'
+  why: The finding record F99 names the place design.md:108 (and design.md line 127
+    in its why) with introduced_by null, so it names a file and a line and no commit
+    at which that line was written.
+  where: openspec/changes/hosted-platform/findings.yaml:1763
+  introduced_by: f443cd3e
+  type: docs
+  route: owner
+  outcome: kept
+  debt: D486
+- id: F165
+  pass: 5
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md, Interfaces: A record that names a file and a line also
+    names the commit at which it was written, so the same lines can be found again'
+  why: The finding record F137 names the place platform/sandbox/start.py:177 with
+    introduced_by null, so it names a file and a line and no commit at which that
+    line was written.
+  where: openspec/changes/hosted-platform/findings.yaml:2365
+  introduced_by: 7321da4a
+  type: docs
+  route: owner
+  outcome: kept
+  debt: D487
+- id: F166
+  pass: 5
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md, Interfaces: A record that names a file and a line also
+    names the commit at which it was written, so the same lines can be found again'
+  why: The finding record F139 names the place design.md:128 with introduced_by null,
+    so it names a file and a line and no commit at which that line was written.
+  where: openspec/changes/hosted-platform/findings.yaml:2395
+  introduced_by: 7321da4a
+  type: docs
+  route: owner
+  outcome: kept
+  debt: D488

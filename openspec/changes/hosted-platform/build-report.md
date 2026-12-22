@@ -302,3 +302,32 @@ Round 4, after verify pass 4 (full; 4 findings, 13 leads). Four findings were st
 
 Project rules: i2c.yaml repo.rules.commit, repo.rules.release, AGENTS.md ## Text rules
 Check command: python3 -I -B maintainer/check_tree.py, 11 checks, 0 failed, before the fix and docs commits
+
+Round 5, after verify pass 5 (full; 10 findings, 7 leads). The ten findings went to the owner, who chose for each.
+
+### Findings, routes and outcomes
+
+- Docs, fixed: F148 (the guide's retry sentence says 60 tries 10 seconds apart, and that the wait can run past 10 minutes), F155 (ADR-007: a rebuilt cluster cannot resume its runs, because Substrate keeps its run records in its own PostgreSQL inside the cluster). The guide also says once that a sandbox reaches only Tailscale, Let's Encrypt, the Anthropic API and GitHub.
+- Owner, answered: F143, F144, F145 (the owner kept the egress allow-list, the owner-only modes of the cluster's keys and the status words; the delta spec now asks for them, covered by guard tests).
+- Owner, kept: F162 (the shell fixture of the Go UI tests, D484) and F163 to F166 (four records of findings.yaml with no commit, D485 to D488).
+
+### Questions put to the owner
+
+- Keep the egress allow-list? Keep, write it down (a configurable host list is debt D489).
+- Keep the file modes and the status words? Keep both.
+- Fix ADR-007 and the guide's retry sentence? Fix both sentences (an outside database is debt D490).
+- Keep or fix the five rule readings? Keep them.
+- Run the next pass on the fix commits only? Scoped to the fix commits. The verify tool picks a full pass after 3 findings or more; pass 6 is set to scoped from the end of pass 5 on the owner's word.
+
+### Commits
+
+- 2335b3d0 test(platform): cover the findings of the fifth verify pass (with the spec edits; the retry tests now give each kind of error its own line)
+- bdbe6c0e docs(platform): correct the docs findings of the fifth verify pass
+
+### Leads
+
+- The 7 leads of pass 5 stay in the debt log (D477 to D483, as the pass report names each).
+- For the manual first run: Talos may answer an early bootstrap with "bootstrap is not available yet" (FailedPrecondition), and gRPC may report "connection closed before server preface received"; the retry pattern matches neither. Unconfirmed.
+
+Project rules: i2c.yaml repo.rules.commit, repo.rules.release, AGENTS.md ## Text rules
+Check command: python3 -I -B maintainer/check_tree.py, 11 checks, 0 failed, before the docs commit
