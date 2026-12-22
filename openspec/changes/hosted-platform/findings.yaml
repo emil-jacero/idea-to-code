@@ -96,6 +96,68 @@ passes:
   - findings.py docs --change hosted-platform --base main printed no line (exit 0)
   - findings.py docs --change hosted-platform --base main printed no line (exit 0)
   - no committed record of the kind past or base in build-report.md at HEAD
+- number: 3
+  kind: full
+  base: main
+  rules: openspec/verify.md
+  from: f4d834b2433384526e503584fa430f09869bcf59
+  to: 9b6ac4c8c8063dbddd177aec8a3b71a3824fc52d
+  at: '2026-12-22T12:16:09Z'
+  ran:
+  - test_lock
+  - verify_rules
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  - openspec
+  - decisions
+  - adr
+  - unasked
+  - docs
+  - smell
+  - code_review
+  - test
+  - check
+  notes:
+  - no OFFENCE, no UNCOMMITTED, no ANSWERED, no IGNORED RECORD; no records of kind
+    lock at HEAD
+  - openspec/verify.md holds no active check and no repo rule (unedited template);
+    its state is already F57, logged as D437, so not recorded again
+  - findings.py docs --base main exit 0, no retired name line
+  - findings.py docs --base main exit 0, no link to removed line
+  - every added test (207 by ast and go parse, 206 names) has its Scenario line; none
+    missing
+  - every added test has its Fails when line; no two added tests share one
+  - 'three go.sum modules not in the Libraries section: F95 F96 F97'
+  - no committed record of kind past in build-report.md at HEAD
+  - 22/22 tasks; all scenarios covered by tests (the round-2 scenarios by tests filed
+    under older scenario names); one design.md divergence
+  - Held the whole diff f4d834b2..9b6ac4c8 to every row of decisions.md (no Changed
+    in the build section; the S8 offer order is the current Program design row and
+    the code follows it); no departure from an owner answer or an agent choice; one
+    lead (run name hub collides with the hub host)
+  - 'Reviewed ADR-004 to ADR-007 at HEAD; Q1 passes for all four (owner ticked them
+    on the ADR card); Q7 not applicable (none on main); Confirmations checked against
+    tests and release.yml; F58 and F59 fixes read; leads F3, F60, F61 already in the
+    debt log (D400, D438, D439), not recorded again. Project rules: i2c.yaml repo.adr_folder,
+    repo.rules.decision_records'
+  - read the whole diff f4d834b2..9b6ac4c8 against spec.md (both capabilities, with
+    the round-2 requirements that now ask for F65 to F68), tasks.md and the Done when
+    lines of design.md; 3 findings (step time limits, start-request retry, delete
+    404 and 502), 1 lead (dead skip-clone branch of the F74 fix); behaviours of F6
+    to F13 and F65 to F68 now asked by the spec, not recorded again
+  - Read README.md, platform/README.md, GLOSSARY.md, CODING_STANDARDS.md, ADR-004
+    to ADR-007, i2c.yaml and maintainer/README.md against install.py, ui.go, start.py,
+    the hub entrypoint and the workflows; earlier leads F3, F55, F56, F60, F79 still
+    stand and were not filed again.
+  - full pass; seven leads, no CWE Top 25 finding; leads of passes 1 and 2 not repeated
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - rerun passed 73 of 73; a first run failed on a findings.yaml temp file that the
+    record tool wrote mid-run, not on the change
+  - check command passed, 11 checks, 0 failed
 findings:
 - id: F1
   pass: 1
@@ -1584,3 +1646,391 @@ findings:
   route: docs
   outcome: fixed
   debt: null
+- id: F95
+  pass: 3
+  check: libraries
+  kind: finding
+  cites: design.md Libraries section (the list of the libraries the change adds)
+  why: go.sum of platform/ui adds github.com/golang/protobuf v1.5.4 and the design's
+    Libraries section does not name it
+  where: platform/ui/go.sum:1
+  introduced_by: 3f3ea597
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F96
+  pass: 3
+  check: libraries
+  kind: finding
+  cites: design.md Libraries section (the list of the libraries the change adds)
+  why: go.sum of platform/ui adds github.com/google/go-cmp v0.7.0 and the design's
+    Libraries section does not name it
+  where: platform/ui/go.sum:3
+  introduced_by: 3f3ea597
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F97
+  pass: 3
+  check: libraries
+  kind: finding
+  cites: design.md Libraries section (the list of the libraries the change adds)
+  why: go.sum of platform/ui adds gonum.org/v1/gonum v0.17.0 and the design's Libraries
+    section does not name it
+  where: platform/ui/go.sum:13
+  introduced_by: 3f3ea597
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F98
+  pass: 3
+  check: openspec
+  kind: finding
+  cites: spec.md requirement The install command (line 78) and The install command
+    guards its own files (line 125); platform/install.py:16-19, 475-478, 497-506
+  why: 'Design decision not followed: the exit-code line of the Cluster files interface
+    sheet names exit 1 only for a wrong config or secrets file or a secrets file inside
+    a git checkout, but install.py (and the requirements The install command and The
+    install command guards its own files) also exits 1 when render''s out folder is
+    inside a git checkout, when HCLOUD_TOKEN is unset, and when kubeconfig or talosconfig
+    already sit beside the config; the fixes of F51 and F75 corrected the README and
+    the docstring but left design.md stale.'
+  where: openspec/changes/hosted-platform/design.md:88
+  introduced_by: 86b4b28e
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F99
+  pass: 3
+  check: openspec
+  kind: lead
+  cites: null
+  why: 'The interface sheet''s result columns predate the refusals the spec now asks:
+    POST /start lists only 400 for a missing field (not the non-text field, the name
+    and repo checks, or the bad Content-Length and non-object body of The start server
+    checks the body of a start request), and POST /runs (line 127) lists only the
+    taken name and Substrate''s error, not the 400 field check of The start form checks
+    its fields or the 403 of Other sites cannot act for the owner.'
+  where: openspec/changes/hosted-platform/design.md:108
+  introduced_by: null
+  type: docs
+  route: null
+  outcome: null
+  debt: D450
+- id: F100
+  pass: 3
+  check: openspec
+  kind: answered
+  cites: null
+  why: The last clause of the scenario A run started in the UI reaches the hub Inbox
+    (the thread appears in the hub Inbox) and the S1 Done when run on a real Substrate
+    cluster still have no automated test; the owner answered with a manual first run
+    before merge (F27, F73).
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F101
+  pass: 3
+  check: decisions
+  kind: lead
+  cites: null
+  why: The run name pattern admits the name hub, whose sandbox i2c-hub then shares
+    its tailnet host and Inbox computer name with the hub pod (HUB_HOSTNAME i2c-hub,
+    platform/install.py:247), so its terminal link points at the hub and its thread
+    lookup can match the hub's own threads, against the agent decision that i2c-<run
+    name> tells each sandbox apart in the hub, the tailnet and Substrate; no decision
+    or test covers a run name that collides with the hub.
+  where: platform/ui/ui.go:48
+  introduced_by: 3e7f638b
+  type: code
+  route: null
+  outcome: null
+  debt: D451
+- id: F102
+  pass: 3
+  check: adr
+  kind: finding
+  cites: 'ADR-FORMAT.md Review question 4: does the chosen option solve the problem,
+    and do its reasons follow from the drivers? (and question 3: do the decision drivers
+    cover the problem)'
+  why: 'The driver added in fix round 2 reads ''the owner chose Hetzner for the cluster
+    and for the storage'', so the driver that rejects Google Cloud Storage restates
+    the chosen option itself, and the choice over that option follows from its own
+    outcome rather than from a driver (dropping ''and for the storage'' would leave
+    the real driver: one provider for the whole install).'
+  where: docs/adr/007-sandbox-snapshots-are-kept-in-hetzner-object-storage.md:17
+  introduced_by: 786587f6
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F103
+  pass: 3
+  check: adr
+  kind: lead
+  cites: null
+  why: 'ADR-005 says the script ''runs helm and kubectl'' and that an install is ''one
+    script and one local config file'', but apply now also takes a separate secrets
+    file and clones Substrate''s source with git and runs its installer with go (the
+    owner''s answer ''Yes: Go and git''), so the cost the owner accepted is not in
+    the Y-statement or the Bad consequences.'
+  where: docs/adr/005-workloads-reach-the-cluster-by-an-apply-script.md:29
+  introduced_by: 0eb84979
+  type: docs
+  route: null
+  outcome: null
+  debt: D452
+- id: F104
+  pass: 3
+  check: adr
+  kind: lead
+  cites: null
+  why: 'ADR-004 and ADR-007 were changed on 2026-12-22 (86b4b28e, 786587f6) but both
+    still say ''Date: 2026-12-21'', while the template asks for the day of the last
+    change.'
+  where: docs/adr/007-sandbox-snapshots-are-kept-in-hetzner-object-storage.md:4
+  introduced_by: 786587f6
+  type: docs
+  route: null
+  outcome: null
+  debt: D453
+- id: F105
+  pass: 3
+  check: unasked
+  kind: finding
+  cites: 'Requirement The start server starts the run (steps in order) and The start
+    server takes one start request (failed with the step and its error); scenario
+    A failed step shows in the status (a tool that fails, such as the clone); tasks
+    1.3, 1.4 and 8.2; S1 and S8 Done when: none names a time limit of a step'
+  why: The start server gives each step a time limit (120 s for hostname, inbox, link,
+    clone, terminal and session, 180 s for tailscale up, 30 s for tailscaled to answer)
+    and fails the run at that step when the limit passes, so a repo whose clone takes
+    over two minutes ends as failed at clone; no requirement, scenario, task or Done
+    when line asks for a time limit (install.py's tool() adds the same kind of limit,
+    600 s per tool and 1800 s for ate-setup, as an exit 3).
+  where: platform/sandbox/start.py:42
+  introduced_by: 3e7f638b
+  type: code
+  route: owner
+  outcome: answered
+  debt: null
+- id: F106
+  pass: 3
+  check: unasked
+  kind: finding
+  cites: 'Requirement Start a run from the management UI (send the new sandbox''s
+    start server one start request) and scenario A run started in the UI reaches the
+    hub Inbox (sends one start request); requirement A failed start leaves a clear
+    state; tasks 1.7, 1.8 and 8.2; S1 and S8 Done when: none names a retry'
+  why: The UI sends the start request up to 10 times, 2 s apart, after a transport
+    error or a 502, 503 or 504 of the router, so one start may send more than one
+    request (and a 504 after the start server accepted turns into a 409 that the form
+    shows as a run that did not start); the requirement asks for one start request
+    and nothing asks for a retry.
+  where: platform/ui/ui.go:498
+  introduced_by: 3e7f638b
+  type: code
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F107
+  pass: 3
+  check: unasked
+  kind: finding
+  cites: 'Requirement Run state survives suspend, resume and the end of a sandbox
+    and scenarios A delete without the typed name is refused (400) and A delete with
+    the typed name removes the sandbox; tasks 5.1 and 5.2; S5 Done when: none names
+    a 404 or a 502'
+  why: A delete with the typed name answers 404 with the page when the run's actor
+    is gone and 502 with Substrate's error when Substrate refuses the delete; the
+    delete requirement asks only for 400 without the typed name and the removal with
+    it, and the build report lists the 404 and 502 as an S5 assumption, not an owner
+    answer.
+  where: platform/ui/ui.go:366
+  introduced_by: 73a27599
+  type: code
+  route: owner
+  outcome: answered
+  debt: null
+- id: F108
+  pass: 3
+  check: unasked
+  kind: lead
+  cites: null
+  why: The fix of F74 makes install_substrate skip the clone when <out>/substrate-src/.git
+    exists, but its only caller, cmd_apply, passes a fresh TemporaryDirectory, so
+    the branch never fires from apply; where it would, it runs ate-setup from whatever
+    checkout is there with no check that it is at v1.1.0.
+  where: platform/install.py:596
+  introduced_by: 32dddebf
+  type: code
+  route: null
+  outcome: null
+  debt: D454
+- id: F109
+  pass: 3
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Speculative Generality: install_substrate clones only "if not (checkout
+    / \".git\").exists()", but its one caller, cmd_apply, always passes a fresh tempfile.TemporaryDirectory
+    as out, so the guard never skips the clone and reads as a reuse of a checkout
+    that cannot happen.'
+  where: platform/install.py:596
+  introduced_by: 32dddebf
+  type: code
+  route: null
+  outcome: null
+  debt: D455
+- id: F110
+  pass: 3
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: TestApplyRunsAgain.setUpClass repeats, comment
+    included, the write of kubeconfig and talosconfig beside the config that apply_box
+    (maintainer/test_platform_substrate.py:92) and run_failing (line 887) already
+    do, and is_ate_create (line 937) repeats is_atespace_create and is_template_create
+    of maintainer/test_platform_substrate.py:177.'
+  where: maintainer/test_platform_cluster.py:957
+  introduced_by: 22b3595d
+  type: test
+  route: null
+  outcome: null
+  debt: D456
+- id: F111
+  pass: 3
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code in the stand-in: the fix round extracts git_words,
+    but go_words (line 394) stays an inline copy of the same "no flag and no flag
+    value" filter with its own flag set beside positionals (line 211), and clone_target(args)
+    is computed twice in record() (lines 183 and 186) and twice in the git branch
+    (lines 381 and 382).'
+  where: maintainer/test_platform_cluster.py:144
+  introduced_by: 22b3595d
+  type: test
+  route: null
+  outcome: null
+  debt: D457
+- id: F112
+  pass: 3
+  check: docs
+  kind: finding
+  cites: 'platform/ui/ui.go:377-406 (startRun: CreateActor, linkOffer with plannotator
+    inbox link --offer, sendStart with hub_offer); platform/sandbox/start.py:192-194
+    and 247-250 (the sandbox''s link step runs plannotator inbox link <hub_offer>,
+    after tailnet and inbox, before clone)'
+  why: The first-run section says the UI creates the sandbox, links its Inbox to the
+    hub and then sends the start request, but the UI only asks the hub Inbox for a
+    link offer and passes it as hub_offer in the start request; the sandbox redeems
+    it in its own link step after the start request, a step the next sentence's list
+    of sandbox steps leaves out, so a run that fails at step link reads as a UI fault.
+  where: platform/README.md:169-172
+  introduced_by: abbe61ea
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F113
+  pass: 3
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Refused Bequest: "class RenderCase(ApplyCase)" takes setUp, checkout
+    and git_env but inherits apply, tool_calls and assert_refused that no render test
+    uses, so the render tests sit under a base class named for apply.'
+  where: maintainer/test_platform_guard.py:408
+  introduced_by: 22b3595d
+  type: test
+  route: null
+  outcome: null
+  debt: D458
+- id: F114
+  pass: 3
+  check: docs
+  kind: lead
+  cites: platform/ui/ui.go:192 and 143-146 and 543; ActorState enum of go.ate.dev/substrate
+    v1.1.0 api/ateapi/v1/ateapi.pb.go:309-316
+  why: The page's run states are given as running, suspended or failed with the step
+    and its error, but the UI shows Substrate's actor state lowercased (also resuming,
+    suspending, crashed, deleting, reverting) and adds (starting) or (no status) to
+    a running sandbox, so an owner who sees crashed or running (no status) finds neither
+    in the guide.
+  where: platform/README.md:173-174
+  introduced_by: abbe61ea
+  type: docs
+  route: null
+  outcome: null
+  debt: D459
+- id: F115
+  pass: 3
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: test_render_into_the_root_of_a_worktree_is_refused
+    repeats the five lines of the empty commit, "git worktree add" and the .git-is-a-file
+    check of test_a_secrets_file_inside_a_worktree_is_refused (line 362), and assert_refused_render
+    (line 413) repeats the exit-1 and named-path checks of assert_refused (line 331).'
+  where: maintainer/test_platform_guard.py:449
+  introduced_by: 22b3595d
+  type: test
+  route: null
+  outcome: null
+  debt: D460
+- id: F116
+  pass: 3
+  check: docs
+  kind: lead
+  cites: 'platform/install.py:595-613 (install_substrate: clone into the temp out
+    folder, go run ./cmd/ate-setup deploy with a 1800 s timeout, kubectl patch of
+    atelet and ate-api-server) and 625-643 (cmd_apply calls it on every run)'
+  why: The second-run paragraph lists what apply applies again (the Secrets, the Helm
+    releases, the namespaces, the worker pool and the hub pod) and leaves out Substrate,
+    which every apply clones afresh into a new temp folder and redeploys with ate-setup
+    (up to 30 minutes) and patches again; section 6's own list of what apply does
+    also omits Substrate, which only section 5 names.
+  where: platform/README.md:154-156
+  introduced_by: 86b4b28e
+  type: docs
+  route: null
+  outcome: null
+  debt: D461
+- id: F117
+  pass: 3
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code: proxied_env and claude_env (line 219) each set "PLANNOTATOR_DATA_DIR=os.path.join(self.data,
+    \"plannotator\")" and "PLANNOTATOR_INBOX_PORT=INBOX_PORT", so the Inbox settings
+    of the sandbox live in two places that can drift apart.'
+  where: platform/sandbox/start.py:145
+  introduced_by: 3e7f638b
+  type: code
+  route: null
+  outcome: null
+  debt: D462
+- id: F118
+  pass: 3
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible missing integrity pin: the base images "FROM node:22-bookworm-slim"
+    here and "golang:1.27-bookworm" and "debian:bookworm-slim" in platform/hub/Dockerfile:4
+    and 9 float on tags, while every tool and apt package of the same images is pinned
+    and the install config demands images pinned by digest, so two builds of one release
+    can differ.'
+  where: platform/sandbox/Dockerfile:9
+  introduced_by: 3e7f638b
+  type: code
+  route: null
+  outcome: null
+  debt: D463

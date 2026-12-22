@@ -243,3 +243,33 @@ Round 2, after verify pass 2 (full; 22 findings, 12 leads).
 
 Project rules: i2c.yaml repo.rules.commit, repo.rules.release, AGENTS.md ## Text rules
 Check command: python3 -I -B maintainer/check_tree.py, 11 checks, 0 failed, before the fix and docs commits
+
+Round 3, after verify pass 3 (full; 9 findings, 14 leads).
+
+### Findings, routes and outcomes
+
+- Test first, fixed: F106 (the UI counts a 409 on a later try of the start request as an accepted start; a 409 on the first try stays an error).
+- Fix, fixed: F95, F96, F97 (the three modules that platform/ui/go.sum lists added to the Libraries section of design.md).
+- Docs, fixed: F98, F102, F112, and the guide brought in line with the three requirement changes of this round.
+- Owner, answered: F105 and F107 (the owner kept the time limit of each step and the delete's 404 and 502; the delta spec now asks for them). F106's retry was kept too, with the 409 fixed.
+
+### Questions put to the owner
+
+- Keep the time limit on each step of a run's start? Keep the limits.
+- How should the UI's retry of the start request work? Retry, 409 counts as started.
+- Keep the delete's answers 404 and 502? Keep both.
+
+### Commits
+
+- 506047b6 test(platform): cover the findings of the third verify pass (with the spec edits)
+- 16ed4b06 fix(platform): close the findings of the third verify pass
+- ea2e3872 docs(platform): correct the docs findings of the third verify pass
+
+### Leads
+
+- The 14 leads of pass 3 stay in the debt log (D450 to D463 range, as the pass report names each).
+- The clause of "Each step of a start has a time limit" on install.py (an outside tool past its limit ends with exit 3) has no scenario and no test.
+- Eleven wait loops of earlier writers never ended (each waited on `pgrep -f` for a text its own command held); the session stopped them. Later briefs forbid that wait.
+
+Project rules: i2c.yaml repo.rules.commit, repo.rules.release, AGENTS.md ## Text rules
+Check command: python3 -I -B maintainer/check_tree.py, 11 checks, 0 failed, before the fix and docs commits
