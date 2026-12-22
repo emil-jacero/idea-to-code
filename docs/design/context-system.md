@@ -1197,7 +1197,7 @@ context-send say   --run <run folder> --file <text file> [--print] [--reply-to <
   home folder (the words of `--intro-file`, a free message and an opener are not checked), a round
   that Plannotator took with an answer that names no card for a question, or a
   send that Plannotator refused or that could not run. Exit 2: an unknown word or option, no run folder, a missing file, a file that is no
-  JSON list of objects, a name that is no stage of the phase, or a slice that is not `S<n>`. Exit 1 also: `slice` for a name that is no slice of the change, a slice with an open task box, a missing summary file, or a summary that breaks a limit.
+  JSON list of objects, a name that is no stage of the phase, or a slice that is not `S<n>`. Exit 1 also: `slice` for a name that is no slice of the change, a slice with an open task box or with none, a missing summary file, or a summary that breaks a limit.
 
 Every field, option and exit code is in section 5.11 of
 [`REFERENCE.md`](../../skills/context/REFERENCE.md#511-context-send).
