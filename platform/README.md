@@ -111,7 +111,9 @@ balancer for the Kubernetes API, creates the control planes and workers from the
 bootstraps Talos, and writes `kubeconfig` and `talosconfig` beside the config. Both are secrets:
 keep them private. If either file is already there, `cluster` stops and overwrites nothing. A new node
 needs time to start: `cluster` waits for it, trying `talosctl bootstrap` and `talosctl kubeconfig`
-again for up to 10 minutes while the connection is refused or times out.
+again, up to 60 tries 10 seconds apart, while the connection is refused, times out, is unreachable,
+reset or closed early, or the service is not yet available. Each try can itself take up to
+talosctl's own timeout, so the wait can run longer than 10 minutes.
 
 **A failed `cluster` run leaves what it made.** The load balancer and the servers stay in your
 Hetzner project, and cost money. `install.py` gives all of them the label `cluster=<name>`
@@ -168,7 +170,9 @@ The hub joins your tailnet as `i2c-hub`:
 - The management UI is at `https://i2c-hub.<your tailnet>:8443/`.
 - The hub Inbox is at `https://i2c-hub.<your tailnet>:3939/`.
 
-On the UI page, fill the start form: a name, the repo, the idea, the model and the effort. The UI
+On the UI page, fill the start form: a name, the repo, the idea, the model and the effort. A
+sandbox reaches only Tailscale, Let's Encrypt, the Anthropic API and GitHub: a run clones only from
+GitHub, and installs no package from npm, PyPI or another registry. The UI
 creates the sandbox `i2c-<name>`, asks the hub Inbox for a link offer, and sends the start request
 with the offer as `hub_offer`. A new sandbox may not answer at once, so the UI sends the start
 request again, up to 10 times, 2 seconds apart; a 409 on a later try counts as started. The

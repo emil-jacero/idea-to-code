@@ -3,7 +3,7 @@
 Status: Accepted
 Date: 2026-12-21
 
-In the context of Substrate suspending and resuming the sandboxes of an install on Hetzner, facing snapshots that hold a run's unpushed work and its decisions, we decided for Hetzner Object Storage and neglected an S3 store inside the cluster, to achieve snapshots that outlive a rebuilt cluster with no stateful service of our own, accepting an outside service with its own keys and a store whose behaviour the project does not control.
+In the context of Substrate suspending and resuming the sandboxes of an install on Hetzner, facing snapshots that hold a run's unpushed work and its decisions, we decided for Hetzner Object Storage and neglected an S3 store inside the cluster, to achieve snapshots that outlive a rebuilt cluster with no store of our own for them in the cluster, accepting an outside service with its own keys and a store whose behaviour the project does not control.
 
 ## Context and Problem Statement
 
@@ -12,7 +12,7 @@ When Substrate suspends a sandbox it saves the sandbox's memory and files as a s
 ## Decision Drivers
 
 * Durability: snapshots survive a rebuilt or lost cluster.
-* Operability: no stateful service to run and back up inside the cluster.
+* Operability: no snapshot store to run and back up inside the cluster.
 * Compatibility with the S3 calls that Substrate makes.
 * One provider: the cluster runs on Hetzner Cloud, so storage at the same provider adds no second account, credentials or bill.
 
@@ -28,8 +28,8 @@ Chosen option: "Hetzner Object Storage", because it is managed outside the clust
 
 ### Consequences
 
-* Good, because a rebuilt cluster can resume the runs it held.
-* Good, because no stateful store runs in the cluster.
+* Good, because the snapshots outlive the cluster, and no snapshot store runs in the cluster. Substrate's own PostgreSQL and the hub's volume stay in the cluster.
+* Bad, because a rebuilt cluster cannot resume the runs it held: Substrate keeps the records that tie a run to its snapshots in its own PostgreSQL inside the cluster, and `install.py` does not move it outside, so those records are lost with the cluster. An outside database is a later decision.
 * Bad, because the install needs Object Storage keys from the owner, set as Kubernetes Secrets.
 * Bad, because the store is outside the project's control: a runnable check found every call Substrate needs supported, but new keys got scattered refusals (403) for the first minutes and worked fully hours later, so a fresh install should wait before its first snapshot.
 
