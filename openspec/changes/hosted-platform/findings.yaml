@@ -311,6 +311,71 @@ passes:
     older lines beside it do.'
   - 'scoped to 7321da4a..209be3d5: three test leads, two outside; no CWE finding in
     the touched code'
+- number: 7
+  kind: scoped
+  base: main
+  rules: openspec/verify.md
+  from: 209be3d550a21a37b0ee9ba29546eb94f05453f9
+  to: 4768c4e31c6c8bfeda98d795b6f7dc0c5730b3a6
+  at: '2026-12-22T15:48:29Z'
+  ran:
+  - verify_rules
+  - decisions
+  - docs
+  - unasked
+  - openspec
+  - code_review
+  - smell
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - openspec/verify.md holds no active rule or check (unedited template, user-story
+    check commented out, already an outside record); fix round 6 does not touch it
+  - 'Held fix round 6 (209be3d5..4768c4e3, ship.py unseen patch, 8 files) to every
+    row of decisions.md (no Changed in the build section): ''Fix both'' is met by
+    the reworded requirement The page shows a start in progress (waiting, error answer,
+    unreadable body; matches ui.go startStatus) and the scenario Another talosctl
+    failure stops at once; ''Fix it in this round'' is met by the umask 0o077 around
+    the whole of cmd_cluster, restored in finally, with an audit-hook test; ''Keep
+    both'' file modes and Python-for-scripts still hold; no finding.'
+  - fix round 6 changes install.py (umask 0o077 in cluster), two spec sentences and
+    tests; platform/README.md and README.md stay true (keys still named secrets to
+    keep private); the page's status words missing from README are already recorded
+  - 'scoped to 209be3d5..4768c4e3: the reworded spec now asks for waiting, error answers
+    and unreadable bodies (ui.go startStatus) and for kubeconfig and talosconfig owner-only
+    from the first byte; one lead on the umask scope, no finding'
+  - 'Scoped to 209be3d5..4768c4e3 (ship.py unseen patch, 8 files): 22/22 tasks; the
+    reworded requirements The page shows a start in progress (waiting, non-200, unreadable
+    body) and The cluster''s keys are readable by the owner only (umask 0o077 around
+    cmd_cluster, restored in finally) match ui.go startStatus and install.py and have
+    new tests; the scenario Another talosctl failure stops at once now agrees with
+    its requirement; no CRITICAL or WARNING issue; one lead, one outside item.'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records.
+    Scoped read of 209be3d5..4768c4e3 (ship.py unseen patch, 8 files); the 3 commit
+    messages keep the default commit rules (i2c.yaml has no repo.rules.commit; tests
+    commit has its Tests-For trailer, attribution exact); @classmethod in code and
+    @anthropic-ai in records not taken as mentions (same reading as passes 5 and 6);
+    ''actor'' in the Go fake''s comment and F170 names Substrate''s API object; no
+    breach in the umask fix, the new tests or the spec edits.'
+  - 'scoped to 209be3d5..4768c4e3 (ship.py unseen patch, 8 files): six test leads
+    (F185 to F190); no CWE finding in the touched code (umask 0o077 restored in finally;
+    the umask scope is already F181)'
+  - scoped pass 7 (209be3d5..4768c4e3), no finding
+  - scoped pass 7 (209be3d5..4768c4e3), no finding
+  - scoped pass 7 (209be3d5..4768c4e3), no finding
+  - scoped pass 7 (209be3d5..4768c4e3), no finding
+  - scoped pass 7 (209be3d5..4768c4e3), no finding
+  - scoped pass 7 (209be3d5..4768c4e3), no finding
+  - scoped pass 7 (209be3d5..4768c4e3), no finding
+  - scoped pass 7 (209be3d5..4768c4e3), no finding
+  - scoped pass 7 (209be3d5..4768c4e3), no finding
 findings:
 - id: F1
   pass: 1
@@ -3171,3 +3236,166 @@ findings:
   route: null
   outcome: null
   debt: D501
+- id: F181
+  pass: 7
+  check: unasked
+  kind: lead
+  cites: null
+  why: The umask 0o077 is set before the first hcloud call and holds for the whole
+    of cmd_cluster, so every file the run and its outside tools create (the temporary
+    machine configs and anything hcloud or talosctl writes) is owner-only too, wider
+    than the requirement The cluster's keys are readable by the owner only, which
+    asks it of kubeconfig and talosconfig only; setting it around the talosctl kubeconfig
+    call and the copy would match the requirement and leave no unasked effect.
+  where: platform/install.py:513
+  introduced_by: 8daecda2
+  type: code
+  route: null
+  outcome: null
+  debt: D502
+- id: F182
+  pass: 7
+  check: openspec
+  kind: lead
+  cites: null
+  why: The requirement The cluster's keys are readable by the owner only now asks
+    that cluster create kubeconfig and talosconfig with mode 0600 from their first
+    byte, but its one scenario Render keeps the Talos files private speaks only of
+    render, so the new tests TestClusterNeverLetsItsKeysBeRead cite a render scenario
+    for a cluster behaviour and the strengthened half of the requirement has no scenario
+    of its own.
+  where: openspec/changes/hosted-platform/specs/hosted-platform/spec.md:214
+  introduced_by: 3f8f2498
+  type: docs
+  route: null
+  outcome: null
+  debt: D503
+- id: F183
+  pass: 7
+  check: openspec
+  kind: outside
+  cites: null
+  why: Fix round 6 reworded the scenario Another talosctl failure stops at once to
+    an error that is none of the kinds the requirement waits on (F171), but the Fails
+    when line of its test still says an error that is no connection error, the narrow
+    wording the round removed from the spec.
+  where: maintainer/test_platform_cluster.py:1219
+  introduced_by: null
+  type: test
+  route: null
+  outcome: null
+  debt: D504
+- id: F184
+  pass: 7
+  check: code_review
+  kind: answered
+  cites: CODING_STANDARDS.md, Interfaces; findings.yaml F163 to F166 (kept); owner
+    answer 'Five findings are rule readings ... Keep them'
+  why: 'The pass-6 records committed in 4768c4e3 read against the Interfaces rule
+    of CODING_STANDARDS.md in the two ways the owner already kept: F170, F179 and
+    F180 name a file and a line with introduced_by null (as F163, F165, F166), and
+    F168, F169, F176, F177, F178 and F180 name further lines in their why beside the
+    one introduced_by of their where (as F164 and F175).'
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F185
+  pass: 7
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Lazy Test: TestClusterNeverLetsItsKeysBeRead checks the modes of
+    kubeconfig and talosconfig under the umask 022 at every moment and "at the end"
+    ("# The end of the run is a moment too."), which covers what TestClusterKeepsItsKeysPrivate
+    (line 936) checks with its own full stand-in cluster run, so the round adds a
+    third cluster run for a behaviour that one class could hold.'
+  where: maintainer/test_platform_cluster.py:991
+  introduced_by: 3f8f2498
+  type: test
+  route: null
+  outcome: null
+  debt: D505
+- id: F186
+  pass: 7
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code: the end-of-run loop in setUpClass ("if path.is_file()
+    and stat.S_IMODE(path.stat().st_mode) & 0o077: cls.seen.setdefault(path.name,
+    []).append(...)") repeats the stat, the 0o077 mask and the setdefault of _watch_modes
+    and stats each file twice, where a call of _watch_modes("the end", ()) before
+    the pop would give the same record.'
+  where: maintainer/test_platform_cluster.py:1018
+  introduced_by: 3f8f2498
+  type: test
+  route: null
+  outcome: null
+  debt: D506
+- id: F187
+  pass: 7
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Global Data and Mysterious Name: the module-level lists "_WATCHED
+    = []" and "_HOOKED = []" are mutable state that any test can change, and _HOOKED
+    is a list that stands in for a boolean ("if not _HOOKED: ... _HOOKED.append(True)"),
+    where a module flag or a small watcher object with a context manager would say
+    what each holds.'
+  where: maintainer/test_platform_cluster.py:971
+  introduced_by: 3f8f2498
+  type: test
+  route: null
+  outcome: null
+  debt: D507
+- id: F188
+  pass: 7
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: the new fixture oneStatus is a third copy
+    of the shape of failedSandbox and startInProgress (F176: "f := newFixture(t, http.StatusAccepted)",
+    addActor of a running demo, "f.router.mu.Lock(); f.router.statuses = ...; f.router.mu.Unlock()"),
+    and it takes 0 as a sentinel for 200 ("code 0: 200", "if code != 0") where passing
+    http.StatusOK would need no special value.'
+  where: platform/ui/failed_start_test.go:395
+  introduced_by: 3f8f2498
+  type: test
+  route: null
+  outcome: null
+  debt: D508
+- id: F189
+  pass: 7
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Lazy Test: the case {"502 with a text body", http.StatusBadGateway,
+    "upstream connect error"} shows running (no status) also when the UI ignores the
+    status code, because a text body fails the JSON decode, so it checks the behaviour
+    of TestAStatusWithAnUnreadableBodyIsListedAsNoStatus again and only the 500 case
+    can catch the "bare running read from the body of the error" its Fails when line
+    names.'
+  where: platform/ui/failed_start_test.go:431
+  introduced_by: 3f8f2498
+  type: test
+  route: null
+  outcome: null
+  debt: D509
+- id: F190
+  pass: 7
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Data Clumps: fakeRouter now keeps three maps by the same ate-target-actor
+    key (statuses, silent, statusCodes) and ServeHTTP looks the header up three times
+    ("answer, ok := f.statuses[...]", "silent := f.silent[...]", "statusCode, coded
+    := f.statusCodes[...]"), where one map of a small struct of body, code and silent
+    would keep the answer of one actor together.'
+  where: platform/ui/ui_test.go:170
+  introduced_by: 3f8f2498
+  type: test
+  route: null
+  outcome: null
+  debt: D510
