@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/emil-jacero/idea-to-code/compare/v0.18.0...v0.19.0) (2026-12-23)
+
+
+### Features
+
+* **platform:** deploy idea-to-code on kubernetes in substrate sandboxes ([#94](https://github.com/emil-jacero/idea-to-code/issues/94)) ([d2783a8](https://github.com/emil-jacero/idea-to-code/commit/d2783a8f188b6672f3b154adfa6552f3b37dc509))
+
 ## [0.18.0](https://github.com/emil-jacero/idea-to-code/compare/v0.17.0...v0.18.0) (2026-12-22)
 
 
