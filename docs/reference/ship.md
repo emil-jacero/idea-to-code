@@ -70,7 +70,7 @@ The stages follow; the overview lists all phases
 Each stage starts with the call `context-send stage "<stage name>" --run <run folder>`, which
 writes the `stage` record of the run: Final review, Push and checks, Archive and Ready and merge.
 The call at Final review also sends a *stage opener* to the Inbox thread of the run, a diagram of
-the four stages with the current one marked, before the session submits the review. The other
+the four stages with the current one marked, before the session submits the reviews. The other
 stages send no opener, and an opener stops nothing
 ([The command `context-send`](README.md#the-command-context-send), [The stage opener](README.md#the-stage-opener)).
 
@@ -87,10 +87,10 @@ Ship marks nothing ready, appends `stopped` and tells the owner, who goes on by 
 | --- | --- |
 | Runs | Always |
 | Goes in | A change that verify passed on the head of the working branch, and the explained file of the last pass. |
-| Who acts | The session applies the result gate itself, with the `idea-to-code:owner-gate` skill; a fresh sub-agent writes the guide of a review in the Inbox; the owner reviews. |
-| Checks | `ship.py verified`: a pass, no open finding and no code commit after it. `ship.py unseen`: what the owner has not seen since the approved commit, or since the head that a waiting review showed; a restarted Ship with a review that waits (the record of the gate holds no outcome, or the `commit` of an earlier review) asks that first, before it applies the gate. |
+| Who acts | The session applies the result gate itself, with the `idea-to-code:owner-gate` skill; with Plannotator on, one fresh sub-agent writes each guided review and the session sends them; the owner reviews. |
+| Checks | `ship.py verified`: a pass, no open finding and no code commit after it. `ship.py unseen`: what the owner has not seen since the approved commit, or since the head that a waiting review showed; a restarted Ship with a review that waits (the record of the gate holds no outcome, or the `commit` of an earlier review) asks that first, before it applies the gate. `ship.py guide-check`: the form of each guided review and of its message, before the send. |
 | Comes out | `gates.json` with the outcome of the result gate, committed on the working branch. |
-| Stops for the owner | The review waits for the owner, also after a restart of Ship with nothing unseen; `ship.py verified` or `ship.py unseen` exits 2 (the session shows the line, appends `stopped` with a note and stops); each comment of the owner sends the change on one of three roads. |
+| Stops for the owner | A review waits for the owner, also after a restart of Ship with nothing unseen; `ship.py verified` or `ship.py unseen` exits 2 (the session shows the line, appends `stopped` with a note and stops); each comment of the owner sends the change on one of three roads. |
 
 1. The session asks whether verify passed on the head, with `ship.py verified --change <name>`
    ([The ship tool](#the-ship-tool)). On exit 1 it shows the line of the tool, names
@@ -115,37 +115,41 @@ Ship marks nothing ready, appends `stopped` and tells the owner, who goes on by 
    reached it, no review of an earlier session waits, and this item does not apply again. In each answer the
    session skips item 4. On exit 0 nothing is unseen: the session sends no second review, appends `stopped`
    again with the note `final review at <waiting commit>`, so that the next start finds it, says that the review
-   waits for the owner and ends its turn. On exit 1 a commit that the review did not show stands on the branch: the owner gets a review of the
-   unseen commits in place of the review that waits, with the patch of
-   `ship.py unseen --base <Base> --since <waiting commit> --patch` as its diff. The new review carries the to-do of a waiting gate and replaces the open to-do of the review that waits, so the thread holds one open to-do of the gate
-   ([Optional parts](optional-parts.md#owner-gates)). On exit 2 the session shows the
+   waits for the owner and ends its turn. On exit 1 a commit that the reviews did not show stands on the branch: the owner gets the reviews of the
+   unseen commits, cut with `ship.py review --since <waiting commit>` ([Later reviews](#later-reviews)). Each new review
+   takes the place of the waiting review of its kind and replaces its open to-do, so the thread holds one open to-do
+   of the gate for each kind that waits ([Optional parts](optional-parts.md#owner-gates)). A waiting review of a kind
+   with no new review stays open. When that cut exits 1 (nothing to review, as after a commit of `gates.json` alone),
+   the stage goes on as on exit 0. On exit 2 the session shows the
    line of the tool, appends `stopped` with the note `final review at <waiting commit>`, so that the next start
    finds the review that waits, and stops, and shows no review and pushes nothing.
 4. When no final review waits and `gates.json` already holds an outcome of the result gate, the session runs
    `ship.py unseen --base <Base> --change <name>`. On exit 0 nothing is unseen (or the record names no
    commit), and the stage goes on to Push and checks with no second review; when `gates.json` has a change
    that no commit holds yet (the owner approved in an earlier session that ended before item 8), the stage
-   goes on to item 8 first. On exit 1 the owner gets a review of the commits after the approved commit
-   only, with the patch of `ship.py unseen --base <Base> --change <name> --patch` as its diff, and nothing is pushed before the owner
-   approves. On exit 2 the session shows the line of the tool, appends `stopped` with a note that holds the
+   goes on to item 8 first. On exit 1 the owner gets the reviews of what is new only, cut with
+   `ship.py review --since <start>`, where `<start>` is the head that the newest reviews before showed
+   ([Later reviews](#later-reviews)), and nothing is pushed before the owner approves. On exit 2 the session shows the line of the tool, appends `stopped` with a note that holds the
    line, and stops, and shows no review and pushes nothing.
-5. When the record holds no outcome and no final review waits, or item 3 or item 4 asks for a review of the
+5. When the record holds no outcome and no final review waits, or item 3 or item 4 asks for reviews of the
    unseen commits, the session loads the `idea-to-code:owner-gate` skill and applies the result gate
-   ([Owner gates](optional-parts.md#owner-gates)). The owner sees the review for every
-   change while the gate is on: the criteria of the gate decide what its overview puts first, and never
-   whether the owner looks. Nothing but the plan commits is pushed before the gate ends, and the draft
+   ([Owner gates](optional-parts.md#owner-gates)). With Plannotator on, that is up to three guided reviews
+   ([The three reviews](#the-three-reviews)). The owner sees the review for every change while the gate is on:
+   the criteria of the gate decide what the overview of the code review puts first, and never whether the owner
+   looks. Nothing but the plan commits is pushed before the gate ends, and the draft
    pull request stays a draft.
-6. While the review waits, the session appends `stopped` with a note `final review at <commit>`, with the full
-   hash of the head that the review showed, before it ends its turn. A session that starts Ship again finds
+6. While a review waits, the session appends `stopped` with a note `final review at <commit>`, with the full
+   hash of the head that the newest reviews showed, before it ends its turn. A session that starts Ship again finds
    that note at its start and, while the record holds no outcome or the `commit` of an earlier review, takes
    item 3. When the owner has answered, the record holds the outcome and the commit of the note, and no review
    waits.
 7. Each comment of the owner takes one of three roads
-   ([Owner gates](optional-parts.md#owner-gates)), and the session makes no change to code, a test or a doc
-   by itself:
+   ([Owner gates](optional-parts.md#owner-gates)), once every review that was sent has its verdict, so that one
+   fix round serves them all. The session makes no change to code, a test or a doc by itself:
    - a change to code, a test or a doc is a finding of the check `result_gate`: the session appends `stopped`
      with a note that holds `result_gate`, the fix round runs, then the next pass of verify, and after a
-     passed verdict this stage starts again at item 1, with a review of the new commits;
+     passed verdict this stage starts again at item 1, with the reviews of the new commits
+     ([Later reviews](#later-reviews));
    - a new or a changed requirement is a refine of the built change with `/idea-to-code:idea <name>`, after
      the session appends `stopped` with a note that holds `requirement`; while the plan gate is on, its plan
      gate shows the changed plan at every value of the autonomy, also when none of its criteria holds (at
@@ -153,12 +157,79 @@ Ship marks nothing ready, appends `stopped` and tells the owner, who goes on by 
      verify and Ship follow it;
    - a requirement that the owner puts off with the word "later" goes to a card on the Board, or to a line
      in the last report of Ship, and the change ships without it.
-8. When the gate has its outcome, the session commits `gates.json` with the `commit` skill. That commit
-   holds only `gates.json`, and `ship.py unseen` leaves it out, so it needs no review.
+8. The session commits `gates.json` with the `commit` skill after each write of the result record, also
+   while the gate waits, so that a new session reads what the owner answered. Such a commit holds only
+   `gates.json`, and neither `ship.py unseen --change` nor `ship.py review` shows it, so it needs no review.
+   The stage goes on once the gate has its outcome.
 
 > [!IMPORTANT]
-> **Owner:** The final review waits for the owner. An approval covers the commit that the review showed
-> and no more.
+> **Owner:** The final review waits for the owner, who gives each review its own verdict. An approval covers
+> the commit that the reviews showed and no more.
+
+### The three reviews
+
+With Plannotator on and an Inbox tool in the session, the final review is up to three guided reviews, each
+with its own patch and its own verdict, sent in this order:
+
+- **Code:** the code and skill text of each slice in the order of the build, then each other part that is no
+  fix round (the docs pass, a change made by hand in a merge), then what verify changed, then the plan since
+  the gate, then the records of the change folder.
+- **Tests:** one chapter for each part of the build that added or changed tests, with the scenarios that its
+  tests prove.
+- **Docs:** the docs pass, then each other part that holds a document, each fix round on its own.
+
+`ship.py review` cuts the patches ([The ship tool](#the-ship-tool)), into the folder `review/<head>` of the run
+folder. A review whose patch holds no file is not sent, and the gate does not wait for it. One fresh
+sub-agent writes the guide and the message of each review, all at once, and sends nothing: the session sends
+them, the first to the thread of the run and each next one as a reply to the one before. Before the docs
+review it sends one message that attaches and links each document that this review shows. What the gate has
+to state first (the criteria that held, and why) goes in one message before the first review.
+
+A cut of a first review that ends with nothing to review, or with exit 2, stops Ship, with nothing pushed. A
+writer whose guide does not pass the check is replaced once, and when the second fails too, Ship stops with no
+review sent.
+
+The gate passes when the newest review of every kind that was sent is approved. The result record lists the
+approved kinds in `approved` ([Owner gates](optional-parts.md#owner-gates)).
+
+With Plannotator off, the session shows one summary in the chat in place of the reviews, in this order: where
+the risk is, what differs from the plan, what is open, then the parts of the change.
+
+### The form of a guided review
+
+Every guided review of the flow, at both gates ([Stage 8: Checks and gate of idea](idea.md#stage-8-checks-and-gate)),
+follows one form. [`REVIEW.md`](../../skills/owner-gate/REVIEW.md) of the `idea-to-code:owner-gate` skill is
+its one home, with the brief of the writer. In short:
+
+- The title is `<Thread>: <Title>` and the intent is one short line. A review of a built change ends its title
+  with `, code`, `, tests` or `, documentation`.
+- A text holds no table, no numbered list and no fenced block, a Mermaid block included, because Plannotator
+  does not draw them there. A diagram goes in the diagram of a chapter.
+- A chapter is called by its name, never by a number. A guide holds ten chapters at most, and each file of the
+  patch stands in exactly one.
+- The overview of a code review holds four sections in 200 to 400 words: where the risk is, what differs from
+  the plan, what is open, and the chapters.
+- Every chapter of the code and test reviews that holds a part of the build draws the same map of the code.
+  The code review marks a box `NEW`, `CHANGED` or `CRITICAL`, and the test review marks it `PROVEN` or
+  `NO TEST`. Each marked box carries its mark in words, each map has a Legend box, and the chapter text ends
+  with a list that explains the map.
+- The message beside a review names it first, in bold, as `Code review`, `Tests review` or `Docs review`, and
+  holds one to-do that names the review of its kind.
+
+`ship.py guide-check` proves the form and the placement before the send. It does not prove that a text is true.
+
+### Later reviews
+
+A review after feedback, and a review of commits made after an approval, are cut into the same three reviews
+with `ship.py review --since <start>`, where `<start>` is the head that the newest reviews showed, and each
+new review carries a new to-do. An overview that holds a change made for a comment opens with
+`## Your comments`. When the owner asks for the whole diff, the cut takes no `--since`.
+
+A kind that was approved keeps its approval when the new cut holds no patch of it, so the owner approves
+nothing twice. It also keeps it when its code patch holds only the records of the change folder and another
+review is sent; the message before the reviews then names each of these files and what changed in it. A kind
+that still owes a verdict and gets no new review is put to the owner as one question: does its last review now
+stand approved?
 
 ## Stage 2: Push and checks
 
@@ -258,7 +329,7 @@ The roads of an answer of `ship.py merge` and of `ship.py checks` other than `me
    exit 1 it archives nothing: a commit that the owner has not seen stands on the branch, and the session goes
    back to the stage Final review at item 1, which asks whether verify passed on the head. A commit of code
    stops Ship there and names verify; when the new commits change only files of the change folder, the stage
-   goes on to item 4, which shows the owner a review of those commits only. It appends no event here: item 1
+   goes on to item 4, which shows the owner the reviews of those commits only. It appends no event here: item 1
    appends its own on exit 1, and item 6 appends `stopped` while the review waits. On exit 2 it shows the
    line of the tool, archives nothing, appends `stopped` with a note that holds the line, and stops.
 3. OpenSpec's `openspec-archive-change` skill moves the change folder into the archive and folds its delta
@@ -359,9 +430,11 @@ Squash merging ensures that commits with failing tests never reach main.
 
 The *ship tool*
 ([`skills/slice-build/ship.py`](../../skills/slice-build/ship.py)) answers the questions of Ship that rest on
-git and on the host. It changes no file, nothing of the index and no branch; the fetch of `merge` is its only
-write. The change folder is `openspec/changes/<name>/`, and the tool reads it from the root of the repo, so it
-runs from any folder of the repo. It has four commands:
+git, on the host and on the files of a guided review. It changes no file of the repo, nothing of the index and
+no branch. Its only writes are the fetch of `merge`, the files of `review` in the folder `--out`, outside the
+repo, and the git objects that `review` adds for a merge that no commit holds. The change folder is
+`openspec/changes/<name>/`, and the tool reads it from the root of the repo, so it runs from any folder of the
+repo. It has six commands:
 
 | Command | What it says | Exit codes |
 | --- | --- | --- |
@@ -369,6 +442,8 @@ runs from any folder of the repo. It has four commands:
 | `unseen --base <branch> (--change <name> \| --since <commit>) [--patch]` | What the owner has not seen since a commit. With `--change` the commit is the `commit` of the result record in `gates.json`, and that file is left out. What the default branch brought in a merge is never unseen. | 0 and no output: nothing is unseen (also for a record with an outcome and no commit, with one line on standard error that says so). 1 and the path of each file that holds something unseen, or with `--patch` the patch in the form of `git diff`. |
 | `checks [--pr <number>] [--wait <seconds>] [--every <seconds>] [--settle <seconds>]` | What the checks of the host say for the head of the pull request. It asks through `gh`, prints one line for each check (`<bucket>  <name>  <link>`, with the bucket `pass`, `fail`, `pending`, `skipping` or `cancel`) and a last line. | 0 and `checks: green` (every check passed or was skipped) or `checks: none` (the host listed no check for the whole settle time, which counts from the first ask at which the host shows the head of the local branch). A wait that is over before the settle time, with no check listed, gives `checks: running` and exit 3. 1 and `checks: red` (a check failed; the tool leaves at the first failure) or `checks: conflict` (the pull request does not merge). 3 and `checks: running` (a check has not finished after the wait; a cancelled check counts as running). |
 | `merge --base <branch>` | Whether the working branch merges with the default branch. It asks the remote `origin` first and fetches the branch from it, and tests the merge against what it fetched; where there is no remote `origin`, or the remote does not hold the branch and the repo does, it tests against the branch of the repo. It writes nothing to the working tree, the index or a branch. | 0 and `merge: clean, behind <n>`, with the count of the commits of the default branch that the head does not hold. 1 and `merge: conflict`, then the path of each conflicted file. |
+| `review --base <branch> --change <name> --out <folder> [--since <commit>]` | Cuts a built change into its review patches, `code.patch`, `tests.patch` and `docs.patch`, each only when it holds a file, and `parts.json`, the parts of the build in their order (each slice `S<n>`, `docs-pass`, `fix-<n>`, `merge-<n>`). Each file of a part stands under its part as a path prefix. A test file (`repo.commands.test_files`) goes to the test patch; a file that the Docs section of `design.md` names, or that only docs commits changed, goes to the docs patch; every other file goes to the code patch, with the change folder but not its `gates.json`. What a merge of the default branch brought stands in none, and what was changed by hand in a merge is a part of its own. With `--since` only what changed after that commit is cut. | 0 and one line `review: <kind> <n> files` for each patch. 1: nothing to review, and no file written. |
+| `guide-check --patch <file> --guide <file> --body <file> --kind code\|tests\|docs\|plan --thread <name> [--later]` | Whether a guide and the message beside it have the [form of a guided review](#the-form-of-a-guided-review) and place each file of the patch once, with each note inside one hunk. `--later`, for a review of what changed since an earlier one, excuses a code overview under 200 words and a missing heading. It needs no repo. | 0 and no output: no fault. 1 and one line `guide: <fault>` for each fault. |
 
 Whether the host lists a check comes from the count of the checks that `gh pr view` gives, never from a message of
 `gh`. The wait counts from the start of the call and stays a hard bound. While the host shows another head for the
@@ -382,7 +457,10 @@ fails: the tool then gives no answer from what the repo held before the call, an
 nor its remote holds is refused. The tool also refuses a change name that is no plain name, a value of `--base` or
 `--since` that starts with a dash, a value of `--pr` that is no whole number, for `checks` a value of `--every`
 under one second and a value of `--wait`, `--every` or `--settle` that is no whole number of seconds, and a call of `unseen` with no
-outcome of the result gate or with neither `--change` nor `--since`.
+outcome of the result gate or with neither `--change` nor `--since`. For `review`, it is also a change with no
+folder, a branch with no commit of the slice S1, a `--since` that is no ancestor of the head, an `--out` inside
+the repo and an `i2c.yaml` with no `repo.commands.test_files`. For `guide-check`, it is a file that cannot be
+read and a guide that is no JSON.
 
 ## After main
 

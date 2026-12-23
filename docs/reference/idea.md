@@ -768,6 +768,16 @@ nothing else. The slice's code commit ticks its boxes
    by a test. The owner corrects the marks there: a behaviour that the owner says is not critical
    loses its mark, and a behaviour that the owner marks gets one. A change that the owner asks for
    there is a further commit.
+
+   With Plannotator on, this is one guided review in the
+   [form of every guided review](ship.md#the-form-of-a-guided-review). Its chapters stand in a fixed order: the
+   proposal and the design; then one chapter for each spec folder, in the order of the first slice that delivers
+   it, with each requirement named with its slice; then the decisions; then the tasks and the evidence. With
+   more than seven spec folders, neighbouring folders share a chapter. Before the review, the session sends one
+   message that attaches and links every file of the plan and says which criteria held, because a guided
+   review draws no diagram of a Markdown file. The message asks nothing. The guide passes `ship.py guide-check`
+   before the send, and a review after feedback shows the whole diff of the plan commits again
+   ([`PLAN-GATE.md`](../../skills/owner-gate/PLAN-GATE.md)).
 6. When the plan gate has its outcome, at every outcome and every autonomy, the session pushes the
    branch and opens a *draft pull request* that holds only the change folder and the files
    written from captures

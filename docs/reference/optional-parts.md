@@ -354,14 +354,16 @@ gates, the record, the build check and the push check. A session at the plan gat
 [`PLAN-GATE.md`](../../skills/owner-gate/PLAN-GATE.md) (the autonomy, the steps of the gate, and the
 push and the draft pull request that follow it), and a session at the result gate reads
 [`RESULT-GATE.md`](../../skills/owner-gate/RESULT-GATE.md) (the steps of the gate, the roads of a
-comment, the review after feedback and the commit of the record).
+comment, the review after feedback and the commit of the record). A session or a sub-agent that writes or checks
+a guided review reads [`REVIEW.md`](../../skills/owner-gate/REVIEW.md) (the form, the check and the brief of
+the writer).
 
 When a gate is on, the agent evaluates its criteria. At the plan gate at `step`, if none holds, the gate passes and
 the work goes on; at `run`, a plan gate that is on shows the plan anyway, with the outcome `reviewed` and the
 source `autonomy`. The plan gate of a refine that a requirement of the final review started is the exception at
 `step`: while the plan gate is on, it shows the changed plan at every value of the autonomy, also when none of
 its criteria holds, and at `step` its record holds the outcome `reviewed` and the source `owner`, never `passed`. At the result gate, the owner sees the review for every change while the gate is on: the criteria
-decide what its overview puts first, and never whether the owner looks. When none holds, the outcome is
+decide what the overview of the code review puts first, and never whether the owner looks. When none holds, the outcome is
 `reviewed` with the source `always`. The default criteria (the repo guide may add more):
 
 | Owner gate | The owner looks when |
@@ -372,17 +374,20 @@ decide what its overview puts first, and never whether the owner looks. When non
 The result gate also lists each open lead of the change with its entry in the debt log, and asks no question about
 a lead; a lead that the owner names and asks to have fixed before the change ships becomes a finding of the check
 `result_gate`. It reads `build-report.md` (and asks the owner if it is missing, unless another
-criterion already triggers the review), and surfaces every recorded test-lock or past-commit answer. Its report to the owner also lists each replaced choice of Program design, with its old and its new decision, also when no criterion held. With Plannotator on, the owner reviews each gate as a guided review
-in the Inbox and the agent waits; with it off, the agent shows a summary with one question in the chat.
+criterion already triggers the review), and surfaces every recorded test-lock or past-commit answer. Its report to the owner also lists each replaced choice of Program design, with its old and its new decision, also when no criterion held. With Plannotator on, the owner reviews each gate in the Inbox and the agent waits: the plan gate as one guided
+review, the result gate as up to three, one of the code, one of the tests and one of the docs, each with its own
+verdict ([The three reviews](ship.md#the-three-reviews)). With it off, the agent shows a summary with one question
+in the chat.
 
 > [!IMPORTANT]
-> **Owner:** The owner answers with: approve; approve with line comments; or send feedback (a new guided
-> review). At the result gate, each comment takes one of three roads, and the agent changes no code, test or doc
+> **Owner:** The owner answers with: approve; approve with line comments; or send feedback (new guided
+> reviews follow). At the result gate, the owner answers each review, and once every review that was sent has its verdict,
+> each comment takes one of three roads. The agent changes no code, test or doc
 > by itself: a change to code, a test or a doc is a finding of the check `result_gate`, which runs one more fix
-> round and the next pass of verify ([The rounds](verify.md#the-rounds)), and the owner then gets a review of the new
+> round and the next pass of verify ([The rounds](verify.md#the-rounds)), and the owner then gets the reviews of the new
 > commits; a new or a changed requirement is a refine of the built change with the Idea command, whose plan gate shows the changed plan; a requirement that
 > the owner puts off with the word "later" goes to a card on the Board, or to a line in the last report of Ship, and
-> the change ships without it. An approval covers the commit that the review showed and no more. The agent never
+> the change ships without it. The result gate passes when the newest review of each kind that was sent is approved, and a kind that a fix did not change keeps its approval ([Later reviews](ship.md#later-reviews)). An approval covers the commit that the reviews showed and no more. The agent never
 > approves for the owner; while the owner is away, the work waits.
 
 With Plannotator on, each guided review that asks a verdict carries one to-do in its note: the plan gate, the plan
@@ -392,7 +397,7 @@ run waits for. The to-do is no second question: the agent closes it itself when 
 still costs the owner one act. A Done, a Can't do it or a Skip on the to-do is no verdict, and the gate keeps
 waiting: the agent says once in the thread that the verdict is still owed and sends no new to-do, and the thread
 then no longer stands under "Stopped on you" and holds no open to-do of the gate. A review sent after feedback carries a new to-do, and a review that takes the place of a review that
-still waits replaces the to-do of that review, so the thread holds one open to-do of the gate. A gate shown in the
+still waits replaces the to-do of that review, so the thread holds one open to-do of the plan gate, and at the result gate one for each review that waits. At the result gate a new review replaces only the to-do of its own kind. A gate shown in the
 chat has no to-do. The form of the to-do is in [`skills/inbox/SKILL.md`](../../skills/inbox/SKILL.md#a-gate-that-waits).
 
 At `run`, the plan gate carries one question beside its review: build now, or park. An unanswered
@@ -402,11 +407,14 @@ request ([Stage 8: Checks and gate](idea.md#stage-8-checks-and-gate)).
 The agent records each gate's outcome in `gates.json` inside the change folder (accepted by
 OpenSpec validate and archive on OpenSpec 2.1.1, and archived with the change). Build reads it
 before the first slice and does not start while an enabled plan gate lacks an outcome. The plan
-record is committed before the plan push, and after the result gate the agent commits
-`gates.json` alone as the gate's commit. The result record holds the field `commit`, the full hash of the head that
-the last approved review showed, and the outcome `reviewed` with the source `always` for a review that ran with no
+record is committed before the plan push, and at the result gate the agent commits
+`gates.json` alone after each write of the result record, also while the gate waits. With guided reviews, that
+record holds the list `approved`: the kinds (`code`, `tests`, `docs`) whose newest review the owner approved. A
+kind that gets a new review leaves the list, and the gate gets its outcome when every kind that was sent is on
+it and no review waits. The result record also holds the field `commit`, the full hash of the head that
+the newest reviews showed, and the outcome `reviewed` with the source `always` for a review that ran with no
 criterion. The approval of one commit is what `ship.py unseen` reads: a commit of code after it is shown to the owner
-in a review of its own before the push, and a commit that holds only `gates.json`, or a merge of the default branch,
+in reviews of its own before the push, and a commit that holds only `gates.json`, or a merge of the default branch,
 needs no review ([The ship tool](ship.md#the-ship-tool)). A record with no `commit` still counts as an outcome. The exact JSON fields and allowed values are in
 [`skills/owner-gate/SKILL.md#the-record`](../../skills/owner-gate/SKILL.md#the-record).
 
