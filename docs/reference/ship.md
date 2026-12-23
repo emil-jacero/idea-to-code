@@ -36,6 +36,8 @@ merge rule says who merges.
 > - the final review waits for the owner, also for a change that needed no fix round; every stop while it
 >   waits keeps the note `final review at <commit>`;
 > - a commit that the owner has not seen stands on the branch;
+> - the cut of the reviews exits 2, or finds nothing to review for a first review;
+> - the writer of a guided review fails the check of its guide twice;
 > - a check of the host is still running after four waits;
 > - the checks of the archive push are red, or the host reports a conflict after the archive, or they still
 >   run after four waits: the change is archived, so verify cannot take it back;
@@ -90,7 +92,7 @@ Ship marks nothing ready, appends `stopped` and tells the owner, who goes on by 
 | Who acts | The session applies the result gate itself, with the `idea-to-code:owner-gate` skill; with Plannotator on, one fresh sub-agent writes each guided review and the session sends them; the owner reviews. |
 | Checks | `ship.py verified`: a pass, no open finding and no code commit after it. `ship.py unseen`: what the owner has not seen since the approved commit, or since the head that a waiting review showed; a restarted Ship with a review that waits (the record of the gate holds no outcome, or the `commit` of an earlier review) asks that first, before it applies the gate. `ship.py guide-check`: the form of each guided review and of its message, before the send. |
 | Comes out | `gates.json` with the outcome of the result gate, committed on the working branch. |
-| Stops for the owner | A review waits for the owner, also after a restart of Ship with nothing unseen; `ship.py verified` or `ship.py unseen` exits 2 (the session shows the line, appends `stopped` with a note and stops); each comment of the owner sends the change on one of three roads. |
+| Stops for the owner | A review waits for the owner, also after a restart of Ship with nothing unseen; `ship.py verified` or `ship.py unseen` exits 2 (the session shows the line, appends `stopped` with a note and stops); the cut of the reviews exits 2, or finds nothing to review for a first review; a writer whose guide fails the check twice; each comment of the owner sends the change on one of three roads. |
 
 1. The session asks whether verify passed on the head, with `ship.py verified --change <name>`
    ([The ship tool](#the-ship-tool)). On exit 1 it shows the line of the tool, names
@@ -185,9 +187,9 @@ them, the first to the thread of the run and each next one as a reply to the one
 review it sends one message that attaches and links each document that this review shows. What the gate has
 to state first (the criteria that held, and why) goes in one message before the first review.
 
-A cut of a first review that ends with nothing to review, or with exit 2, stops Ship, with nothing pushed. A
-writer whose guide does not pass the check is replaced once, and when the second fails too, Ship stops with no
-review sent.
+A cut that ends with exit 2, and a cut of a first review that ends with nothing to review, stops Ship, with
+nothing pushed. A writer whose guide does not pass the check is replaced once, and when the second fails too,
+Ship stops with no review sent and nothing pushed.
 
 The gate passes when the newest review of every kind that was sent is approved. The result record lists the
 approved kinds in `approved` ([Owner gates](optional-parts.md#owner-gates)).
@@ -432,9 +434,10 @@ The *ship tool*
 ([`skills/slice-build/ship.py`](../../skills/slice-build/ship.py)) answers the questions of Ship that rest on
 git, on the host and on the files of a guided review. It changes no file of the repo, nothing of the index and
 no branch. Its only writes are the fetch of `merge`, the files of `review` in the folder `--out`, outside the
-repo, and the git objects that `review` adds for a merge that no commit holds. The change folder is
-`openspec/changes/<name>/`, and the tool reads it from the root of the repo, so it runs from any folder of the
-repo. It has six commands:
+repo, and the git objects that `review` adds: those of a merge that no commit holds, and a file and a tree where
+a part changed a file again after another part, or a merge of the default branch, had changed it. The change
+folder is `openspec/changes/<name>/`, and the tool reads it from the root of the repo, so it runs from any folder
+of the repo. It has six commands:
 
 | Command | What it says | Exit codes |
 | --- | --- | --- |

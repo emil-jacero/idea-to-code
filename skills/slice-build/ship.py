@@ -110,8 +110,8 @@ The change folder is `openspec/changes/<name>/`, and the tool reads it from the 
 so it runs from any folder of the repo. It changes no file of the repo, nothing of the index and no
 branch; its only writes are the fetch of `merge`, the files of `review` in the folder `--out` and
 the git objects that `review` adds to the object store: those of a merge that no commit holds,
-and a file and a tree where a part changed a file again after another part did. It needs git 2.38
-or newer.
+and a file and a tree where a part changed a file again after another part, or a merge of the
+default branch, had changed it. It needs git 2.38 or newer.
 
 Exit 2 is a refusal or a failure of git or `gh`, with exactly one line on standard error that starts with `ship:`
 and nothing on standard output. The tool refuses, before it runs git, a change name that is no

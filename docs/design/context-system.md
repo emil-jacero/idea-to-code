@@ -727,8 +727,9 @@ list that still passes twelve is sent, refused, and the message goes out with no
 Plannotator (`plannotator inbox call --session <value of CLAUDE_CODE_SESSION_ID> send_message -`, the message as JSON on standard input;
 `CONTEXT_PLANNOTATOR` names another program in a test). With `global.plannotator` off, with
 `--print` or in a shell that names no session, it sends nothing and prints the message. Three
-sends stay with the session and its harness tool: the first message of a thread, the review of a
-gate and every send of the debt skill.
+sends stay with the session: the first message of a thread and every send of the debt skill, with its
+harness tool, and the review of a gate, which the session sends from its files with
+`plannotator inbox call`, and with its harness tool where the shell names no session.
 
 **Reads and writes.** The log of the run and the change folder `openspec/changes/<run name>/`
 (`design.md` and `tasks.md`) for the checklist; `i2c.yaml` for the switch. It writes `question`,

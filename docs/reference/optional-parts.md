@@ -393,10 +393,12 @@ in the chat.
 With Plannotator on, each guided review that asks a verdict carries one to-do in its note: the plan gate, the plan
 gate of a refine and each review of the result gate. The to-do names the gate in a `Stopped:` line, so the thread
 of the run stands under "Stopped on you" in the Inbox while the to-do is open, and the owner sees first what the
-run waits for. The to-do is no second question: the agent closes it itself when the verdict arrives, so a gate
+run waits for. The to-do is no second question: the agent closes it itself when the verdict arrives, so each review
 still costs the owner one act. A Done, a Can't do it or a Skip on the to-do is no verdict, and the gate keeps
-waiting: the agent says once in the thread that the verdict is still owed and sends no new to-do, and the thread
-then no longer stands under "Stopped on you" and holds no open to-do of the gate. A review sent after feedback carries a new to-do, and a review that takes the place of a review that
+waiting: the agent says once in the thread that the verdict is still owed and sends no new to-do. That to-do is
+closed then, so at the plan gate the thread no longer stands under "Stopped on you" and holds no open to-do of the
+gate. At the result gate the to-do of each other review that waits stays open, and the thread stays under "Stopped
+on you" until none is open. A review sent after feedback carries a new to-do, and a review that takes the place of a review that
 still waits replaces the to-do of that review, so the thread holds one open to-do of the plan gate, and at the result gate one for each review that waits. At the result gate a new review replaces only the to-do of its own kind. A gate shown in the
 chat has no to-do. The form of the to-do is in [`skills/inbox/SKILL.md`](../../skills/inbox/SKILL.md#a-gate-that-waits).
 

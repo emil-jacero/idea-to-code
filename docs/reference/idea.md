@@ -765,7 +765,9 @@ nothing else. The slice's code commit ticks its boxes
    reviews the diff of the plan commits, and may stop for the owner. Its overview and its summary
    open with the section `Least confident` of `decisions.md`. Right after it they show each
    critical behaviour with its criterion, then each behaviour that the plan records as not proven
-   by a test. The owner corrects the marks there: a behaviour that the owner says is not critical
+   by a test. After feedback, the overview of the new review still opens in this way, and the section
+   `Your comments`, with each comment and the change made for it, follows these sections, before what the
+   change does. The owner corrects the marks there: a behaviour that the owner says is not critical
    loses its mark, and a behaviour that the owner marks gets one. A change that the owner asks for
    there is a further commit.
 

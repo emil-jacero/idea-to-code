@@ -6,7 +6,7 @@
 
 - The top-level keys are `version`, the block `global` and exactly one of the blocks `repo` and `workspace`, and no other key. A file with `repo` is a repo file. A file with `workspace` is a workspace file.
 - A repo file states five switches: `global.plannotator`, `repo.specs`, `repo.side_steps`, `repo.gates.plan` and `repo.gates.result`. Every other key is optional. In a workspace file each key of `global` is optional.
-- An absent key keeps the default of the skill that reads it. The exception is a key that names a place or a command: it is the switch of its part, as the section `repo` says.
+- An absent key keeps the default of the skill that reads it. The exceptions are a key that names a place or a command, which is the switch of its part, and `repo.commands.test_files`, as the section `repo` says.
 - A switch is `on` or `off`, written as those two words. The check script also accepts the YAML values true and false.
 - Check the file after each write: `python3 <folder of the setup skill>/check_config.py --root <root of the repo>`. Exit 0: the file is well formed. The script prints its reports: one line that starts with `news:` for a file that is behind and still works, one line for each key of `global` that the workspace file states, one line that says `chief` acts as `run` while Plannotator is off, and one `warning:` line for each unused OpenSpec skill folder or link that is back in the repo. Exit 1: one line per finding, with the file, the key and what it accepts. Exit 2: the root holds no `i2c.yaml`.
 - A file with no `version` is a file from before the version, such as one that holds the old block `parts`. The check script gives one finding for the whole file, names `/idea-to-code:setup`, and checks no key of the old form. A file whose version is below the oldest version that still works gets the same one finding. A file whose version is below the current one and not below that oldest version exits 0 with one line of news that names `/idea-to-code:setup`. A file whose version is above the current one, a repo file or a workspace file, exits 1 with one finding that names the update of the plugin, and no key of it is checked.
@@ -67,6 +67,8 @@ The switch of the owner gates. Both are required.
 ### `repo.commands`
 
 The commands of the repo. A command has no default: a skill that needs `repo.commands.check` or `repo.commands.test` and finds the file does not name it asks the owner. Each of `repo.commands.coverage`, `repo.commands.planted_bugs` and `repo.commands.doc_examples` is optional, and an absent key turns its step of verify off: verify asks no question for it.
+
+`repo.commands.test_files` holds patterns, one for each kind of test file. With no such key, a build takes the patterns of the repo's language and test runner, and the result gate with Plannotator on cannot cut its reviews: `ship.py review` exits 2 and Ship stops at the final review.
 
 | Key | Value | Read by |
 |---|---|---|

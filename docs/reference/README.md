@@ -581,8 +581,9 @@ and a run can stop after a phase and go on in a new session.
   it). A later session reads them to write the box of the pull request ([Stage 2: Push and
   checks](ship.md#stage-2-push-and-checks)).
 - **Its other files:** the cursor of the Inbox reader, the copy of each linked Inbox thread, the
-  drafts of `context-output` in `captures/`, and the folders `evidence/` and `scratch/` of the
-  side steps.
+  drafts of `context-output` in `captures/`, the folders `evidence/` and `scratch/` of the
+  side steps, and a folder `review/<head>/` for each head that a gate cut into a guided review: its patches,
+  guides and messages, and at the result gate also the map and `parts.json`.
 - **Who removes it:** no step command, also not after Ship. The owner removes a run folder by
   hand.
 
