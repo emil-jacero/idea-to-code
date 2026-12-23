@@ -1,11 +1,15 @@
-"""Tests of the review cut of the ship tool, slice S1 of guided-review: the command `review` on
-the slices of a built change.
+"""Tests of the review cut of the ship tool, slices S1 and S2 of guided-review: the command
+`review` on the slices, the docs pass and the fix rounds of a built change, and since a commit.
 
 Seam: the command line of `skills/slice-build/ship.py`, run as a process on a temporary git repo
 with a built change (design.md, seam map, row The review cut). Git and the file system are real.
 The temporary repo is ShipCase of maintainer/test_ship_tool.py: the working branch `upload` left
 `main`, and the change folder is `openspec/changes/upload/`. The commits of the build carry the
-trailers `Tests-For: S<n>` and `Text-Only: S<n>`, as the slice-build skill makes them.
+trailers `Tests-For: S<n>` and `Text-Only: S<n>`, as the slice-build skill makes them. The docs
+pass, the build report and the fix rounds follow AFTER-LAST-SLICE.md and FIX-ROUND.md of that
+skill: one docs commit with the summary of the last slice, the commit of `build-report.md`, and for
+each round a tests commit with `Tests-For: verify`, a fix commit, a docs commit and the commit of
+`build-report.md` and `findings.yaml`, each only where the round has it.
 
 Expected values come from the guided-review-form delta spec of the change (The ship tool cuts a
 built change into its review patches; The review cut finds the parts of the build; The review cut
@@ -17,6 +21,12 @@ sorts each file into one patch) and the block The review cut of the interface sh
 - Each file of a part stands in its patch as `<prefix>/<path>`. A path that matches
   `repo.commands.test_files` goes to the test patch. The diff of the change folder without its
   `gates.json`, from the parent of the first slice commit, stands in the code patch with no prefix.
+- A path that the Docs section of `design.md` names in a code span, or that only docs commits
+  changed, goes to the docs patch, and every other path to the code patch.
+- The docs commit after the last slice makes the part `docs-pass`, and the commits between two
+  report commits after the build report the part `fix-<n>`.
+- With `--since <commit>`, the parts and the diff of the change folder start at that commit. With
+  nothing to review: exit 1 and no file written.
 - One line per patch written, `review: <kind> <n> files`, and exit 0.
 - A refusal: exit 2, one line on standard error that starts with `ship:`, nothing on standard
   output and no file written.
@@ -35,9 +45,15 @@ The contract that these tests read beyond the interface sheet (the code writer f
 - A pattern of `repo.commands.test_files` is matched as `runner.py` matches it: `*` stops at a
   slash and `**` does not.
 - The line of a refusal names what was refused: `S1` where no slice commit is found, `--out`,
-  `--base`, and the name of the change (or `--change`).
+  `--base`, `--since`, and the name of the change (or `--change`).
+- A report commit is a commit that changes `build-report.md` of the change. The commit of
+  `findings.yaml` alone, which records a pass, is none.
+- A docs commit is a commit with no slice trailer whose title has the type `docs`.
+- `<n>` of `fix-<n>` is the number of the round in the build, also with `--since`.
+- "Only docs commits changed" (decisions.md: docs commits of the build) looks at the whole build,
+  also with `--since`, so a file has one kind in every part and in every review.
 
-The docs pass, the fix rounds, the docs patch, `--since` and the merges are the slices S2 and S3.
+The merges are the slice S3.
 
 Each test names its scenario and the wrong behaviour that makes it fail, in a `Scenario:` and a
 `Fails when:` line.
@@ -56,9 +72,14 @@ from maintainer.test_ship_tool import CHANGE_FOLDER, ShipCase, lines
 
 SOURCE = "src/upload.py"
 SKILL = "skills/debt/SKILL.md"
+GUIDE = "docs/guide.md"
+README = "README.md"
 TASKS = CHANGE_FOLDER + "/tasks.md"
 SUMMARY = CHANGE_FOLDER + "/slices/S1.md"
 GATES = CHANGE_FOLDER + "/gates.json"
+LAST_SUMMARY = CHANGE_FOLDER + "/slices/S2.md"
+REPORT = CHANGE_FOLDER + "/build-report.md"
+RECORDS = CHANGE_FOLDER + "/findings.yaml"
 
 # The plan. Its Docs section names the guide alone; the skill text stands in another section.
 DESIGN = """\
@@ -84,6 +105,9 @@ Delivers: A file is removed
 REMOVE = "\n\ndef remove(name):\n    return store.remove(name)\n"
 S1_LINE = "    return store.remove(name)"
 S2_LINE = "    return drop(name)"
+# What the first and the second fix round make of that line.
+FIX_1_LINE = "    return drop(name.strip())"
+FIX_2_LINE = "    return drop(name.strip().lower())"
 
 DIFF_HEADER = re.compile(r"^diff --git a/(.+) b/\1$")
 
@@ -141,7 +165,50 @@ class ReviewCase(ShipCase):
         self.write(rel, text)
         return self.commit("feat(upload): write %s" % rel)
 
-    def review(self, *extra, change=CHANGE, out=None, cwd=None):
+    def append(self, rel, text):
+        path = self.repo / rel
+        self.write(rel, (self.read(rel) if path.is_file() else "") + text)
+
+    def docs_pass(self, files):
+        """The docs commit after the last slice: `files` (path -> added text) and the summary of
+        that slice."""
+        for rel, text in files.items():
+            self.append(rel, text)
+        self.write(LAST_SUMMARY, "# S2\n\nA size has a limit.\n")
+        return self.commit("docs(upload): describe how a file is removed")
+
+    def build_report(self):
+        self.write(REPORT, "# Build report\n")
+        return self.commit("docs(openspec): add the build report of upload")
+
+    def fix_round(self, number, tests=None, code=None, docs=None):
+        """The commit of a verify pass and one fix round: the tests, the fix and the docs commit,
+        each only where it has files (path -> whole text), and the report commit. Returns the hash
+        of each by its name."""
+        made = {}
+        self.append(RECORDS, "# pass %d\n" % number)
+        self.commit("docs(openspec): record pass %d of upload" % number)
+        for rel, text in (tests or {}).items():
+            self.write(rel, text)
+        if tests:
+            made["tests"] = self.commit_slice("test(upload): cover the findings of verify",
+                                              "Tests-For: verify")
+        for rel, text in (code or {}).items():
+            self.write(rel, text)
+        if code:
+            made["code"] = self.commit("fix(upload): fix the findings of verify")
+        for rel, text in (docs or {}).items():
+            self.write(rel, text)
+        if docs:
+            made["docs"] = self.commit("docs(upload): correct what the fix made false")
+        self.append(REPORT, "\n## Fix round\n\nRound %d.\n" % number)
+        self.append(RECORDS, "# round %d\n" % number)
+        made["report"] = self.commit("docs(openspec): report fix round %d of upload" % number)
+        return made
+
+    def review(self, *extra, change=CHANGE, out=None, cwd=None, since=None):
+        if since is not None:
+            extra += ("--since", since)
         return self.ship("review", "--base", BASE, "--change", change, "--out",
                          str(self.out if out is None else out), *extra, cwd=cwd)
 
@@ -177,6 +244,17 @@ class ReviewCase(ShipCase):
 
     def prefixes(self):
         return [part["prefix"] for part in self.parts()]
+
+    def rows(self):
+        """For each part of `parts.json` its files, sorted, as (path, kind, added, removed)."""
+        return [sorted((f["path"], f["kind"], f["added"], f["removed"]) for f in part["files"])
+                for part in self.parts()]
+
+    def assertNothingToReview(self, done):
+        """Exit 1, no line on standard output and no file written."""
+        self.assertEqual(done.returncode, 1, msg=done.stdout + done.stderr)
+        self.assertEqual(done.stdout, "")
+        self.assertEqual(self.written(), [])
 
     def everything(self):
         """Each file and folder of the working tree with the bytes of each file."""
@@ -216,6 +294,28 @@ class BuiltCase(ReviewCase):
         self.s2_code = self.commit_code(SOURCE, self.read(SOURCE).replace(S1_LINE, S2_LINE))
         self.write(GATES, '{"plan": {"outcome": "reviewed", "result": "approve"}}\n')
         self.commit("docs(openspec): record a gate of upload")
+
+
+class FinishedCase(BuiltCase):
+    """BuiltCase with its docs pass, its build report and one fix round, which changed a test and a
+    code file. The docs pass changes the guide, which the Docs section names, and the README, which
+    it does not. `self.done` is the head."""
+
+    def setUp(self):
+        super().setUp()
+        self.docs = self.docs_pass({GUIDE: "\nRun `upload -r <name>` to remove a file.\n",
+                                    README: "It removes a file too.\n"})
+        self.build_report()
+        self.round_1 = self.fix_round(
+            1, tests={"tests/test_upload.py": self.read("tests/test_upload.py") + "# a space\n"},
+            code={SOURCE: self.read(SOURCE).replace(S2_LINE, FIX_1_LINE)})
+        self.done = self.head()
+
+    def second_round(self):
+        """A second fix round, which changed a code file and the guide."""
+        return self.fix_round(
+            2, code={SOURCE: self.read(SOURCE).replace(FIX_1_LINE, FIX_2_LINE)},
+            docs={GUIDE: self.read(GUIDE) + "The name is taken in small letters.\n"})
 
 
 # ---------------------------------------------------------------------------
@@ -403,6 +503,138 @@ class TheCommitsOfAPart(ReviewCase):
         self.assertEqual(self.paths("tests"), ["S1/tests/test_remove.py", "S1/tests/test_upload.py"])
 
 
+class TheDocsPassAndAFixRound(FinishedCase):
+
+    def test_the_code_patch_holds_the_fix_round_under_its_own_prefix(self):
+        """Scenario: A change with slices and a fix round
+        Fails when: the code file of the fix round stands under `S2/` or another prefix than `fix-1/`, the code patch holds a doc of the docs pass, or it lacks a file of a slice or of the change folder, such as the build report
+        """
+        self.cut()
+        self.assertEqual(self.paths("code"),
+                         ["S1/src/upload.py", "S2/src/size.py", "S2/src/upload.py",
+                          "fix-1/src/upload.py",
+                          "openspec/changes/upload/build-report.md",
+                          "openspec/changes/upload/findings.yaml",
+                          "openspec/changes/upload/slices/S1.md",
+                          "openspec/changes/upload/slices/S2.md",
+                          "openspec/changes/upload/tasks.md"])
+
+    def test_the_test_patch_holds_the_tests_of_the_fix_round(self):
+        """Scenario: A change with slices and a fix round
+        Fails when: the tests commit `Tests-For: verify` joins S2 or no part, so its test file does not stand under `fix-1/`
+        """
+        self.cut()
+        self.assertEqual(self.paths("tests"),
+                         ["S1/tests/test_upload.py", "S2/tests/test_size.py",
+                          "fix-1/tests/test_upload.py"])
+
+    def test_the_docs_patch_holds_the_files_of_the_docs_pass(self):
+        """Scenario: A change with slices and a fix round
+        Fails when: no docs patch is written, or it lacks the guide that the Docs section names or the README that only the docs commit changed, holds another file, or stands under another prefix than `docs-pass/`
+        """
+        self.cut()
+        self.assertEqual(self.paths("docs"), ["docs-pass/README.md", "docs-pass/docs/guide.md"])
+        self.assertEqual(self.one("docs", "docs-pass/README.md"), (["It removes a file too."], []))
+        self.assertEqual(self.one("docs", "docs-pass/docs/guide.md"),
+                         (["", "Run `upload -r <name>` to remove a file."], []))
+
+    def test_the_fix_round_shows_its_own_change_alone(self):
+        """Scenario: A change with slices and a fix round
+        Fails when: a file that S1, S2 and the fix round changed shows the change of a slice under `fix-1/`, or the change of the fix round under `S2/`
+        """
+        self.cut()
+        self.assertEqual(self.one("code", "fix-1/src/upload.py"), ([FIX_1_LINE], [S2_LINE]))
+        self.assertEqual(self.one("code", "S2/src/upload.py"), ([S2_LINE], [S1_LINE]))
+        self.assertEqual(self.one("tests", "fix-1/tests/test_upload.py"), (["# a space"], []))
+
+    def test_parts_json_holds_the_four_parts_with_their_files(self):
+        """Scenario: A change with slices and a fix round
+        Fails when: `parts.json` lacks the docs pass or the fix round, holds a part for a report commit or for the record of a pass, gives a part no name, or gives a file another path, kind or count of lines than its part changed
+        """
+        self.cut()
+        parts = self.parts()
+        self.assertEqual([part["prefix"] for part in parts], ["S1", "S2", "docs-pass", "fix-1"])
+        for part in parts:
+            self.assertTrue(isinstance(part["name"], str) and part["name"].strip(), part)
+        self.assertEqual(self.rows(), [[("src/upload.py", "code", 4, 0),
+                                        ("tests/test_upload.py", "tests", 1, 0)],
+                                       [("src/size.py", "code", 2, 0),
+                                        ("src/upload.py", "code", 1, 1),
+                                        ("tests/test_size.py", "tests", 2, 0)],
+                                       [("README.md", "docs", 1, 0),
+                                        ("docs/guide.md", "docs", 2, 0)],
+                                       [("src/upload.py", "code", 1, 1),
+                                        ("tests/test_upload.py", "tests", 1, 0)]])
+
+    def test_parts_json_names_the_commits_of_the_docs_pass_and_the_fix_round(self):
+        """Scenario: A change with slices and a fix round
+        Fails when: S2 runs on into the docs pass, the docs pass or the fix round starts or ends at the commit of a report or of a pass, or either holds a commit of the other
+        """
+        self.cut()
+        self.assertEqual(self.prefixes(), ["S1", "S2", "docs-pass", "fix-1"])
+        _, second, docs, fix = self.parts()
+        self.assertCommit(second["to"], self.s2_code, "`to` of S2")
+        self.assertCommit(docs["from"], self.docs, "`from` of docs-pass")
+        self.assertCommit(docs["to"], self.docs, "`to` of docs-pass")
+        self.assertCommit(fix["from"], self.round_1["tests"], "`from` of fix-1")
+        self.assertCommit(fix["to"], self.round_1["code"], "`to` of fix-1")
+
+    def test_one_line_is_printed_for_each_of_the_three_patches(self):
+        """Scenario: A change with slices and a fix round
+        Fails when: the tool prints no line `review: docs <n> files`, counts other files than a patch holds, or does not write the three patches and `parts.json`
+        """
+        done = self.cut()
+        self.assertEqual(sorted(lines(done.stdout)),
+                         ["review: code 9 files", "review: docs 2 files", "review: tests 3 files"])
+        self.assertEqual(self.written(), ["code.patch", "docs.patch", "parts.json", "tests.patch"])
+
+    def test_two_fix_rounds_are_two_parts_and_nothing_is_left_since_the_head(self):
+        """Scenario: A change with slices and a fix round
+        Fails when: the second fix round joins the first or a slice, its corrected guide is missing from the docs patch, or the tool finds something to review since the head
+
+        Done when of S2.
+        """
+        second = self.second_round()
+        self.assertNothingToReview(self.review(since=self.head()))
+        self.cut()
+        self.assertEqual(self.prefixes(), ["S1", "S2", "docs-pass", "fix-1", "fix-2"])
+        self.assertEqual(self.one("code", "fix-2/src/upload.py"), ([FIX_2_LINE], [FIX_1_LINE]))
+        self.assertEqual(self.paths("docs"), ["docs-pass/README.md", "docs-pass/docs/guide.md",
+                                              "fix-2/docs/guide.md"])
+        part = self.parts()[4]
+        self.assertCommit(part["from"], second["code"], "`from` of fix-2")
+        self.assertCommit(part["to"], second["docs"], "`to` of fix-2")
+
+
+class ThePlaceOfADocsCommit(BuiltCase):
+
+    def test_a_docs_commit_after_the_build_report_is_a_fix_round_and_no_docs_pass(self):
+        """Scenario: A change with slices and a fix round
+        Fails when: in a build whose docs pass changed no doc, the docs commit of the first fix round makes a part `docs-pass` or joins S2, or the missing docs commit makes an empty part
+        """
+        self.build_report()
+        self.fix_round(1, docs={GUIDE: self.read(GUIDE) + "A name is short.\n"})
+        self.cut()
+        self.assertEqual(self.prefixes(), ["S1", "S2", "fix-1"])
+        self.assertEqual(self.paths("docs"), ["fix-1/docs/guide.md"])
+
+    def test_only_the_docs_commit_after_the_last_slice_is_the_docs_pass(self):
+        """Scenario: A change with slices and a fix round
+        Fails when: a docs commit before the last slice starts the part `docs-pass`, or a slice commit whose title has the type `docs` counts as a docs commit, so its part is `docs-pass` or its skill text stands in the docs patch
+        """
+        self.append(GUIDE, "A size has a limit.\n")
+        self.commit("docs(upload): name the limit")
+        self.write(SKILL, "# Debt\n\nPick an entry.\n")
+        self.commit_slice("docs(debt): write the debt skill", "Text-Only: S3")
+        self.docs_pass({README: "It removes a file too.\n"})
+        self.build_report()
+        self.cut()
+        self.assertEqual(self.prefixes(), ["S1", "S2", "S3", "docs-pass"])
+        self.assertEqual(self.one("code", "S3/skills/debt/SKILL.md"),
+                         (["# Debt", "", "Pick an entry."], []))
+        self.assertEqual(self.paths("docs"), ["S2/docs/guide.md", "docs-pass/README.md"])
+
+
 # ---------------------------------------------------------------------------
 # guided-review-form: The review cut sorts each file into one patch
 # ---------------------------------------------------------------------------
@@ -478,9 +710,184 @@ class TheSortOfAFile(ReviewCase):
         self.assertEqual(self.written(), ["parts.json", "tests.patch"])
 
 
+class TheSortOfADoc(ReviewCase):
+
+    def test_a_doc_that_the_docs_section_names_in_a_code_span_goes_to_the_docs_patch(self):
+        """Scenario: A change with slices and a fix round
+        Fails when: a doc that the Docs section names and a code commit changed or deleted stands in the code patch, or a file counts as named that a search word is a part of, that the section names in plain words, or that another section of `design.md` names in a code span
+        """
+        self.write("docs/old.md", "# Old\n")
+        self.write(CHANGE_FOLDER + "/design.md",
+                   "# Design\n\n## Context\n\nThe upload reads `docs/before.md`.\n\n"
+                   "## Docs\n\n### Changed\n\n- The limit: search `size` and `docs/` in "
+                   "`docs/guide.md`, not in docs/plain.md.\n\n### Retired\n\n- `docs/old.md`\n\n"
+                   "## Slices\n\n### S1: Limit the size\n\nIt writes `docs/after.md`.\n")
+        self.commit("docs(openspec): refine the plan of upload")
+        self.commit_tests("S1", "tests/test_size.py", "size.limit()\n")
+        (self.repo / "docs/old.md").unlink()
+        for rel in (GUIDE, "docs/plain.md", "docs/before.md", "docs/after.md", "src/size.py"):
+            self.append(rel, "A size has a limit.\n")
+        self.commit("feat(upload): limit the size")
+        self.cut()
+        self.assertEqual(self.paths("docs"), ["S1/docs/guide.md", "S1/docs/old.md"])
+        self.assertEqual(self.paths("code"), ["S1/docs/after.md", "S1/docs/before.md",
+                                              "S1/docs/plain.md", "S1/src/size.py"])
+
+    def test_a_file_that_a_code_commit_changed_too_is_code_in_every_part(self):
+        """Scenario: A change with slices and a fix round
+        Fails when: the docs pass alone decides the kind of a file, so skill text that S1 wrote, or a file that a later fix commit changed, stands in the docs patch under `docs-pass/`
+        """
+        self.commit_tests("S1", "tests/test_remove.py", "print('remove')\n")
+        self.commit_code(SKILL, "# Debt\n")
+        self.docs_pass({SKILL: "Pick an entry.\n", "notes.md": "A note.\n",
+                        README: "It removes a file too.\n"})
+        self.build_report()
+        self.fix_round(1, code={"notes.md": "A note.\nA fix.\n"})
+        self.cut()
+        self.assertEqual([path for path in self.paths("code") if not path.startswith("openspec/")],
+                         ["S1/skills/debt/SKILL.md", "docs-pass/notes.md",
+                          "docs-pass/skills/debt/SKILL.md", "fix-1/notes.md"])
+        self.assertEqual(self.paths("docs"), ["docs-pass/README.md"])
+
+    def test_a_test_file_stays_in_the_test_patch(self):
+        """Scenario: A change with slices and a fix round
+        Fails when: a path that matches `repo.commands.test_files` goes to the docs patch, because the Docs section names it or only a docs commit changed it
+        """
+        self.write(CHANGE_FOLDER + "/design.md",
+                   "# Design\n\n## Docs\n\n### Changed\n\n- `tests/test_remove.py`\n")
+        self.commit("docs(openspec): refine the plan of upload")
+        self.commit_tests("S1", "tests/test_remove.py", "print('remove')\n")
+        self.docs_pass({"tests/test_notes.py": "print('notes')\n",
+                        README: "It removes a file too.\n"})
+        self.cut()
+        self.assertEqual(self.paths("tests"),
+                         ["S1/tests/test_remove.py", "docs-pass/tests/test_notes.py"])
+        self.assertEqual(self.paths("docs"), ["docs-pass/README.md"])
+
+
+class SinceAnApprovedCommit(FinishedCase):
+
+    def test_one_test_file_changed_since_gives_the_test_patch_alone(self):
+        """Scenario: Since an approved commit
+        Fails when: the cut holds a part, a file or a line from before `H1`, writes or prints a code or a docs patch, or `parts.json` holds a part with no commit after `H1`
+        """
+        self.append("tests/test_size.py", "size.zero()\n")
+        made = self.commit_slice("test(upload): cover an empty file", "Tests-For: verify")
+        done = self.cut(since=self.done)
+        self.assertEqual(lines(done.stdout), ["review: tests 1 files"])
+        self.assertEqual(self.written(), ["parts.json", "tests.patch"])
+        # The spec names no part for a commit that no report commit follows yet.
+        ((path, added, removed),) = self.patch("tests")
+        self.assertRegex(path, r"^[^/]+/tests/test_size\.py$")
+        self.assertEqual((added, removed), (["size.zero()"], []))
+        self.assertEqual(self.rows(), [[("tests/test_size.py", "tests", 1, 0)]])
+        (part,) = self.parts()
+        self.assertCommit(part["from"], made, "`from` of the part")
+        self.assertCommit(part["to"], made, "`to` of the part")
+
+    def test_the_patches_of_an_earlier_cut_are_gone(self):
+        """Scenario: Since an approved commit
+        Fails when: a second cut into the same folder leaves the code or the docs patch of the first cut there, so the session takes it for a patch of this review
+        """
+        self.cut()
+        self.append("tests/test_size.py", "size.zero()\n")
+        self.commit_slice("test(upload): cover an empty file", "Tests-For: verify")
+        self.cut(since=self.done)
+        self.assertEqual(self.written(), ["parts.json", "tests.patch"])
+
+    def test_a_fix_round_since_the_round_before_keeps_its_number(self):
+        """Scenario: Since an approved commit
+        Fails when: with `--since` the end of the first round, the second round is named `fix-1`, or the diff of the change folder starts at the first slice, so it shows the tasks or the report of the first round again
+        """
+        self.second_round()
+        self.cut(since=self.done)
+        self.assertEqual(self.prefixes(), ["fix-2"])
+        self.assertEqual(self.paths("code"), ["fix-2/src/upload.py",
+                                              "openspec/changes/upload/build-report.md",
+                                              "openspec/changes/upload/findings.yaml"])
+        self.assertEqual(self.one("code", REPORT), (["", "## Fix round", "", "Round 2."], []))
+        self.assertEqual(self.paths("docs"), ["fix-2/docs/guide.md"])
+
+    def test_a_since_inside_a_part_leaves_the_rest_of_that_part(self):
+        """Scenario: Since an approved commit
+        Fails when: with `--since` the tests commit of S2, the cut shows the whole of S2 with its tests, drops S2 with its code commit, or starts the part before `H1`
+        """
+        self.cut(since=self.s2_tests)
+        self.assertEqual(self.prefixes(), ["S2", "docs-pass", "fix-1"])
+        self.assertEqual(self.paths("tests"), ["fix-1/tests/test_upload.py"])
+        self.assertEqual(self.one("code", TASKS),
+                         (["- [x] 2.1 Limit the size"], ["- [ ] 2.1 Limit the size"]))
+        part = self.parts()[0]
+        self.assertEqual(self.rows()[0], [("src/size.py", "code", 2, 0),
+                                          ("src/upload.py", "code", 1, 1)])
+        self.assertCommit(part["from"], self.s2_code, "`from` of S2")
+        self.assertCommit(part["to"], self.s2_code, "`to` of S2")
+
+    def test_a_code_file_that_a_docs_commit_changed_since_is_still_code(self):
+        """Scenario: Since an approved commit
+        Fails when: the tool looks only at the commits after `H1`, so a source file of S2 that a docs commit changed after `H1` moves from the code to the docs review
+        """
+        self.fix_round(2, docs={"src/size.py": "def limit():\n    return 10  # files\n"})
+        self.cut(since=self.done)
+        self.assertEqual(self.one("code", "fix-2/src/size.py"),
+                         (["    return 10  # files"], ["    return 10"]))
+        self.assertEqual(self.written(), ["code.patch", "parts.json"])
+
+
+# ---------------------------------------------------------------------------
+# guided-review-form: The ship tool cuts a built change into its review patches (nothing to review)
+# ---------------------------------------------------------------------------
+
+
+class NothingToReview(FinishedCase):
+
+    def test_since_the_head_there_is_nothing_to_review(self):
+        """Scenario: Nothing to review
+        Fails when: with `--since` the head, the tool writes a patch or `parts.json`, prints a line `review:`, or exits 0 or 2
+        """
+        self.assertNothingToReview(self.review(since=self.done))
+
+    def test_a_commit_of_the_gate_record_alone_leaves_nothing_to_review(self):
+        """Scenario: Only the gate record changed
+        Fails when: the commit that records a verdict in `gates.json` of the change counts as something to review, so a patch is written or the exit is 0
+        """
+        self.write(GATES, '{"result": {"outcome": "reviewed"}}\n')
+        self.commit("docs(openspec): record the result gate of upload")
+        self.assertNothingToReview(self.review(since=self.done))
+
+    def test_another_file_of_the_change_folder_is_something_to_review(self):
+        """Scenario: Only the gate record changed
+        Fails when: the tool leaves out more than `gates.json` of the change, so a commit that changes the gate record and the tasks counts as nothing to review
+        """
+        self.write(GATES, '{"result": {"outcome": "reviewed"}}\n')
+        self.append(TASKS, "- [ ] 3.1 Show the size\n")
+        self.commit("docs(openspec): add a task of upload")
+        done = self.cut(since=self.done)
+        self.assertEqual(lines(done.stdout), ["review: code 1 files"])
+        self.assertEqual(self.patch("code"), [(TASKS, ["- [ ] 3.1 Show the size"], [])])
+
+
 # ---------------------------------------------------------------------------
 # guided-review-form: The ship tool cuts a built change into its review patches (refusals)
 # ---------------------------------------------------------------------------
+
+
+class ASinceThatIsNoAncestor(FinishedCase):
+
+    def test_a_commit_that_the_head_does_not_hold_is_refused(self):
+        """Scenario: A since that is no ancestor
+        Fails when: the tool cuts since a commit of `main` that the branch does not hold, a commit that was taken off the branch, or a hash that names no commit, exits 0 or 1, refuses with a line that does not name `--since`, or writes a file; or it refuses the parent of the head, which is an ancestor
+        """
+        taken = self.tmp / "taken"
+        taken.mkdir()
+        self.cut(since=self.git("rev-parse", "HEAD^").strip(), out=taken)
+        self.append(SOURCE, "# taken off\n")
+        dropped = self.commit("feat(upload): a commit that is taken off")
+        self.git("reset", "-q", "--hard", self.done)
+        for what, since in (("main", self.base_tip), ("off the branch", dropped),
+                            ("no commit", "1234567" * 5 + "12345")):
+            with self.subTest(what=what):
+                self.assertRefusedAndWroteNothing("--since", since=since)
 
 
 class NoSliceCommit(ReviewCase):
@@ -611,6 +1018,21 @@ class ABaseThatStartsWithADash(BuiltCase):
         done, calls = self.ship_logged("review", "--base", BASE, *rest)
         self.assertEqual(done.returncode, 0, msg=done.stdout + done.stderr)
         self.assertNotEqual(calls, [], "the stand-in git logged no call")
+
+    def test_a_since_that_starts_with_a_dash_is_refused_and_reaches_no_git(self):
+        """Scenario: A since that is no ancestor
+        Fails when: `--since=--output=x` is taken, is refused with a line that does not name `--since`, reaches git, which would write the file `x`, or a file is written
+        """
+        before = self.everything()
+        rest = ("--base", BASE, "--change", CHANGE, "--out", str(self.out))
+        done, calls = self.ship_logged("review", "--since=" + DASH_VALUE, *rest)
+        self.assertRefusedOver(done, "--since")
+        self.assertEqual([call for call in calls if DASH_VALUE in call], [])
+        self.assertEqual(self.written(), [])
+        self.assertEqual(self.everything(), before)
+        # The refusal is of the value and not of the option: a commit of the branch is taken.
+        done = self.ship("review", "--since=" + self.s2_tests, *rest)
+        self.assertEqual(done.returncode, 0, msg=done.stdout + done.stderr)
 
     def test_a_base_with_a_dash_inside_its_name_is_taken(self):
         """Scenario: A base that starts with a dash
