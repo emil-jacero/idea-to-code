@@ -4,12 +4,6 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 ## Least confident
 
-### How does the review cut sort a file into the code, test and docs patch?
-
-> Tests: a path that matches repo.commands.test_files of i2c.yaml; docs: a path that the Docs section of design.md names in a code span, or that only docs commits of the build changed; code: every other path; the change folder goes into the code patch with no prefix
-
-**Doubt:** The code spans of the Docs section also hold search words that are no paths, so only spans that name a changed file may count, and a doc named in prose without a code span is missed.
-
 ### How does the review cut find the parts of a built change?
 
 > From the commits since the plan gate, along the working branch: a tests commit with the trailer Tests-For: S<n> and the code commit after it make slice S<n>; a commit with Text-Only: S<n> makes S<n>; the docs commit after the last slice makes the docs pass; the commits between two report commits after the build report make one fix round; what a person or an agent changed by hand in a merge of the default branch makes a part of its own; what the merge itself brought stands in no part; any other commit joins the part before it; a commit that changes only the change folder joins no part
@@ -46,6 +40,12 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 - **Before:** ship.py guide-check --patch <file> --guide <file> --body <file> --kind code|tests|docs|plan --thread <name> [--later]: prints one line per fault, guide: <fault>, and exits 1 on a fault, 0 with none, 2 when a file cannot be read or the guide is no JSON. It finds a file placed in no chapter or twice, a file the patch lacks, a note outside one hunk, more than ten chapters, a table, a numbered list or a fenced block in a text, a chapter named by a number, an intent of more than one line, a title with no thread name, a diagram with no Legend box, and a message whose first line does not name its kind in bold or that does not hold one action item naming the kind. At the kind code it also finds an overview outside 200 to 400 words or without its four headings; a section Your comments before them is allowed and not counted. With --later the lower word limit and the four headings do not apply
 - **Now:** ship.py guide-check --patch <file> --guide <file> --body <file> --kind code|tests|docs|plan --thread <name> [--later]: prints one line per fault, guide: <fault>, and exits 1 on a fault, 0 with none, 2 when a file cannot be read or the guide is no JSON. It finds a file placed in no chapter or twice, a file the patch lacks, a note outside one hunk, more than ten chapters, a table, a numbered list or a fenced block in a text, a chapter named by a number, an intent of more than one line, a title with no thread name, a diagram with no Legend box, and a message whose first line does not name its kind in bold or that does not hold one action item naming the kind. At the kind code it also finds an overview outside 200 to 400 words or without its four headings; a section Your comments before them is allowed and not counted. With --later the lower word limit and the four headings do not apply. It also finds a guide that is JSON and badly built: no object, no sections, a part of the wrong type or a missing field
+- **Decided by:** agent
+
+### How does the review cut sort a file into the code, test and docs patch?
+
+- **Before:** Tests: a path that matches repo.commands.test_files of i2c.yaml; docs: a path that the Docs section of design.md names in a code span, or that only docs commits of the build changed; code: every other path; the change folder goes into the code patch with no prefix
+- **Now:** Tests: a path that matches repo.commands.test_files of i2c.yaml, or, in a repo whose i2c.yaml states no such key, a pattern given with --test-files; docs: a path that the Docs section of design.md names in a code span, or that only docs commits of the build changed; code: every other path; the change folder goes into the code patch with no prefix
 - **Decided by:** agent
 
 ## Product design
@@ -236,7 +236,6 @@ The context tool printed this file from the log. Do not edit it: the next print 
 | --- | --- | --- |
 | How does the flow tell which files go to the docs review, in any repo? | The files that the plan's Docs section names, plus each file that only the docs commits of the build changed | owner |
 | Which parts does the change have? | Five parts: the review cut (a command of the ship tool that cuts the built change into its parts and writes the code, test and docs patches), the guide check (a command of the ship tool that checks a guide and its message against its patch and the writing rules), the brief of the guide writer (a file of the owner-gate skill that holds the form), the text of the gates (owner-gate, ship and inbox skills: three reviews, three verdicts, the plan gate's chapters and rules), and the reference docs | agent |
-| How does the review cut sort a file into the code, test and docs patch? | Tests: a path that matches repo.commands.test_files of i2c.yaml; docs: a path that the Docs section of design.md names in a code span, or that only docs commits of the build changed; code: every other path; the change folder goes into the code patch with no prefix | agent |
 | Test seam of the review cut: where do its tests go? | The command line of the ship tool, run as a process on a temporary git repo with a built change, as maintainer/test_ship_tool.py does | agent |
 | Test seam of the guide check: where do its tests go? | The command line of the ship tool, run as a process with a patch, a guide and a message body in a temporary folder | agent |
 | Test seam of the brief and the text of the gates: where do their tests go? | Not proven by a test: they are skill text, which the suite does not test by its words; verify's readers read them, and the guide check proves the form of what a writer sends | agent |
@@ -244,6 +243,7 @@ The context tool printed this file from the log. Do not edit it: the next print 
 | How does gates.json record the verdicts of up to three reviews? | The result record gains a list approved with the kinds (code, tests, docs) whose newest review is approved. A new review of a kind takes that kind off the list, and a kind that a fix did not touch keeps its approval. The outcome reviewed and the commit are written when every kind that was sent is on the list and no review waits for a verdict; the commit is the head that the newest reviews showed | agent |
 | Gap: which answers of the owner does no seam catch? | Not proven by a test: that the gate passes only when every kind is approved, the order code, tests, docs, the three items and their words, the files linked beside a review, the plan gate's chapters, and the later reviews cut the same way; the session carries them out from skill text. The guide check catches the kind on the first line of the message, its item, and the writing rules | agent |
 | Who writes the three guides, and who sends them? | One fresh sub-agent per review, at the size medium, all three started together, writes the guide and its message, item included, and runs the guide check. The session sends the reviews in the order code, tests, docs, each as a reply to the one before. When one guide fails the check twice, the run stops, tells the owner and sends none of them | agent |
+| How does the review cut sort a file into the code, test and docs patch? | Tests: a path that matches repo.commands.test_files of i2c.yaml, or, in a repo whose i2c.yaml states no such key, a pattern given with --test-files; docs: a path that the Docs section of design.md names in a code span, or that only docs commits of the build changed; code: every other path; the change folder goes into the code patch with no prefix | agent |
 
 ### How does the flow tell which files go to the docs review, in any repo?
 
@@ -267,18 +267,6 @@ The context tool printed this file from the log. Do not edit it: the next print 
 **Not chosen:**
 
 - The same without the two commands: the writer cuts the patches and checks its guide by hand from the brief: In the rounds every guide needed a script for the cut and a check before the send; a writer by hand misplaces files and breaks the Markdown rules
-
----
-
-### How does the review cut sort a file into the code, test and docs patch?
-
-> Tests: a path that matches repo.commands.test_files of i2c.yaml; docs: a path that the Docs section of design.md names in a code span, or that only docs commits of the build changed; code: every other path; the change folder goes into the code patch with no prefix
-
-**Why:** The owner's answer on the docs review, and the test file patterns the repo already keeps. Recommended: Tests: a path that matches repo.commands.test_files of i2c.yaml; docs: a path that the Docs section of design.md names in a code span, or that only docs commits of the build changed; code: every other path; the change folder goes into the code patch with no prefix
-
-**Not chosen:**
-
-- Plannotator's own kinds: It puts skill text in docs, against the rounds
 
 ---
 
@@ -349,6 +337,18 @@ The context tool printed this file from the log. Do not edit it: the next print 
 **Not chosen:**
 
 - As decided before the build: One fresh sub-agent per review, at the size medium, all three started together, writes the guide and its message, item included, and runs the guide ...: It does not hold what the owner answered
+
+---
+
+### How does the review cut sort a file into the code, test and docs patch?
+
+> Tests: a path that matches repo.commands.test_files of i2c.yaml, or, in a repo whose i2c.yaml states no such key, a pattern given with --test-files; docs: a path that the Docs section of design.md names in a code span, or that only docs commits of the build changed; code: every other path; the change folder goes into the code patch with no prefix
+
+**Why:** The owner's answer in the fix round after verify pass 2, on a project whose settings do not say which files are tests: Use the usual patterns of the project's language. The rest stands as it was decided.
+
+**Not chosen:**
+
+- As decided before the build: Tests: a path that matches repo.commands.test_files of i2c.yaml only; docs and code as above: It does not hold what the owner answered
 
 ## Program design
 
