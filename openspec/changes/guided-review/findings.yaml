@@ -43,6 +43,70 @@ passes:
     the six delta specs has its implementation, those of skill text read and not tested,
     as the seam map says; the design is followed; 2 warnings, both on a standing requirement
     with no delta.'
+- number: 2
+  kind: full
+  base: main
+  rules: openspec/verify.md
+  from: d2783a8f188b6672f3b154adfa6552f3b37dc509
+  to: 680b9a396a283696306bba292d59125272fa2498
+  at: '2026-12-23T18:02:30Z'
+  ran:
+  - verify_rules
+  - unasked
+  - code_review
+  - smell
+  - decisions
+  - docs
+  - openspec
+  - test
+  - check
+  - test_lock
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  - retired_name
+  - removed_link
+  notes:
+  - 'openspec/verify.md is still the unedited template, identical to examples/verify.md:
+    its user-story check is commented out and it lists no repo rule, so no rule is
+    in effect; that gap is already open debt (D1, D54, D137, D190, D299, D354, D437)
+    and is not recorded again. The user-story check, read by choice against the delta
+    specs at 680b9a39, finds each of the six stories covered by a requirement; the
+    words ''one chapter per part'' of the tests story stand in REVIEW.md and in no
+    requirement of their own.'
+  - 'Read the whole diff against the six delta specs, the tasks, the Done when lines
+    and the interface sheet; 1 behaviour that none asks for. The behaviours of F2
+    to F7 and F9 now each have a requirement or a scenario. Read as asked for: the
+    comments section of a plan review after feedback (the form of a guided review
+    holds at the plan gate) and the map of a docs review (the form that the owner
+    approved in round 7, the evidence of S6).'
+  - 'Project rules: i2c.yaml repo.rules.decision_records, repo.rules.release'
+  - 4 new leads, no CWE Top 25 weakness in the change; the 14 smell leads of pass
+    1 (F10 to F23) still stand, are in the debt log and are not recorded again; the
+    older smells met in ship.py are open debt already
+  - Held the whole diff to each decision, none replaced; ran the review cut on this
+    branch and it follows the decisions on the parts and the kinds. No breach that
+    is not answered. The wording of the chat summary with Plannotator off is still
+    F1 of pass 1, in the debt log, and is not recorded again. The place of F40 is
+    line 56, not 58.
+  - Read the six docs of the diff, the changed skill files and ship.py against each
+    other and the corrected delta specs, and searched the whole repo for the old names;
+    the eight docs findings of pass 1 (F24 to F31) hold as fixed
+  - 'openspec-verify-change: 20 of 20 tasks done, no CRITICAL issue; every requirement
+    and scenario of the six delta specs has its implementation, those of skill text
+    read and not tested, as the seam map says; the design is followed; 4 warnings:
+    one on the ship tool rule of the delta, three on standing requirements that the
+    change touches with no delta.'
+  - no finding
+  - no finding
+  - no finding
+  - no finding
+  - no finding
+  - no finding
+  - no finding
+  - 'findings.py docs: no line, exit 0 (design.md has ## Docs)'
+  - 'findings.py docs: no line, exit 0 (design.md has ## Docs)'
 findings:
 - id: F1
   pass: 1
@@ -732,3 +796,293 @@ findings:
     to type into the tool. The reason is sound, but the requirement was not changed
     with it. A later reader who trusts the requirement would take the new way of sending
     for a mistake and could undo it.
+- id: F34
+  pass: 2
+  check: unasked
+  kind: finding
+  cites: 'Searched the six delta specs, the tasks, the Done when lines and the interface
+    sheet: none asks for it. The list of refusals of `review` in the interface sheet
+    does not hold a missing key; only an assumption of the build report (S1, code
+    writer) does. Nearest: The review cut sorts each file into one patch, which says
+    only what a path that matches the key does. The released requirement An absent
+    key keeps its default (project-config) says that such a key keeps the default
+    of the skill that reads it, and no delta changes it.'
+  why: With no `repo.commands.test_files` in i2c.yaml, `review` refuses with exit
+    2, so a repo without this optional key stops at the final review with Plannotator
+    on, and CONFIG.md now writes this as a new exception to the rule that an absent
+    key keeps its default.
+  where: skills/slice-build/ship.py:462-466
+  introduced_by: 871a9a06
+  type: null
+  route: test-first
+  outcome: fixed
+  debt: null
+  plain: A project may list the name patterns of its test files in its settings, and
+    until now it could leave them out, because the build then uses the usual patterns
+    of the language. The new final review refuses to start without this setting, so
+    such a project can build and check a whole change and then cannot get it approved
+    in the normal way. The first round of fixes described this in the settings guide
+    but did not ask whether it should be so. The plan never made the setting required,
+    and the released rules still promise a default, so someone has to choose between
+    a fallback and a changed rule.
+- id: F35
+  pass: 2
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code: `named_docs` finds a code span with `(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)`,
+    and the constant `CODE_OR_QUOTE` (line 159) opens with the same expression without
+    its second group, so what counts as a code span of Markdown is written twice in
+    one file.'
+  where: skills/slice-build/ship.py:678
+  introduced_by: 0ca80435
+  type: code
+  route: null
+  outcome: null
+  debt: D532
+  plain: The tool has to recognise pieces of text that are marked as code, once when
+    it reads the plan and once when it checks a review text. The dense search pattern
+    for that is written out in both places. A correction to one copy, for an odd case
+    of the marking, would leave the other copy wrong. One named pattern that both
+    places use would prevent that.
+- id: F36
+  pass: 2
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Mutable Data with a Mysterious Name: `entries(holder, key, kind,
+    where, faults)` returns the good items and also appends to the list `faults` of
+    its caller, while every other check returns its faults, and its `kind` is a Python
+    type (`isinstance(item, kind)`) where `kind` names the review kind in `form_faults`,
+    `message_faults` and `guide_check`.'
+  where: skills/slice-build/ship.py:902-911
+  introduced_by: 878225dd
+  type: code
+  route: null
+  outcome: null
+  debt: D533
+  plain: One helper gives its result back and at the same time quietly adds lines
+    to a list that belongs to the function that called it. All the other checks beside
+    it simply return the problems that they find, so a reader does not expect this.
+    One of its inputs also has a name that means something quite different in the
+    rest of the file. Returning both results, and a clearer name, would make the calls
+    readable without looking inside.
+- id: F37
+  pass: 2
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Lazy Test: test_the_cut_leaves_the_repo_as_it_was compares `self.everything()`,
+    the head and the status before and after a cut, and the new test_the_cut_writes_its_patches_and_leaves_the_repo_as_it_was
+    (line 1451) compares the same three and also the index, the refs and the stash,
+    on a build with a merge and with changes that are not committed.'
+  where: maintainer/test_ship_review.py:469-477
+  introduced_by: 65fb9688
+  type: test
+  route: null
+  outcome: null
+  debt: D534
+  plain: Two tests check the same promise, that the tool leaves the project untouched
+    while it prepares a review. The newer one looks at everything that the older one
+    looks at, and at more, in a harder situation. The older one therefore adds run
+    time and one more place to edit, and hardly any safety. It can go, or its docstring
+    can say what it proves that the newer one does not.
+- id: F38
+  pass: 2
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Conditional Test Logic with Indirect Testing: test_no_value_of_a_guide_ends_in_a_traceback
+    works out its 23 cases with the recursive `places_in`, `with_value` and a filter
+    of three conditions, and its guide holds a planted fault (`unplaced=[TOOL]`),
+    so nearly every case gives exit 1 whatever the check says of the changed value;
+    the 23 processes took about 5 s in one run.'
+  where: maintainer/test_ship_guide_check.py:1403-1420
+  introduced_by: 65fb9688
+  type: test
+  route: null
+  outcome: null
+  debt: D535
+  plain: One test puts a wrong value into each place of a review text in turn, and
+    checks that the program does not crash. It calculates the places with helper code
+    and a filter, so a reader cannot see which cases run. The text also holds a deliberate
+    mistake, so the expected result says only that nothing crashed, not that the wrong
+    value was noticed. A short written list of the places that no other test covers
+    would be clearer and faster.
+- id: F39
+  pass: 2
+  check: decisions
+  kind: answered
+  cites: 'Decision ''Who writes the three guides, and who sends them?'' (agent): the
+    session sends the reviews that passed. The owner answered F7 in the fix round
+    of pass 1: stop and tell me when a review cannot be made in the right form.'
+  why: When the second writer of one review fails the guide check too, the session
+    sends none of the reviews, also not those that passed, as the answer of the owner
+    on F7 allows.
+  where: skills/owner-gate/RESULT-GATE.md:47
+  introduced_by: df6713f3
+  type: null
+  route: null
+  outcome: null
+  debt: null
+  plain: The plan said that the reviews that pass their check are sent to the owner.
+    The instructions now hold back every review when one of them fails its check twice,
+    so a good review can wait for a bad one. The owner was asked about this stop in
+    the last round of fixes and chose it, so nothing has to change.
+- id: F40
+  pass: 2
+  check: decisions
+  kind: answered
+  cites: 'Decision ''Which of the three reviews does Ship send when a change has no
+    file of that kind?'' (agent): the reviews whose patch holds a file. The owner
+    answered F5 in the fix round of pass 1: name those files in a message and keep
+    my approval.'
+  why: A later code patch that holds only record files is not sent while another review
+    is sent, although it holds files, as the answer of the owner on F5 allows.
+  where: skills/owner-gate/RESULT-GATE.md:58
+  introduced_by: df6713f3
+  type: null
+  route: null
+  outcome: null
+  debt: null
+  plain: 'The plan sends a review whenever there is a changed file to show in it.
+    The instructions make one exception: when only the written records of the work
+    changed and the code was approved already, the owner gets a short message that
+    names those files. The owner was asked about this exception in the last round
+    of fixes and chose it, so nothing has to change.'
+- id: F41
+  pass: 2
+  check: openspec
+  kind: finding
+  cites: 'openspec/specs/ship-phase/spec.md, requirement "A stop while a review waits
+    keeps the note of the review": the event `stopped` SHALL hold the note of the
+    review that waits, also when the ship tool refuses'
+  why: When the review cut refuses, or a second writer fails the guide check, while
+    an earlier review still waits, RESULT-GATE.md tells Ship to append `stopped` with
+    a note that holds the line of the tool or the faults, and not the note of the
+    review that waits.
+  where: skills/owner-gate/RESULT-GATE.md:40-47
+  introduced_by: df6713f3
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+  plain: When shipping is started again while the owner still has an unanswered review,
+    the tool may have to make a new review of the newer commits. If making that review
+    fails, the record of the stop now holds only the error text and no longer says
+    which review is still waiting. The next session then finds no waiting review and
+    starts the whole review from the beginning, so the owner can get the same work
+    twice. An existing rule asks that every such stop keeps the mark of the waiting
+    review.
+- id: F42
+  pass: 2
+  check: openspec
+  kind: finding
+  cites: 'openspec/changes/guided-review/specs/ship-phase/spec.md, requirement "The
+    ship tool answers by its exit code": "It SHALL write only the fetch of `merge`,
+    the files of `review` in the folder `--out` outside the repo, and the git objects
+    that `review` adds"; in a scratch repo with a diverged main, `merge` took the
+    count of loose objects from 9 to 10, and `unseen --since` from 16 to 17'
+  why: The corrected requirement, the docstring of the ship tool and its reference
+    page say that only `review` adds git objects, but `unseen` and `merge` also add
+    them, because both run `git merge-tree --write-tree`.
+  where: skills/slice-build/ship.py:110-114
+  introduced_by: 65fb9688
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+  plain: The rule that lists everything the shipping tool may write says that only
+    one of its commands adds data to the internal storage of git. Two older commands
+    add such data too, because they ask git to try out a merge, and git stores the
+    result. No file or branch of the user changes, so the harm is small, but the rule
+    was just rewritten to be exact and is still untrue. The next check against it
+    will report the same mismatch again.
+- id: F43
+  pass: 2
+  check: openspec
+  kind: finding
+  cites: 'openspec/specs/writing-for-owner/spec.md, scenario "The brief of the guide
+    writer orders the load": WHEN `skills/owner-gate/RESULT-GATE.md` is read, THEN
+    it says that the brief orders the load of the skill'
+  why: RESULT-GATE.md no longer says that the brief of the guide writer orders the
+    load of `idea-to-code:writing-for-owner`; the order moved into the brief in REVIEW.md,
+    and the change holds no delta for the standing scenario that reads RESULT-GATE.md.
+  where: skills/owner-gate/RESULT-GATE.md:42
+  introduced_by: df6713f3
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+  plain: An existing rule says that one named instruction file must tell the review
+    writer to load the guide on how to write to the owner. This change moved that
+    order into another file, where the writer still finds it, so the writer behaves
+    as before. The written rule was not moved with it and now points to a file that
+    no longer holds the order. After the merge the rule would be false, and a later
+    reader could report a fault or put the order in twice.
+- id: F44
+  pass: 2
+  check: openspec
+  kind: finding
+  cites: 'openspec/specs/plannotator-inbox/spec.md, requirement "The inbox skill names
+    the tool of each harness": it "SHALL say that a session uses the tool of its harness
+    for the sends that stay with the session"; the delta corrects only "Some sends
+    stay with the session"'
+  why: The inbox skill now tells a session to use the tool of its harness for two
+    of the three sends that stay with the session and a script for the guided review
+    of a gate, while a standing requirement still says that the skill names the tool
+    of the harness for all of them, and the change holds no delta for it.
+  where: skills/inbox/SKILL.md:23-24
+  introduced_by: df6713f3
+  type: null
+  route: owner
+  outcome: answered
+  debt: null
+  plain: Reviews are now sent to the owner with a small script, because a very large
+    change does not fit through the normal messaging tool. One of the two rules about
+    this was corrected in the last fix round. The other still says that all three
+    special kinds of message go through the normal tool. After the merge the two rules
+    would contradict each other, and a reader could not tell which way is right.
+- id: F45
+  pass: 2
+  check: docs
+  kind: finding
+  cites: 'skills/owner-gate/REVIEW.md, The message ("At the plan gate the bold words
+    hold `plan`"), and skills/slice-build/ship.py (BOLD_NAMES): `guide-check --kind
+    plan` on a message that opens with **Code review** prints "the first line of the
+    message does not name the plan in bold" and exits 1.'
+  why: The section says that its form holds for every guided review at both gates,
+    but its line on the message allows only the bold names `Code review`, `Tests review`
+    and `Docs review`, which is false for the review of the plan gate, whose bold
+    words name the plan.
+  where: docs/reference/ship.md:218-219
+  introduced_by: eb7cbaa8
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+  plain: The guide describes one form for every review that the owner gets, both of
+    a plan and of finished work. It says that the message beside a review must open
+    with one of three names, and all three belong to finished work. The message beside
+    the review of a plan must name the plan instead, and the check before the send
+    refuses it otherwise. A reader who follows the guide for a plan writes a message
+    that does not pass.
+- id: F46
+  pass: 2
+  check: docs
+  kind: lead
+  cites: null
+  why: The layout of the run folder does not show the new folder `review/<head>/`,
+    which docs/reference/README.md now names; the layout lacked `explained/` before
+    this change too.
+  where: skills/grilling/RUN.md:68-79
+  introduced_by: df6713f3
+  type: docs
+  route: null
+  outcome: null
+  debt: D536
+  plain: Each piece of work has a private working folder, and one instruction file
+    draws a map of what is in it. The change adds a subfolder there with everything
+    that a review for the owner is made from, and the map does not show it. The overview
+    for readers was updated, so the two descriptions of the same folder now differ.
+    Someone who relies on the map may take the new files for leftovers.

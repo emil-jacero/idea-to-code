@@ -367,3 +367,50 @@ Check command: python3 -I -B maintainer/check_tree.py, 11 checks, 0 failed, befo
 ### Answers
 
 none
+
+## Fix round
+
+Round 2, after verify pass 2 (full, 6 findings, 2 answered records and 5 leads).
+
+### Findings
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| F34: the review cut stops in a repo that states no test-file patterns | owner, then test-first | fixed: the session gives the patterns with `--test-files`. In the delta guided-review-form, The review cut works with no test-file patterns in the config, with nine tests |
+| F41: a stop of the final review dropped the note of a review that waits | fix | fixed in `RESULT-GATE.md`, When an earlier review waits |
+| F42: the rule and the texts said that only `review` adds git objects | fix | fixed in the delta ship-phase, the docstring of the tool and `docs/reference/ship.md` |
+| F43: `RESULT-GATE.md` no longer said that the brief orders the load of the writing skill | fix | fixed |
+| F44: a second standing rule still gave the send of a review to the Inbox tool | owner | answered: covered by the owner's answer of round 1 on F2 and F33. In the delta plannotator-inbox, The inbox skill names the tool of each harness |
+| F45: the page named three openings of a message and left out that of a plan | docs | fixed |
+
+F39 and F40 are answered records: the answers of round 1 on F7 and F5 allow what they describe.
+
+### Commits
+
+- 740b2066 test(ship): cover the review cut in a repo with no test-file patterns (it also carries the spec edits)
+- fbfcc6bd fix(ship): cut the reviews in a repo with no test-file patterns
+- 5a17b1e9 docs(ship): describe the test-file option and the message of a plan review
+
+### Questions put to the owner
+
+One, on F34. The answer was the recommended one: use the usual patterns of the language. F42 and F44 got no new question, because they complete two corrections that the owner had approved in round 1.
+
+### Checks
+
+- The nine new tests were red before the code, because the option did not exist.
+- No test file changed after the tests commit.
+- The session sent the code writer back once: for a key with no value, the tool named an option that it then refused. The writer checked ten cases by hand; no test covers a key with no value.
+- Whole suite after the fix commit: 76 passed, 0 failed, 0 errored. After the docs commit: 76 passed, 0 failed, 0 errored.
+
+### Leads
+
+- The five leads of pass 2 stand in the debt log, D532 to D536.
+- From the code writer, with no record: for a `repo.commands.test_files` of the wrong type, the refusal of `runner.py` says that the file names no such key.
+
+Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules
+
+Check command: python3 -I -B maintainer/check_tree.py, 11 checks, 0 failed, before the fix commit and the docs commit
+
+### Answers
+
+none
