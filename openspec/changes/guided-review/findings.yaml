@@ -1,0 +1,734 @@
+passes:
+- number: 1
+  kind: full
+  base: main
+  rules: openspec/verify.md
+  from: d2783a8f188b6672f3b154adfa6552f3b37dc509
+  to: bfaf27a88afe09c43cc850161d57c3eafb32bf3d
+  at: '2026-12-23T15:00:15Z'
+  ran:
+  - decisions
+  - code_review
+  - verify_rules
+  - unasked
+  - smell
+  - docs
+  - openspec
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - 'Project rules: i2c.yaml repo.rules.decision_records, repo.rules.release'
+  - 'openspec/verify.md is the unedited template: its user-story check is commented
+    out and it lists no repo rule, so no rule is in effect; that state is already
+    open debt (D1, D54, D137, D190, D299, D354, D437), so not recorded again; the
+    user-story check, read by choice, finds each of the six stories of the proposal
+    covered by a requirement'
+  - Read the whole diff against the delta specs, tasks, Done when lines and interface
+    sheet; 8 behaviours that none asks for. Refusals of review for a missing test_files
+    key, an unknown base or an --out that is a file were read as the tool's general
+    refusal rule.
+  - 'Project rules: i2c.yaml repo.rules.decision_records, repo.rules.release'
+  - 14 leads, no CWE Top 25 weakness in the change
+  - Read the six docs of the diff whole or in the parts that it touches, the changed
+    skill files and ship.py, and searched the whole repo for the old names; workflow.html,
+    GLOSSARY.md, README.md and docs/reference/verify.md hold no false sentence
+  - 'openspec-verify-change: 20 of 20 tasks done; each requirement and scenario of
+    the six delta specs has its implementation, those of skill text read and not tested,
+    as the seam map says; the design is followed; 2 warnings, both on a standing requirement
+    with no delta.'
+findings:
+- id: F1
+  pass: 1
+  check: decisions
+  kind: lead
+  cites: null
+  why: The decision on the final review with Plannotator off ends the chat summary
+    with the chapters of the three reviews (code, then tests, then docs), while RESULT-GATE.md
+    and the ship-phase spec end it with the parts of the change in their order.
+  where: skills/owner-gate/RESULT-GATE.md:11
+  introduced_by: df6713f3
+  type: docs
+  route: null
+  outcome: null
+  debt: D517
+  plain: When the review tool is switched off, the owner gets one summary in the chat
+    instead of three separate reviews. The plan's decision says that this summary
+    ends with the chapters of the three reviews, so the code comes first and the tests
+    and documents come last. The instructions, like the plan's own requirement, end
+    it with the pieces of the build in the order they were made, and do not say that
+    tests and documents come last. An agent that follows them may mix tests with code,
+    so one of the two wordings should be brought in line with the other.
+- id: F2
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'Searched the six delta specs, the tasks, the Done when lines and the interface
+    sheet: none asks for it. Nearest: task 7.1 and the requirement Only the session
+    writes to the owner say only that the session sends. The released requirement
+    Some sends stay with the session (plannotator-inbox) says that the session makes
+    the review of a gate with the Inbox tool of its harness, and no delta changes
+    it.'
+  why: A session now sends each guided review of a gate with an inline Python script
+    through `plannotator inbox call`, with an idempotency key of its own making, and
+    uses the tool of its harness only where the shell names no session.
+  where: skills/inbox/SKILL.md:24-38
+  introduced_by: df6713f3
+  type: null
+  route: owner
+  outcome: answered
+  debt: null
+  plain: The session used to send a review with the message tool that its program
+    gives it. The change adds a second way, a small script that builds the message
+    from files and sends it through a command line program. The plan never asked for
+    this, the released rules still name the old way, and the build report says that
+    the new way was never tried with a real send. If it fails, no review reaches the
+    owner and the run stands still.
+- id: F3
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'Searched the six delta specs, the tasks, the Done when lines and the interface
+    sheet: none asks for it. Nearest: The gate passes when every kind is approved,
+    which says when the outcome is written and not when a comment is handled.'
+  why: The comments of a verdict wait until every review that was sent has its verdict,
+    and only then take their roads in one fix round.
+  where: skills/owner-gate/RESULT-GATE.md:23
+  introduced_by: df6713f3
+  type: null
+  route: owner
+  outcome: answered
+  debt: null
+  plain: The final review is now up to three separate reviews. When the owner comments
+    on one of them, nothing happens with the comment until the owner has answered
+    all the others too. That saves repeated rounds of fixes, but the plan never decided
+    it. An owner who asks for a fix in the code and wants to see it before reading
+    the tests will wait for something that does not start.
+- id: F4
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'Searched the six delta specs, the tasks, the Done when lines and the interface
+    sheet: none asks for it. Nearest: The result record holds the approved reviews
+    while the gate waits, which knows only an approval of the newest review; the build
+    report says that no scenario covers this case.'
+  why: When a kind owes a verdict and no new review of it is cut, the session asks
+    the owner whether its last review now stands approved, and a yes puts the kind
+    on the list `approved`.
+  where: skills/owner-gate/RESULT-GATE.md:57
+  introduced_by: df6713f3
+  type: null
+  route: owner
+  outcome: answered
+  debt: null
+  plain: 'An owner can comment on a review and then see that no file of that review
+    needed a change. The change adds a new way out: a plain question whether the old
+    review now counts as approved. The case is real, but the plan has no rule for
+    it, so a new way to pass an approval step was invented during the build. Someone
+    has to decide that this is how approval should work.'
+- id: F5
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'Searched the six delta specs, the tasks, the Done when lines and the interface
+    sheet: none asks for it. Nearest: The final review sends up to three reviews in
+    a fixed order leaves out only a review whose patch holds no file, and the scenario
+    A fix that leaves the approved code alone has a fix that changes one test file
+    only.'
+  why: 'A code patch that holds only record files of the change folder is not sent
+    while another review is sent: the approved code review keeps its approval, and
+    a message names the files instead.'
+  where: skills/owner-gate/RESULT-GATE.md:56
+  introduced_by: df6713f3
+  type: null
+  route: owner
+  outcome: answered
+  debt: null
+  plain: 'The rule of the plan is that a review is left out only when it has nothing
+    to show. The change adds an exception: when only the written records of the work
+    changed, the owner gets no review of them, just a sentence in a message. The earlier
+    approval is then stretched over text that the owner did not see in a review. That
+    may save the owner time, but nobody asked for it.'
+- id: F6
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'Searched the six delta specs, the tasks, the Done when lines and the interface
+    sheet: none asks for it. Nearest: The result record holds the approved reviews
+    while the gate waits asks what the record holds and names no commit; the scenario
+    Only the gate record changed tells what the cut does with such a commit.'
+  why: '`gates.json` is committed after each write of the result record, so before
+    the first send and at each verdict, and no longer once when the gate has its outcome.'
+  where: skills/owner-gate/RESULT-GATE.md:62
+  introduced_by: df6713f3
+  type: null
+  route: owner
+  outcome: answered
+  debt: null
+  plain: The approvals of the owner are kept in a small file. Before, the file was
+    saved to the history of the project once, when the review was over. Now it is
+    saved again after every single answer, and once before any answer. This helps
+    a later session to go on, but it adds several commits to each change, and no line
+    of the plan asks for them.
+- id: F7
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'Searched the six delta specs, the tasks, the Done when lines and the interface
+    sheet: none asks for it. Nearest: task 6.2 says that a writer hands over only
+    when the check exits 0, and the requirements on the exit codes say nothing of
+    what the session does.'
+  why: 'Two new stops of the final review: a review cut that exits 2, or exits 1 for
+    a first review, stops Ship, and a writer whose guide fails the check is replaced
+    once and then stops Ship with no review sent.'
+  where: skills/owner-gate/RESULT-GATE.md:40-47
+  introduced_by: df6713f3
+  type: null
+  route: owner
+  outcome: answered
+  debt: null
+  plain: The change adds rules for what happens when the preparation of a review fails.
+    One of them gives a failed writer one replacement and then halts the whole release
+    step, also when the other reviews are ready. A halt is a safe choice, but the
+    plan never says how many tries there are or that one bad review holds back the
+    good ones. The owner should know of these stops, because each one waits for them.
+- id: F8
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'Searched the six delta specs, the tasks, the Done when lines and the interface
+    sheet: none asks for it. Nearest: The overview of a code review gives the reasons
+    and the comments first (code reviews only) and A change after a review brings
+    a review of the new commits (Ship only). The released requirement of idea-phase
+    says that the plan gate shows `## Least confident` before any other part of the
+    plan.'
+  why: After feedback at the plan gate, a section `## Your comments` stands above
+    `## Least confident` in the overview.
+  where: skills/owner-gate/PLAN-GATE.md:22
+  introduced_by: 1d76d7ab
+  type: null
+  route: fix
+  outcome: fixed
+  debt: null
+  plain: When the owner reviews a plan, the text opens with the points that the agent
+    is least sure of, so that the owner sees them first. The change now puts a list
+    of the owner's earlier comments above them in a second review of a plan. The new
+    design asked for such a list only in the reviews of finished work. It pushes the
+    most important doubts further down without a decision that they may move.
+- id: F9
+  pass: 1
+  check: unasked
+  kind: finding
+  cites: 'Searched the six delta specs, the tasks, the Done when lines and the interface
+    sheet: none asks for it. Nearest: The guide check finds a file out of place and
+    The guide check finds a break of the form list the faults, and A guide that is
+    no JSON covers only a file with no JSON; the case stands only in the assumptions
+    of the build report and no test covers it.'
+  why: '`guide-check` also prints faults and exits 1 for a guide that is no JSON object,
+    that lacks `sections` or that holds an entry of the wrong type.'
+  where: skills/slice-build/ship.py:899-911
+  introduced_by: 878225dd
+  type: null
+  route: test-first
+  outcome: fixed
+  debt: null
+  plain: 'The checker of a review reports more kinds of errors than the plan lists:
+    a guide with a missing part, or with text where a list belongs. Reporting them
+    is sensible, as the program would crash otherwise. But the list of errors is a
+    public promise that other tools rely on, and these extra ones are neither written
+    in it nor tested. A later change could break them and nobody would notice.'
+- id: F10
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Large Class and Divergent Change: about 285 lines that read a patch
+    and check the Markdown of a guide (from `def read_file(path):` to `guide_check`)
+    stand in the tool whose other commands ask git and the host, use none of its git
+    helpers, and take the file from about 460 to 1244 lines, so a new writing rule
+    and a new git rule edit one module.'
+  where: skills/slice-build/ship.py:836-1120
+  introduced_by: 878225dd
+  type: code
+  route: null
+  outcome: null
+  debt: D518
+  plain: 'One script now does two unrelated jobs: it asks git and the code host about
+    a branch, and it checks the wording and layout of a review text. The two jobs
+    share almost no code, yet each change to either one opens the same very long file.
+    Moving the text check into a module of its own, called by the script, would keep
+    each part small enough to read.'
+- id: F11
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Long Function: `review` runs 77 lines and mixes the refusals, the
+    range of commits, the sort of files into kinds, the numbering of merges, the diffs
+    of each part, the diff of the change folder and the writing of the files, with
+    three comments that explain its middle steps.'
+  where: skills/slice-build/ship.py:757-833
+  introduced_by: 0ca80435
+  type: code
+  route: null
+  outcome: null
+  debt: D519
+  plain: 'The function that cuts a change into review files does everything in one
+    long run: it checks the input, picks the commits, sorts the files, makes the diffs
+    and writes the result. A reader must keep about twenty local values in mind to
+    follow it. Splitting it into a step that picks the commits, a step that builds
+    the diffs and a step that writes them would make each one easy to check.'
+- id: F12
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code: `branch_commits` calls `base_commit_held(root, base)`
+    only for its refusal and drops the answer, then loops over the same `for ref in
+    (base, "origin/%s" % base)` that base_commit_held (line 335) loops over, so which
+    refs stand for the default branch is written twice.'
+  where: skills/slice-build/ship.py:484-490
+  introduced_by: 0e4be707
+  type: code
+  route: null
+  outcome: null
+  debt: D520
+  plain: The rule that the main branch means both the local copy and the copy of the
+    server is written out in two functions. One of them also calls the other just
+    to get its error and throws the result away, which needs a comment to explain.
+    If the rule changes in one place only, the two answers drift apart, so one small
+    helper should list the branches that exist.
+- id: F13
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Primitive Obsession and Data Clumps: a commit travels as the bare
+    tuple `(commit, parents.split(), name, docs)`, then as a triple in `plain`, a
+    segment as `(old, new, paths)` and a part as `(prefix, made, segments)`, so `review`,
+    `prefixes_of`, `parts_of` and `docs_only` unpack by position, as in `[commit for
+    commit, _, _, _ in history]`, and `parts_of` takes six parameters.'
+  where: skills/slice-build/ship.py:495-504
+  introduced_by: 0ca80435
+  type: code
+  route: null
+  outcome: null
+  debt: D521
+  plain: The code passes commits and parts around as plain lists of values with no
+    names, so each function must remember what stands in which position. Adding one
+    more value to a commit means that every place that unpacks it must change. Small
+    named records would say what each value is and would shorten the parameter lists.
+- id: F14
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Primitive Obsession with Repeated Switches: the kind of a part is
+    packed into its prefix string (`"fix-%d" % reports`, `"docs-pass"`, `"merge-%d"`
+    in prefixes_of and parts_of) and unpacked again in `part_name` with `if prefix
+    == "docs-pass"`, `prefix.startswith("merge-")`, `prefix.startswith("fix-")` and
+    `prefix[1:]`, so a new kind of part changes several functions.'
+  where: skills/slice-build/ship.py:717-734
+  introduced_by: 0ca80435
+  type: code
+  route: null
+  outcome: null
+  debt: D522
+  plain: Each part of a build gets a short text label, and a later function takes
+    that label apart again to find out what sort of part it is and which number it
+    has. The spelling of the labels is therefore repeated in several functions that
+    must agree. A new sort of part, or a changed label, can be missed in one of them
+    and would then show a wrong name to the reader.
+- id: F15
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code: `merge_tree` is the third place that runs `git merge-tree
+    --write-tree` and turns a bad exit into `Refusal("git merge-tree failed: ...")`,
+    beside `unseen` (line 374) and `merge` (line 432), each with its own flags and
+    parsing, and `git_bytes` repeats the body of `git` for bytes in place of text.'
+  where: skills/slice-build/ship.py:526-536
+  introduced_by: 0e4be707
+  type: code
+  route: null
+  outcome: null
+  debt: D523
+  plain: The tool asks git for a trial merge in three separate places, and each place
+    builds the command, reads the answer and handles the error by itself. The three
+    calls already differ in small options, so a fix to one does not reach the others.
+    The new helper could serve all three, and the same holds for the two nearly equal
+    functions that run git.
+- id: F16
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Insider Trading with Duplicated Code: `form_faults` repeats the type
+    checks that `entries` does for `sections` (`chapters if isinstance(chapters, list)
+    else []`, `if isinstance(c, dict)`) and must number the chapters in the same way
+    as `placement_faults`, which only the comment `counted as the placement counts
+    it` keeps in step.'
+  where: skills/slice-build/ship.py:1064-1070
+  introduced_by: 53e9d206
+  type: code
+  route: null
+  outcome: null
+  debt: D524
+  plain: Two functions each go through the chapters of a review text, throw out the
+    broken ones and count the rest. Their numbers appear in the messages to the user,
+    so both must skip exactly the same chapters, and only a comment says so. Reading
+    the chapters once and handing the clean list to both functions would remove that
+    hidden agreement.
+- id: F17
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible General Fixture: `class GuideCase(ShipCase)` builds a temporary git
+    repo with a branch and three commits in the setUp of each of the 62 tests, while
+    the command under test needs no git and runs from a folder outside that repo;
+    one measured setUp took about 0.28 s against 0.18 s for the check itself.'
+  where: maintainer/test_ship_guide_check.py:370-380
+  introduced_by: 0672ed35
+  type: test
+  route: null
+  outcome: null
+  debt: D525
+  plain: Every test of the review text check first creates a complete git project
+    with several commits, although the check never looks at git. In one measurement
+    that preparation took longer than the check that the test is about. A small base
+    class with only a temporary folder and the way to run the tool would make these
+    tests faster and show what they really need.
+- id: F18
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: `ship_logged` and `env` of ABaseThatStartsWithADash
+    write the stand-in `git` with the same shell text (`printf ''%%s\\n'' "$*" >>
+    %s` and `exec %s "$@"`) that maintainer/test_ship_tool.py already holds in two
+    classes, and switch it on through the attribute `logged_path` that is set and
+    cleared around the call (possible Temporary Field).'
+  where: maintainer/test_ship_review.py:1344-1373
+  introduced_by: ca997bf7
+  type: test
+  route: null
+  outcome: null
+  debt: D526
+  plain: The tests use a fake git program that writes down how it is called, and this
+    is now the third copy of that fake in the test code. A mistake in the fake, or
+    a new need, must be handled in three places. This copy also turns itself on and
+    off through a value that only matters during one call, which is hard to follow;
+    one shared helper would do.
+- id: F19
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: `rows = [sorted((f["path"], f["kind"], f["added"],
+    f["removed"]) for f in part["files"])` is written out in test_parts_json_holds_each_part_with_its_files
+    while the helper `rows()` (line 286) does the same, and the call of `git apply
+    --numstat` with its check of the exit code stands twice (lines 417 and 1044).'
+  where: maintainer/test_ship_review.py:439-440
+  introduced_by: 0ca80435
+  type: test
+  route: null
+  outcome: null
+  debt: D527
+  plain: One test builds by hand the same table of files that a helper in the same
+    file already builds for the other tests. The step that asks git to read a produced
+    patch is also written out twice. When the format of the result changes, these
+    copies must be found and changed one by one.
+- id: F20
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: `item_of` holds the same `:::action` block
+    (the lines from `Stopped: the run waits at the gate` to the closing `:::`) that
+    `message_of` writes out as its default item (lines 350-357), so the form of an
+    item stands twice in the fixture.'
+  where: maintainer/test_ship_guide_check.py:1051-1059
+  introduced_by: 88c7d3ff
+  type: test
+  route: null
+  outcome: null
+  debt: D528
+  plain: The test data holds the text of the same request box twice, once in the helper
+    that builds a whole message and once in a helper that builds only the box. If
+    the shape of the box changes, one copy can stay old, and some tests would then
+    check a form that nobody sends any more. The first helper could simply call the
+    second.
+- id: F21
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Conditional Test Logic: test_a_note_on_a_side_that_the_file_does_not_have_is_named
+    loops over `(note(1, 3, "old"), True), (note(1, 1, "new"), False)` and branches
+    with `if passes: self.assertNoFault(done) else: self.assertNamesNote(...)`, so
+    one test holds two opposite expectations behind a flag.'
+  where: maintainer/test_ship_guide_check.py:690-697
+  introduced_by: 0672ed35
+  type: test
+  route: null
+  outcome: null
+  debt: D529
+  plain: One test runs two cases with opposite expected results and uses a flag and
+    a branch to choose what to check. A reader has to work out which check runs for
+    which case, and a wrong flag would quietly test the wrong thing. Two short tests,
+    one for the accepted note and one for the refused note, would say it directly.
+- id: F22
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Indirect Testing: `assertOnlyTheIntent` proves that a text is no
+    fault by planting an unrelated fault (`intent=TWO_LINES`) and expecting exit 1
+    with that one line, so most tests named `..._is_no_fault` never see exit 0 and
+    all of them depend on the wording and the rule of the intent.'
+  where: maintainer/test_ship_guide_check.py:426-428
+  introduced_by: 88c7d3ff
+  type: test
+  route: null
+  outcome: null
+  debt: D530
+  plain: Many tests are meant to show that an allowed text passes the check. They
+    do it by adding a different, deliberate mistake and expecting only that mistake
+    to be reported, so the check never actually passes in them. A reader is easily
+    misled, and a change to the rule about that other mistake would break dozens of
+    tests that have nothing to do with it.
+- id: F23
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Eager Test and Lazy Test: test_two_fix_rounds_are_two_parts_and_nothing_is_left_since_the_head
+    checks two behaviours, the parts of two rounds and `self.assertNothingToReview(self.review(since=self.head()))`,
+    and test_since_the_head_there_is_nothing_to_review (line 1213) checks the second
+    one again.'
+  where: maintainer/test_ship_review.py:629-644
+  introduced_by: eccf4d03
+  type: test
+  route: null
+  outcome: null
+  debt: D531
+  plain: 'One test checks two separate things: that two rounds of fixes show up as
+    two parts, and that nothing is left to review at the newest commit. When the second
+    check fails, the first never runs, so the failure hides half of the picture. Another
+    test already covers the second check, so it can be dropped here.'
+- id: F24
+  pass: 1
+  check: docs
+  kind: finding
+  cites: skills/owner-gate/RESULT-GATE.md (Send the reviews) and skills/inbox/SKILL.md
+    (A gate that waits) now give each of up to three reviews a to-do of its own.
+  why: The doc says that after a Done on the to-do of a gate the thread no longer
+    stands under "Stopped on you" and holds no open to-do of the gate, which is false
+    at the result gate while the to-do of another review is open.
+  where: docs/reference/optional-parts.md:397-399
+  introduced_by: df6713f3
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+  plain: The final review used to be one review with one reminder, so ticking the
+    reminder away cleared the whole waiting list. Now there can be three reviews,
+    each with its own reminder. The guide still says that ticking one away leaves
+    none open, which is wrong while the other two wait. A reader would think that
+    nothing is waiting any more when two answers are still owed.
+- id: F25
+  pass: 1
+  check: docs
+  kind: finding
+  cites: skills/inbox/SKILL.md:24-38 changed how a guided review of a gate is sent;
+    docs/reference/README.md:228-232 says the new way.
+  why: The design doc says that the review of a gate is sent with the harness tool
+    of the session, but the session now sends it from its files through `plannotator
+    inbox call`, and uses the harness tool only where the shell names no session.
+  where: docs/design/context-system.md:729-731
+  introduced_by: df6713f3
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+  plain: A review that the owner must approve is now sent by a small script that reads
+    it from files, because a big change is too long to type into a message tool. The
+    design document still says that the message tool sends it. Two documents of the
+    project now disagree, and someone who follows the older one would try a way that
+    does not work for a large review.
+- id: F26
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/slice-build/ship.py (`test_patterns`, called by `review`) refuses
+    an i2c.yaml with no repo.commands.test_files, and skills/owner-gate/RESULT-GATE.md:40
+    stops Ship on exit 2; run in a scratch repo: exit 2.'
+  why: The key reference says that an absent key keeps the default of the skill that
+    reads it, but with no `repo.commands.test_files` the command `ship.py review`
+    exits 2 and Ship stops at the final review with Plannotator on; neither this line
+    nor the row of the key (line 75) says so.
+  where: skills/setup/CONFIG.md:9
+  introduced_by: 871a9a06
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+  plain: 'A project can list the name patterns of its test files in its settings.
+    The guide to the settings says that a setting left out falls back to a default,
+    and the build does guess the patterns in that case. The new final review does
+    not guess: it refuses to start, and the release step stops. A project without
+    this setting learns that only after everything is built and checked, so the guide
+    should say that the setting is needed.'
+- id: F27
+  pass: 1
+  check: docs
+  kind: finding
+  cites: skills/slice-build/ship.py (`carried` runs `git hash-object -w`, `tree_with`
+    runs `git write-tree`); in a scratch repo with the slices S1, S2, S1 on one file
+    and no merge commit, `git count-objects` went from 17 to 19.
+  why: The doc limits the git objects that `review` writes to a merge that no commit
+    holds, but it also writes a file and a tree where a part changed a file again
+    after another part did, with no merge on the branch.
+  where: docs/reference/ship.md:434-435
+  introduced_by: eb7cbaa8
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+  plain: 'The guide promises exactly what the review tool writes into the storage
+    of the project, and names one case: a merge. The tool also writes there in a second
+    case, when one piece of work returns to a file that another piece has changed
+    in between. The extra data is harmless, but the guide lists the writes as a complete
+    promise, so a reader who relies on it is misled.'
+- id: F28
+  pass: 1
+  check: docs
+  kind: finding
+  cites: skills/owner-gate/RESULT-GATE.md:40 and skills/owner-gate/PLAN-GATE.md (The
+    guided review of the plan gate) write `<run folder>/review/<head>/`; docs/reference/ship.md:181
+    names it.
+  why: The list of the other files of the run folder does not name the folder `review/`,
+    which now holds the patches, the map, the guides and the messages of both gates.
+  where: docs/reference/README.md:583-585
+  introduced_by: df6713f3
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+  plain: Each piece of work has a private working folder, and the overview lists what
+    is kept in it. The change adds a new subfolder there with everything that a review
+    for the owner is made from. The list was not updated, so a person who looks into
+    the folder, or wants to clean it up, finds files that the overview does not explain.
+- id: F29
+  pass: 1
+  check: docs
+  kind: finding
+  cites: skills/owner-gate/SKILL.md (The record, the field `commit`), changed by the
+    diff, and step 5 of the same file.
+  why: The paragraph says that the `commit` of the record is the head that the approved
+    review showed, but the record now holds the head that the newest reviews showed,
+    also where an approved kind was last shown at an older head.
+  where: skills/owner-gate/RESULT-GATE.md:30
+  introduced_by: df6713f3
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+  plain: When the owner approves, the project notes which version of the work was
+    approved. With three separate reviews, one can be approved at an older version
+    while the others are shown again at a newer one. One paragraph still says that
+    the noted version is the one of the approved review, while the rule elsewhere
+    says the newest one shown. An agent that follows the old sentence could note the
+    older version, and the owner would be asked again about work already seen.
+- id: F30
+  pass: 1
+  check: docs
+  kind: finding
+  cites: skills/owner-gate/RESULT-GATE.md:40-43 adds both stops; docs/reference/ship.md:187-189
+    tells them only in the text below.
+  why: 'The row Stops for the owner, and the list of all stops at line 35, leave out
+    the two new stops of the final review: a cut that exits 2 or finds nothing for
+    a first review, and a writer whose guide fails the check twice.'
+  where: docs/reference/ship.md:93
+  introduced_by: df6713f3
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+  plain: The guide has a table row and a list that say when the last phase halts and
+    waits for the owner. The change adds two new reasons to halt, both about a review
+    that could not be prepared. They are told only further down in the text, so the
+    two summaries are now incomplete. An owner who checks the list to learn why the
+    work stands still does not find the reason.
+- id: F31
+  pass: 1
+  check: docs
+  kind: finding
+  cites: skills/owner-gate/PLAN-GATE.md:22 and skills/owner-gate/REVIEW.md:44.
+  why: The doc says that the overview of the plan gate opens with `Least confident`,
+    but the overview of a review after feedback now opens with `## Your comments`
+    above it.
+  where: docs/reference/idea.md:765-766
+  introduced_by: 1d76d7ab
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+  plain: When the owner reviews a plan, the guide says that the text starts with the
+    points the agent is least sure of. After the owner has sent comments, the next
+    review now starts with a list of those comments instead, and the uncertain points
+    come second. The guide does not mention this, so it describes the second review
+    wrongly.
+- id: F32
+  pass: 1
+  check: openspec
+  kind: finding
+  cites: 'openspec/specs/ship-phase/spec.md, requirement "The ship tool answers by
+    its exit code": "the fetch of `merge` is its only write"'
+  why: The ship tool now also writes the review patches and git objects, while the
+    standing requirement of ship-phase still says that the fetch of `merge` is its
+    only write, and the change holds no delta for that requirement.
+  where: skills/slice-build/ship.py:110-112
+  introduced_by: 871a9a06
+  type: null
+  route: owner
+  outcome: answered
+  debt: null
+  plain: The written requirements still promise that this command line tool writes
+    nothing except when it downloads the newest state of the main branch. The change
+    gives the tool a command whose whole job is to write files, and that command also
+    adds data to the store of git. The plan of the change adds a requirement for the
+    new command but leaves the old promise as it is, so after the change is archived
+    the requirements contradict each other. The old requirement needs an update in
+    the plan of this change.
+- id: F33
+  pass: 1
+  check: openspec
+  kind: finding
+  cites: 'openspec/specs/plannotator-inbox/spec.md, requirement "Some sends stay with
+    the session": "Three sends SHALL stay with the session, which makes them with
+    the Inbox tool of its harness"'
+  why: The inbox skill now sends the guided review of a gate with a script through
+    `plannotator inbox call`, while the standing requirement of plannotator-inbox
+    says that the session makes that send with the Inbox tool of its harness, and
+    the change holds no delta for that requirement.
+  where: skills/inbox/SKILL.md:23-24
+  introduced_by: df6713f3
+  type: null
+  route: owner
+  outcome: answered
+  debt: null
+  plain: The written requirements say that an agent sends a review to the owner with
+    the messaging tool built into its own program. The new instructions tell the agent
+    to run a small script in the shell instead, because a large review is too long
+    to type into the tool. The reason is sound, but the requirement was not changed
+    with it. A later reader who trusts the requirement would take the new way of sending
+    for a mistake and could undo it.

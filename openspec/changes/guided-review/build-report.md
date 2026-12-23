@@ -313,3 +313,57 @@ Check command: python3 -I -B maintainer/check_tree.py, 11 checks, 0 failed, befo
 ### Answers
 
 none
+
+## Fix round
+
+Round 1, after verify pass 1 (full, 18 findings and 15 leads).
+
+### Findings
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| F2: the session sends a review from its files with a script | owner | answered: keep it, and correct the rule. In the delta plannotator-inbox, Some sends stay with the session |
+| F3: comments wait until every review has its verdict | owner | answered: keep it. In the delta ship-phase, The comments of a verdict wait for every verdict |
+| F4: a review with feedback and no new version | owner | answered: keep the question. In the delta ship-phase, The owner settles a review that gets no new version |
+| F5: a code patch of record files alone is not sent | owner | answered: keep it. In the delta ship-phase, A later review is cut into the same three reviews |
+| F6: `gates.json` is committed at each write | owner | answered: keep it. In the delta ship-phase, The result record holds the approved reviews while the gate waits |
+| F7: the two stops of the final review | owner | answered: keep them. In the delta ship-phase, The final review stops when a review cannot be made |
+| F8: `## Your comments` stood above `## Least confident` at the plan gate | fix | fixed: it stands after the sections whose place the idea-phase spec fixes |
+| F9: `guide-check` reports a badly built guide | owner, then test-first | fixed: in the delta guided-review-form, The guide check finds a guide that is badly built, with 19 tests |
+| F24 to F31: docs that the change made false | docs | fixed |
+| F32: the rule that the ship tool writes nothing but a fetch | owner | answered: correct the rule. In the delta ship-phase, The ship tool answers by its exit code, with one test |
+| F33: the rule on how the review of a gate is sent | owner | answered: correct the rule, with F2 |
+
+### Commits
+
+- 65fb9688 test(ship): cover a badly built guide and what the review cut leaves alone (it also carries the spec edits of the answers)
+- 203065ad fix(owner-gate): keep the least confident choices first at the plan gate
+- 5632cea6 docs(ship): name the new stops and what the review cut writes
+
+### Questions put to the owner
+
+Eight, one for each of F3 to F7, F9 and F32, and one for F2 and F33 together. Each got the recommended answer.
+
+### Checks
+
+- The 20 new tests are guard tests, because the code existed. Each went red under a break of the behaviour that it names, 32 breaks in all, and the tool was put back after each.
+- No test file changed after the tests commit.
+- Whole suite after the fix commit: 76 passed, 0 failed, 0 errored. After the docs commit: 76 passed, 0 failed, 0 errored.
+
+### Departures
+
+- The code writer also changed two sentences of `docs/reference/ship.md`, which a code writer does not do in this round. The session took them out of the fix commit and gave them to the docs writer.
+- The session completed one sentence of the docstring of `skills/slice-build/ship.py` itself, in the docs commit.
+
+### Leads
+
+- The 15 leads of pass 1 stand in the debt log, D517 to D531.
+- From the test writer, with no record: `guide-check` prints a line with no name for a diff whose `file` is an empty text; it takes a chapter with no text, with no `diffs` or with `diagram` `null` as no fault; and it numbers the chapters without the entries of the wrong type.
+
+Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules
+
+Check command: python3 -I -B maintainer/check_tree.py, 11 checks, 0 failed, before the fix commit and the docs commit
+
+### Answers
+
+none
