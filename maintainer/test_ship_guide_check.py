@@ -1,19 +1,30 @@
-"""Tests of the guide check of the ship tool, slice S4 of guided-review: the command `guide-check`
-on the placement of the files, the notes and the chapters of a guide.
+"""Tests of the guide check of the ship tool, slices S4 and S5 of guided-review: the command
+`guide-check` on the placement of the files, the notes and the chapters of a guide (S4), and on the
+writing rules of a guide and its message (S5).
 
 Seam: the command line of `skills/slice-build/ship.py`, run as a process with a patch, a guide and
 a message in a temporary folder (design.md, seam map, row The guide check). The file system is
 real. The tool runs from that folder, which is no git repo.
 
 Expected values come from the guided-review-form delta spec of the change (The ship tool checks a
-guide before it is sent; The guide check finds a file out of place) and the block The guide check
-of the interface sheet of design.md:
+guide before it is sent; The guide check finds a file out of place; The guide check finds a break
+of the form; The guide check finds a missing item; The guide check knows a later review) and the
+block The guide check of the interface sheet of design.md:
 
 - `guide-check --patch <file> --guide <file> --body <file> --kind code|tests|docs|plan --thread
-  <name>` prints one line `guide: <fault>` per fault, and exits 1 on a fault and 0 with none.
-- A fault of this slice: a file of the patch that stands in no chapter or in two, or that the guide
+  <name> [--later]` prints one line `guide: <fault>` per fault, and exits 1 on a fault and 0 with
+  none.
+- A fault of the placement: a file of the patch that stands in no chapter or in two, or that the guide
   lists as unplaced; a placed file that the patch lacks; a note outside one hunk of its file; more
   than ten chapters.
+- A fault of the form: a table, a numbered list or a fenced block in the overview or in a chapter
+  text; a chapter named by a number there; an intent of more than one line; a title that does not
+  start with the thread name and a colon; a diagram with no Legend box; a first line of the message
+  that does not name its kind in bold; a message without one `:::action` item whose first line holds
+  `the plan of`, `the code review of`, `the test review of` or `the docs review of`, by the kind.
+- At the kind `code` also: an overview outside 200 to 400 words, and each of its four headings that
+  is missing. The section `## Your comments` before them is no fault and its words do not count.
+  With `--later`, an overview under 200 words and a missing heading are no fault.
 - A file that cannot be read, or a guide that is no JSON: exit 2, one line on standard error that
   starts with `ship:`, nothing on standard output.
 
@@ -34,11 +45,21 @@ The contract that these tests read beyond the interface sheet (the code writer f
   their count in digits.
 - The line of a refusal names the file that was refused, by its path or its name.
 - The content of a patch may hold bytes that are no UTF-8, as `git diff` prints them.
+- The line of a break of the form names its place, the overview or the title of the chapter, and the
+  thing: `table`, `numbered list`, `fenced block`, the number of the chapter, or `Legend`. The other
+  lines hold `title`, `intent`, `message`, `item`, the count of the words in digits, or the heading
+  that is missing. One table, one list or one block in a text is one fault.
+- A word of the overview is a word that a reader reads: the words of a heading count, and the marks
+  of Markdown (`##`, `-`) do not. The section `## Your comments` ends at the next heading of the
+  second level.
+- In bold, the first line of the message holds `Code review`, `Tests review` or `Docs review`, by
+  the kind, and at the kind `plan` the word `plan`, in any case.
 
 The fixture follows the whole form of a guided review (title, intent, headings and words of the
 overview, Legend, first line and item of the message), so a guide with no fault stays one when the
-check learns the writing rules. `guide_of`, `overview_of`, `chapter` and `message_of` each take the
-one piece that a test changes.
+check knows the writing rules. `guide_of`, `overview_of`, `chapter` and `message_of` each take the
+one piece that a test changes. A test of a near miss, a text that only looks like a break of the
+form, gives its guide an intent of two lines, and asks for that one fault and no other.
 
 Each test names its scenario and the wrong behaviour that makes it fail, in a `Scenario:` and a
 `Fails when:` line.
@@ -220,6 +241,10 @@ flowchart LR
   legend["Legend: [NEW] is added by this part"]
   style pick fill:#123d1f,stroke:#4ade80,color:#ffffff"""
 
+# The titles of two chapters of the fixture.
+LIMIT_CHAPTER = "S2, the limit of a pick"
+PLAN_CHAPTER = "The plan"
+
 TITLES = {"code": "pick and close a debt entry, code", "tests": "pick and close a debt entry, tests",
           "docs": "pick and close a debt entry, documentation", "plan": "pick and close a debt entry"}
 # The first line of the message in bold, and what the first line of its item names, by the kind.
@@ -229,8 +254,57 @@ VERDICT = {"code": "the code review of", "tests": "the test review of",
            "docs": "the docs review of", "plan": "the plan of"}
 
 
+TWO_LINES = "Pick and close an entry of the debt log.\nThe owner picks it."
+
+TABLE = """\
+| Entry | State |
+| --- | --- |
+| The first | open |
+| The second | closed |"""
+
+NUMBERED = """\
+1. Read the log.
+2. Pick an entry.
+3. Close it."""
+
+FENCED = """\
+```text
+pick the first entry
+```"""
+
+# About 80 words under the heading, some of them under a heading of the third level.
+COMMENTS = """\
+## Your comments
+
+- You asked for a limit that a reader finds at once. The limit now stands in a file of its own, and
+  the skill text names that file where it speaks of the pick.
+
+### The question before a tidy
+
+- You asked what happens when nobody answers the question. The session now waits for the answer and
+  closes no entry before it. The skill text says so in the section on the tidy, and the chapter on
+  the skill holds the change."""
+
+HEADINGS = tuple(heading for heading, _ in SECTIONS)
+WORDS = "the owner picks one open entry of the log and the session closes it later".split()
+
+
 def overview_of(sections=SECTIONS):
     return "\n\n".join("## %s\n\n%s" % section for section in sections)
+
+
+def bullet(count):
+    """A bullet of `count` plain words, wrapped as a writer wraps it."""
+    words = [WORDS[n % len(WORDS)] for n in range(count)]
+    return "- " + "\n  ".join(" ".join(words[n:n + 12]) for n in range(0, count, 12))
+
+
+def overview_with(count, headings=HEADINGS):
+    """An overview of `count` words, those of its headings included, under each of `headings`."""
+    left = count - sum(len(heading.split()) for heading in headings)
+    share = left // len(headings)
+    sizes = [share] * (len(headings) - 1) + [left - share * (len(headings) - 1)]
+    return overview_of([(heading, bullet(size)) for heading, size in zip(headings, sizes)])
 
 
 def note(start, end, side=None):
@@ -313,14 +387,14 @@ class GuideCase(ShipCase):
         self.message_file.write_text(message_of(kind) if message is None else message,
                                      encoding="utf-8")
 
-    def run_check(self, *extra, kind="code"):
+    def run_check(self, *extra, kind="code", thread=THREAD):
         return self.ship("guide-check", "--patch", str(self.patch_file), "--guide",
                          str(self.guide_file), "--body", str(self.message_file), "--kind", kind,
-                         "--thread", THREAD, *extra, cwd=self.folder)
+                         "--thread", thread, *extra, cwd=self.folder)
 
-    def check(self, guide=None, patch=PATCH, kind="code"):
-        self.lay(guide, patch, kind)
-        return self.run_check(kind=kind)
+    def check(self, guide=None, patch=PATCH, kind="code", *extra, message=None, thread=THREAD):
+        self.lay(guide, patch, kind, message)
+        return self.run_check(*extra, kind=kind, thread=thread)
 
     def assertNoFault(self, done):
         """Exit 0 and no output."""
@@ -341,6 +415,17 @@ class GuideCase(ShipCase):
         """One fault, whose line names `path`."""
         line = self.assertFaults(done)[0]
         self.assertTrue(names_path(line, path), "the line does not name %s: %s" % (path, line))
+
+    def assertOneFault(self, done, *words):
+        """One fault, whose line holds each of `words`, in any case; returns the line."""
+        line = self.assertFaults(done)[0]
+        for word in words:
+            self.assertIn(word.lower(), line.lower())
+        return line
+
+    def assertOnlyTheIntent(self, done):
+        """One fault, that of the intent of two lines, so the near miss beside it is no fault."""
+        self.assertOneFault(done, "intent")
 
     def assertRefusedFile(self, done, path):
         """A refusal whose one line names the file."""
@@ -645,6 +730,502 @@ class ElevenChapters(GuideCase):
         """
         line = self.assertFaults(self.check_chapters(11))[0]
         self.assertTrue(names_number(line, 11), "the line does not hold the count: %s" % line)
+
+
+# ---------------------------------------------------------------------------
+# guided-review-form: The guide check finds a break of the form
+# ---------------------------------------------------------------------------
+
+
+class FormCase(GuideCase):
+    """GuideCase with a text put in the overview or in the chapter of the limit."""
+
+    def check_overview(self, text, kind="code", **given):
+        """The check of a guide whose overview ends with `text`."""
+        whole = guide_of(kind)["overview"]["text"] + "\n\n" + text
+        return self.check(guide_of(kind, overview={"text": whole}, **given), kind=kind)
+
+    def check_chapter(self, text, **given):
+        """The check of a guide whose chapter of the limit has the text `text`."""
+        chapters = chapters_of()
+        chapters[1]["overview"] = text
+        return self.check(guide_of(chapters=chapters, **given))
+
+    def assertNoBreak(self, text):
+        """`text` is no break of the form, neither in the overview nor in a chapter."""
+        self.assertOnlyTheIntent(self.check_overview(text, intent=TWO_LINES))
+        self.assertOnlyTheIntent(self.check_chapter(text, intent=TWO_LINES))
+
+
+class ATableInAText(FormCase):
+
+    def test_a_table_in_the_overview_is_named_at_each_kind(self):
+        """Scenario: A table in the overview
+        Fails when: a table in the overview passes at one of the four kinds, or its line does not say that a table stands in the overview
+
+        Done when of S5, the table in the overview.
+        """
+        for kind in KINDS:
+            with self.subTest(kind=kind):
+                self.assertOneFault(self.check_overview(TABLE, kind), "table", "overview")
+
+    def test_a_table_in_each_form_is_named_in_its_chapter(self):
+        """Scenario: A table in the overview
+        Fails when: only the overview is read, or the check knows a table only by the pipes at the ends of its rows, by a delimiter row with no colon or by an empty line above it
+        """
+        for form, text in (
+                ("pipes at the ends", TABLE),
+                ("no pipe at the ends", "Entry | State\n--- | ---\nThe first | open"),
+                ("aligned columns", "| Entry | State |\n|:---|---:|\n| The first | open |"),
+                ("right under a sentence", "The log holds two entries.\n" + TABLE)):
+            with self.subTest(form=form):
+                self.assertOneFault(self.check_chapter(text), "table", LIMIT_CHAPTER)
+
+    def test_a_pipe_outside_a_table_is_no_fault(self):
+        """Scenario: A table in the overview
+        Fails when: each pipe counts as a table, so a code span or a sentence that holds one, or a line of dashes, is a fault
+        """
+        for text in ("The option is `code|tests|docs`.",
+                     "`pick | close` is the choice of the owner.",
+                     "The owner takes one of two: pick | close.",
+                     "The pick comes first.\n\n---\n\nThe close comes last."):
+            with self.subTest(text=text):
+                self.assertNoBreak(text)
+
+
+class ANumberedListAndAFencedBlock(FormCase):
+
+    def test_a_list_and_a_block_in_two_chapters_give_one_line_each(self):
+        """Scenario: A numbered list and a fenced block
+        Fails when: the check stops at the first of the two, or a line does not name the thing and the chapter that holds it
+        """
+        chapters = chapters_of()
+        chapters[1]["overview"] = "The session does three things:\n\n" + NUMBERED
+        chapters[2]["overview"] = "The session shows this:\n\n" + FENCED
+        found = self.assertFaults(self.check(guide_of(chapters=chapters)), 2)
+        for thing, title in (("numbered list", LIMIT_CHAPTER), ("fenced block", PLAN_CHAPTER)):
+            self.assertEqual(len([line for line in found
+                                  if thing in line.lower() and title in line]), 1,
+                             "not one line on the %s of %s: %s" % (thing, title, found))
+
+    def test_a_list_and_a_block_in_the_overview_are_named(self):
+        """Scenario: A numbered list and a fenced block
+        Fails when: the check looks for a numbered list or a fenced block only in the chapters, so one in the overview passes
+        """
+        for thing, text in (("numbered list", NUMBERED), ("fenced block", FENCED)):
+            with self.subTest(thing=thing):
+                self.assertOneFault(self.check_overview(text), thing, "overview")
+
+    def test_a_numbered_list_in_each_form_is_named(self):
+        """Scenario: A numbered list and a fenced block
+        Fails when: the check knows a numbered list only with a point after the number, only from the number one, only after an empty line, only at the start of a line or only with one digit
+        """
+        for form, text in (
+                ("a bracket", "1) Read the log.\n2) Pick an entry."),
+                ("from three", "3. Close it.\n4. Say so."),
+                ("two digits", "10. Close it.\n11. Say so."),
+                ("right under a sentence", "The session does this:\n1. Read the log.\n2. Pick."),
+                ("inside a bullet", "- The session does this:\n\n  1. Read the log.\n  2. Pick.")):
+            with self.subTest(form=form):
+                self.assertOneFault(self.check_chapter(text), "numbered list", LIMIT_CHAPTER)
+
+    def test_a_fenced_block_in_each_form_is_named(self):
+        """Scenario: A numbered list and a fenced block
+        Fails when: the check knows a fenced block only by backticks, only with the name of a language or only at the start of a line, or lets a Mermaid block pass
+        """
+        for form, text in (("no language", "```\npick\n```"), ("tildes", "~~~\npick\n~~~"),
+                           ("Mermaid", "```mermaid\nflowchart LR\n  log --> pick\n```"),
+                           ("inside a bullet", "- The call:\n\n  ```text\n  pick\n  ```")):
+            with self.subTest(form=form):
+                self.assertOneFault(self.check_chapter(text), "fenced block", LIMIT_CHAPTER)
+
+    def test_a_number_that_starts_a_line_is_no_list(self):
+        """Scenario: A numbered list and a fenced block
+        Fails when: a line that starts with a year, a version or an amount, a bullet that starts with a number or in bold, or a heading of the third level counts as a numbered list
+        """
+        for text in ("2026 was the year of the first log.",
+                     "The project wrote the first entry of its debt log in the year\n"
+                     "2026. The log holds each entry since then.",
+                     "1.5 seconds is the time of a pick.",
+                     "0.29.51 is the version that was tried.",
+                     "- 20 entries show at once.\n- **1 of them** is new.",
+                     "- **Pick:** the owner takes one entry.\n- **Close:** the session closes it.",
+                     "### The 2 ways to close\n\nThe owner closes an entry, or a tidy does."):
+            with self.subTest(text=text):
+                self.assertNoBreak(text)
+
+    def test_a_code_span_is_no_fenced_block(self):
+        """Scenario: A numbered list and a fenced block
+        Fails when: each run of backticks counts as a fence, so a code span, at the start of a line or around three backticks, is a fault
+        """
+        for text in ("`pick` shows the open entries.",
+                     "A fence is written as `` ``` `` and the log holds none."):
+            with self.subTest(text=text):
+                self.assertNoBreak(text)
+
+
+class AChapterNamedByItsNumber(FormCase):
+
+    def assertNamesNumber(self, done, place):
+        """One fault, whose line names its place and the number 6."""
+        line = self.assertOneFault(done, "chapter", place)
+        self.assertTrue(names_number(line, 6), "the line does not name chapter 6: %s" % line)
+
+    def test_a_chapter_number_in_a_text_is_named(self):
+        """Scenario: A chapter named by its number
+        Fails when: the check knows the number only after a capital letter, at the start of a text, on the same line or after the singular, or its line does not name the number and the place
+
+        Done when of S5, the words `Chapter 6` in a chapter text.
+        """
+        for text in ("Chapter 6 shows the fix.", "Read chapter 6 slowly.",
+                     "The fix of the second round stands in chapter\n6 of this review.",
+                     "The fix stands in chapters 6 and 7.", "- **Chapter 6:** the fix."):
+            with self.subTest(text=text):
+                self.assertNamesNumber(self.check_chapter(text), LIMIT_CHAPTER)
+
+    def test_a_chapter_number_in_the_overview_is_named(self):
+        """Scenario: A chapter named by its number
+        Fails when: the check reads only the texts of the chapters, so an overview that points to a chapter by its number passes
+        """
+        self.assertNamesNumber(self.check_overview("Read chapter 6 slowly."), "overview")
+
+    def test_a_chapter_named_by_its_name_is_no_fault(self):
+        """Scenario: A chapter named by its number
+        Fails when: a number near the word chapter is enough, so a name in quotes that holds a number, a count of files or of chapters, or the first number of the next sentence is a fault
+        """
+        for text in ('Read chapter "S5 and S6" slowly.', 'Chapter "6 entries at once" is short.',
+                     "This chapter holds 6 files.", "The 6 chapters of code come first.",
+                     "Nothing else stands in this chapter. 6 entries stay open.",
+                     "The next chapter shows the plan."):
+            with self.subTest(text=text):
+                self.assertNoBreak(text)
+
+
+class ATitleAndAnIntentOutOfForm(GuideCase):
+
+    def test_a_title_and_an_intent_out_of_form_give_one_line_each(self):
+        """Scenario: A title and an intent out of form
+        Fails when: a title with no thread name or an intent of two lines passes, at one of the four kinds, or the two share one line
+        """
+        for kind in KINDS:
+            with self.subTest(kind=kind):
+                guide = guide_of(kind, title="Pick and close a debt entry", intent=TWO_LINES)
+                found = self.assertFaults(self.check(guide, kind=kind), 2)
+                for word in ("title", "intent"):
+                    self.assertEqual(len([line for line in found if word in line.lower()]), 1,
+                                     "not one line on the %s: %s" % (word, found))
+
+    def test_a_title_that_only_holds_the_thread_name_is_named(self):
+        """Scenario: A title and an intent out of form
+        Fails when: the thread name is enough anywhere in the title, with no colon right after it, in other letters, or as the start of a longer name
+        """
+        for title in ("Debt Skill, pick and close a debt entry, code",
+                      "The Debt Skill: pick and close a debt entry, code",
+                      "Pick a debt entry, Debt Skill: code",
+                      "debt skill: pick and close a debt entry, code",
+                      "Debt Skill Two: pick and close a debt entry, code"):
+            with self.subTest(title=title):
+                self.assertOneFault(self.check(guide_of(title=title)), "title")
+
+    def test_the_thread_name_is_read_as_plain_text(self):
+        """Scenario: A title and an intent out of form
+        Fails when: the check reads the thread name as a pattern, so a name with a bracket or a plus sign is not found at the start of its own title
+        """
+        thread = "Debt (C++)"
+        guide = guide_of(title="%s: pick a debt entry, code" % thread, intent=TWO_LINES)
+        self.assertOnlyTheIntent(self.check(guide, thread=thread))
+        guide = guide_of(title="Debt C: pick a debt entry, code")
+        self.assertOneFault(self.check(guide, thread="Debt ."), "title")
+
+    def test_an_intent_is_one_line_whatever_its_length(self):
+        """Scenario: A title and an intent out of form
+        Fails when: the check counts the sentences or the words of the intent and not its lines, or misses a second line after an empty one
+        """
+        long = ("Pick and close an entry of the debt log. The owner picks it, the session closes it, "
+                "and a tidy asks the owner before it closes an entry that nobody picked.")
+        self.assertOneFault(self.check(guide_of(intent=long, title="Pick, code")), "title")
+        self.assertOneFault(self.check(guide_of(intent="Pick an entry.\n\nClose it.")), "intent")
+
+
+class AMapWithNoLegend(GuideCase):
+
+    BARE = """\
+flowchart LR
+  log["debt log"] --> pick["pick [NEW]"]
+  style pick fill:#123d1f,stroke:#4ade80,color:#ffffff"""
+
+    def check_map(self, kind="code", **given):
+        """The check of a guide whose chapter of the limit is made with `given`."""
+        chapters = chapters_of()
+        chapters[1] = chapter(LIMIT_CHAPTER, LIMIT, **given)
+        return self.check(guide_of(kind, chapters), kind=kind)
+
+    def test_a_map_with_no_legend_is_named_by_its_chapter_at_each_kind(self):
+        """Scenario: A map with no Legend
+        Fails when: a diagram with no Legend box passes at one of the four kinds, because another chapter has one or because none is looked for, or the line does not name the chapter
+        """
+        for kind in KINDS:
+            with self.subTest(kind=kind):
+                self.assertOneFault(self.check_map(kind, diagram=self.BARE), "legend",
+                                    LIMIT_CHAPTER)
+
+    def test_the_word_legend_outside_a_box_is_no_legend(self):
+        """Scenario: A map with no Legend
+        Fails when: the word is enough wherever it stands, so the text of the chapter or a comment in the source of the map takes the place of the box
+        """
+        for name, given in (
+                ("in the text", {"diagram": self.BARE,
+                                 "text": CHAPTER_TEXT + "\n\nThe Legend explains each mark."}),
+                ("in a comment", {"diagram": self.BARE + "\n  %% Legend: [NEW] is added here"})):
+            with self.subTest(legend=name):
+                self.assertOneFault(self.check_map(**given), "legend", LIMIT_CHAPTER)
+
+    def test_a_legend_group_and_a_chapter_with_no_map_are_no_fault(self):
+        """Scenario: A map with no Legend
+        Fails when: the check knows only one way to write the Legend box, so a group of boxes named Legend is a fault, or it asks a chapter with no diagram for a Legend
+        """
+        group = self.BARE + '\n  subgraph Legend\n    new["[NEW]: added by this part"]\n  end'
+        chapters = chapters_of()
+        chapters[1] = chapter(LIMIT_CHAPTER, LIMIT, diagram=group)
+        del chapters[2]["diagram"]
+        self.assertOnlyTheIntent(self.check(guide_of(chapters=chapters, intent=TWO_LINES)))
+
+
+class AMessageWithoutItsKind(GuideCase):
+
+    def test_a_first_line_that_does_not_name_its_kind_in_bold_is_a_fault(self):
+        """Scenario: A message without its kind
+        Fails when: the check takes the kind without bold, outside the bold part, in a later line, or any of the kinds for the one of the review
+        """
+        for name, first in (
+                ("no bold", "The Tests review: the first review of the change."),
+                ("outside the bold", "**The first review.** It is the Tests review."),
+                ("in the next line", "The first review.\n**The Tests review of the change.**"),
+                ("the Code review", "**The Code review: the first review of the change.**"),
+                ("no kind", "**The first review of the change.**")):
+            with self.subTest(first=name):
+                self.assertOneFault(self.check(kind="tests",
+                                               message=message_of("tests", first=first)), "message")
+
+    def test_each_kind_asks_for_its_own_name(self):
+        """Scenario: A message without its kind
+        Fails when: one of the four kinds is not checked, or takes the name of another kind
+        """
+        for kind in KINDS:
+            other = "**%s: the first review of the change.**" % BOLD[
+                "docs" if kind == "code" else "code"]
+            with self.subTest(kind=kind):
+                self.assertOneFault(self.check(kind=kind, message=message_of(kind, first=other)),
+                                    "message")
+
+    def test_a_first_line_that_names_its_kind_in_bold_is_no_fault(self):
+        """Scenario: A message without its kind
+        Fails when: the check asks for one fixed sentence, so a review after feedback, a line that goes on after its bold part, or the line that the skills give for a plan that waits is a fault
+        """
+        for kind, first in (
+                ("tests", "**The Tests review after feedback, since `1a2b3c4`.**"),
+                ("code", "**This is the Code review of new commits.** You approved the rest."),
+                ("docs", "**The Docs review, the first review.** Two documents changed."),
+                ("plan", "**The Plan review: the first review of the change `debt-skill`.**"),
+                ("plan", "**The run waits for your verdict on the plan. It asks you for one "
+                         "thing.**")):
+            with self.subTest(first=first):
+                self.assertOnlyTheIntent(self.check(guide_of(kind, intent=TWO_LINES), kind=kind,
+                                                    message=message_of(kind, first=first)))
+
+
+# ---------------------------------------------------------------------------
+# guided-review-form: The guide check finds a missing item
+# ---------------------------------------------------------------------------
+
+
+QUESTION = """\
+:::question
+Does the build start when you approve the plan?
+
+- [ ] Approve and build
+- [ ] Approve and park
+:::"""
+
+
+def item_of(first):
+    return """\
+:::action
+%s
+The run goes on when the verdict arrives. I close this item then.
+
+Stopped: the run waits at the gate
+Watching: your verdict on the review; I close this item when it arrives
+:::""" % first
+
+
+class AMessageWithoutItsItem(GuideCase):
+
+    def test_a_message_with_no_action_item_is_a_fault_at_each_kind(self):
+        """Scenario: A message without its item
+        Fails when: a message with no item passes at one of the four kinds, because no item is looked for, because the words of the order in a plain sentence are enough, or because a question counts as an item
+
+        Done when of S5, the message with no action item.
+        """
+        for kind in KINDS:
+            order = "Give your verdict on %s %s." % (VERDICT[kind], CHANGE)
+            for name, item in (("nothing", ""), ("a sentence", order), ("a question", QUESTION)):
+                with self.subTest(kind=kind, item=name):
+                    self.assertOneFault(self.check(kind=kind, message=message_of(kind, item=item)),
+                                        "item")
+
+    def test_an_item_that_names_another_review_is_a_fault(self):
+        """Scenario: A message without its item
+        Fails when: any item is enough, or the item of another kind passes at one of the four kinds
+        """
+        for kind in KINDS:
+            for other in KINDS:
+                if other == kind:
+                    continue
+                item = item_of("Give your verdict on %s %s" % (VERDICT[other], CHANGE))
+                with self.subTest(kind=kind, item=other):
+                    self.assertOneFault(self.check(kind=kind, message=message_of(kind, item=item)),
+                                        "item")
+
+    def test_an_item_that_names_its_review_below_its_first_line_is_a_fault(self):
+        """Scenario: A message without its item
+        Fails when: the check looks for the kind in the whole item and not in its first line
+        """
+        item = item_of("Give your verdict\nThis is the docs review of the change.")
+        self.assertOneFault(self.check(kind="docs", message=message_of("docs", item=item)), "item")
+
+    def test_two_action_items_are_a_fault(self):
+        """Scenario: A message without its item
+        Fails when: the check stops at the first item that fits, so a message with a second action item passes
+        """
+        item = item_of("Give your verdict on the docs review of %s" % CHANGE)
+        for name, second in (("the same", item), ("another", item_of("Merge the pull request"))):
+            with self.subTest(second=name):
+                message = message_of("docs", item=item + "\n\n" + second)
+                self.assertOneFault(self.check(kind="docs", message=message), "item")
+
+    def test_an_item_beside_a_question_or_with_a_line_more_is_no_fault(self):
+        """Scenario: A message without its item
+        Fails when: the question of the plan gate beside the item counts as a second item, or a `Replaces:` line in the item makes it one that the check does not know
+        """
+        item = item_of("Give your verdict on the plan of %s" % CHANGE)
+        replaces = item[:-len(":::")] + "Replaces: 0123abcd/verdict\n:::"
+        for name, given in (("a question before", QUESTION + "\n\n" + item),
+                            ("a question after", item + "\n\n" + QUESTION),
+                            ("a line more", replaces)):
+            with self.subTest(message=name):
+                self.assertOnlyTheIntent(self.check(guide_of("plan", intent=TWO_LINES), kind="plan",
+                                                    message=message_of("plan", item=given)))
+
+
+# ---------------------------------------------------------------------------
+# guided-review-form: The overview of a code review, and a later review
+# ---------------------------------------------------------------------------
+
+
+class OverviewCase(GuideCase):
+
+    def check_text(self, text, *extra, kind="code", **given):
+        """The check of a guide whose whole overview is `text`."""
+        return self.check(guide_of(kind, overview={"text": text}, **given), PATCH, kind, *extra)
+
+    def assertCount(self, done, count):
+        """One fault, whose line names the overview and the count of its words."""
+        line = self.assertOneFault(done, "overview")
+        self.assertTrue(names_number(line, count),
+                        "the line does not hold the count %d: %s" % (count, line))
+
+
+class AShortOverviewOfACodeReview(OverviewCase):
+
+    def test_an_overview_of_150_words_gives_a_line_with_the_count(self):
+        """Scenario: A short overview of a code review
+        Fails when: an overview of 150 words with its four headings passes, or its line does not hold the count 150
+
+        Done when of S5, the code overview of 150 words with no `--later`.
+        """
+        self.assertCount(self.check_text(overview_with(150)), 150)
+
+    def test_the_overview_holds_200_to_400_words(self):
+        """Scenario: A short overview of a code review
+        Fails when: 200 or 400 words count as out of the range, 199 or 401 as in it, or a mark of Markdown counts as a word
+        """
+        for count in (199, 401):
+            with self.subTest(words=count):
+                self.assertCount(self.check_text(overview_with(count)), count)
+        for count in (200, 400):
+            with self.subTest(words=count):
+                self.assertOnlyTheIntent(self.check_text(overview_with(count), intent=TWO_LINES))
+
+    def test_each_heading_that_is_missing_is_named(self):
+        """Scenario: A short overview of a code review
+        Fails when: the check asks for fewer than the four headings, or takes the words of a heading in bold for the heading, or its line does not name the heading
+        """
+        for heading in HEADINGS:
+            with self.subTest(heading=heading):
+                text = overview_of().replace("## %s\n" % heading, "**%s**\n" % heading)
+                self.assertNotIn("## %s" % heading, text)
+                self.assertOneFault(self.check_text(text), heading)
+
+    def test_the_words_of_your_comments_do_not_count(self):
+        """Scenario: A short overview of a code review
+        Fails when: the words of `## Your comments` count, only those up to its first heading of the third level are left out, or the section itself is a fault, in a review with no `--later`
+        """
+        for count in (199, 401):
+            with self.subTest(words=count):
+                self.assertCount(self.check_text(COMMENTS + "\n\n" + overview_with(count)), count)
+        for count in (200, 400):
+            with self.subTest(words=count):
+                self.assertOnlyTheIntent(self.check_text(
+                    COMMENTS + "\n\n" + overview_with(count), intent=TWO_LINES))
+
+    def test_the_overview_of_another_review_has_no_count_and_no_headings(self):
+        """Scenario: A short overview of a code review
+        Fails when: the words and the headings of the code review are asked of a test review, a docs review or a plan
+        """
+        for kind in ("tests", "docs", "plan"):
+            for count in (60, 450):
+                with self.subTest(kind=kind, words=count):
+                    self.assertOnlyTheIntent(self.check_text(bullet(count), kind=kind,
+                                                             intent=TWO_LINES))
+
+
+class AShortReviewOfAFix(OverviewCase):
+
+    FIX = overview_with(60, ("Where the risk is", "The chapters"))
+
+    def test_a_later_review_with_your_comments_and_60_more_words_passes(self):
+        """Scenario: A short review of a fix
+        Fails when: `--later` is refused, or with it an overview under 200 words, a missing heading or the section `## Your comments` is still a fault
+        """
+        self.assertNoFault(self.check_text(COMMENTS + "\n\n" + self.FIX, "--later"))
+
+    def test_the_overview_of_150_words_passes_only_with_later(self):
+        """Scenario: A short review of a fix
+        Fails when: `--later` does not excuse an overview of 150 words with its four headings, or the check excuses it without the option
+
+        Done when of S5, the overview of 150 words with `--later`.
+        """
+        self.assertNoFault(self.check_text(overview_with(150), "--later"))
+        self.assertCount(self.check_text(overview_with(150)), 150)
+
+    def test_a_later_review_is_taken_at_each_kind(self):
+        """Scenario: A short review of a fix
+        Fails when: `--later` is refused or gives a fault at a kind other than `code`
+        """
+        for kind in KINDS:
+            with self.subTest(kind=kind):
+                self.assertNoFault(self.check(guide_of(kind), PATCH, kind, "--later"))
+
+    def test_later_excuses_no_other_fault(self):
+        """Scenario: A short review of a fix
+        Fails when: `--later` turns off more than the lower bound of the words and the headings, so an overview of more than 400 words, a table or a message with no item passes
+        """
+        self.assertCount(self.check_text(overview_with(401), "--later"), 401)
+        self.assertOneFault(self.check_text(self.FIX + "\n\n" + TABLE, "--later"),
+                            "table", "overview")
+        self.assertOneFault(self.check(guide_of(), PATCH, "code", "--later",
+                                       message=message_of(item="")), "item")
 
 
 if __name__ == "__main__":
