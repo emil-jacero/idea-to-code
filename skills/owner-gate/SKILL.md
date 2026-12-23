@@ -32,8 +32,9 @@ Read the gate in `i2c.yaml` at the root of the repo: `repo.gates.plan` for the p
 
 - **The plan gate:** read [PLAN-GATE.md](PLAN-GATE.md) when you apply the plan gate or push the plan: the plan gate and the autonomy, the steps of the gate, and Push and draft.
 - **The result gate:** read [RESULT-GATE.md](RESULT-GATE.md) when you apply the result gate: the steps of the gate, the roads of a comment, Review after feedback and the commit of the record.
+- **A guided review:** at either gate, read [REVIEW.md](REVIEW.md) before you write or check a guide, or brief a sub-agent that writes one: the form of the guide and of the message beside it, the check before the send, and the brief of the writer. That sub-agent reads the whole file too.
 
-Each file holds the whole procedure of its gate. The build check and the push check below need neither file until they say to apply a gate.
+The file of a gate holds the whole procedure of that gate. The build check and the push check below need none of these files until they say to apply a gate.
 
 ## While a gate shows the work and waits
 

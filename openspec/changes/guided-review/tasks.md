@@ -29,9 +29,9 @@
 
 A writer that edits a skill loads the `writing-for-agents` skill first.
 
-- [ ] 6.1 Write `skills/owner-gate/REVIEW.md`, the form of every guided review and the brief of its writer: the form (scenarios A title of a code review, A pointer to a chapter and A list in a text), the four sections of the code review's overview with what stands first in them (A critical behaviour with no test, Where the owner can stop, A fix round and an open lead, A code review after feedback), the chapters of each of the three reviews, and the shared map with its colours, tags, Legend and the list `How to read the map below` (The map of a slice chapter, The map of a test chapter).
-- [ ] 6.2 Say in the brief that the writer reads the slice summaries `slices/S<n>.md` as a source, runs `ship.py guide-check` on its guide and its message, and hands both to the session only when the check exits 0.
-- [ ] 6.3 Link `REVIEW.md` from `skills/owner-gate/SKILL.md`, and say when a session and a writer read it (A writer of a guide).
+- [x] 6.1 Write `skills/owner-gate/REVIEW.md`, the form of every guided review and the brief of its writer: the form (scenarios A title of a code review, A pointer to a chapter and A list in a text), the four sections of the code review's overview with what stands first in them (A critical behaviour with no test, Where the owner can stop, A fix round and an open lead, A code review after feedback), the chapters of each of the three reviews, and the shared map with its colours, tags, Legend and the list `How to read the map below` (The map of a slice chapter, The map of a test chapter).
+- [x] 6.2 Say in the brief that the writer reads the slice summaries `slices/S<n>.md` as a source, runs `ship.py guide-check` on its guide and its message, and hands both to the session only when the check exits 0.
+- [x] 6.3 Link `REVIEW.md` from `skills/owner-gate/SKILL.md`, and say when a session and a writer read it (A writer of a guide).
 
 ## 7. The final review in the skill text
 
