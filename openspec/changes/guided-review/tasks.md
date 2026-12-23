@@ -47,5 +47,5 @@ A writer that edits a skill loads the `writing-for-agents` skill first.
 
 A writer that edits a skill loads the `writing-for-agents` skill first.
 
-- [ ] 8.1 In `skills/owner-gate/PLAN-GATE.md`, make the plan gate's guided review follow `REVIEW.md` with its chapters in the fixed order, and run `ship.py guide-check --kind plan` before the send (A plan with three spec folders, A requirement named by its slice, Too many spec folders, A session at the plan gate).
-- [ ] 8.2 In the same file, send one message before the review that attaches every file of the plan, with links that name the capability of each spec, and name the message of each gate in `skills/writing-for-owner/SKILL.md` (The files of a plan with two specs).
+- [x] 8.1 In `skills/owner-gate/PLAN-GATE.md`, make the plan gate's guided review follow `REVIEW.md` with its chapters in the fixed order, and run `ship.py guide-check --kind plan` before the send (A plan with three spec folders, A requirement named by its slice, Too many spec folders, A session at the plan gate).
+- [x] 8.2 In the same file, send one message before the review that attaches every file of the plan, with links that name the capability of each spec, and name the message of each gate in `skills/writing-for-owner/SKILL.md` (The files of a plan with two specs).

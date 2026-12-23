@@ -39,7 +39,7 @@ Keep it short and end with a bullet list of the chapter titles. A test review sa
 
 ## Reviews of what changed since an earlier one
 
-A review after feedback, and a review of commits made after an approval, hold what changed since the reviews before.
+At the result gate, a review after feedback, and a review of commits made after an approval, hold what changed since the reviews before. At the plan gate, a review after feedback holds the whole diff of the plan commits again.
 
 - After feedback, the overview of each review that holds a change made for a comment opens with `## Your comments`, before every other section: one bullet for each such comment and the change made for it. Its words do not count.
 - A code review of this kind may hold fewer than 200 words and leave out a section with nothing to say.
@@ -98,7 +98,7 @@ A chapter of the docs review maps the documents that a reader opens and the link
 
 - **First line:** in bold, `Code review`, `Tests review` or `Docs review`, and whether it is the first review, a review after feedback or a review of commits made after an approval. After feedback or an approval, the bold words end with `since <start>`. The same line names the commits that the review covers, as those after `<start>` up to `<head>`, and the earlier review that it replaces, or says that it replaces none. Example: `**Tests review after feedback, since 1a2b3c4** covers the commits after 1a2b3c4 up to 5d6e7f8 and replaces the first tests review.` At the plan gate the bold words hold `plan`.
 - **Verify's counts,** beside a review of a built change.
-- **The action item:** exactly one `:::action` block, copied from your brief. Its first line names the review of its kind: `the code review of`, `the test review of`, `the docs review of` or `the plan of`, then the name of the change.
+- **The action item:** exactly one `:::action` block, copied from your brief (at the plan gate, written as [PLAN-GATE.md](PLAN-GATE.md) says). Its first line names the review of its kind: `the code review of`, `the test review of`, `the docs review of` or `the plan of`, then the name of the change.
 
 ## The check
 
