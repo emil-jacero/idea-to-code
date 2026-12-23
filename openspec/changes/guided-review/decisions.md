@@ -22,11 +22,31 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 **Doubt:** The session keeps the list from skill text. A session that forgets to take a kind off the list after a new review would pass the gate too early.
 
+## Changed in the build
+
+### Which of the three reviews does Ship send when a change has no file of that kind?
+
+- **Before:** Only the reviews whose patch holds a file; the gate waits for those
+- **Now:** Only the reviews whose patch holds a file; the gate waits for those. One exception: when a later code patch holds only record files of the change folder and another review is sent, no code review goes out, the approval stays, and a message names those files
+- **Decided by:** agent
+
+### Who writes the three guides, and who sends them?
+
+- **Before:** One fresh sub-agent per review, at the size medium, all three started together, writes the guide and its message, item included, and runs the guide check. The session sends the reviews that passed, in the order code, tests, docs, each as a reply to the one before
+- **Now:** One fresh sub-agent per review, at the size medium, all three started together, writes the guide and its message, item included, and runs the guide check. The session sends the reviews in the order code, tests, docs, each as a reply to the one before. When one guide fails the check twice, the run stops, tells the owner and sends none of them
+- **Decided by:** agent
+
+### What is the interface of the review cut?
+
+- **Before:** ship.py review --base <branch> --change <name> --out <folder> [--since <commit>]: writes code.patch, tests.patch and docs.patch into the folder, each only when it holds a file, and parts.json with each part (prefix, name, first and last commit, files with their kind and line counts); prints one line per patch written, review: <kind> <n> files; exit 0 when it wrote at least one patch, exit 1 when there is nothing to review, exit 2 on a refusal (no change folder, no commit with a slice trailer, a --since that is no ancestor of the head, an --out inside the repo, a name that git could read as an option) with one line on standard error that starts with ship:
+- **Now:** ship.py review --base <branch> --change <name> --out <folder> [--since <commit>] [--test-files <pattern>]...: writes code.patch, tests.patch and docs.patch into the folder, each only when it holds a file, and parts.json with each part (prefix, name, first and last commit, files with their kind and line counts); prints one line per patch written, review: <kind> <n> files; exit 0 when it wrote at least one patch, exit 1 when there is nothing to review, exit 2 on a refusal (no change folder, no commit with a slice trailer, a --since that is no ancestor of the head, an --out inside the repo, a name that git could read as an option, --test-files where i2c.yaml states repo.commands.test_files, or neither of the two) with one line on standard error that starts with ship:
+- **Decided by:** agent
+
 ### What is the interface of the guide check?
 
-> ship.py guide-check --patch <file> --guide <file> --body <file> --kind code|tests|docs|plan --thread <name> [--later]: prints one line per fault, guide: <fault>, and exits 1 on a fault, 0 with none, 2 when a file cannot be read or the guide is no JSON. It finds a file placed in no chapter or twice, a file the patch lacks, a note outside one hunk, more than ten chapters, a table, a numbered list or a fenced block in a text, a chapter named by a number, an intent of more than one line, a title with no thread name, a diagram with no Legend box, and a message whose first line does not name its kind in bold or that does not hold one action item naming the kind. At the kind code it also finds an overview outside 200 to 400 words or without its four headings; a section Your comments before them is allowed and not counted. With --later the lower word limit and the four headings do not apply
-
-**Doubt:** The first review of a very small change still needs 200 words, so its writer may pad it.
+- **Before:** ship.py guide-check --patch <file> --guide <file> --body <file> --kind code|tests|docs|plan --thread <name> [--later]: prints one line per fault, guide: <fault>, and exits 1 on a fault, 0 with none, 2 when a file cannot be read or the guide is no JSON. It finds a file placed in no chapter or twice, a file the patch lacks, a note outside one hunk, more than ten chapters, a table, a numbered list or a fenced block in a text, a chapter named by a number, an intent of more than one line, a title with no thread name, a diagram with no Legend box, and a message whose first line does not name its kind in bold or that does not hold one action item naming the kind. At the kind code it also finds an overview outside 200 to 400 words or without its four headings; a section Your comments before them is allowed and not counted. With --later the lower word limit and the four headings do not apply
+- **Now:** ship.py guide-check --patch <file> --guide <file> --body <file> --kind code|tests|docs|plan --thread <name> [--later]: prints one line per fault, guide: <fault>, and exits 1 on a fault, 0 with none, 2 when a file cannot be read or the guide is no JSON. It finds a file placed in no chapter or twice, a file the patch lacks, a note outside one hunk, more than ten chapters, a table, a numbered list or a fenced block in a text, a chapter named by a number, an intent of more than one line, a title with no thread name, a diagram with no Legend box, and a message whose first line does not name its kind in bold or that does not hold one action item naming the kind. At the kind code it also finds an overview outside 200 to 400 words or without its four headings; a section Your comments before them is allowed and not counted. With --later the lower word limit and the four headings do not apply. It also finds a guide that is JSON and badly built: no object, no sections, a part of the wrong type or a missing field
+- **Decided by:** agent
 
 ## Product design
 
@@ -34,7 +54,6 @@ The context tool printed this file from the log. Do not edit it: the next print 
 | --- | --- | --- |
 | What comes first and what comes last in a guided review of a built change? | The important additions and changes first, and the less important things, such as docs and tests, last | owner |
 | Which shape does a guided review of a built change take? | None of the three as asked. After seven rounds of mock reviews the owner settled: slices in the order of the build with the critical mark in the title, code and skill text first, then what verify changed, the plan and the records; the tests and the docs each in a guided review of their own; the gate passes when all three are approved. The whole form is evidence/05-form-rounds/the-form.md. | owner |
-| Which of the three reviews does Ship send when a change has no file of that kind? | Only the reviews whose patch holds a file; the gate waits for those | agent |
 | What does the final review show with Plannotator off? | The chat summary in the order of the code overview: where the risk is, what differs from the plan, what is open, then the chapters of the three reviews | agent |
 | Which writing rules of the rounds hold in each of the three reviews? | All of them: title form, one-line intent, no table, no numbered list, no Mermaid in a text, chapters named and never numbered, the shared map with tags, legend and its explanation | agent |
 | How are the reviews after your first verdict cut: a review after feedback, and a review of commits made after an approval? | Cut them the same way: a code, a test and a docs review of what changed, each sent only when it holds a file | owner |
@@ -45,6 +64,7 @@ The context tool printed this file from the log. Do not edit it: the next print 
 | How many items that wait on the owner does the final review put in the thread? | One for each review that was sent, and its first line names the review: give your verdict on the code review, on the test review or on the docs review of the change | agent |
 | Where do the reasons for the review and the owner's comments stand in the overview of a code review? | The section Where the risk is opens with one bullet for each criterion of the gate that held. The section What is open lists each open lead. In a review after feedback, a section Your comments stands before every other section of each review that holds a change made for a comment | agent |
 | What does the last chapter of the plan gate's review hold, now that the change folder holds no ledger? | The tasks and the evidence. The decisions chapter before it also holds each file that a capture of the Idea phase wrote, such as a decision record or the glossary | agent |
+| Which of the three reviews does Ship send when a change has no file of that kind? | Only the reviews whose patch holds a file; the gate waits for those. One exception: when a later code patch holds only record files of the change folder and another review is sent, no code review goes out, the approval stays, and a message names those files | agent |
 
 ### What comes first and what comes last in a guided review of a built change?
 
@@ -69,18 +89,6 @@ The context tool printed this file from the log. Do not edit it: the next print 
 - Slices in order of importance, each with its tests: Each chapter still ends with about 500 lines of tests before the next piece of code, so the tests are not at the end
 - Code and skill text first, slice by slice in order of importance, then the tests, then the documentation: The tests of a slice stand far from its code, so each code chapter has to name its tests
 - By behaviour, each file once as it stands at the end: It drops the chapter for each slice that you decided on 10 December, and a comment on a line no longer names the slice that wrote it
-
----
-
-### Which of the three reviews does Ship send when a change has no file of that kind?
-
-> Only the reviews whose patch holds a file; the gate waits for those
-
-**Why:** A review with no file has nothing to approve, and the gate rule counts the reviews that were sent. Recommended: Only the reviews whose patch holds a file; the gate waits for those
-
-**Not chosen:**
-
-- All three, an empty one with a line that says so: An empty review costs the owner an Approve that says nothing
 
 ---
 
@@ -203,6 +211,18 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 - The tasks alone: The evidence and the files of the captures stand in the plan commit too, and every file needs a chapter
 
+---
+
+### Which of the three reviews does Ship send when a change has no file of that kind?
+
+> Only the reviews whose patch holds a file; the gate waits for those. One exception: when a later code patch holds only record files of the change folder and another review is sent, no code review goes out, the approval stays, and a message names those files
+
+**Why:** The owner's answer in the fix round after verify pass 1, on a fix that changes only the record files: Yes, name those files in a message and keep my approval. The rest stands as it was decided.
+
+**Not chosen:**
+
+- As decided before the build: Only the reviews whose patch holds a file; the gate waits for those: It does not hold what the owner answered
+
 ### Critical behaviours
 
 | Behaviour | Criterion | Why | Marked by |
@@ -222,8 +242,8 @@ The context tool printed this file from the log. Do not edit it: the next print 
 | Test seam of the brief and the text of the gates: where do their tests go? | Not proven by a test: they are skill text, which the suite does not test by its words; verify's readers read them, and the guide check proves the form of what a writer sends | agent |
 | How does the review cut find the parts of a built change? | From the commits since the plan gate, along the working branch: a tests commit with the trailer Tests-For: S<n> and the code commit after it make slice S<n>; a commit with Text-Only: S<n> makes S<n>; the docs commit after the last slice makes the docs pass; the commits between two report commits after the build report make one fix round; what a person or an agent changed by hand in a merge of the default branch makes a part of its own; what the merge itself brought stands in no part; any other commit joins the part before it; a commit that changes only the change folder joins no part | agent |
 | How does gates.json record the verdicts of up to three reviews? | The result record gains a list approved with the kinds (code, tests, docs) whose newest review is approved. A new review of a kind takes that kind off the list, and a kind that a fix did not touch keeps its approval. The outcome reviewed and the commit are written when every kind that was sent is on the list and no review waits for a verdict; the commit is the head that the newest reviews showed | agent |
-| Who writes the three guides, and who sends them? | One fresh sub-agent per review, at the size medium, all three started together, writes the guide and its message, item included, and runs the guide check. The session sends the reviews that passed, in the order code, tests, docs, each as a reply to the one before | agent |
 | Gap: which answers of the owner does no seam catch? | Not proven by a test: that the gate passes only when every kind is approved, the order code, tests, docs, the three items and their words, the files linked beside a review, the plan gate's chapters, and the later reviews cut the same way; the session carries them out from skill text. The guide check catches the kind on the first line of the message, its item, and the writing rules | agent |
+| Who writes the three guides, and who sends them? | One fresh sub-agent per review, at the size medium, all three started together, writes the guide and its message, item included, and runs the guide check. The session sends the reviews in the order code, tests, docs, each as a reply to the one before. When one guide fails the check twice, the run stops, tells the owner and sends none of them | agent |
 
 ### How does the flow tell which files go to the docs review, in any repo?
 
@@ -312,41 +332,32 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 ---
 
-### Who writes the three guides, and who sends them?
-
-> One fresh sub-agent per review, at the size medium, all three started together, writes the guide and its message, item included, and runs the guide check. The session sends the reviews that passed, in the order code, tests, docs, each as a reply to the one before
-
-**Why:** The order is the owner's rule, and only the session knows when all three are ready. The session also closes each item when its verdict arrives; on 2026-12-23 the Inbox refused to close an item that another session had written. This changes the released rule that the sub-agent sends the guide, so three requirements of the spec plannotator-inbox and one of writing-for-owner get a delta.
-
-**Not chosen:**
-
-- Each sub-agent sends its own review, as the released rule says: Three writers that end at different times cannot keep the order, and each would need the message id of the one before
-- One sub-agent writes all three: Three guides in one context: the rounds took one writer about six minutes per review
-
----
-
 ### Gap: which answers of the owner does no seam catch?
 
 > Not proven by a test: that the gate passes only when every kind is approved, the order code, tests, docs, the three items and their words, the files linked beside a review, the plan gate's chapters, and the later reviews cut the same way; the session carries them out from skill text. The guide check catches the kind on the first line of the message, its item, and the writing rules
 
 **Why:** These are steps of the session written in skill text; no tool decides them.
 
+---
+
+### Who writes the three guides, and who sends them?
+
+> One fresh sub-agent per review, at the size medium, all three started together, writes the guide and its message, item included, and runs the guide check. The session sends the reviews in the order code, tests, docs, each as a reply to the one before. When one guide fails the check twice, the run stops, tells the owner and sends none of them
+
+**Why:** The owner's answer in the fix round after verify pass 1, on a review that cannot be made in the right form: Yes, stop and tell me. The rest stands as it was decided.
+
+**Not chosen:**
+
+- As decided before the build: One fresh sub-agent per review, at the size medium, all three started together, writes the guide and its message, item included, and runs the guide ...: It does not hold what the owner answered
+
 ## Program design
 
 | Decision | Decided | By |
 | --- | --- | --- |
-| What is the interface of the review cut? | ship.py review --base <branch> --change <name> --out <folder> [--since <commit>]: writes code.patch, tests.patch and docs.patch into the folder, each only when it holds a file, and parts.json with each part (prefix, name, first and last commit, files with their kind and line counts); prints one line per patch written, review: <kind> <n> files; exit 0 when it wrote at least one patch, exit 1 when there is nothing to review, exit 2 on a refusal (no change folder, no commit with a slice trailer, a --since that is no ancestor of the head, an --out inside the repo, a name that git could read as an option) with one line on standard error that starts with ship: | agent |
 | Where does the first part start, and what does the change folder chapter show? | The parts start after the parent of the first commit that carries Tests-For: S1 or Text-Only: S1; the change folder diff runs from that parent to the head, with no prefix, in the code patch; with --since, both start at the given commit | agent |
-| What is the interface of the guide check? | ship.py guide-check --patch <file> --guide <file> --body <file> --kind code\|tests\|docs\|plan --thread <name> [--later]: prints one line per fault, guide: <fault>, and exits 1 on a fault, 0 with none, 2 when a file cannot be read or the guide is no JSON. It finds a file placed in no chapter or twice, a file the patch lacks, a note outside one hunk, more than ten chapters, a table, a numbered list or a fenced block in a text, a chapter named by a number, an intent of more than one line, a title with no thread name, a diagram with no Legend box, and a message whose first line does not name its kind in bold or that does not hold one action item naming the kind. At the kind code it also finds an overview outside 200 to 400 words or without its four headings; a section Your comments before them is allowed and not counted. With --later the lower word limit and the four headings do not apply | agent |
 | Where do the new files and texts stand? | The two commands in skills/slice-build/ship.py; the form of a guided review and the brief of its writer in skills/owner-gate/REVIEW.md, linked from SKILL.md of that skill; the steps of the final review in RESULT-GATE.md and of the plan gate in PLAN-GATE.md; the record in SKILL.md; the stage in skills/ship/SKILL.md; the items and who sends in skills/inbox/SKILL.md; the files beside a review in skills/writing-for-owner/SKILL.md; the tests in maintainer/test_ship_review.py and maintainer/test_ship_guide_check.py | agent |
-
-### What is the interface of the review cut?
-
-> ship.py review --base <branch> --change <name> --out <folder> [--since <commit>]: writes code.patch, tests.patch and docs.patch into the folder, each only when it holds a file, and parts.json with each part (prefix, name, first and last commit, files with their kind and line counts); prints one line per patch written, review: <kind> <n> files; exit 0 when it wrote at least one patch, exit 1 when there is nothing to review, exit 2 on a refusal (no change folder, no commit with a slice trailer, a --since that is no ancestor of the head, an --out inside the repo, a name that git could read as an option) with one line on standard error that starts with ship:
-
-**Why:** It follows the other commands of the ship tool: one line per result, exit 2 for a refusal with a ship: line. Recommended: ship.py review --base <branch> --change <name> --out <folder> [--since <commit>]: writes code.patch, tests.patch and docs.patch into the folder, each only when it holds a file, and parts.json with each part (prefix, name, first and last commit, files with their kind and line counts); prints one line per patch written, review: <kind> <n> files; exit 0 when it wrote at least one patch, exit 1 when there is nothing to review, exit 2 on a refusal (no change folder, no commit with a slice trailer, a --since that is no ancestor of the head, an --out inside the repo, a name that git could read as an option) with one line on standard error that starts with ship:
-
----
+| What is the interface of the review cut? | ship.py review --base <branch> --change <name> --out <folder> [--since <commit>] [--test-files <pattern>]...: writes code.patch, tests.patch and docs.patch into the folder, each only when it holds a file, and parts.json with each part (prefix, name, first and last commit, files with their kind and line counts); prints one line per patch written, review: <kind> <n> files; exit 0 when it wrote at least one patch, exit 1 when there is nothing to review, exit 2 on a refusal (no change folder, no commit with a slice trailer, a --since that is no ancestor of the head, an --out inside the repo, a name that git could read as an option, --test-files where i2c.yaml states repo.commands.test_files, or neither of the two) with one line on standard error that starts with ship: | agent |
+| What is the interface of the guide check? | ship.py guide-check --patch <file> --guide <file> --body <file> --kind code\|tests\|docs\|plan --thread <name> [--later]: prints one line per fault, guide: <fault>, and exits 1 on a fault, 0 with none, 2 when a file cannot be read or the guide is no JSON. It finds a file placed in no chapter or twice, a file the patch lacks, a note outside one hunk, more than ten chapters, a table, a numbered list or a fenced block in a text, a chapter named by a number, an intent of more than one line, a title with no thread name, a diagram with no Legend box, and a message whose first line does not name its kind in bold or that does not hold one action item naming the kind. At the kind code it also finds an overview outside 200 to 400 words or without its four headings; a section Your comments before them is allowed and not counted. With --later the lower word limit and the four headings do not apply. It also finds a guide that is JSON and badly built: no object, no sections, a part of the wrong type or a missing field | agent |
 
 ### Where does the first part start, and what does the change folder chapter show?
 
@@ -362,18 +373,6 @@ The context tool printed this file from the log. Do not edit it: the next print 
 
 ---
 
-### What is the interface of the guide check?
-
-> ship.py guide-check --patch <file> --guide <file> --body <file> --kind code|tests|docs|plan --thread <name> [--later]: prints one line per fault, guide: <fault>, and exits 1 on a fault, 0 with none, 2 when a file cannot be read or the guide is no JSON. It finds a file placed in no chapter or twice, a file the patch lacks, a note outside one hunk, more than ten chapters, a table, a numbered list or a fenced block in a text, a chapter named by a number, an intent of more than one line, a title with no thread name, a diagram with no Legend box, and a message whose first line does not name its kind in bold or that does not hold one action item naming the kind. At the kind code it also finds an overview outside 200 to 400 words or without its four headings; a section Your comments before them is allowed and not counted. With --later the lower word limit and the four headings do not apply
-
-**Why:** The December doubt named this case: a small review that is padded to pass. A review of what changed since an earlier review is the usual small one, and the session knows when it sends one. The item check follows the rule that each review that asks a verdict holds one item.
-
-**Not chosen:**
-
-- The same with no option --later: A review of a fix of ten lines would have to hold 200 words and four sections, and the writer would pad it
-
----
-
 ### Where do the new files and texts stand?
 
 > The two commands in skills/slice-build/ship.py; the form of a guided review and the brief of its writer in skills/owner-gate/REVIEW.md, linked from SKILL.md of that skill; the steps of the final review in RESULT-GATE.md and of the plan gate in PLAN-GATE.md; the record in SKILL.md; the stage in skills/ship/SKILL.md; the items and who sends in skills/inbox/SKILL.md; the files beside a review in skills/writing-for-owner/SKILL.md; the tests in maintainer/test_ship_review.py and maintainer/test_ship_guide_check.py
@@ -383,6 +382,30 @@ The context tool printed this file from the log. Do not edit it: the next print 
 **Not chosen:**
 
 - The form in RESULT-GATE.md: The plan gate follows the same form, and a session at one gate reads no sentence of the file of the other gate
+
+---
+
+### What is the interface of the review cut?
+
+> ship.py review --base <branch> --change <name> --out <folder> [--since <commit>] [--test-files <pattern>]...: writes code.patch, tests.patch and docs.patch into the folder, each only when it holds a file, and parts.json with each part (prefix, name, first and last commit, files with their kind and line counts); prints one line per patch written, review: <kind> <n> files; exit 0 when it wrote at least one patch, exit 1 when there is nothing to review, exit 2 on a refusal (no change folder, no commit with a slice trailer, a --since that is no ancestor of the head, an --out inside the repo, a name that git could read as an option, --test-files where i2c.yaml states repo.commands.test_files, or neither of the two) with one line on standard error that starts with ship:
+
+**Why:** The owner's answer in the fix round after verify pass 2, on a project whose settings do not say which files are tests: Use the usual patterns of the project's language. The tool cannot know the language, so the session gives the patterns with --test-files.
+
+**Not chosen:**
+
+- As decided before the build: ship.py review --base <branch> --change <name> --out <folder> [--since <commit>]: writes code.patch, tests.patch and docs.patch into the folder, each ...: It does not hold what the owner answered
+
+---
+
+### What is the interface of the guide check?
+
+> ship.py guide-check --patch <file> --guide <file> --body <file> --kind code|tests|docs|plan --thread <name> [--later]: prints one line per fault, guide: <fault>, and exits 1 on a fault, 0 with none, 2 when a file cannot be read or the guide is no JSON. It finds a file placed in no chapter or twice, a file the patch lacks, a note outside one hunk, more than ten chapters, a table, a numbered list or a fenced block in a text, a chapter named by a number, an intent of more than one line, a title with no thread name, a diagram with no Legend box, and a message whose first line does not name its kind in bold or that does not hold one action item naming the kind. At the kind code it also finds an overview outside 200 to 400 words or without its four headings; a section Your comments before them is allowed and not counted. With --later the lower word limit and the four headings do not apply. It also finds a guide that is JSON and badly built: no object, no sections, a part of the wrong type or a missing field
+
+**Why:** The owner's answer in the fix round after verify pass 1, on a badly built file: Yes, keep it, write it into the plan and add tests. The rest stands as it was decided.
+
+**Not chosen:**
+
+- As decided before the build: ship.py guide-check --patch <file> --guide <file> --body <file> --kind code|tests|docs|plan --thread <name> [--later]: prints one line per fault, ...: It does not hold what the owner answered
 
 ## Slices and tests
 

@@ -1551,7 +1551,7 @@ class PatternsInBothPlaces(BuiltCase):
 
     def test_the_refusal_leaves_the_files_of_an_earlier_cut(self):
         """Scenario: Patterns in the config and on the command line
-        Fails when: the refused call removes, empties or rewrites the patches or the `parts.json` that an earlier cut left in the folder
+        Fails when: a call with `--test-files`, in a repo whose `i2c.yaml` states the key, removes, empties or rewrites the patches or the `parts.json` of the earlier cut before it is refused
         """
         self.name_test_files()
         self.cut(test_files=PY_AND_GO)
@@ -1578,7 +1578,7 @@ class NoPatternsAtAll(BuiltCase):
 
     def test_the_refusal_leaves_the_files_of_an_earlier_cut(self):
         """Scenario: No patterns at all
-        Fails when: the refused call removes, empties or rewrites the patches or the `parts.json` that an earlier cut left in the folder
+        Fails when: a call without `--test-files`, in a repo whose `i2c.yaml` does not state the key, removes, empties or rewrites the patches or the `parts.json` of the earlier cut before it is refused
         """
         self.cut(test_files=PY_AND_GO)
         files = self.held()
