@@ -181,7 +181,9 @@ with its own patch and its own verdict, sent in this order:
 - **Docs:** the docs pass, then each other part that holds a document, each fix round on its own.
 
 `ship.py review` cuts the patches ([The ship tool](#the-ship-tool)), into the folder `review/<head>` of the run
-folder. A review whose patch holds no file is not sent, and the gate does not wait for it. One fresh
+folder. In a repo with no `repo.commands.test_files`, the session gives the test-file patterns of the repo's
+language and test runner with `--test-files`, at every cut. A review whose patch holds no file is not sent, and
+the gate does not wait for it. One fresh
 sub-agent writes the guide and the message of each review, all at once, and sends nothing: the session sends
 them, the first to the thread of the run and each next one as a reply to the one before. Before the docs
 review it sends one message that attaches and links each document that this review shows. What the gate has
@@ -189,7 +191,9 @@ to state first (the criteria that held, and why) goes in one message before the 
 
 A cut that ends with exit 2, and a cut of a first review that ends with nothing to review, stops Ship, with
 nothing pushed. A writer whose guide does not pass the check is replaced once, and when the second fails too,
-Ship stops with no review sent and nothing pushed.
+Ship stops with no review sent and nothing pushed. While an earlier review waits, each of these stops keeps
+the note of that review in place of the line or the faults, `final review at <commit>` with the head that the
+review showed, so that the next start finds it.
 
 The gate passes when the newest review of every kind that was sent is approved. The result record lists the
 approved kinds in `approved` ([Owner gates](optional-parts.md#owner-gates)).
@@ -215,8 +219,9 @@ its one home, with the brief of the writer. In short:
   The code review marks a box `NEW`, `CHANGED` or `CRITICAL`, and the test review marks it `PROVEN` or
   `NO TEST`. Each marked box carries its mark in words, each map has a Legend box, and the chapter text ends
   with a list that explains the map.
-- The message beside a review names it first, in bold, as `Code review`, `Tests review` or `Docs review`, and
-  holds one to-do that names the review of its kind.
+- The first line of the message beside a review names its kind in bold: `Code review`, `Tests review` or
+  `Docs review` at the result gate, and words that hold `plan` at the plan gate. The message holds one to-do,
+  whose first line names that review, or the plan, and the change.
 
 `ship.py guide-check` proves the form and the placement before the send. It does not prove that a text is true.
 
@@ -434,10 +439,11 @@ The *ship tool*
 ([`skills/slice-build/ship.py`](../../skills/slice-build/ship.py)) answers the questions of Ship that rest on
 git, on the host and on the files of a guided review. It changes no file of the repo, nothing of the index and
 no branch. Its only writes are the fetch of `merge`, the files of `review` in the folder `--out`, outside the
-repo, and the git objects that `review` adds: those of a merge that no commit holds, and a file and a tree where
-a part changed a file again after another part, or a merge of the default branch, had changed it. The change
-folder is `openspec/changes/<name>/`, and the tool reads it from the root of the repo, so it runs from any folder
-of the repo. It has six commands:
+repo, and the git objects that its commands add: `unseen` and `merge` store the trial merge that git makes, and
+`review` stores those of a merge that no commit holds, and a file and a tree where a part changed a file again
+after another part, or a merge of the default branch, had changed it. The change folder is
+`openspec/changes/<name>/`, and the tool reads it from the root of the repo, so it runs from any folder of the
+repo. It has six commands:
 
 | Command | What it says | Exit codes |
 | --- | --- | --- |
@@ -445,7 +451,7 @@ of the repo. It has six commands:
 | `unseen --base <branch> (--change <name> \| --since <commit>) [--patch]` | What the owner has not seen since a commit. With `--change` the commit is the `commit` of the result record in `gates.json`, and that file is left out. What the default branch brought in a merge is never unseen. | 0 and no output: nothing is unseen (also for a record with an outcome and no commit, with one line on standard error that says so). 1 and the path of each file that holds something unseen, or with `--patch` the patch in the form of `git diff`. |
 | `checks [--pr <number>] [--wait <seconds>] [--every <seconds>] [--settle <seconds>]` | What the checks of the host say for the head of the pull request. It asks through `gh`, prints one line for each check (`<bucket>  <name>  <link>`, with the bucket `pass`, `fail`, `pending`, `skipping` or `cancel`) and a last line. | 0 and `checks: green` (every check passed or was skipped) or `checks: none` (the host listed no check for the whole settle time, which counts from the first ask at which the host shows the head of the local branch). A wait that is over before the settle time, with no check listed, gives `checks: running` and exit 3. 1 and `checks: red` (a check failed; the tool leaves at the first failure) or `checks: conflict` (the pull request does not merge). 3 and `checks: running` (a check has not finished after the wait; a cancelled check counts as running). |
 | `merge --base <branch>` | Whether the working branch merges with the default branch. It asks the remote `origin` first and fetches the branch from it, and tests the merge against what it fetched; where there is no remote `origin`, or the remote does not hold the branch and the repo does, it tests against the branch of the repo. It writes nothing to the working tree, the index or a branch. | 0 and `merge: clean, behind <n>`, with the count of the commits of the default branch that the head does not hold. 1 and `merge: conflict`, then the path of each conflicted file. |
-| `review --base <branch> --change <name> --out <folder> [--since <commit>]` | Cuts a built change into its review patches, `code.patch`, `tests.patch` and `docs.patch`, each only when it holds a file, and `parts.json`, the parts of the build in their order (each slice `S<n>`, `docs-pass`, `fix-<n>`, `merge-<n>`). Each file of a part stands under its part as a path prefix. A test file (`repo.commands.test_files`) goes to the test patch; a file that the Docs section of `design.md` names, or that only docs commits changed, goes to the docs patch; every other file goes to the code patch, with the change folder but not its `gates.json`. What a merge of the default branch brought stands in none, and what was changed by hand in a merge is a part of its own. With `--since` only what changed after that commit is cut. | 0 and one line `review: <kind> <n> files` for each patch. 1: nothing to review, and no file written. |
+| `review --base <branch> --change <name> --out <folder> [--since <commit>] [--test-files <pattern>]...` | Cuts a built change into its review patches, `code.patch`, `tests.patch` and `docs.patch`, each only when it holds a file, and `parts.json`, the parts of the build in their order (each slice `S<n>`, `docs-pass`, `fix-<n>`, `merge-<n>`). Each file of a part stands under its part as a path prefix. A test file goes to the test patch: it matches `repo.commands.test_files`, or, in a repo whose `i2c.yaml` states no such key, a pattern of `--test-files`, given once for each. A file that the Docs section of `design.md` names, or that only docs commits changed, goes to the docs patch; every other file goes to the code patch, with the change folder but not its `gates.json`. What a merge of the default branch brought stands in none, and what was changed by hand in a merge is a part of its own. With `--since` only what changed after that commit is cut. | 0 and one line `review: <kind> <n> files` for each patch. 1: nothing to review, and no file written. |
 | `guide-check --patch <file> --guide <file> --body <file> --kind code\|tests\|docs\|plan --thread <name> [--later]` | Whether a guide and the message beside it have the [form of a guided review](#the-form-of-a-guided-review) and place each file of the patch once, with each note inside one hunk. `--later`, for a review of what changed since an earlier one, excuses a code overview under 200 words and a missing heading. It needs no repo. | 0 and no output: no fault. 1 and one line `guide: <fault>` for each fault. |
 
 Whether the host lists a check comes from the count of the checks that `gh pr view` gives, never from a message of
@@ -462,7 +468,7 @@ nor its remote holds is refused. The tool also refuses a change name that is no 
 under one second and a value of `--wait`, `--every` or `--settle` that is no whole number of seconds, and a call of `unseen` with no
 outcome of the result gate or with neither `--change` nor `--since`. For `review`, it is also a change with no
 folder, a branch with no commit of the slice S1, a `--since` that is no ancestor of the head, an `--out` inside
-the repo and an `i2c.yaml` with no `repo.commands.test_files`. For `guide-check`, it is a file that cannot be
+the repo, `--test-files` where `i2c.yaml` states `repo.commands.test_files`, and neither of the two. For `guide-check`, it is a file that cannot be
 read and a guide that is no JSON.
 
 ## After main
