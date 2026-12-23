@@ -1,0 +1,30 @@
+{
+  "system": "go",
+  "name": "github.com/agent-substrate/substrate",
+  "version": "v1.1.0",
+  "version_taken": true,
+  "checked": "2026-12-21",
+  "found": true,
+  "not_found_in": [],
+  "unknown_services": [],
+  "facts": {
+    "Registry": "Go module proxy, https://pkg.go.dev/github.com/agent-substrate/substrate",
+    "Source repository": "https://github.com/agent-substrate/substrate",
+    "First release": "2026-05-19",
+    "Look-alike name": "for the reader",
+    "Last release": "2026-12-11",
+    "Release of this version": "2026-12-11",
+    "Maintainers": "not read: the script reads the maintainers from npm only",
+    "Withdrawn or deprecated": "unknown",
+    "Known vulnerabilities": "none known to OSV",
+    "Scorecard": "unknown",
+    "Security policy": "unknown",
+    "Licence": "unknown",
+    "Direct dependencies": "not read: deps.dev gives the dependencies of cargo, maven, npm and pypi only",
+    "All dependencies": "not read: deps.dev gives the dependencies of cargo, maven, npm and pypi only",
+    "Install scripts": "not read: the script reads the install scripts from npm only",
+    "Stars": "unknown",
+    "Forks": "unknown"
+  },
+  "flags": []
+}

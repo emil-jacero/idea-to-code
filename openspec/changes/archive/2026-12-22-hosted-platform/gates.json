@@ -1,0 +1,27 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "assumption",
+      "contract"
+    ],
+    "reason": "Several choices are the agent's own (the platform/ folder, the link direction, the UI reading the plannotator command line, the trimmed evidence), and the change adds public contracts: the install config, the install command and the published images.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-21T16:48:35Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "fix-round",
+      "open-finding"
+    ],
+    "reason": "Verify needed six fix rounds over seven passes, and leads of the change remain in the debt log. The build report names no disputed test, bug or stop, and decisions.md has no changed decision. A second review after the merge of main 0.18.0 showed the commits since the first approval (the glossary resolution and the records of verify), and the owner approved it. A third review, after the host check turned red, showed the fix of the cluster tests and the records of verify passes 8 to 10, and the owner approved it.",
+    "result": "approve",
+    "comments": [],
+    "commit": "73ad357740012e0b35d3e28a78325a869d7be852",
+    "datetime": "2026-12-22T18:43:32Z"
+  }
+}

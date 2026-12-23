@@ -1,0 +1,5 @@
+{
+  "hasCompletedOnboarding": true,
+  "theme": "dark",
+  "projects": { "/srv/agent/work": { "hasTrustDialogAccepted": true, "hasCompletedProjectOnboarding": true } }
+}

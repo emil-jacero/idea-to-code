@@ -160,6 +160,22 @@ _Avoid_: Phase, sub-change
 What a yes of one of the four tests adds to a question: one of `topic`, `shows`, `cost` and `leads`.
 _Avoid_: Field, section
 
+**Sandbox**:
+The isolated Substrate actor that holds one run: its checkout, its Claude session and its own Inbox.
+_Avoid_: Actor, container, VM
+
+**Hub Inbox**:
+The owner's Plannotator Inbox in the cluster, linked to every sandbox's Inbox, where all threads are read and answered.
+_Avoid_: Central inbox, shared inbox
+
+**Management UI**:
+The owner's web page that starts runs in new sandboxes, lists them with their threads and opens their terminals.
+_Avoid_: Dashboard, console
+
+**Start server**:
+The small HTTP server in each sandbox that takes a run's settings and tokens from the management UI and starts the run.
+_Avoid_: Init script, bootstrap, agent server
+
 **Slice summary**:
 The short text on one finished slice of a build: what the slice added, how it works and each departure from the plan, in at most 250 words of prose. It is kept as one file for each slice in the change folder.
 _Avoid_: Slice report, slice note

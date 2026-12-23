@@ -1,0 +1,30 @@
+{
+  "system": "go",
+  "name": "google.golang.org/grpc",
+  "version": "v1.86.0",
+  "version_taken": true,
+  "checked": "2026-12-21",
+  "found": true,
+  "not_found_in": [],
+  "unknown_services": [],
+  "facts": {
+    "Registry": "Go module proxy, https://pkg.go.dev/google.golang.org/grpc",
+    "Source repository": "https://github.com/grpc/grpc-go",
+    "First release": "2015-01-17",
+    "Look-alike name": "for the reader",
+    "Last release": "2026-12-11",
+    "Release of this version": "2026-12-11",
+    "Maintainers": "not read: the script reads the maintainers from npm only",
+    "Withdrawn or deprecated": "no",
+    "Known vulnerabilities": "none known to OSV",
+    "Scorecard": "8.5 of 10, run on 2026-08-24",
+    "Security policy": "found, scorecard check 9 of 10",
+    "Licence": "Apache-2.0",
+    "Direct dependencies": "not read: deps.dev gives the dependencies of cargo, maven, npm and pypi only",
+    "All dependencies": "not read: deps.dev gives the dependencies of cargo, maven, npm and pypi only",
+    "Install scripts": "not read: the script reads the install scripts from npm only",
+    "Stars": "23141",
+    "Forks": "4852"
+  },
+  "flags": []
+}

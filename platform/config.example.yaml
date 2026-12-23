@@ -1,0 +1,41 @@
+# The install config of the hosted platform: one file for one install, in this form.
+# It holds no secret: the tokens go in the separate secrets file that `install.py apply` reads,
+# which must stay outside any git checkout. The secrets file holds claude_token, github_token,
+# tailscale_key, hcloud_token, s3_access_key and s3_secret_key. `install.py cluster` reads the
+# Hetzner token from the environment variable HCLOUD_TOKEN. The out folder of `install.py render`
+# holds the Talos secrets: keep it outside any git checkout too.
+#
+#   python3 platform/install.py check --config platform/config.example.yaml
+
+# The name of the install; also the Kubernetes namespace of the hub pod.
+name: i2c
+
+# Your tailnet's name: the sandboxes and the hub join it.
+tailnet: example.ts.net
+
+# The Substrate atespace that holds the install's sandboxes; also the namespace of its worker pool.
+atespace: i2c
+
+# The images of this repo's release, pinned by digest (Substrate runs only digests).
+images:
+  sandbox: ghcr.io/emil-jacero/idea-to-code-sandbox@sha256:0000000000000000000000000000000000000000000000000000000000000000
+  hub: ghcr.io/emil-jacero/idea-to-code-hub@sha256:0000000000000000000000000000000000000000000000000000000000000000
+
+# How many warm worker pods Substrate keeps for the sandboxes.
+worker_replicas: 4
+
+hetzner:
+  location: fsn1
+  server_type: cpx41
+  control_planes: 1
+  workers: 2
+  # The ID of the Hetzner snapshot that holds the Talos v1.14.8 image for hcloud (see
+  # https://docs.siderolabs.com/talos/v1.14/platform-specific-installations/cloud-platforms/hetzner
+  # for making it); every server of the install boots from it.
+  talos_image: 123456789
+
+# Hetzner Object Storage, where Substrate keeps the snapshots (the bucket exists beforehand).
+storage:
+  endpoint: https://fsn1.your-objectstorage.com
+  region: fsn1
+  bucket: i2c-snapshots

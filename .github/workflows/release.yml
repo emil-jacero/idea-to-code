@@ -21,6 +21,7 @@ jobs:
     outputs:
       release_created: ${{ steps.release-please.outputs.release_created }}
       tag_name: ${{ steps.release-please.outputs.tag_name }}
+      version: ${{ steps.release-please.outputs.version }}
     steps:
       - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         id: app-token
@@ -64,3 +65,39 @@ jobs:
         run: |
           commit="$(git rev-parse "refs/tags/${TAG}^{commit}")"
           git push origin "${commit}:refs/heads/stable"
+
+  # Pushes both images to GitHub's container registry, tagged with the version of the release
+  # without its `v`. Only this job may write packages.
+  images:
+    needs: release
+    if: ${{ needs.release.outputs.release_created == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      REGISTRY: ghcr.io
+      OWNER: emil-jacero
+      VERSION: ${{ needs.release.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Log in to the registry
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: echo "$TOKEN" | docker login "$REGISTRY" --username "$ACTOR" --password-stdin
+
+      - name: Push the sandbox image
+        run: |
+          ref="${REGISTRY}/${OWNER}/idea-to-code-sandbox:${VERSION}"
+          docker build -f platform/sandbox/Dockerfile --build-arg "PLUGIN_VERSION=${VERSION}" -t "$ref" platform/sandbox
+          docker push "$ref"
+
+      - name: Push the hub image
+        run: |
+          ref="${REGISTRY}/${OWNER}/idea-to-code-hub:${VERSION}"
+          docker build -f platform/hub/Dockerfile -t "$ref" platform
+          docker push "$ref"
