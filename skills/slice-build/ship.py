@@ -53,8 +53,27 @@ and no branch. Exit 0 and the line `merge: clean, behind
 Exit 1 and the line `merge: conflict`, then the path of each conflicted file, one on a line. A
 branch that neither the repo nor its remote holds is refused.
 
+`ship.py review --base <branch> --change <name> --out <folder>` cuts the slices of a built change
+into its review patches. The parts start at the first commit of the branch with the trailer
+`Tests-For: S1` or `Text-Only: S1`. A commit with `Tests-For: S<n>` or `Text-Only: S<n>`, and each
+commit with neither trailer after it, make the part `S<n>`; a commit that changes only the change
+folder joins no part, and neither does a merge commit. The diff of a part goes from the parent of
+its first commit to its last commit, over the files that its commits changed, and each file stands
+there as `<prefix>/<path>`; a rename is a removed and an added file, and a binary file is named
+with no content. A path that matches `repo.commands.test_files` goes to `tests.patch`, every other
+path to `code.patch`. `code.patch` also holds the diff of the change folder without its
+`gates.json`, from the parent of the first slice commit to the head, with no prefix. `parts.json`
+lists the parts in the order of the build, each with `prefix`, `name` (the title of the slice in
+`design.md`, else in `tasks.md`, else the prefix), `from`, `to` and `files`. The tool makes the
+folder `--out` where it is missing, and first removes the patches and the `parts.json` that an
+earlier run left there. It prints one line `review: <kind> <n> files` for each patch and exits 0;
+with nothing to review it writes no file and exits 1. It refuses a change with no folder, a branch
+with no commit of the slice S1, an `--out` inside the repo and an `i2c.yaml` with no
+`repo.commands.test_files`.
+
 The change folder is `openspec/changes/<name>/`, and the tool reads it from the root of the repo,
-so it runs from any folder of the repo. It changes no file, nothing of the index and no branch; the fetch of `merge` is its only write.
+so it runs from any folder of the repo. It changes no file of the repo, nothing of the index and no
+branch; its only writes are the fetch of `merge` and the files of `review` in the folder `--out`.
 
 Exit 2 is a refusal or a failure of git or `gh`, with exactly one line on standard error that starts with `ship:`
 and nothing on standard output. The tool refuses, before it runs git, a change name that is no
@@ -75,7 +94,11 @@ from pathlib import Path
 
 import yaml
 
+import runner
+
 FILE_NAME = "findings.yaml"
+# The kinds of review patch, in the order in which `review` writes and prints them.
+KINDS = ("code", "tests", "docs")
 
 
 class Refusal(Exception):
@@ -108,6 +131,11 @@ def build_parser():
                         help="the seconds, from the first ask that shows the pushed head, that the host may list no check before `checks: none` (120)")
     merge = sub.add_parser("merge", help="whether the working branch merges with the default branch")
     merge.add_argument("--base", required=True, help="the default branch")
+    review = sub.add_parser("review", help="cut a built change into its review patches")
+    review.add_argument("--base", required=True, help="the default branch")
+    review.add_argument("--change", required=True, help="the name of the change")
+    review.add_argument("--out", required=True,
+                        help="the folder for the patches and parts.json, outside the repo")
     return parser
 
 
@@ -340,6 +368,165 @@ def merge(base):
     return 1
 
 
+def git_bytes(root, *args):
+    """What git prints, byte for byte: a patch keeps its line ends and any encoding."""
+    done = subprocess.run(["git", "-c", "core.quotepath=off", *args], cwd=root, capture_output=True)
+    if done.returncode != 0:
+        raise Refusal("git %s failed: %s" % (args[0], first_line(os.fsdecode(done.stderr))))
+    return done.stdout
+
+
+def test_patterns(root):
+    try:
+        return runner.test_file_patterns(root)
+    except runner.Refusal as err:
+        raise Refusal("no file can be sorted into a patch: %s" % err)
+
+
+def outside_repo(root, out):
+    """The folder `--out` with each link followed; refused when it is the repo or lies in it."""
+    folder = Path(out).resolve()
+    repo = root.resolve()
+    if folder == repo or repo in folder.parents:
+        raise Refusal("--out %s is inside the repo" % out)
+    if folder.exists() and not folder.is_dir():
+        raise Refusal("--out %s is no folder" % out)
+    return folder
+
+
+def branch_commits(root, base):
+    """The commits of the branch that are no merge, oldest first, each as (hash, slice), where
+    slice is the `S<n>` of its trailer `Tests-For` or `Text-Only`, or None."""
+    form = ("%H%x1f%(trailers:key=Tests-For,valueonly,separator=%x2C)"
+            "%x2C%(trailers:key=Text-Only,valueonly,separator=%x2C)")
+    out = git(root, "log", "-z", "--reverse", "--topo-order", "--no-merges", "--format=" + form,
+              "%s..HEAD" % base_commit_held(root, base), "--")
+    commits = []
+    for record in out.split("\0"):
+        if not record:
+            continue
+        commit, values = record.split("\x1f")
+        names = [v.strip() for v in values.split(",") if re.fullmatch(r"S[0-9]+", v.strip())]
+        commits.append((commit, names[0] if names else None))
+    return commits
+
+
+def files_of_commit(root, commit, folder):
+    """The files outside the change folder that the commit changed."""
+    out = git_bytes(root, "diff-tree", "-r", "-z", "--no-commit-id", "--no-renames",
+                    "--name-only", commit)
+    return [path for path in map(os.fsdecode, out.split(b"\0"))
+            if path and not path.startswith(folder)]
+
+
+def parts_of(root, commits, folder):
+    """The parts of the build in its order: a dict `prefix -> {"commits": [...], "paths": set}`.
+    A commit that changes no file outside the change folder joins no part."""
+    parts, current = {}, None
+    for commit, name in commits:
+        current = name or current
+        paths = files_of_commit(root, commit, folder)
+        if paths:
+            part = parts.setdefault(current, {"commits": [], "paths": set()})
+            part["commits"].append(commit)
+            part["paths"].update(paths)
+    return parts
+
+
+def diff(root, old, new, pathspecs, prefix=""):
+    """(patch, rows) of `old..new` over the pathspecs; a row is (path, added, removed), with no
+    lines counted for a binary file."""
+    command = ["diff", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames",
+               "--submodule=short"]
+    patch = git_bytes(root, *command, "--src-prefix=a/" + prefix, "--dst-prefix=b/" + prefix,
+                      old, new, "--", *pathspecs)
+    rows = []
+    for record in git_bytes(root, *command, "--numstat", "-z", old, new, "--",
+                            *pathspecs).split(b"\0"):
+        if record:
+            added, removed, path = record.split(b"\t", 2)
+            rows.append((os.fsdecode(path), 0 if added == b"-" else int(added),
+                         0 if removed == b"-" else int(removed)))
+    return patch, rows
+
+
+def slice_title(root, change, prefix):
+    """The title of the slice in `design.md`, else in `tasks.md`; the prefix where neither has
+    one."""
+    number = prefix[1:]
+    for name, heading in (("design.md", r"### %s:" % prefix), ("tasks.md", r"## %s\." % number)):
+        path = root / "openspec" / "changes" / change / name
+        if path.is_file():
+            found = re.search(r"^%s[ \t]*(\S.*?)[ \t]*$" % heading,
+                              path.read_text(encoding="utf-8", errors="replace"), re.MULTILINE)
+            if found:
+                return found.group(1)
+    return prefix
+
+
+def write_review(folder, files):
+    """Write `files` (name -> bytes) into the folder, and remove what an earlier run left there."""
+    try:
+        if files:
+            folder.mkdir(parents=True, exist_ok=True)
+        for name in [kind + ".patch" for kind in KINDS] + ["parts.json"]:
+            (folder / name).unlink(missing_ok=True)
+        for name, data in files.items():
+            (folder / name).write_bytes(data)
+    except OSError as err:
+        raise Refusal("cannot write into --out: %s" % err)
+
+
+def review(base, change, out):
+    no_dash("--base", base)
+    plain_change(change)
+    root = repo_root()
+    if not (root / "openspec" / "changes" / change).is_dir():
+        raise Refusal("no change folder openspec/changes/%s" % change)
+    target = outside_repo(root, out)
+    commits = branch_commits(root, base)
+    first = next((at for at, (_, name) in enumerate(commits) if name == "S1"), None)
+    if first is None:
+        raise Refusal("the branch holds no commit with Tests-For: S1 or Text-Only: S1")
+    start = commits[first][0] + "^"
+    patterns = test_patterns(root)
+    folder = "openspec/changes/%s/" % change
+
+    patches = {kind: [] for kind in KINDS}
+    counts = dict.fromkeys(KINDS, 0)
+    listed = []
+    for prefix, part in parts_of(root, commits[first:], folder).items():
+        begin, end = part["commits"][0], part["commits"][-1]
+        files = []
+        for kind in KINDS:
+            paths = sorted(path for path in part["paths"]
+                           if kind == ("tests" if runner.matches(patterns, path) else "code"))
+            if not paths:
+                continue
+            patch, rows = diff(root, begin + "^", end, [":(literal)" + p for p in paths],
+                               prefix + "/")
+            patches[kind].append(patch)
+            counts[kind] += len(rows)
+            files.extend({"path": path, "kind": kind, "added": added, "removed": removed}
+                         for path, added, removed in rows)
+        listed.append({"prefix": prefix, "name": slice_title(root, change, prefix),
+                       "from": begin, "to": end, "files": files})
+
+    patch, rows = diff(root, start, "HEAD", [":(literal)" + folder,
+                                             ":(exclude,literal)%sgates.json" % folder])
+    patches["code"].append(patch)
+    counts["code"] += len(rows)
+
+    written = [kind for kind in KINDS if counts[kind]]
+    files = {kind + ".patch": b"".join(patches[kind]) for kind in written}
+    if written:
+        files["parts.json"] = (json.dumps(listed, indent=2) + "\n").encode("ascii")
+    write_review(target, files)
+    for kind in written:
+        print("review: %s %d files" % (kind, counts[kind]))
+    return 0 if written else 1
+
+
 def ask_host(*args):
     """Run `gh` with a list of arguments and no shell: (exit code, standard output, standard error)."""
     try:
@@ -446,6 +633,8 @@ def cli(argv=None):
             return unseen(args.base, args.change, args.since, args.patch)
         if args.command == "merge":
             return merge(args.base)
+        if args.command == "review":
+            return review(args.base, args.change, args.out)
         if args.command == "checks":
             return checks(args.pr, args.wait, args.every, args.settle)
         return verified(args.change)

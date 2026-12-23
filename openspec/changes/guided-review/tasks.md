@@ -2,8 +2,8 @@
 
 ## 1. The review cut of the slices
 
-- [ ] 1.1 Add tests in `maintainer/test_ship_review.py` at the command line of `ship.py`, in a temporary git repo with a built change whose commits carry `Tests-For: S<n>` and `Text-Only: S<n>`, for the scenarios A change with slices and a fix round (its slice part), Skill text is code, No slice commit, An out folder inside the repo, No change folder and A base that starts with a dash.
-- [ ] 1.2 Add the command `review` to `skills/slice-build/ship.py`: the parts of the slices from their trailers, each file under the prefix of its part, the sort into `code.patch` and `tests.patch` by `repo.commands.test_files`, the change folder without its `gates.json` and with no prefix in `code.patch`, `parts.json`, the printed lines and the exit codes of the block The review cut of the interface sheet; the tests of 1.1 pass.
+- [x] 1.1 Add tests in `maintainer/test_ship_review.py` at the command line of `ship.py`, in a temporary git repo with a built change whose commits carry `Tests-For: S<n>` and `Text-Only: S<n>`, for the scenarios A change with slices and a fix round (its slice part), Skill text is code, No slice commit, An out folder inside the repo, No change folder and A base that starts with a dash.
+- [x] 1.2 Add the command `review` to `skills/slice-build/ship.py`: the parts of the slices from their trailers, each file under the prefix of its part, the sort into `code.patch` and `tests.patch` by `repo.commands.test_files`, the change folder without its `gates.json` and with no prefix in `code.patch`, `parts.json`, the printed lines and the exit codes of the block The review cut of the interface sheet; the tests of 1.1 pass.
 
 ## 2. The docs pass, the fix rounds and the cut since a commit
 
