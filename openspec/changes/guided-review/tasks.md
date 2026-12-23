@@ -17,8 +17,8 @@
 
 ## 4. The guide check of the placement
 
-- [ ] 4.1 Add tests in `maintainer/test_ship_guide_check.py` at the command line of `ship.py`, with a patch, a guide and a message in a temporary folder, for the scenarios A guide with no fault, A file placed twice, A file placed in no chapter, A file that the patch lacks, A note outside its hunk, Eleven chapters, A guide that is no JSON and A patch that cannot be read.
-- [ ] 4.2 Add the command `guide-check` to `ship.py`: each file of the patch placed once, no file that the patch lacks, each note inside one hunk, at most ten chapters, the printed lines and the exit codes of the block The guide check; the tests of 4.1 pass.
+- [x] 4.1 Add tests in `maintainer/test_ship_guide_check.py` at the command line of `ship.py`, with a patch, a guide and a message in a temporary folder, for the scenarios A guide with no fault, A file placed twice, A file placed in no chapter, A file that the patch lacks, A note outside its hunk, Eleven chapters, A guide that is no JSON and A patch that cannot be read.
+- [x] 4.2 Add the command `guide-check` to `ship.py`: each file of the patch placed once, no file that the patch lacks, each note inside one hunk, at most ten chapters, the printed lines and the exit codes of the block The guide check; the tests of 4.1 pass.
 
 ## 5. The guide check of the writing rules
 

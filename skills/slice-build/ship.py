@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""The ship tool of the Idea to Code flow: the questions of Ship that rest on git and on the host.
+"""The ship tool of the Idea to Code flow: the questions of Ship that rest on git, on the host and on the
+files of a guided review.
 
 `ship.py verified --change <name>` says whether verify passed on what the working branch holds.
 It exits 0 and prints `verified: pass <n>` when the change holds a pass, no record of the kind
@@ -86,6 +87,18 @@ with nothing to review it writes no file and exits 1. It refuses a change with n
 with no commit of the slice S1, a `--since` that is no ancestor of the head, an `--out` inside the
 repo and an `i2c.yaml` with no `repo.commands.test_files`.
 
+`ship.py guide-check --patch <file> --guide <file> --body <file> --kind code|tests|docs|plan
+--thread <name>` checks where a guide puts the files of its patch, before the guide is sent. It
+reads the patch of the review, the guide as JSON and the message beside it, and needs no git and
+no repo. It prints one line `guide: <fault>` for each fault and exits 1; with no fault it prints
+nothing and exits 0. A fault is a file of the patch that stands in no chapter or in more than one
+place, or that `unplacedFiles` lists; a placed file that the patch lacks; a note that does not
+stand inside one hunk of its file, on the side that the note names (`new` when it names none);
+more than ten chapters; and a part of the guide of the wrong type. A file of the patch is named as
+its diff names it, with the prefix of its part; a renamed file has its new name. A patch, a guide
+or a message that cannot be read, and a guide that is no JSON, give exit 2. The check reads the
+message and judges neither it, nor the kind, nor the thread.
+
 The change folder is `openspec/changes/<name>/`, and the tool reads it from the root of the repo,
 so it runs from any folder of the repo. It changes no file of the repo, nothing of the index and no
 branch; its only writes are the fetch of `merge`, the files of `review` in the folder `--out` and
@@ -117,6 +130,12 @@ import runner
 FILE_NAME = "findings.yaml"
 # The kinds of review patch, in the order in which `review` writes and prints them.
 KINDS = ("code", "tests", "docs")
+# The kinds of guided review, and the most chapters that the guide of one may hold.
+REVIEW_KINDS = KINDS + ("plan",)
+MOST_CHAPTERS = 10
+# The letters that git escapes in a quoted path, and what each stands for.
+C_ESCAPES = {b"a": b"\a", b"b": b"\b", b"f": b"\f", b"n": b"\n", b"r": b"\r", b"t": b"\t",
+             b"v": b"\v"}
 # Who and when a commit that only serves a merge is made: fixed, so that its hash is the same on
 # each run, and given, so that git needs no name or e-mail address of its own.
 NEUTRAL = {"GIT_%s_%s" % (role, key): value for role in ("AUTHOR", "COMMITTER")
@@ -134,7 +153,7 @@ class Parser(argparse.ArgumentParser):
 
 
 def build_parser():
-    parser = Parser(prog="ship.py", description="The questions of Ship that rest on git.")
+    parser = Parser(prog="ship.py", description="The questions of Ship.")
     sub = parser.add_subparsers(dest="command", parser_class=Parser)
     sub.required = True
     verified = sub.add_parser("verified", help="whether verify passed on the working branch")
@@ -160,6 +179,12 @@ def build_parser():
     review.add_argument("--out", required=True,
                         help="the folder for the patches and parts.json, outside the repo")
     review.add_argument("--since", help="cut only what changed after this commit of the branch")
+    guide = sub.add_parser("guide-check", help="whether a guide places the files of its patch")
+    guide.add_argument("--patch", required=True, help="the patch of the review")
+    guide.add_argument("--guide", required=True, help="the guide, a JSON file")
+    guide.add_argument("--body", required=True, help="the message beside the review")
+    guide.add_argument("--kind", required=True, choices=REVIEW_KINDS, help="the kind of review")
+    guide.add_argument("--thread", required=True, help="the name of the thread of the run")
     return parser
 
 
@@ -777,6 +802,149 @@ def review(base, change, out, since):
     return 0 if written else 1
 
 
+def read_file(path):
+    try:
+        return Path(path).read_bytes()
+    except OSError as err:
+        raise Refusal("cannot read %s: %s" % (path, err.strerror))
+
+
+def read_text(path):
+    try:
+        return read_file(path).decode("utf-8")
+    except UnicodeDecodeError:
+        raise Refusal("cannot read %s: it is no UTF-8" % path)
+
+
+def read_guide(path):
+    try:
+        return json.loads(read_text(path))
+    except (ValueError, RecursionError) as err:
+        raise Refusal("%s is no JSON: %s" % (path, err))
+
+
+def plain_path(name):
+    """A path as a patch writes it, without the quotes and escapes that git puts around some."""
+    name = name.rstrip(b"\t")
+    if len(name) > 1 and name.startswith(b'"') and name.endswith(b'"'):
+        # The escapes are those of C; a byte that git does not print stands as three octal digits.
+        name = re.sub(rb"\\([0-7]{3}|.)",
+                      lambda m: bytes([int(m[1], 8) & 0xFF]) if len(m[1]) == 3
+                      else C_ESCAPES.get(m[1], m[1]), name[1:-1])
+    return name.decode("utf-8", "surrogateescape")
+
+
+def without_prefix(name):
+    """The path of a file without the `a/` or `b/` of its side."""
+    return plain_path(name).partition("/")[2]
+
+
+def patch_files(patch):
+    """The files of a patch in the form of `git diff`: path -> its hunks, each {side: lines}.
+
+    A file is known by its new name, a deleted one by its old name. The header of a file ends at
+    its first hunk, so no line of a hunk is read as a header."""
+    files = {}
+    for block in re.split(rb"^diff --git ", patch, flags=re.MULTILINE)[1:]:
+        first, *rest = block.split(b"\n")
+        # With no other line to say it, both names are the same: the first line is cut in halves.
+        path = without_prefix(first[:len(first) // 2])
+        hunks = []
+        for line in rest:
+            found = re.match(rb"@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", line)
+            if found:
+                old, old_count, new, new_count = (1 if n is None else int(n)
+                                                  for n in found.groups())
+                hunks.append({"old": range(old, old + old_count),
+                              "new": range(new, new + new_count)})
+            elif hunks:
+                continue
+            elif line.startswith((b"rename to ", b"copy to ")):
+                path = plain_path(line.split(b" ", 2)[2])
+            elif line.startswith((b"--- ", b"+++ ")) and line[4:] != b"/dev/null":
+                path = without_prefix(line[4:])
+        files[path] = hunks
+    return files
+
+
+def entries(holder, key, kind, where, faults):
+    """The items of the list `holder[key]` that are of the type `kind`; a fault for each thing
+    that is of another type. A missing list is an empty one."""
+    found = holder.get(key, [])
+    if not isinstance(found, list):
+        faults.append("%s of %s is no list" % (key, where))
+        return []
+    good = [item for item in found if isinstance(item, kind)]
+    if len(good) < len(found):
+        faults.append("%s of %s holds an entry of the wrong type" % (key, where))
+    return good
+
+
+def note_fault(note, path, hunks):
+    """What is wrong with the lines of a note on `path`, or None."""
+    start, end, side = note.get("lineStart"), note.get("lineEnd"), note.get("side", "new")
+    if type(start) is not int or type(end) is not int or side not in ("old", "new"):
+        return "a note of %s holds no whole lineStart and lineEnd, or a side that is unknown" % path
+    if start <= end and any(start in hunk[side] and end in hunk[side] for hunk in hunks):
+        return None
+    return "the note on lines %d to %d (%s side) of %s is not inside one hunk of the file" % (
+        start, end, side, path)
+
+
+def placement_faults(files, guide):
+    """The faults of where a guide puts the files of its patch, its notes and its chapters."""
+    faults = []
+    if "sections" not in guide:
+        faults.append("the guide holds no sections")
+    chapters = entries(guide, "sections", dict, "the guide", faults)
+    if len(chapters) > MOST_CHAPTERS:
+        faults.append("the guide holds %d chapters, and %d is the most"
+                      % (len(chapters), MOST_CHAPTERS))
+    places = {}
+    notes = []
+    for number, chapter in enumerate(chapters, 1):
+        for entry in entries(chapter, "diffs", dict, "chapter %d" % number, faults):
+            path = entry.get("file")
+            if not isinstance(path, str):
+                faults.append("a diff of chapter %d names no file" % number)
+                continue
+            places[path] = places.get(path, 0) + 1
+            if path in files:
+                for note in entries(entry, "notes", dict, path, faults):
+                    notes.append(note_fault(note, path, files[path]))
+    unplaced = set(entries(guide, "unplacedFiles", str, "the guide", faults))
+    for path in files:
+        count = places.get(path, 0)
+        if count == 0:
+            faults.append("%s stands in no chapter" % path)
+        elif count > 1:
+            faults.append("%s is placed %d times" % (path, count))
+        elif path in unplaced:
+            faults.append("%s stands in a chapter and in unplacedFiles" % path)
+    faults += ["%s is placed, and the patch lacks it" % path for path in places if path not in files]
+    return faults + [fault for fault in notes if fault]
+
+
+def one_line(text):
+    """The text on one line that standard output can take, whatever a path in it holds."""
+    text = "".join(c if c.isprintable() else repr(c)[1:-1] for c in text)
+    encoding = sys.stdout.encoding or "utf-8"
+    return text.encode(encoding, "backslashreplace").decode(encoding)
+
+
+def guide_check(patch, guide, body):
+    files = patch_files(read_file(patch))
+    given = read_guide(guide)
+    read_text(body)
+    if isinstance(given, dict):
+        faults = placement_faults(files, given)
+    else:
+        faults = ["the guide is no JSON object"]
+    for fault in faults:
+        print("guide: %s" % one_line(fault))
+    return 1 if faults else 0
+
+
 def ask_host(*args):
     """Run `gh` with a list of arguments and no shell: (exit code, standard output, standard error)."""
     try:
@@ -885,6 +1053,8 @@ def cli(argv=None):
             return merge(args.base)
         if args.command == "review":
             return review(args.base, args.change, args.out, args.since)
+        if args.command == "guide-check":
+            return guide_check(args.patch, args.guide, args.body)
         if args.command == "checks":
             return checks(args.pr, args.wait, args.every, args.settle)
         return verified(args.change)
