@@ -216,7 +216,7 @@ def build_parser():
                         help="a test-file pattern, once for each; only where i2c.yaml states no "
                              "repo.commands.test_files")
     guide = sub.add_parser("guide-check",
-                           help="whether a guide and its message keep the form of a guided review")
+                           help="check the placement and part of the form of a guide and its message")
     guide.add_argument("--patch", required=True, help="the patch of the review")
     guide.add_argument("--guide", required=True, help="the guide, a JSON file")
     guide.add_argument("--body", required=True, help="the message beside the review")

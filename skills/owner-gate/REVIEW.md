@@ -108,7 +108,18 @@ python3 <folder of the slice-build skill>/ship.py guide-check --patch <patch> --
 
 Add `--later` when the review shows what changed since an earlier one (its patch was cut with `--since`). The check counts the words of headings and leaves out the marks of Markdown.
 
-Exit 0: hand the guide and the message over. Exit 1: mend what each `guide:` line names and run the check again. Exit 2: a file cannot be read or the guide is no JSON, as the `ship:` line says. The check proves the form and the placement. Whether a text is true is yours to prove.
+Exit 1: mend what each `guide:` line names and run the check again. Exit 2: a file cannot be read or the guide is no JSON, as the `ship:` line says. Exit 0: the check found no fault in what it reads, which is the placement and part of the form.
+
+The rules below have no line in the check. After exit 0, hold your two files against each of them, then hand them over:
+
+- **Keys:** a chapter's `title`, `overview` and `diffs`, each `summary`, the text of each note and `kind: "mermaid"`.
+- **Title and intent:** what follows `<Thread>:`, the ending `, code`, `, tests` or `, documentation` included; a short intent.
+- **Files and notes:** an `unplacedFiles` entry that the patch lacks; what a note is put on.
+- **Texts:** chapters called by their quoted names, and no chapter number in any other form than `chapter 5`, the list of chapters included; short sentences, plain words and two code names at most; no verdict word, em dash, at sign or id of the log; the truth of each statement.
+- **Overviews:** what each section and list says, the order of the headings, `## Your comments` and its place, the `> [!WARNING]` lines, `You can stop here`, and the whole overview of a test or docs review.
+- **Chapters:** which there are, their order, titles and contents.
+- **Maps:** which chapters draw one; the same boxes and arrows; marks, their words and colours; a `subgraph Legend` with a box for each mark (the check only looks for the word `legend`); the list `### How to read the map below`.
+- **Message:** all of the first line but the name of the kind (which review, `since <start>`, the commits, the review replaced); Verify's counts; in the action item, the name of the change and the rest of its words.
 
 ## The brief of the writer
 
