@@ -12,8 +12,8 @@
 
 ## 3. Merges and commits with no trailer
 
-- [ ] 3.1 Add tests for the scenarios A clean merge of the default branch, A merge with a conflict solved by hand and A commit with no trailer.
-- [ ] 3.2 Let `review` walk the branch itself and not what a merge brought, give what was changed by hand in a merge the part `merge-<n>`, and put a commit that nothing else places into the part before it; the tests of 3.1 pass.
+- [x] 3.1 Add tests for the scenarios A clean merge of the default branch, A merge with a conflict solved by hand and A commit with no trailer.
+- [x] 3.2 Let `review` walk the branch itself and not what a merge brought, give what was changed by hand in a merge the part `merge-<n>`, and put a commit that nothing else places into the part before it; the tests of 3.1 pass.
 
 ## 4. The guide check of the placement
 

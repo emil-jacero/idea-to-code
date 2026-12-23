@@ -54,34 +54,43 @@ Exit 1 and the line `merge: conflict`, then the path of each conflicted file, on
 branch that neither the repo nor its remote holds is refused.
 
 `ship.py review --base <branch> --change <name> --out <folder> [--since <commit>]` cuts a built
-change into its review patches. The parts start at the first commit of the branch with the trailer
+change into its review patches. The commits of the branch are those that neither the branch
+`--base` nor its remote-tracking branch holds. The parts start at the first of them with the trailer
 `Tests-For: S1` or `Text-Only: S1`. A commit with `Tests-For: S<n>` or `Text-Only: S<n>` belongs to
 the part `S<n>`. A report commit is one that changes `build-report.md` of the change: the first is
 that of the build, and each later one ends a fix round. A commit of the type `docs` with no such
 trailer, after the last slice commit and before the build report, belongs to the part `docs-pass`.
 A commit with no such trailer after the report commit number `n` belongs to the part `fix-<n>`.
-Each other commit belongs to the part before it. A commit that changes only the change folder
-joins no part, and neither does a merge commit. The diff of a part goes from the parent of its
-first commit to its last commit, over the files that its commits changed, and each file stands
-there as `<prefix>/<path>`; a rename is a removed and an added file, and a binary file is named
-with no content. A path that matches `repo.commands.test_files` goes to `tests.patch`. Any other
-path goes to `docs.patch` when a code span of the section `## Docs` of `design.md` is that path, or
-when only docs commits of the build changed it, and every other path goes to `code.patch`.
-`code.patch` also holds the diff of the change folder without its `gates.json`, from the parent of
-the first slice commit to the head, with no prefix. With `--since` the parts and that diff start at
-the given commit, and each part keeps the name it has in the whole build; commits between an older
-`--since` and the first slice commit belong to the part `S1`. `parts.json` lists the parts in the
-order of the build, each with `prefix`, `name` (the title of the slice in `design.md`, else in
-`tasks.md`, else the prefix; `Docs pass`; `Fix round <n>`), `from`, `to` and `files`. The tool
-makes the folder `--out` where it is missing, and first removes the patches and the `parts.json`
-that an earlier run left there. It prints one line `review: <kind> <n> files` for each patch and
-exits 0; with nothing to review it writes no file and exits 1. It refuses a change with no folder,
-a branch with no commit of the slice S1, a `--since` that is no ancestor of the head, an `--out`
-inside the repo and an `i2c.yaml` with no `repo.commands.test_files`.
+Each other commit belongs to the part before it, and a merge commit ends no part. A commit that
+changes only the change folder joins no part. A part holds what its own commits changed: a file
+goes from before the first of them that changed it to what the later ones made of it, so what a
+merge or another part did to the file between them does not show, and where that and a later commit
+of the part changed the same lines, the lines of the commit show. A merge that was changed by hand
+outside the change folder makes the part `merge-<n>`: the difference between the merge that git
+makes by itself and the merge commit. The number `n` counts these merges in the order of the build.
+Where git leaves a conflict it shows both sides with their markers as removed lines. What a merge
+brought stands in no part. Each file of a part stands as `<prefix>/<path>`; a rename is a removed
+and an added file, and a binary file is named with no content. A path that matches
+`repo.commands.test_files` goes to `tests.patch`. Any other path goes to `docs.patch` when a code
+span of the section `## Docs` of `design.md` is that path, or when only docs commits of the build
+changed it, and every other path goes to `code.patch`. `code.patch` also holds the diff of the
+change folder without its `gates.json`, from the parent of the first slice commit to the head, with
+no prefix. With `--since` the parts and that diff start at the given commit, and each part keeps the
+name it has in the whole build; commits between an older `--since` and the first slice commit belong
+to the part `S1`. `parts.json` lists the parts in the order of the build, each with `prefix`, `name`
+(the title of the slice in `design.md`, else in `tasks.md`, else the prefix; `Docs pass`;
+`Fix round <n>`; `Changes by hand in merge <n>`), `from`, `to` and `files`. The tool makes the
+folder `--out` where it is missing, and first removes the patches and the `parts.json` that an
+earlier run left there. It prints one line `review: <kind> <n> files` for each patch and exits 0;
+with nothing to review it writes no file and exits 1. It refuses a change with no folder, a branch
+with no commit of the slice S1, a `--since` that is no ancestor of the head, an `--out` inside the
+repo and an `i2c.yaml` with no `repo.commands.test_files`.
 
 The change folder is `openspec/changes/<name>/`, and the tool reads it from the root of the repo,
 so it runs from any folder of the repo. It changes no file of the repo, nothing of the index and no
-branch; its only writes are the fetch of `merge` and the files of `review` in the folder `--out`.
+branch; its only writes are the fetch of `merge`, the files of `review` in the folder `--out` and
+the git objects that `review` adds to the object store for a merge that no commit holds. It needs
+git 2.38 or newer.
 
 Exit 2 is a refusal or a failure of git or `gh`, with exactly one line on standard error that starts with `ship:`
 and nothing on standard output. The tool refuses, before it runs git, a change name that is no
@@ -97,6 +106,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -107,6 +117,11 @@ import runner
 FILE_NAME = "findings.yaml"
 # The kinds of review patch, in the order in which `review` writes and prints them.
 KINDS = ("code", "tests", "docs")
+# Who and when a commit that only serves a merge is made: fixed, so that its hash is the same on
+# each run, and given, so that git needs no name or e-mail address of its own.
+NEUTRAL = {"GIT_%s_%s" % (role, key): value for role in ("AUTHOR", "COMMITTER")
+           for key, value in (("NAME", "ship"), ("EMAIL", "ship"),
+                              ("DATE", "2005-04-07T00:00:00+0000"))}
 
 
 class Refusal(Exception):
@@ -377,9 +392,11 @@ def merge(base):
     return 1
 
 
-def git_bytes(root, *args):
-    """What git prints, byte for byte: a patch keeps its line ends and any encoding."""
-    done = subprocess.run(["git", "-c", "core.quotepath=off", *args], cwd=root, capture_output=True)
+def git_bytes(root, *args, feed=None, env=None):
+    """What git prints, byte for byte: a patch keeps its line ends and any encoding. `feed` goes
+    to its standard input, and `env` adds to its environment."""
+    done = subprocess.run(["git", "-c", "core.quotepath=off", *args], cwd=root,
+                          capture_output=True, input=feed, env={**os.environ, **(env or {})})
     if done.returncode != 0:
         raise Refusal("git %s failed: %s" % (args[0], first_line(os.fsdecode(done.stderr))))
     return done.stdout
@@ -404,30 +421,152 @@ def outside_repo(root, out):
 
 
 def branch_commits(root, base):
-    """The commits of the branch that are no merge, oldest first, each as (hash, slice, docs):
-    slice is the `S<n>` of its trailer `Tests-For` or `Text-Only`, or None, and docs says that it
-    has no such trailer and its title has the type `docs`."""
-    form = ("%H%x1f%(trailers:key=Tests-For,valueonly,separator=%x2C)"
+    """The commits of the branch, merges included, oldest first, each as (hash, parents, slice,
+    docs): slice is the `S<n>` of its trailer `Tests-For` or `Text-Only`, or None, and docs says
+    that it has no such trailer and its title has the type `docs`. No commit that the local branch
+    `base` or its remote-tracking branch holds is one of them."""
+    base_commit_held(root, base)  # refuses a branch that neither the repo nor its remote holds
+    held = []
+    for ref in (base, "origin/%s" % base):
+        done = subprocess.run(["git", "rev-parse", "--verify", "--quiet", "--end-of-options",
+                               "%s^{commit}" % ref], cwd=root, capture_output=True, text=True)
+        if done.returncode == 0:
+            held.append("^" + done.stdout.strip())
+    form = ("%H%x1f%P%x1f%(trailers:key=Tests-For,valueonly,separator=%x2C)"
             "%x2C%(trailers:key=Text-Only,valueonly,separator=%x2C)%x1f%s")
-    out = git(root, "log", "-z", "--reverse", "--topo-order", "--no-merges", "--format=" + form,
-              "%s..HEAD" % base_commit_held(root, base), "--")
+    out = git(root, "log", "-z", "--reverse", "--topo-order", "--format=" + form,
+              "HEAD", *held, "--")
     commits = []
     for record in out.split("\0"):
         if not record:
             continue
-        commit, values, title = record.split("\x1f", 2)
+        commit, parents, values, title = record.split("\x1f", 3)
         names = [v.strip() for v in values.split(",") if re.fullmatch(r"S[0-9]+", v.strip())]
         name = names[0] if names else None
         docs = name is None and bool(re.match(r"docs(\([^)]*\))?!?:", title))
-        commits.append((commit, name, docs))
+        commits.append((commit, parents.split(), name, docs))
     return commits
 
 
-def files_of_commit(root, commit):
-    """The files that the commit changed."""
-    out = git_bytes(root, "diff-tree", "-r", "-z", "--no-commit-id", "--no-renames",
-                    "--name-only", commit)
+def files_between(root, old, new):
+    """The files that differ between the two trees or commits."""
+    out = git_bytes(root, "diff-tree", "-r", "-z", "--no-renames", "--name-only", old, new)
     return [os.fsdecode(path) for path in out.split(b"\0") if path]
+
+
+def changes_of(root, commit):
+    """What the commit changed: `path -> (before, after)`, each the (mode, object) of the file, or
+    None where there is no file."""
+    out = git_bytes(root, "diff-tree", "-r", "-z", "--no-commit-id", "--no-renames", commit)
+    fields = out.split(b"\0")
+    changes = {}
+    for head, path in zip(fields[::2], fields[1::2]):
+        old_mode, new_mode, old, new = head.decode("ascii").lstrip(":").split()[:4]
+        changes[os.fsdecode(path)] = tuple(None if mode == "000000" else (mode, name)
+                                           for mode, name in ((old_mode, old), (new_mode, new)))
+    return changes
+
+
+def merge_tree(root, ours, theirs):
+    """(tree, conflicted files) of the merge of two commits that git makes by itself, with no
+    checkout. A conflicted file stands in the tree with the markers of both sides."""
+    done = subprocess.run(["git", "-c", "merge.conflictStyle=merge", "merge-tree", "--write-tree",
+                           "-z", "--name-only", "--allow-unrelated-histories", ours, theirs],
+                          cwd=root, capture_output=True)
+    fields = done.stdout.split(b"\0")
+    if done.returncode not in (0, 1) or not fields[0]:
+        raise Refusal("git merge-tree failed: %s" % first_line(os.fsdecode(done.stderr)))
+    conflicted = [os.fsdecode(path) for path in fields[1:fields.index(b"", 1)]]
+    return fields[0].decode("ascii"), conflicted
+
+
+def by_hand(root, commit, parents, folder):
+    """What was changed by hand in the merge `commit`: segments (old, new, paths) outside the
+    change folder, from the merge that git makes by itself to the merge commit. A conflict that
+    leaves no marker (a file that one side removed, a binary file) and was solved with what git
+    put there shows from the side that it dropped."""
+    tree, conflicted = merge_tree(root, *parents[:2])
+    for other in parents[2:]:
+        # git merges commits, so the tree so far gets one, on the merge base that it shall have.
+        common = git(root, "merge-base", parents[0], other).strip()
+        so_far = git_bytes(root, "commit-tree", "-p", common, "-m", "merge so far", tree,
+                           env=NEUTRAL).decode("ascii").strip()
+        tree, more = merge_tree(root, so_far, other)
+        conflicted += more
+    paths = [p for p in files_between(root, tree, commit) if not p.startswith(folder)]
+    segments = [(tree, commit, paths)] if paths else []
+    silent = {p for p in conflicted if not p.startswith(folder)} - set(paths)
+    for parent in parents:
+        dropped = sorted(silent & set(files_between(root, parent, commit)))
+        if dropped:
+            segments.append((parent, commit, dropped))
+            silent -= set(dropped)
+    return segments
+
+
+def carried(root, current, before, after):
+    """The file `current` with the change from `before` to `after` made to it, each the (mode,
+    object) of the file, or None. Where both changed the same lines, those of `after` win; so does
+    `after` as a whole where lines cannot be merged: a removed or a binary file, a link."""
+    if current is None or after is None or current == before:
+        return after
+    mode = current[0] if before and before[0] == after[0] else after[0]
+    if before and current[1] == before[1]:
+        return mode, after[1]
+    if before and after[1] == before[1]:
+        return mode, current[1]
+    if not (current[0].startswith("100") and after[0].startswith("100")):
+        return after
+    texts = [git_bytes(root, "cat-file", "blob", entry[1])
+             if entry and entry[0].startswith("100") else b""
+             for entry in (current, before, after)]
+    if any(b"\0" in text[:8000] for text in texts):  # what git takes for binary
+        return after
+    with tempfile.TemporaryDirectory() as folder:
+        files = [Path(folder) / name for name in ("current", "before", "after")]
+        for path, text in zip(files, texts):
+            path.write_bytes(text)
+        merged = git_bytes(root, "merge-file", "-p", "-q", "--theirs", *map(str, files))
+    name = git_bytes(root, "hash-object", "-w", "--stdin", feed=merged)
+    return mode, name.decode("ascii").strip()
+
+
+def tree_with(root, commit, entries):
+    """The tree of `commit` with the files `entries` (path -> (mode, object)) in place of its own.
+    It is built in an index of its own, outside the repo."""
+    with tempfile.TemporaryDirectory() as folder:
+        env = {"GIT_INDEX_FILE": os.path.join(folder, "index")}
+        # A split index or a hook would write into the repo.
+        alone = ("-c", "core.splitIndex=false", "-c", "core.hooksPath=" + os.devnull)
+        git_bytes(root, *alone, "read-tree", commit, env=env)
+        rows = b"".join(("%s %s\t" % entry).encode("ascii") + os.fsencode(path) + b"\0"
+                        for path, entry in entries.items())
+        git_bytes(root, *alone, "update-index", "-z", "--index-info", feed=rows, env=env)
+        return git_bytes(root, *alone, "write-tree", env=env).decode("ascii").strip()
+
+
+def replayed(root, commits, changed, paths):
+    """What `commits`, the commits of one part, changed in `paths`: segments (old, new, paths).
+    A file starts before the first commit of the part that changed it. The change of each later
+    one is carried onto that, so what a merge or another part did to the file in between does not
+    show. Where nothing did, `new` is the last of these commits itself."""
+    chains = {}
+    for path in sorted(paths):
+        chain = tuple(commit for commit in commits if path in changed[commit])
+        chains.setdefault(chain, []).append(path)
+    segments = []
+    for chain, files in chains.items():
+        made = {}
+        for path in files:
+            current = changed[chain[0]][path][1]
+            for commit in chain[1:]:
+                current = carried(root, current, *changed[commit][path])
+            # A file that the last commit removed stays removed, so `current` is None only then.
+            if current != changed[chain[-1]][path][1]:
+                made[path] = current
+        new = tree_with(root, chain[-1], made) if made else chain[-1]
+        segments.append((chain[0] + "^", new, files))
+    return segments
 
 
 def prefixes_of(commits, changed, first, folder):
@@ -449,18 +588,25 @@ def prefixes_of(commits, changed, first, folder):
     return found
 
 
-def parts_of(commits, prefixes, changed, folder):
-    """The parts in the order of the build: a dict `prefix -> {"commits": [...], "paths": set}`,
-    from the commits and the prefix of each. A commit that changes no file outside the change
-    folder joins no part."""
-    parts = {}
-    for (commit, _, _), prefix in zip(commits, prefixes):
-        paths = [path for path in changed[commit] if not path.startswith(folder)]
-        if paths:
-            part = parts.setdefault(prefix, {"commits": [], "paths": set()})
-            part["commits"].append(commit)
-            part["paths"].update(paths)
-    return parts
+def parts_of(root, commits, prefixes, hands, changed, folder):
+    """The parts in the order of the build, each as (prefix, its commits, its segments).
+    `prefixes` holds the prefix of each commit that is no merge, `hands` the segments of each
+    merge that was changed by hand. A commit that changes no file outside the change folder joins
+    no part, and neither does a merge that is not in `hands`."""
+    parts, numbers = {}, {commit: n for n, commit in enumerate(hands, 1)}
+    for commit in commits:
+        if commit in hands:
+            parts["merge-%d" % numbers[commit]] = ([commit], hands[commit])
+        elif commit in prefixes:
+            if any(not path.startswith(folder) for path in changed[commit]):
+                parts.setdefault(prefixes[commit], ([], None))[0].append(commit)
+    found = []
+    for prefix, (made, segments) in parts.items():
+        if segments is None:
+            paths = {p for c in made for p in changed[c] if not p.startswith(folder)}
+            segments = replayed(root, made, changed, paths)
+        found.append((prefix, made, segments))
+    return found
 
 
 def named_docs(root, change):
@@ -517,6 +663,8 @@ def part_name(root, change, prefix):
     `tasks.md`, else the prefix."""
     if prefix == "docs-pass":
         return "Docs pass"
+    if prefix.startswith("merge-"):
+        return "Changes by hand in merge %s" % prefix[len("merge-"):]
     if prefix.startswith("fix-"):
         return "Fix round %s" % prefix[len("fix-"):]
     number = prefix[1:]
@@ -559,48 +707,63 @@ def review(base, change, out, since):
     if not (root / "openspec" / "changes" / change).is_dir():
         raise Refusal("no change folder openspec/changes/%s" % change)
     target = outside_repo(root, out)
-    commits = branch_commits(root, base)
-    first = next((at for at, (_, name, _) in enumerate(commits) if name == "S1"), None)
+    history = branch_commits(root, base)
+    plain = [(commit, name, docs) for commit, parents, name, docs in history if len(parents) < 2]
+    first = next((at for at, (_, name, _) in enumerate(plain) if name == "S1"), None)
     if first is None:
         raise Refusal("the branch holds no commit with Tests-For: S1 or Text-Only: S1")
+    begin = [commit for commit, _, _, _ in history].index(plain[first][0])
     if since is None:
-        start = commits[first][0] + "^"
-        kept = {commit for commit, _, _ in commits[first:]}
+        start = plain[first][0] + "^"
+        kept = {commit for commit, _, _, _ in history[begin:]}
     else:
         start, kept = commits_since(root, since)
     patterns = test_patterns(root)
     folder = "openspec/changes/%s/" % change
 
-    changed = {commit: files_of_commit(root, commit) for commit, _, _ in commits}
-    prefixes = prefixes_of(commits, changed, first, folder)
-    taken = [at for at, (commit, _, _) in enumerate(commits) if commit in kept]
-    # The kind of a file is that of the whole build, so `--since` does not move it.
-    build = commits[min([first] + taken):]
-    docs = named_docs(root, change) | docs_only(build, changed)
-    parts = parts_of([commits[at] for at in taken], [prefixes[at] for at in taken], changed, folder)
+    changed = {commit: changes_of(root, commit) for commit, _, _ in plain}
+    prefixes = dict(zip((commit for commit, _, _ in plain),
+                        prefixes_of(plain, changed, first, folder)))
+    taken = [at for at, (commit, _, _, _) in enumerate(history) if commit in kept]
+    # The kind of a file and the number of a merge are those of the whole build, so `--since`
+    # moves neither.
+    build = history[min([begin] + taken):]
+    docs = named_docs(root, change) | docs_only(
+        [row for row in plain if row[0] in {c for c, _, _, _ in build}], changed)
+    hands = {}
+    # A merge before the first slice commit, which only an older `--since` reaches, is numbered
+    # after those of the build.
+    for commit, parents, _, _ in history[begin:] + history[min([begin] + taken):begin]:
+        if len(parents) > 1:
+            segments = by_hand(root, commit, parents, folder)
+            if segments:
+                hands[commit] = segments
+    parts = parts_of(root, [history[at][0] for at in taken], prefixes, hands, changed, folder)
 
     patches = {kind: [] for kind in KINDS}
     counts = dict.fromkeys(KINDS, 0)
     listed = []
-    for prefix, part in parts.items():
-        begin, end = part["commits"][0], part["commits"][-1]
+    for prefix, made, segments in parts:
         files = []
         for kind in KINDS:
-            paths = sorted(path for path in part["paths"]
-                           if kind == kind_of(patterns, docs, path))
-            if not paths:
-                continue
-            patch, rows = diff(root, begin + "^", end, [":(literal)" + p for p in paths],
-                               prefix + "/")
-            patches[kind].append(patch)
-            counts[kind] += len(rows)
-            files.extend({"path": path, "kind": kind, "added": added, "removed": removed}
-                         for path, added, removed in rows)
+            for old, new, held in segments:
+                paths = sorted(p for p in held if kind == kind_of(patterns, docs, p))
+                if not paths:
+                    continue
+                patch, rows = diff(root, old, new, [":(literal)" + p for p in paths],
+                                   prefix + "/")
+                patches[kind].append(patch)
+                counts[kind] += len(rows)
+                files.extend({"path": path, "kind": kind, "added": added, "removed": removed}
+                             for path, added, removed in rows)
+        files.sort(key=lambda row: (KINDS.index(row["kind"]), row["path"]))
         listed.append({"prefix": prefix, "name": part_name(root, change, prefix),
-                       "from": begin, "to": end, "files": files})
+                       "from": made[0], "to": made[-1], "files": files})
 
-    patch, rows = diff(root, start, "HEAD", [":(literal)" + folder,
-                                             ":(exclude,literal)%sgates.json" % folder])
+    # What the default branch brought to the change folder is in the old side already.
+    old, _ = merge_tree(root, start, base_commit_held(root, base))
+    patch, rows = diff(root, old, "HEAD", [":(literal)" + folder,
+                                          ":(exclude,literal)%sgates.json" % folder])
     patches["code"].append(patch)
     counts["code"] += len(rows)
 
