@@ -22,8 +22,8 @@
 
 ## 5. The guide check of the writing rules
 
-- [ ] 5.1 Add tests for the scenarios A table in the overview, A numbered list and a fenced block, A chapter named by its number, A title and an intent out of form, A map with no Legend, A message without its kind, A message without its item, A short overview of a code review and A short review of a fix.
-- [ ] 5.2 Give `guide-check` the checks of the form, the item of the message, the overview of a code review with the section `## Your comments` left out of its count, and the option `--later`, as the block The guide check says; the tests of 5.1 pass.
+- [x] 5.1 Add tests for the scenarios A table in the overview, A numbered list and a fenced block, A chapter named by its number, A title and an intent out of form, A map with no Legend, A message without its kind, A message without its item, A short overview of a code review and A short review of a fix.
+- [x] 5.2 Give `guide-check` the checks of the form, the item of the message, the overview of a code review with the section `## Your comments` left out of its count, and the option `--later`, as the block The guide check says; the tests of 5.1 pass.
 
 ## 6. The form and the brief of the guide writer
 

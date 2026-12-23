@@ -88,16 +88,23 @@ with no commit of the slice S1, a `--since` that is no ancestor of the head, an 
 repo and an `i2c.yaml` with no `repo.commands.test_files`.
 
 `ship.py guide-check --patch <file> --guide <file> --body <file> --kind code|tests|docs|plan
---thread <name>` checks where a guide puts the files of its patch, before the guide is sent. It
-reads the patch of the review, the guide as JSON and the message beside it, and needs no git and
-no repo. It prints one line `guide: <fault>` for each fault and exits 1; with no fault it prints
-nothing and exits 0. A fault is a file of the patch that stands in no chapter or in more than one
-place, or that `unplacedFiles` lists; a placed file that the patch lacks; a note that does not
+--thread <name> [--later]` checks a guide and the message beside it, before the guide is sent. It
+reads the patch of the review, the guide as JSON and the message, and needs no git and no repo. It
+prints one line `guide: <fault>` for each fault and exits 1; with no fault it prints nothing and
+exits 0. A fault of the placement is a file of the patch that stands in no chapter or in more than
+one place, or that `unplacedFiles` lists; a placed file that the patch lacks; a note that does not
 stand inside one hunk of its file, on the side that the note names (`new` when it names none);
-more than ten chapters; and a part of the guide of the wrong type. A file of the patch is named as
-its diff names it, with the prefix of its part; a renamed file has its new name. A patch, a guide
-or a message that cannot be read, and a guide that is no JSON, give exit 2. The check reads the
-message and judges neither it, nor the kind, nor the thread.
+more than ten chapters; and a part of the guide that is missing or of the wrong type. A file of the
+patch is named as its diff names it, with the prefix of its part; a renamed file has its new name.
+A fault of the form is a table, a numbered list or a fenced block in the overview or in the text of
+a chapter; a chapter named by a number there, outside a code span and a quoted name; an intent of
+more than one line; a title that does not start with the thread name and a colon; a diagram with no
+Legend box; a first line of the message that does not name its kind in bold; and a message that
+does not hold one `:::action` item whose first line names the review of its kind. At the kind
+`code` it is also an overview outside 200 to 400 words, the section `## Your comments` not counted,
+and each of the four headings that is missing; `--later`, for a review of what changed since an
+earlier one, excuses an overview under 200 words and a missing heading. A patch, a guide or a
+message that cannot be read, and a guide that is no JSON, give exit 2.
 
 The change folder is `openspec/changes/<name>/`, and the tool reads it from the root of the repo,
 so it runs from any folder of the repo. It changes no file of the repo, nothing of the index and no
@@ -133,6 +140,27 @@ KINDS = ("code", "tests", "docs")
 # The kinds of guided review, and the most chapters that the guide of one may hold.
 REVIEW_KINDS = KINDS + ("plan",)
 MOST_CHAPTERS = 10
+# What the first line of the message names in bold, and the first line of its item, by the kind.
+BOLD_NAMES = {"code": "Code review", "tests": "Tests review", "docs": "Docs review", "plan": "plan"}
+ITEM_NAMES = {"code": "the code review of", "tests": "the test review of",
+              "docs": "the docs review of", "plan": "the plan of"}
+# The overview of a code review: its four headings, the fewest and the most words that it holds,
+# and the section whose words do not count.
+HEADINGS = ("Where the risk is", "What differs from the plan", "What is open", "The chapters")
+LEAST_WORDS, MOST_WORDS = 200, 400
+COMMENTS_HEADING = "Your comments"
+# The marks of a quote and of a bullet at the start of a line of Markdown.
+MARKS = re.compile(r"\s*(?:(?:>|[-*+](?=\s))\s*)*")
+FENCE = re.compile(r"```+(?![^`]*`)|~~~+")
+# A number of four digits or more is taken for a year.
+NUMBERED = re.compile(r"(\d{1,3})[.)]\s+\S")
+DELIMITER_ROW = re.compile(r"\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?")
+CODE_OR_QUOTE = re.compile(r'(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)|"[^"]*"|\u201c[^\u201d]*\u201d',
+                           re.DOTALL)
+CHAPTER_NUMBER = re.compile(r"\bchapters?\s+#?(\d+)\b", re.IGNORECASE)
+# The lines and the labels of a Mermaid source that draw no box.
+NO_BOX = re.compile(r"^\s*(?:%%|(?:style|classDef|class|linkStyle|click)\s).*$|\|[^|\n]*\|"
+                    r"|--\s+[^-\n|\[\]]+?\s+-->", re.MULTILINE)
 # The letters that git escapes in a quoted path, and what each stands for.
 C_ESCAPES = {b"a": b"\a", b"b": b"\b", b"f": b"\f", b"n": b"\n", b"r": b"\r", b"t": b"\t",
              b"v": b"\v"}
@@ -179,12 +207,15 @@ def build_parser():
     review.add_argument("--out", required=True,
                         help="the folder for the patches and parts.json, outside the repo")
     review.add_argument("--since", help="cut only what changed after this commit of the branch")
-    guide = sub.add_parser("guide-check", help="whether a guide places the files of its patch")
+    guide = sub.add_parser("guide-check",
+                           help="whether a guide and its message keep the form of a guided review")
     guide.add_argument("--patch", required=True, help="the patch of the review")
     guide.add_argument("--guide", required=True, help="the guide, a JSON file")
     guide.add_argument("--body", required=True, help="the message beside the review")
     guide.add_argument("--kind", required=True, choices=REVIEW_KINDS, help="the kind of review")
     guide.add_argument("--thread", required=True, help="the name of the thread of the run")
+    guide.add_argument("--later", action="store_true",
+                       help="the review shows what changed since an earlier one")
     return parser
 
 
@@ -925,6 +956,149 @@ def placement_faults(files, guide):
     return faults + [fault for fault in notes if fault]
 
 
+def outside_fences(text):
+    """The lines of a Markdown text, each block between fences left as one empty line, and the
+    count of those blocks."""
+    kept, blocks, fence = [], 0, None
+    for line in text.splitlines():
+        bare = line[MARKS.match(line).end():].rstrip()
+        if fence:
+            if bare.startswith(fence) and not bare.strip(fence[0]):
+                fence = None
+            continue
+        found = FENCE.match(bare)
+        if found:
+            fence, blocks, line = found[0], blocks + 1, ""
+        kept.append(line)
+    return kept, blocks
+
+
+def holds_table(lines):
+    """Whether a row of dashes and pipes stands under a row with a pipe."""
+    bare = [line[MARKS.match(line).end():].strip() for line in lines]
+    return any("|" in head and "|" in row and DELIMITER_ROW.fullmatch(row)
+               for head, row in zip(bare, bare[1:]))
+
+
+def holds_numbered_list(lines):
+    """Whether a numbered list starts in the lines. As in CommonMark, a line that goes on a
+    paragraph starts a list only with the number 1."""
+    in_paragraph = False
+    for line in lines:
+        marks = MARKS.match(line)[0]
+        bare = line[len(marks):]
+        found = NUMBERED.match(bare)
+        if found and (not in_paragraph or int(found[1]) == 1 or marks.strip(" \t>")):
+            return True
+        in_paragraph = bool(bare.strip()) and not bare.startswith("#")
+    return False
+
+
+def text_faults(place, text):
+    """The faults of the Markdown of one text of a guide, the overview or that of a chapter."""
+    lines, blocks = outside_fences(text)
+    faults = []
+    if holds_table(lines):
+        faults.append("%s holds a table" % place)
+    if holds_numbered_list(lines):
+        faults.append("%s holds a numbered list" % place)
+    if blocks:
+        faults.append("%s holds a fenced block" % place)
+    for paragraph in re.split(r"\n\s*\n", "\n".join(lines)):
+        found = CHAPTER_NUMBER.search(CODE_OR_QUOTE.sub(" . ", paragraph))
+        if found:
+            faults.append("%s names a chapter by the number %s" % (place, found[1]))
+            break
+    return faults
+
+
+def overview_faults(text, later):
+    """The faults of the words and the headings of the overview of a code review."""
+    words, headings, counted = 0, set(), True
+    for line in outside_fences(text)[0]:
+        found = re.match(r" {0,3}##[ \t]+(.*?)[ \t#:]*$", line)
+        if found:
+            headings.add(found[1].lower())
+            counted = found[1].lower() != COMMENTS_HEADING.lower()
+        if counted:
+            words += sum(any(c.isalnum() for c in word)
+                         for word in re.sub(r"\[![A-Z]+\]", " ", line).split())
+    faults = []
+    if words > MOST_WORDS or (words < LEAST_WORDS and not later):
+        faults.append("the overview holds %d words, and it takes %d to %d"
+                      % (words, LEAST_WORDS, MOST_WORDS))
+    if not later:
+        faults += ["the overview holds no heading `## %s`" % heading
+                   for heading in HEADINGS if heading.lower() not in headings]
+    return faults
+
+
+def diagram_faults(place, diagram):
+    """The fault of the diagram of a chapter; a chapter may have none."""
+    if diagram is None:
+        return []
+    source = diagram.get("source") if isinstance(diagram, dict) else None
+    if not isinstance(source, str):
+        return ["the diagram of %s holds no source" % place]
+    if "legend" in NO_BOX.sub("", source).lower():
+        return []
+    return ["the diagram of %s holds no Legend box" % place]
+
+
+def form_faults(guide, kind, thread, later):
+    """The faults of the title, the intent, the texts and the diagrams of a guide. A part of the
+    wrong type in `sections` is a fault of the placement, and is passed over here."""
+    faults = []
+    title, intent, overview = (guide.get(key) for key in ("title", "intent", "overview"))
+    if not isinstance(title, str) or not title.startswith(thread + ":"):
+        faults.append("the title does not start with `%s:`" % thread)
+    if not isinstance(intent, str) or len(intent.strip().splitlines()) != 1:
+        faults.append("the intent is not one line of text")
+    text = overview.get("text") if isinstance(overview, dict) else None
+    if not isinstance(text, str):
+        faults.append("the guide holds no overview text")
+    else:
+        faults += text_faults("the overview", text)
+        if kind == "code":
+            faults += overview_faults(text, later)
+    chapters = guide.get("sections")
+    chapters = chapters if isinstance(chapters, list) else []
+    # A chapter with no title is named by its number, counted as the placement counts it.
+    for number, chapter in enumerate((c for c in chapters if isinstance(c, dict)), 1):
+        name = chapter.get("title")
+        place = 'the chapter "%s"' % name if isinstance(name, str) else "chapter %d" % number
+        text = chapter.get("overview", "")
+        if isinstance(text, str):
+            faults += text_faults(place, text)
+        else:
+            faults.append("the overview of %s is no text" % place)
+        faults += diagram_faults(place, chapter.get("diagram"))
+    return faults
+
+
+def message_faults(body, kind):
+    """The faults of the first line of the message beside a review, and of its action item."""
+    lines = outside_fences(body.lstrip("\ufeff").strip())[0]
+    faults = []
+    bold = re.findall(r"(\*\*|__)(.+?)\1", lines[0] if lines else "")
+    name = r"\b%s\b" % BOLD_NAMES[kind]
+    if not any(re.search(name, part, re.IGNORECASE) for _, part in bold):
+        faults.append("the first line of the message does not name the %s in bold"
+                      % BOLD_NAMES[kind])
+    # The first line of each item: what follows the opening mark, or else the next line.
+    items = []
+    for at, line in enumerate(lines):
+        found = re.match(r" {0,3}:::action\b(.*)", line)
+        if found:
+            after = [found[1]] + lines[at + 1:]
+            items.append(next((text for text in after if text.strip()), ""))
+    if len(items) != 1:
+        faults.append("the message holds %d action items, and it takes one" % len(items))
+    elif ITEM_NAMES[kind] not in items[0].lower():
+        faults.append("the first line of the action item does not hold `%s`" % ITEM_NAMES[kind])
+    return faults
+
+
 def one_line(text):
     """The text on one line that standard output can take, whatever a path in it holds."""
     text = "".join(c if c.isprintable() else repr(c)[1:-1] for c in text)
@@ -932,14 +1106,15 @@ def one_line(text):
     return text.encode(encoding, "backslashreplace").decode(encoding)
 
 
-def guide_check(patch, guide, body):
+def guide_check(patch, guide, body, kind, thread, later):
     files = patch_files(read_file(patch))
     given = read_guide(guide)
-    read_text(body)
+    message = read_text(body)
     if isinstance(given, dict):
-        faults = placement_faults(files, given)
+        faults = placement_faults(files, given) + form_faults(given, kind, thread, later)
     else:
         faults = ["the guide is no JSON object"]
+    faults += message_faults(message, kind)
     for fault in faults:
         print("guide: %s" % one_line(fault))
     return 1 if faults else 0
@@ -1054,7 +1229,8 @@ def cli(argv=None):
         if args.command == "review":
             return review(args.base, args.change, args.out, args.since)
         if args.command == "guide-check":
-            return guide_check(args.patch, args.guide, args.body)
+            return guide_check(args.patch, args.guide, args.body, args.kind, args.thread,
+                               args.later)
         if args.command == "checks":
             return checks(args.pr, args.wait, args.every, args.settle)
         return verified(args.change)
