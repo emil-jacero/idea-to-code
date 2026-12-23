@@ -236,3 +236,18 @@ The guide check SHALL take a guide that is JSON and badly built as a guide with 
 #### Scenario: A text that is missing
 - **WHEN** a guide holds no overview text, or the text of a chapter is a number
 - **THEN** the check prints a line that names the overview or the chapter, and exits 1
+
+### Requirement: The review cut works with no test-file patterns in the config
+In a repo whose `i2c.yaml` states no `repo.commands.test_files`, the session SHALL give the patterns of the repo's language and test runner to the review cut, one `--test-files <pattern>` for each, and the cut SHALL sort the files as if the key held them. The patterns of the config SHALL win: the tool SHALL refuse the option, with exit 2, where the key is stated. With neither, it SHALL exit 2 with a line that names both the key and the option.
+
+#### Scenario: A repo with no patterns in its config
+- **WHEN** `i2c.yaml` states no `repo.commands.test_files`, and `review` runs with `--test-files 'test_*.py' --test-files '**/*_test.go'`
+- **THEN** each file of the build that matches one of the two patterns stands in the test patch, and the patches are the same as with the two patterns under the key
+
+#### Scenario: Patterns in the config and on the command line
+- **WHEN** `i2c.yaml` states `repo.commands.test_files`, and `review` runs with `--test-files`
+- **THEN** the tool exits 2 with a line that starts with `ship:` and writes nothing
+
+#### Scenario: No patterns at all
+- **WHEN** `i2c.yaml` states no `repo.commands.test_files`, and `review` runs with no `--test-files`
+- **THEN** the tool exits 2 with a line that names `repo.commands.test_files` and `--test-files`, and writes nothing

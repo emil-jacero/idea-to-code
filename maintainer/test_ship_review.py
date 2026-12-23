@@ -14,8 +14,9 @@ each round a tests commit with `Tests-For: verify`, a fix commit, a docs commit 
 Expected values come from the guided-review-form delta spec of the change (The ship tool cuts a
 built change into its review patches; The review cut finds the parts of the build; The review cut
 sorts each file into one patch; The review cut loses no change and shows no change of another
-branch), from its ship-phase delta spec (The ship tool answers by its exit code, the scenario of the
-review cut) and from the block The review cut of the interface sheet of design.md:
+branch; The review cut works with no test-file patterns in the config), from its ship-phase delta
+spec (The ship tool answers by its exit code, the scenario of the review cut) and from the block The
+review cut of the interface sheet of design.md:
 
 - `review --base <branch> --change <name> --out <folder>` writes `code.patch`, `tests.patch` and
   `docs.patch` into the folder, each only when it holds a file, and `parts.json`, a list of the
@@ -31,6 +32,9 @@ review cut) and from the block The review cut of the interface sheet of design.m
   brought stands in no patch, and what was changed by hand in it makes the part `merge-<n>`.
 - With `--since <commit>`, the parts and the diff of the change folder start at that commit. With
   nothing to review: exit 1 and no file written.
+- `--test-files <pattern>`, given once for each pattern, holds the test-file patterns of a repo
+  whose `i2c.yaml` states no `repo.commands.test_files`, and sorts the files as the key does. With
+  both, or with neither, the tool refuses.
 - One line per patch written, `review: <kind> <n> files`, and exit 0.
 - A refusal: exit 2, one line on standard error that starts with `ship:`, nothing on standard
   output and no file written.
@@ -51,7 +55,9 @@ The contract that these tests read beyond the interface sheet (the code writer f
 - A pattern of `repo.commands.test_files` is matched as `runner.py` matches it: `*` stops at a
   slash and `**` does not.
 - The line of a refusal names what was refused: `S1` where no slice commit is found, `--out`,
-  `--base`, `--since`, and the name of the change (or `--change`).
+  `--base`, `--since`, and the name of the change (or `--change`). With no test-file patterns at all
+  it names `repo.commands.test_files` and `--test-files`.
+- A refused call leaves the files of an earlier cut in the folder `--out` as they were.
 - A report commit is a commit that changes `build-report.md` of the change. The commit of
   `findings.yaml` alone, which records a pass, is none.
 - A docs commit is a commit with no slice trailer whose title has the type `docs`.
@@ -152,6 +158,11 @@ SHOW_MAIN = "    print(entry.title.upper())"
 
 DIFF_HEADER = re.compile(r"^diff --git a/(.+) b/\1$")
 
+# The key `repo.commands.test_files` in the `i2c.yaml` of the temporary repo, and the two patterns
+# that a session gives in its place.
+TEST_FILES_KEY = '    test_files:\n      - "tests/test_*.py"\n'
+PY_AND_GO = ("test_*.py", "**/*_test.go")
+
 # A value that git reads as an option: `git diff --output=x` writes the file `x`.
 DASH_VALUE = "--output=x"
 
@@ -247,9 +258,11 @@ class ReviewCase(ShipCase):
         made["report"] = self.commit("docs(openspec): report fix round %d of upload" % number)
         return made
 
-    def review(self, *extra, change=CHANGE, out=None, cwd=None, since=None):
+    def review(self, *extra, change=CHANGE, out=None, cwd=None, since=None, test_files=()):
         if since is not None:
             extra += ("--since", since)
+        for pattern in test_files:
+            extra += ("--test-files", pattern)
         return self.ship("review", "--base", BASE, "--change", change, "--out",
                          str(self.out if out is None else out), *extra, cwd=cwd)
 
@@ -302,6 +315,18 @@ class ReviewCase(ShipCase):
         return {str(path.relative_to(self.repo)): path.read_bytes() if path.is_file() else None
                 for path in self.repo.rglob("*")
                 if path.relative_to(self.repo).parts[0] != ".git"}
+
+    def held(self):
+        """The name and the bytes of each file in the folder `out`."""
+        return {path.name: path.read_bytes() for path in self.out.iterdir()}
+
+    def name_test_files(self, *patterns):
+        """Write `i2c.yaml` with `patterns` under `repo.commands.test_files`; with no pattern, with
+        no such key. The file is not committed, so the cut of the same commits stays the same."""
+        config = ReviewCase.config(self)
+        self.assertIn(TEST_FILES_KEY, config)
+        key = "    test_files:\n" + "".join("      - %s\n" % json.dumps(p) for p in patterns)
+        self.write("i2c.yaml", config.replace(TEST_FILES_KEY, key if patterns else ""))
 
     def assertRefusedOver(self, done, word):
         """A refusal whose one line names `word`."""
@@ -1415,6 +1440,150 @@ class ABaseThatStartsWithADash(BuiltCase):
                          str(self.out))
         self.assertEqual(done.returncode, 0, msg=done.stdout + done.stderr)
         self.assertEqual(self.paths("tests"), ["S1/tests/test_upload.py", "S2/tests/test_size.py"])
+
+
+# ---------------------------------------------------------------------------
+# guided-review-form: The review cut works with no test-file patterns in the config
+# ---------------------------------------------------------------------------
+
+
+class PatternsOnTheCommandLine(ReviewCase):
+    """A repo whose `i2c.yaml` states no `repo.commands.test_files`."""
+
+    def setUp(self):
+        super().setUp()
+        self.name_test_files()
+        self.commit("chore: state no test files")
+
+    def test_each_file_that_matches_one_of_two_patterns_goes_to_the_test_patch(self):
+        """Scenario: A repo with no patterns in its config
+        Fails when: the tool refuses the option, reads only the first or the last of two, matches `test_*.py` at the root alone or against a folder name, does not match `**/*_test.go` at the root, or takes a file just outside a pattern for a test
+        """
+        for rel in ("test_root.py", "src/a/b/test_deep.py", "disk_test.go", "lib/a/b/disk_test.go",
+                    # Just outside `test_*.py`, then just outside `**/*_test.go`.
+                    "src/my_test_a.py", "src/test_a.pyi", "src/test.py", "test_data/helper.py",
+                    "lib/disktest.go", "lib/disk_test.go.txt", "lib/a_test.go/disk.go"):
+            self.write(rel, "one line\n")
+        self.commit_slice("test(upload): cover slice S1", "Tests-For: S1")
+        done = self.cut(test_files=PY_AND_GO)
+        self.assertEqual(self.paths("tests"), ["S1/disk_test.go", "S1/lib/a/b/disk_test.go",
+                                               "S1/src/a/b/test_deep.py", "S1/test_root.py"])
+        self.assertEqual(self.paths("code"),
+                         ["S1/lib/a_test.go/disk.go", "S1/lib/disk_test.go.txt",
+                          "S1/lib/disktest.go", "S1/src/my_test_a.py", "S1/src/test.py",
+                          "S1/src/test_a.pyi", "S1/test_data/helper.py"])
+        self.assertEqual(lines(done.stdout), ["review: code 7 files", "review: tests 4 files"])
+
+    def test_one_pattern_with_a_slash_matches_from_the_root_and_stops_at_a_slash(self):
+        """Scenario: A repo with no patterns in its config
+        Fails when: the tool needs more than one `--test-files`, matches `tests/test_*.py` one folder deeper or in another folder, or lets its `*` cross a slash
+        """
+        for rel in ("tests/test_remove.py", "tests/unit/test_remove.py",
+                    "tests/test_data/remove.py", "src/tests/test_remove.py",
+                    "src/test_remove.py"):
+            self.write(rel, "one line\n")
+        self.commit_slice("test(upload): cover slice S1", "Tests-For: S1")
+        self.cut(test_files=("tests/test_*.py",))
+        self.assertEqual(self.paths("tests"), ["S1/tests/test_remove.py"])
+        self.assertEqual(self.paths("code"), ["S1/src/test_remove.py",
+                                              "S1/src/tests/test_remove.py",
+                                              "S1/tests/test_data/remove.py",
+                                              "S1/tests/unit/test_remove.py"])
+
+    def test_a_config_with_no_commands_at_all_takes_the_option(self):
+        """Scenario: A repo with no patterns in its config
+        Fails when: the tool takes the option only where `i2c.yaml` holds the block `repo.commands`, so a repo that states no command at all is refused
+        """
+        self.commit_tests("S1", "src/test_remove.py", "print('remove')\n")
+        self.write("i2c.yaml", "version: 5\n")
+        self.cut(test_files=PY_AND_GO)
+        self.assertEqual(self.paths("tests"), ["S1/src/test_remove.py"])
+
+
+class TheSameCutWithTheKeyAndTheOption(FinishedCase):
+
+    def test_the_files_of_the_cut_are_the_same(self):
+        """Scenario: A repo with no patterns in its config
+        Fails when: a patch, `parts.json` or a printed line differs between the two patterns under the key and the same two on the command line, in the whole cut or with `--since`
+        """
+        self.commit_tests("verify", "lib/disk_test.go", "package lib\n")
+        for since in (None, self.s1_code):
+            with self.subTest(since=since):
+                self.name_test_files(*PY_AND_GO)
+                by_key = self.cut(since=since)
+                files = self.held()
+                self.assertEqual(sorted(files),
+                                 ["code.patch", "docs.patch", "parts.json", "tests.patch"])
+                self.name_test_files()
+                by_option = self.cut(since=since, test_files=PY_AND_GO)
+                self.assertEqual(self.held(), files)
+                self.assertEqual(by_option.stdout, by_key.stdout)
+
+    def test_the_option_sorts_the_files_of_a_later_cut(self):
+        """Scenario: A repo with no patterns in its config
+        Fails when: with `--since` the option is refused or not read, so the test of the second fix round stands in the code patch, or the cut shows a file from before that commit
+        """
+        self.fix_round(2, tests={"tests/test_size.py": "import size\nsize.limit()\nsize.zero()\n"},
+                       code={"src/size.py": "def limit():\n    return 20\n"})
+        self.name_test_files()
+        self.cut(since=self.done, test_files=PY_AND_GO)
+        self.assertEqual(self.paths("tests"), ["fix-2/tests/test_size.py"])
+        self.assertEqual([path for path in self.paths("code") if not path.startswith("openspec/")],
+                         ["fix-2/src/size.py"])
+
+
+class PatternsInBothPlaces(BuiltCase):
+
+    def test_the_option_is_refused_where_the_key_is_stated_and_taken_where_it_is_not(self):
+        """Scenario: Patterns in the config and on the command line
+        Fails when: the tool cuts with the patterns of the key, of the option or of both, when both are given, the same pattern or another, or writes a file; or it refuses the same call once the key is gone, so the refusal is not of the two together
+        """
+        for patterns in (("tests/test_*.py",), PY_AND_GO):
+            with self.subTest(patterns=patterns):
+                self.name_test_files("tests/test_*.py")
+                self.assertRefusedAndWroteNothing("ship:", test_files=patterns)
+                self.name_test_files()
+                self.cut(test_files=patterns)
+                self.assertEqual(self.paths("tests"),
+                                 ["S1/tests/test_upload.py", "S2/tests/test_size.py"])
+                for path in self.out.iterdir():
+                    path.unlink()
+
+    def test_the_refusal_leaves_the_files_of_an_earlier_cut(self):
+        """Scenario: Patterns in the config and on the command line
+        Fails when: the refused call removes, empties or rewrites the patches or the `parts.json` that an earlier cut left in the folder
+        """
+        self.name_test_files()
+        self.cut(test_files=PY_AND_GO)
+        files = self.held()
+        self.name_test_files("tests/test_*.py")
+        self.assertRefused(self.review(test_files=PY_AND_GO))
+        self.assertEqual(self.held(), files)
+
+
+class NoPatternsAtAll(BuiltCase):
+
+    def setUp(self):
+        super().setUp()
+        self.name_test_files()
+
+    def test_the_refusal_names_the_key_and_the_option(self):
+        """Scenario: No patterns at all
+        Fails when: with no key and no option the tool cuts, with patterns of its own or with every file as code, or refuses with a line that lacks the key or the option, in the whole cut or with `--since`, or writes a file
+        """
+        for since in (None, self.s1_code):
+            for word in ("repo.commands.test_files", "--test-files"):
+                with self.subTest(since=since, word=word):
+                    self.assertRefusedAndWroteNothing(word, since=since)
+
+    def test_the_refusal_leaves_the_files_of_an_earlier_cut(self):
+        """Scenario: No patterns at all
+        Fails when: the refused call removes, empties or rewrites the patches or the `parts.json` that an earlier cut left in the folder
+        """
+        self.cut(test_files=PY_AND_GO)
+        files = self.held()
+        self.assertRefused(self.review())
+        self.assertEqual(self.held(), files)
 
 
 # ---------------------------------------------------------------------------

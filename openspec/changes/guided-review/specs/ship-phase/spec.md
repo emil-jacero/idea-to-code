@@ -61,7 +61,7 @@ The session SHALL never change code, a test or a doc on a comment and go on with
 - **THEN** the next reviews show the patches that `review` cuts with no `--since`
 
 ### Requirement: The ship tool answers by its exit code
-Each command of the ship tool SHALL answer by its exit code: 0 for yes, 1 for no, 3 for checks that still run, and 2 for a refusal or a failure of git or of `gh`, with one line on standard error that starts with `ship:` and nothing on standard output. The tool SHALL change no file of the repo, nothing of the index and no branch. It SHALL write only the fetch of `merge`, the files of `review` in the folder `--out` outside the repo, and the git objects that `review` adds to the object store.
+Each command of the ship tool SHALL answer by its exit code: 0 for yes, 1 for no, 3 for checks that still run, and 2 for a refusal or a failure of git or of `gh`, with one line on standard error that starts with `ship:` and nothing on standard output. The tool SHALL change no file of the repo, nothing of the index and no branch. It SHALL write only the fetch of `merge`, the files of `review` in the folder `--out` outside the repo, and the git objects that its commands add to the object store.
 
 #### Scenario: A refusal
 - **WHEN** `unseen` runs with neither `--change` nor `--since`

@@ -103,6 +103,17 @@ Three sends SHALL stay with the session, and the inbox skill SHALL list them. Th
 - **WHEN** the session sends a guided review of a gate from a shell that names its session
 - **THEN** it runs the script of the inbox skill on the guide, the patch and the message, and a second run on the same three files sends the same idempotency key
 
+### Requirement: The inbox skill names the tool of each harness
+The `inbox` skill SHALL name the tool of each supported harness: in Claude Code the Inbox tool of the Plannotator plugin, in `agy` the tools of the stdio server `plannotator inbox mcp`. It SHALL name `context-send` as the road of a round, of a stage and of a free message of a run, and SHALL say that a session uses the tool of its harness for the first message of a thread, for every send of the debt skill, and for each message and guided review where the shell names no session.
+
+#### Scenario: The tool of each harness
+- **WHEN** the `inbox` skill is read
+- **THEN** it names `plannotator_inbox` for Claude Code and `plannotator inbox mcp` for `agy`
+
+#### Scenario: The send command
+- **WHEN** the `inbox` skill is read
+- **THEN** it names `context-send` with its words `ask`, `stage` and `say`, and says that a session in `agy` sends the body that the command printed with the tools of `plannotator inbox mcp`
+
 ## ADDED Requirements
 
 ### Requirement: The item of a review of the result gate names the review

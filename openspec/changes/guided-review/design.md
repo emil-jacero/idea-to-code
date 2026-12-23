@@ -48,12 +48,13 @@ Settled at Program design.
 
 ### The review cut
 
-- Command: `python3 skills/slice-build/ship.py review --base <branch> --change <name> --out <folder> [--since <commit>]`, run from any folder of the repo.
+- Command: `python3 skills/slice-build/ship.py review --base <branch> --change <name> --out <folder> [--since <commit>] [--test-files <pattern>]...`, run from any folder of the repo.
 - Writes into `<folder>`: `code.patch`, `tests.patch` and `docs.patch`, each only when it holds a file, and `parts.json`, a list of the parts in the order of the build, each with `prefix` (`S<n>`, `docs-pass`, `fix-<n>` or `merge-<n>`), `name`, `from`, `to` and `files` (each with `path`, `kind` and the added and removed lines).
 - Each file of a part stands in its patch as `<prefix>/<path>`. The diff of the change folder without its `gates.json`, from the parent of the first slice commit or from `--since`, stands in `code.patch` with no prefix.
 - Every file outside the change folder that the branch changed since that start stands in one of the patches. What a merge of the default branch brought stands in none.
 - Prints one line per patch written: `review: code <n> files`, `review: tests <n> files`, `review: docs <n> files`.
 - Exit 0: at least one patch written. Exit 1: nothing to review, no file written. Exit 2: a refusal, one line on standard error that starts with `ship:`, and no file written: no change folder of that name, no commit with `Tests-For: S1` or `Text-Only: S1`, a `--since` that is no ancestor of the head, an `--out` inside the repo, or a value that git could read as an option.
+- `--test-files`, given once for each pattern, holds the test-file patterns of a repo whose `i2c.yaml` states no `repo.commands.test_files`. With both, or with neither, the tool refuses with exit 2.
 - Hides: how it reads the trailers, the report commits and the merges, and how it parses the Docs section.
 
 ### The guide check
@@ -111,7 +112,7 @@ Done when: In a temporary repo whose branch holds the slices S1 and S2 with thei
 Evidence: evidence/02-ship-tryout/README.md (a patch with one diff per part, each under its own prefix, gives each part its own chapter; outside tool); evidence/04-debt-skill-case/README.md (the parts of a real build and their files)
 
 ### S2: The docs pass, the fix rounds and the cut since a commit
-Delivers: Since an approved commit; Nothing to review; Only the gate record changed; A since that is no ancestor
+Delivers: Since an approved commit; Nothing to review; Only the gate record changed; A since that is no ancestor; A repo with no patterns in its config; Patterns in the config and on the command line; No patterns at all
 Seam: The review cut
 May affect: none
 Depends on: S1
