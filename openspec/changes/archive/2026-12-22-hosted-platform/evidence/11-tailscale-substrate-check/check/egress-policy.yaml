@@ -1,0 +1,16 @@
+rules:
+- tls_passthrough:
+    hostnames:
+    - controlplane.tailscale.com
+    - login.tailscale.com
+    - log.tailscale.com
+    - log.tailscale.io
+    - api.tailscale.com
+    - "*.tailscale.com"
+    - acme-v02.api.letsencrypt.org
+    - r11.o.lencr.org
+    - r11.i.lencr.org
+    - r10.o.lencr.org
+    - r10.i.lencr.org
+    ports:
+      numbers: [443]

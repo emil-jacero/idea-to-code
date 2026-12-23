@@ -1,0 +1,71 @@
+key check: HETZNER_S3_ACCESS_KEY has 20 characters as saved, 20 after removing whitespace
+key check: HETZNER_S3_SECRET_KEY has 40 characters as saved, 40 after removing whitespace
+=== path-style (AWS_S3_USE_PATH_STYLE=true, as Substrate is configured)
+addressing=path endpoint=https://hel1.your-objectstorage.com region=hel1
+PASS client-build
+PASS HeadBucket (no body: credentials and region)
+PASS ListObjectsV2 (no body: credentials and region)
+checksum settings: AWS_REQUEST_CHECKSUM_CALCULATION="" AWS_RESPONSE_CHECKSUM_VALIDATION=""
+PASS PutObject 12 MiB (upload manager, single part)
+PASS HeadObject
+PASS CopyObject
+PASS CreateMultipartUpload
+PASS UploadPartCopy part 1 (range)
+PASS UploadPartCopy part 2 (range)
+PASS CompleteMultipartUpload
+PASS PutObject 40 MiB (upload manager, multipart upload)
+SDK 2026/12/21 16:15:57 WARN Response has no supported checksum. Not validating response payload.
+PASS GetObject orig sha256
+SDK 2026/12/21 16:15:57 WARN Response has no supported checksum. Not validating response payload.
+PASS GetObject copy sha256
+SDK 2026/12/21 16:15:57 WARN Response has no supported checksum. Not validating response payload.
+PASS GetObject multi sha256
+PASS GetObject ranged (bytes=0-4194303, Content-Range)
+PASS ListObjectsV2
+PASS DeleteObject (all made)
+=== path-style with checksums only when required (AWS_REQUEST_CHECKSUM_CALCULATION=when_required)
+addressing=path endpoint=https://hel1.your-objectstorage.com region=hel1
+PASS client-build
+PASS HeadBucket (no body: credentials and region)
+PASS ListObjectsV2 (no body: credentials and region)
+checksum settings: AWS_REQUEST_CHECKSUM_CALCULATION="when_required" AWS_RESPONSE_CHECKSUM_VALIDATION="when_required"
+PASS PutObject 12 MiB (upload manager, single part)
+PASS HeadObject
+PASS CopyObject
+PASS CreateMultipartUpload
+PASS UploadPartCopy part 1 (range)
+PASS UploadPartCopy part 2 (range)
+PASS CompleteMultipartUpload
+PASS PutObject 40 MiB (upload manager, multipart upload)
+PASS GetObject orig sha256
+PASS GetObject copy sha256
+PASS GetObject multi sha256
+PASS GetObject ranged (bytes=0-4194303, Content-Range)
+PASS ListObjectsV2
+PASS DeleteObject (all made)
+=== virtual-host style (AWS_S3_USE_PATH_STYLE unset)
+addressing=virtual-host endpoint=https://hel1.your-objectstorage.com region=hel1
+PASS client-build
+PASS HeadBucket (no body: credentials and region)
+PASS ListObjectsV2 (no body: credentials and region)
+checksum settings: AWS_REQUEST_CHECKSUM_CALCULATION="" AWS_RESPONSE_CHECKSUM_VALIDATION=""
+PASS PutObject 12 MiB (upload manager, single part)
+PASS HeadObject
+PASS CopyObject
+PASS CreateMultipartUpload
+PASS UploadPartCopy part 1 (range)
+PASS UploadPartCopy part 2 (range)
+PASS CompleteMultipartUpload
+PASS PutObject 40 MiB (upload manager, multipart upload)
+SDK 2026/12/21 16:16:23 WARN Response has no supported checksum. Not validating response payload.
+PASS GetObject orig sha256
+SDK 2026/12/21 16:16:23 WARN Response has no supported checksum. Not validating response payload.
+PASS GetObject copy sha256
+SDK 2026/12/21 16:16:23 WARN Response has no supported checksum. Not validating response payload.
+PASS GetObject multi sha256
+PASS GetObject ranged (bytes=0-4194303, Content-Range)
+PASS ListObjectsV2
+PASS DeleteObject (all made)
+=== summary
+date: 2026-12-21T16:16:24Z  endpoint: https://hel1.your-objectstorage.com  region: hel1
+FAIL lines: 0  PASS lines: 51

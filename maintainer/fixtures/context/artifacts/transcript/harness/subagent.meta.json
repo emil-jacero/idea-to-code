@@ -1,0 +1,7 @@
+{
+  "agentType": "general-purpose",
+  "description": "Read the guide",
+  "isBuiltIn": true,
+  "spawnDepth": 1,
+  "toolUseId": "toolu_stub_10"
+}

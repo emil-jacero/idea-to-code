@@ -69,7 +69,7 @@ One entry of `findings.yaml` in the change folder, written by a reader or the me
 _Avoid_: Issue, report line
 
 **Lead**:
-A record of a smell or a suggestion that cites no written rule. The report lists it, it does not keep verify from passing, and it goes to the debt log.
+A record of a smell or a suggestion that cites no written rule. The report lists it, it does not keep verify from passing, and it goes to the debt log. The run's context log keeps a note of it, a `lead` record that names its debt entry and has no state.
 _Avoid_: Warning, nit
 
 **Debt log**:
@@ -93,7 +93,7 @@ A pass of verify whose readers read only the commits after the last commit of th
 _Avoid_: Partial pass, incremental pass
 
 **Departure**:
-A writer's change of a choice of the agent in `decisions.md`, with its reason. The writer lists it in its report, and the session records it in the ledger before the code commit. A writer departs from no answer of the owner.
+A writer's change of a choice of the agent in `decisions.md`, with its reason. The writer lists it in its report, and the session records it in the log of the run, as a decision that replaces the earlier one, before the code commit. A writer departs from no answer of the owner.
 _Avoid_: Deviation, override
 
 **Test strategy document**:
@@ -101,7 +101,7 @@ The file that `repo.test_strategy` names: the kinds of test of the repo, its out
 _Avoid_: Test plan, test policy
 
 **Unknown**:
-A fact that the work rests on and that the session cannot state with a source yet. It stands in the ledger as an open claim, worded as a guess, until a lookup or the owner settles it.
+A fact that the work rests on and that the session cannot state with a source yet. It stands in the log of the run as an open claim, worded as a guess, until a lookup or the owner settles it.
 _Avoid_: Open question, gap, open point
 
 **Workspace**:
@@ -123,3 +123,75 @@ _Avoid_: Epic, umbrella issue
 **OpenSpec store**:
 A repo that holds the OpenSpec changes of an enhancement of several repos, named by its id in `workspace.openspec_store` (or `repo.openspec_store` in a repo). The session names it as the place of the work.
 _Avoid_: Spec repo, central repo
+
+**ADR card**:
+The multi-choice question at the end of Architecture design. It lists each answer of the owner at that level, and each ticked box becomes a decision record.
+_Avoid_: ADR offer
+
+**Glossary card**:
+The multi-choice question at the end of a design level that brought a new term. It lists each new term with its definition, and each ticked box goes into the glossary.
+_Avoid_: Term offer
+
+**Stage opener**:
+The first message of a stage of a run: a diagram of the stages of its phase with the current one marked. The opener of a build draws the slice diagram in place of the stages, with the finished slices marked and no slice current. At Architecture design, Program design and Slices and tests it also lists what the level before settled.
+_Avoid_: Stage summary, level summary
+
+**Round**:
+The questions that a session can ask at one time, sent to the owner as one message.
+_Avoid_: Batch, question set
+
+**Free message**:
+A message whose words the agent writes itself, in a text file that the tool sends as it is.
+_Avoid_: Free answer, hand-written message
+
+**Explained question**:
+A question to the owner that needs context by one of the four tests of a question: it names something that the thread has not shown, it has a shape, a wrong pick is hard to undo, or its choices lead to different work. It is sent as a section above its card.
+_Avoid_: Complex question, long question
+
+**Quick question**:
+A question to the owner that needs no context by the four tests of a question. It is sent as a plain card.
+_Avoid_: Simple question, tiny question
+
+**Part of a run**:
+One change of a run that is cut into several changes, with its own pull request.
+_Avoid_: Phase, sub-change
+
+**Part of a question**:
+What a yes of one of the four tests adds to a question: one of `topic`, `shows`, `cost` and `leads`.
+_Avoid_: Field, section
+
+**Sandbox**:
+The isolated Substrate actor that holds one run: its checkout, its Claude session and its own Inbox.
+_Avoid_: Actor, container, VM
+
+**Hub Inbox**:
+The owner's Plannotator Inbox in the cluster, linked to every sandbox's Inbox, where all threads are read and answered.
+_Avoid_: Central inbox, shared inbox
+
+**Management UI**:
+The owner's web page that starts runs in new sandboxes, lists them with their threads and opens their terminals.
+_Avoid_: Dashboard, console
+
+**Start server**:
+The small HTTP server in each sandbox that takes a run's settings and tokens from the management UI and starts the run.
+_Avoid_: Init script, bootstrap, agent server
+
+**Slice summary**:
+The short text on one finished slice of a build: what the slice added, how it works and each departure from the plan, in at most 250 words of prose. It is kept as one file for each slice in the change folder.
+_Avoid_: Slice report, slice note
+
+**Drafter**:
+The fresh sub-agent that writes the slice summary from the commits of the slice, after its code commit.
+_Avoid_: Summary writer, summarizer
+
+**Slice diagram**:
+The diagram of the slices of a change with the finished ones marked. The send command draws it in the first message of a build and in the message of each finished slice.
+_Avoid_: Progress diagram, build diagram
+
+**Plain explanation**:
+The part of a finding record that says what is wrong and why it matters, in two to four sentences, for a junior developer who has not seen the code.
+_Avoid_: Description, rationale
+
+**Explained file**:
+The print of one pass of verify that holds each finding with its plain explanation and the code lines of its place. The owner gets it in place of the report of the pass.
+_Avoid_: Explained report, verify summary

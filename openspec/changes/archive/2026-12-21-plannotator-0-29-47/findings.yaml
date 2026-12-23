@@ -1,0 +1,699 @@
+passes:
+- number: 1
+  kind: full
+  base: main
+  rules: openspec/verify.md
+  from: 6285c65fd65857942221069857f51e050231e7f2
+  to: 867e7f6c3f010b7703e5324316ff0e8bcf90cd7f
+  at: '2026-12-20T19:17:05Z'
+  ran:
+  - verify_rules
+  - unasked
+  - openspec
+  - decisions
+  - smell
+  - docs
+  - code_review
+  - retired_name
+  - removed_link
+  - test
+  - check
+  - test_lock
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - 'openspec/verify.md is the unedited template: no active check, no repo rule; the
+    proposal has no User stories list'
+  - each behaviour of context-send.py and the stand-in maps to a requirement of specs/context-send
+    or tasks 1.2, 2.1, 2.2; docs edits restate them
+  - 6/6 tasks; 2 MODIFIED/ADDED reqs of context-send and 1 ADDED of plannotator-inbox
+    implemented and covered; design adherence not applicable (no design.md, small
+    change)
+  - 'four leads, no CWE weakness: subprocess calls take word lists with no shell'
+  - 'docs read: REFERENCE.md, inbox SKILL.md, docs/reference/README.md, docs/design/context-system.md,
+    context-send.py docstrings, fixture header; main spec openspec/specs/context-send
+    syncs at archive'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - 'findings: the change plannotator-0-29-47 holds no design (exit 2, no design.md)'
+  - 'findings: the change plannotator-0-29-47 holds no design (exit 2, no design.md)'
+- number: 2
+  kind: full
+  base: main
+  rules: openspec/verify.md
+  from: 6285c65fd65857942221069857f51e050231e7f2
+  to: 98852b21611e21989c7d3d4274734b1b0d46608e
+  at: '2026-12-20T20:11:07Z'
+  ran:
+  - decisions
+  - unasked
+  - verify_rules
+  - openspec
+  - smell
+  - code_review
+  - docs
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - libraries
+  - scenario_line
+  - fails_when_line
+  - past_commits
+  notes:
+  - all 11 decisions held by the code; no Changed in the build entries
+  - each behaviour of the diff maps to a requirement or scenario of context-send or
+    plannotator-inbox, or to tasks 1.x and 2.x
+  - 'openspec/verify.md is the unedited template: no active check, no repo rule; the
+    proposal holds a User stories list since 4b9b311c, each story covered by a requirement'
+  - 6/6 tasks; 3 requirements and 9 scenarios mapped to context-send.py _send/_list_refused,
+    tests and skill text; design.md absent by choice (small change)
+  - 'two new leads on the fix round 1 commits; leads F2 to F5 of pass 1 stand in the
+    debt log (D349 to D352) and are not recorded again; no CWE weakness: subprocess
+    calls take word lists with no shell'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - 'docs read: REFERENCE.md, inbox SKILL.md, docs/reference/README.md, docs/design/context-system.md,
+    docs/reference/idea.md, docs/reference/build.md, PLAN-GATE.md, AUTONOMY.md, fixture
+    header; fixes of F6 and F7 hold'
+  - run through the runner, 64 passed, 0 failed
+  - 11 checks, 0 failed
+  - no OFFENCE, UNCOMMITTED or IGNORED RECORD line
+  - 'findings.py docs exits 2: the findings: the change plannotator-0-29-47 holds
+    no design'
+  - 'findings.py docs exits 2: the findings: the change plannotator-0-29-47 holds
+    no design'
+  - no dependency file in the diff, no library added or changed
+  - checked by the mechanical sub-agent, no finding
+  - checked by the mechanical sub-agent, no finding
+  - checked by the mechanical sub-agent, no finding
+- number: 3
+  kind: full
+  base: main
+  rules: openspec/verify.md
+  from: 6285c65fd65857942221069857f51e050231e7f2
+  to: 3e4cd2bcf9cdf925e260c773bbe3bc2914db4f2a
+  at: '2026-12-20T20:30:04Z'
+  ran:
+  - verify_rules
+  - decisions
+  - unasked
+  - openspec
+  - smell
+  - docs
+  - code_review
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - 'openspec/verify.md is the unedited template: no active check or repo rule; its
+    commented-out user-story check is already logged as D354'
+  - all 11 decisions held by the code at 3e4cd2bc; no Changed in the build entries
+  - each behaviour of the diff maps to a requirement, scenario or task of context-send
+    or plannotator-inbox
+  - 6/6 tasks done; 3 requirements (1 modified, 2 added), 9 scenarios mapped to code
+    and tests; Design Adherence not applicable in practice (no design.md, a small
+    change); no critical or warning issue
+  - the leads F2, F3, F4, F5, F14 and F15 of passes 1 and 2 still stand unchanged
+    and were not recorded again; fix round 2 touched docs only
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - 'findings: the change plannotator-0-29-47 holds no design (exit 2, no design.md,
+    no ## Docs section)'
+  - 'findings: the change plannotator-0-29-47 holds no design (exit 2, no design.md,
+    no ## Docs section)'
+- number: 4
+  kind: scoped
+  base: main
+  rules: openspec/verify.md
+  from: 3e4cd2bcf9cdf925e260c773bbe3bc2914db4f2a
+  to: 60af9251a73e17321d9aaec665445b99bbfb1aeb
+  at: '2026-12-20T20:51:10Z'
+  ran:
+  - verify_rules
+  - unasked
+  - openspec
+  - decisions
+  - docs
+  - smell
+  - code_review
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - openspec/verify.md is the unedited template with no active check or rule; its
+    commented-out user-story check is already outside record F13
+  - the one behaviour line of the scoped diff (skills/inbox/SKILL.md:122, third send
+    after invalid_supersedes) maps to task 2.2 and the context-send scenario of three
+    calls; build-report.md and findings.yaml are records
+  - 'scoped: 6/6 tasks done; the inbox skill line of cb9f7b0c matches the context-send
+    scenario of three calls (spec.md:40-41); the other two commits touch only findings.yaml
+    and build-report.md; no critical or warning issue'
+  - scoped diff 3e4cd2bc..60af9251 touches docs only; the new inbox checklist rule
+    agrees with the supersedes and fallback-order decisions; all 11 decisions held;
+    no Changed in the build entries
+  - 'scoped diff 3e4cd2bc..60af9251: skills/inbox/SKILL.md:122 matches _send in skills/context/context-send.py
+    and REFERENCE.md; no doc made false'
+  - 'scoped pass: three doc-only commits; one docs lead on the restated fallback rule,
+    no CWE weakness, no test touched'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - 64 passed, 0 failed, 0 errored
+  - no OFFENCE, UNCOMMITTED, ANSWERED or IGNORED RECORD line
+  - 'docs exit 2: findings: the change plannotator-0-29-47 holds no design'
+  - 'docs exit 2: findings: the change plannotator-0-29-47 holds no design'
+  - all 14 added tests carry a Scenario comment before their first statement
+  - all 14 added tests carry a Fails when comment, each text distinct
+  - the diff from the merge base adds to no dependency file and changes no version
+  - no committed record of the kind past in build-report.md
+- number: 5
+  kind: scoped
+  base: main
+  rules: openspec/verify.md
+  from: 60af9251a73e17321d9aaec665445b99bbfb1aeb
+  to: f26a55ccb068e766449c9e271825c21436bf63de
+  at: '2026-12-21T09:59:14Z'
+  ran:
+  - unasked
+  - decisions
+  - smell
+  - openspec
+  - verify_rules
+  - docs
+  - code_review
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - scoped diff 60af9251..f26a55cc touches only build-report.md and findings.yaml,
+    records of the run; it adds no behaviour for a requirement, scenario or task to
+    ask for
+  - scoped diff 60af9251..f26a55cc touches only build-report.md and findings.yaml
+    (records); no decision governs them; all 11 decisions held; no Changed in the
+    build entries
+  - scoped diff 60af9251..f26a55cc touches only build-report.md and findings.yaml
+    (records); no code or test, no smell, no CWE weakness
+  - 'scoped: 6/6 tasks done; d63022db and f26a55cc touch only findings.yaml and build-report.md,
+    no requirement or scenario affected; the added commit 3e4cd2bc in F21 matches
+    REFERENCE.md:1284 at that commit; no critical or warning issue'
+  - 'openspec/verify.md is the unedited template: no active check or repo rule; its
+    commented-out user-story check is already logged as F13 (D354)'
+  - scoped diff 60af9251..f26a55cc touches only build-report.md and findings.yaml;
+    round 4 text matches d63022db and REFERENCE.md:1284 at 3e4cd2bc; no doc made false
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - no OFFENCE, no UNCOMMITTED, no ANSWERED, no IGNORED RECORD line
+  - 'docs refused: findings: the change plannotator-0-29-47 holds no design'
+  - 'docs refused: findings: the change plannotator-0-29-47 holds no design'
+  - 15 added tests in maintainer/test_context_send.py each carry a Scenario line before
+    their first statement
+  - 15 added tests each carry one Fails when line, none duplicated
+  - no dependency file changed; no library added
+  - no committed past record in build-report.md at HEAD
+- number: 6
+  kind: scoped
+  base: main
+  rules: openspec/verify.md
+  from: f26a55ccb068e766449c9e271825c21436bf63de
+  to: 913fc832ed2e24c311661d3134fdff2b9a2a8473
+  at: '2026-12-21T10:20:10Z'
+  ran:
+  - smell
+  - verify_rules
+  - decisions
+  - unasked
+  - openspec
+  - docs
+  - code_review
+  - test_lock
+  - libraries
+  - scenario_line
+  - fails_when_line
+  - past_commits
+  - retired_name
+  - removed_link
+  - test
+  - check
+  notes:
+  - scoped diff f26a55cc..913fc832 touches only build-report.md and findings.yaml
+    (records); no code or test, no smell, no CWE weakness
+  - 'openspec/verify.md is the unedited template: no active check or repo rule; its
+    commented-out user-story check is already logged as F13 (D354)'
+  - scoped diff f26a55cc..913fc832 touches only build-report.md and findings.yaml
+    (records); no decision governs them; all 11 decisions held; no Changed in the
+    build entries
+  - scoped diff f26a55cc..913fc832 touches only build-report.md and findings.yaml,
+    records of the run; it adds no behaviour for a requirement, scenario or task to
+    ask for
+  - 'scoped: 6/6 tasks done; f927a49a and 913fc832 touch only findings.yaml and build-report.md,
+    no requirement or scenario affected; the added commits (867e7f6c, 6285c65f, 98852b21,
+    3e4cd2bc, 60af9251) match the cited lines at those commits; no critical or warning
+    issue'
+  - scoped diff f26a55cc..913fc832 touches only build-report.md and findings.yaml;
+    every commit added in the records matches the cited line at that commit; round
+    5 text matches f927a49a; no doc made false
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - no dependency file in the diff from 6285c65f; no library added or version changed
+  - 14 tests added, each with Fails when; the two tests of InvalidArgumentsNotNamingStepsTest
+    share its first line and differ in the rest of the statement, so no duplicate
+  - no committed record of kind past in build-report.md
+  - 'findings: the change plannotator-0-29-47 holds no design'
+  - 'findings: the change plannotator-0-29-47 holds no design'
+findings:
+- id: F1
+  pass: 1
+  check: decisions
+  kind: finding
+  cites: 'Program design: Where does the test of a refused list read its code? A helper
+    _list_refused(why): validation_error, or invalid_arguments whose message holds
+    steps: (agent)'
+  why: '_list_refused matches the bare word steps anywhere in the message, where the
+    Program design decision says an invalid_arguments refusal counts only when its
+    message holds steps: (the field prefix of the inbox call CLI), so other invalid_arguments
+    refusals that mention steps also get resent.'
+  where: skills/context/context-send.py:404
+  introduced_by: 7d010e5c
+  type: null
+  route: test-first
+  outcome: fixed
+  debt: null
+- id: F2
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code and Message Chains: _list_refused re-parses the failure
+    line with why.splitlines()[0].split(":", 1)[1] right after _code_of parsed the
+    same line, so the split rule lives in two places; a helper returning (code, message)
+    would hold it once, and the bare \bsteps\b search matches any message that mentions
+    the word, not only one whose field is steps.'
+  where: skills/context/context-send.py:404
+  introduced_by: 7d010e5c
+  type: code
+  route: null
+  outcome: null
+  debt: D349
+- id: F3
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: InboxCallRefusesListForItsSizeTest repeats
+    RefusedListForItsSizeTest (line 2739) line for line, setUp and both tests, with
+    only the refusal constant (INBOX_CALL_TOO_BIG vs TOO_LONG) changed; a shared base
+    or subTest over the two refusals would hold the assertions once.'
+  where: maintainer/test_context_send.py:2794
+  introduced_by: 3fe87755
+  type: test
+  route: null
+  outcome: null
+  debt: D350
+- id: F4
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Assertion Roulette and Eager Test: test_three_calls_the_last_with_neither_steps_nor_supersedes
+    makes six assertIn/assertNotIn checks on calls[0..2] with no message, so a failure
+    does not say which call or key broke, and it checks call count, each call shape,
+    body, done and exit code in one test.'
+  where: maintainer/test_context_send.py:3033
+  introduced_by: 28490c57
+  type: test
+  route: null
+  outcome: null
+  debt: D351
+- id: F5
+  pass: 1
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Conditional Test Logic and Lazy Test: test_no_call_replaces_the_ticked_card
+    loops "for call in calls[1:]" after asserting exactly two calls, so the loop runs
+    once, and its assertNotIn("supersedes", call) repeats a check of test_the_message_goes_again_with_the_same_body_and_done_and_no_supersedes;
+    only the msg_1/q-2@ check is new.'
+  where: maintainer/test_context_send.py:2954
+  introduced_by: 28490c57
+  type: test
+  route: null
+  outcome: null
+  debt: D352
+- id: F6
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/context/context-send.py _send: the loop drops steps, then supersedes,
+    and returns the error of the last call (spec scenario The list and the refs are
+    both refused: three calls)'
+  why: The say paragraph says that when the send with no supersedes is refused too,
+    the error of the second call is on standard error; when the list fallback fired
+    first, that send is the third call, and the error shown is that of the last call.
+  where: skills/context/REFERENCE.md:1286
+  introduced_by: e62d4643
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F7
+  pass: 1
+  check: docs
+  kind: finding
+  cites: 'skills/context/context-send.py _send: after the list fallback, an invalid_supersedes
+    refusal pops supersedes and sends again'
+  why: The checklist paragraph still says that when the send with no list is refused
+    too the send has failed with the error of the second call; for a say with supersedes,
+    an invalid_supersedes on that second call now leads to a third call that can be
+    taken (exit 0); the same unqualified sentence stands in docs/reference/README.md:467-468
+    (at commit 867e7f6c) and docs/design/context-system.md:710-711 (at commit 867e7f6c).
+  where: skills/context/REFERENCE.md:1284
+  introduced_by: e62d4643
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F8
+  pass: 1
+  check: docs
+  kind: outside
+  cites: null
+  why: The comment says a list past twelve steps is refused with validation_error;
+    the evidence of this change (evidence/01-sandbox) shows the inbox call command
+    refuses it with invalid_arguments naming steps, so the comment above TOO_LONG
+    is now stale.
+  where: maintainer/test_context_send.py:2632
+  introduced_by: null
+  type: test
+  route: null
+  outcome: null
+  debt: D353
+- id: F9
+  pass: 1
+  check: code_review
+  kind: finding
+  cites: 'AGENTS.md ## Text rules, Mentions: no at sign before a word; glue the at
+    sign to a word or drop it'
+  why: The text writes the revision ref that starts with an at sign with the at sign
+    before a word and glued to none, which the Mentions rule forbids.
+  where: openspec/changes/plannotator-0-29-47/decisions.md:68
+  introduced_by: 4e6ca958
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F10
+  pass: 1
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md ## Interfaces: a record that names a file and a line
+    also names the commit at which it was written'
+  why: The evidence names skills/inbox/SKILL.md:74 (the line as of commit 6285c65f)
+    by file and line with no commit at which it was read.
+  where: openspec/changes/plannotator-0-29-47/evidence/01-sandbox/findings.md:28
+  introduced_by: 4e6ca958
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F11
+  pass: 1
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md ## Interfaces: a record that names a file and a line
+    also names the commit at which it was written'
+  why: The evidence names skills/inbox/SKILL.md:122 (the line as of commit 6285c65f)
+    by file and line with no commit at which it was read.
+  where: openspec/changes/plannotator-0-29-47/evidence/01-sandbox/findings.md:32
+  introduced_by: 4e6ca958
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F12
+  pass: 1
+  check: code_review
+  kind: finding
+  cites: 'openspec/config.yaml rules.proposal: add a ## User stories list; only a
+    change with no user-visible behaviour has none'
+  why: The proposal has no User stories list, though the change has behaviour a caller
+    and the owner observe (a refused message now goes, with a line on standard error
+    and exit 0).
+  where: openspec/changes/plannotator-0-29-47/proposal.md:1
+  introduced_by: 4e6ca958
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F13
+  pass: 2
+  check: verify_rules
+  kind: outside
+  cites: null
+  why: openspec/verify.md is still the unedited template, so its user-story check
+    stays commented out although this proposal now holds a User stories list (added
+    in 4b9b311c); the three stories are each covered by a requirement, but no verify
+    rule checks that.
+  where: openspec/verify.md:7
+  introduced_by: null
+  type: docs
+  route: null
+  outcome: null
+  debt: D354
+- id: F14
+  pass: 2
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Primitive Obsession: the F1 fix "return \"steps:\" in why.splitlines()[0].split(\":\",
+    1)[1]" still tests a substring of free error text, so a refusal of another field
+    whose text holds "steps:" (such as "subject: too many steps: 13") or a field named
+    like "substeps:" counts as a refused list; matching the field prefix right after
+    "send_message: " would hold the rule F1 asked for.'
+  where: skills/context/context-send.py:406
+  introduced_by: 4b9b311c
+  type: code
+  route: null
+  outcome: null
+  debt: D355
+- id: F15
+  pass: 2
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: test_invalid_arguments_of_another_field_that_uses_the_word_steps_is_not_sent_again
+    repeats test_invalid_arguments_that_names_no_steps_is_not_sent_again line for
+    line with only the refusal constant changed, and its constant INBOX_CALL_WORD_STEPS
+    and the comment that explains it stand after the class (line 2860), away from
+    the test that reads them; a subTest over the two refusals with the constants above
+    the class would hold it once.'
+  where: maintainer/test_context_send.py:2843
+  introduced_by: 3568d647
+  type: test
+  route: null
+  outcome: null
+  debt: D356
+- id: F16
+  pass: 2
+  check: docs
+  kind: finding
+  cites: skills/inbox/SKILL.md:74 (at commit 98852b21) and specs/plannotator-inbox
+    (A kept build-or-park question gets no second message); skills/context/context-send.py
+    _send drops refused supersedes refs
+  why: The sentence says the agent withdraws the unanswered build-or-park question
+    when the verdict arrives, with no exception; the change makes a question the owner
+    ticked and did not send stay as the owner left it, with no second message.
+  where: docs/reference/idea.md:772
+  introduced_by: e62d4643
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F17
+  pass: 2
+  check: docs
+  kind: lead
+  cites: null
+  why: The Exit 0 list of context-send names a message that went out with no checklist
+    after a refused list but not a say that went out with no supersedes after refused
+    refs, while the Exit 1 list names a send that Plannotator refused; a reader may
+    take a refused supersedes for exit 1.
+  where: skills/context/REFERENCE.md:1292
+  introduced_by: null
+  type: docs
+  route: null
+  outcome: null
+  debt: D357
+- id: F18
+  pass: 2
+  check: code_review
+  kind: finding
+  cites: 'AGENTS.md ## Text rules, Mentions: glue the at sign to a word or drop it'
+  why: The cites text of record F9 writes a bare at sign twice ('no at sign before
+    a word', 'glue the at sign to a word'), glued to no word, which the Mentions rule
+    forbids.
+  where: openspec/changes/plannotator-0-29-47/findings.yaml:172
+  introduced_by: 98852b21
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F19
+  pass: 2
+  check: code_review
+  kind: finding
+  cites: 'AGENTS.md ## Text rules, Mentions: glue the at sign to a word or drop it'
+  why: The why text of record F9 writes a bare at sign ('with the at sign before a
+    word'), glued to no word, which the Mentions rule forbids.
+  where: openspec/changes/plannotator-0-29-47/findings.yaml:174
+  introduced_by: 98852b21
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F20
+  pass: 3
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicated Code and Shotgun Surgery (Comments): the whole fallback
+    rule ("validation_error, or invalid_arguments and a message that holds steps:
+    ... invalid_supersedes ... one line on standard error for each fallback ... A
+    refusal with another code is not sent again") is written out in full in the module
+    docstring (lines 82-89) and again in the _send docstring (lines 410-419), so each
+    fix (7d010e5c, f8db9c76, 4b9b311c) had to reword both; the module docstring could
+    point to _send, or _send keep only what its code does not say.'
+  where: skills/context/context-send.py:410
+  introduced_by: f8db9c76
+  type: code
+  route: null
+  outcome: null
+  debt: D358
+- id: F21
+  pass: 3
+  check: docs
+  kind: finding
+  cites: 'skills/context/context-send.py _send: after the list fallback, a refusal
+    with invalid_supersedes sends the message again with no supersedes (commit f8db9c76);
+    skills/context/REFERENCE.md:1284 (at commit 3e4cd2bc) says only a say with supersedes
+    goes on'
+  why: The checklist rule still says that when Plannotator refuses the send with no
+    checklist too, the send has failed, but a say with supersedes whose second refusal
+    is invalid_supersedes now goes a third time and counts as sent; REFERENCE.md,
+    README.md and context-system.md name that exception and the inbox skill does not.
+  where: skills/inbox/SKILL.md:122
+  introduced_by: f8db9c76
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F22
+  pass: 3
+  check: code_review
+  kind: finding
+  cites: 'AGENTS.md ## Text rules, Mentions: no at sign before a word, code spans
+    included; glue it to a word or drop it'
+  why: The why text of record F9 still writes the revision ref that starts with an
+    at sign, an at sign before a word and glued to none, which fd8fea75 (the fix of
+    F19) left in place.
+  where: openspec/changes/plannotator-0-29-47/findings.yaml:224
+  introduced_by: 98852b21
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F23
+  pass: 4
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Shotgun Surgery (Duplicated Code in docs): cb9f7b0c restates the
+    invalid_supersedes exception ("except for a say with supersedes whose second refusal
+    is invalid_supersedes: the command sends a third time with no supersedes") in
+    a fifth home of the same fallback rule, beside skills/context/REFERENCE.md:1286
+    (at commit 60af9251), docs/reference/README.md:469 (at commit 60af9251), docs/design/context-system.md:712
+    (at commit 60af9251) and the two docstrings of context-send.py (F20), and F21
+    arose because one copy lagged; the inbox skill could state the checklist fallback
+    in one clause and point to REFERENCE.md for the refusal codes.'
+  where: skills/inbox/SKILL.md:122
+  introduced_by: cb9f7b0c
+  type: docs
+  route: null
+  outcome: null
+  debt: D359
+- id: F24
+  pass: 4
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md ## Interfaces: a record that names a file and a line
+    also names the commit at which it was written'
+  why: The cites text of record F21 names skills/context/REFERENCE.md:1284 (the line
+    as of commit 3e4cd2bc) by file and line with no commit at which it was read; the
+    record's introduced_by anchors only context-send.py, its where file being the
+    inbox skill.
+  where: openspec/changes/plannotator-0-29-47/findings.yaml:445
+  introduced_by: a8a0004c
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F25
+  pass: 5
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md ## Interfaces: a record that names a file and a line
+    also names the commit at which it was written'
+  why: The why text of record F23 names skills/context/REFERENCE.md:1286 (the line
+    as of commit 60af9251) by file and line with no commit at which it was read; the
+    record's introduced_by cb9f7b0c anchors only its where file, the inbox skill,
+    as with F21 before F24.
+  where: openspec/changes/plannotator-0-29-47/findings.yaml:529
+  introduced_by: d63022db
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F26
+  pass: 5
+  check: code_review
+  kind: finding
+  cites: 'CODING_STANDARDS.md ## Interfaces: a record that names a file and a line
+    also names the commit at which it was written'
+  why: The why text of record F23 names docs/reference/README.md:469 and docs/design/context-system.md:712
+    (the lines as of commit 60af9251) by file and line with no commit at which they
+    were read; introduced_by cb9f7b0c anchors only the inbox skill.
+  where: openspec/changes/plannotator-0-29-47/findings.yaml:530
+  introduced_by: d63022db
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F27
+  pass: 6
+  check: docs
+  kind: outside
+  cites: null
+  why: Two notes of pass 4, outside this scoped diff, still name skills/inbox/SKILL.md:122
+    and spec.md:40-41 by file and line with no commit; the round-5 sweep of f927a49a
+    covered only the cites and why text of the records, so the CODING_STANDARDS.md
+    rule on a file and a line with its commit is not met in the pass notes.
+  where: openspec/changes/plannotator-0-29-47/findings.yaml:158
+  introduced_by: null
+  type: docs
+  route: null
+  outcome: null
+  debt: D366

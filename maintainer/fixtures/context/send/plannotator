@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""A stand-in for the script command of Plannotator, for the tests of context-send. It reaches no Inbox.
+
+The tests name it by CONTEXT_PLANNOTATOR as several words, which the command splits and runs with no shell:
+
+    <python> <this file> <state folder>
+
+and the command adds the words of its own call, `inbox call [--session <id>] <action> -`, where the action is
+`send_message` or `steps`. Each call appends one JSON line
+{"argv": [...], "session": ..., "action": ..., "stdin": "..."} to `<state folder>/calls.jsonl` before it
+answers: `argv` holds the words after the state folder, `session` the value of `--session` (null with no
+option), `action` the word after `inbox call` and its option (null when the call has no such word), and
+`stdin` the whole of its standard input. Then it answers from `<state folder>/answer.json`, which the test
+writes, in the form of openspec/changes/message-tool/evidence/plannotator-script-command/help.md, whatever
+the action:
+
+    {"result": {...}}                                  prints the result as one JSON value and exits 0
+    {"exit": 1, "code": "<code>", "message": "<text>"}  prints nothing on standard output, `<code>: <text>`
+                                                        on standard error, and exits with that code (1 or 2)
+
+With no answer file it says so on standard error and exits 2, so a test that forgot to set the answer fails.
+
+An answer may also hold `"refuse_steps": {"code": "<code>", "message": "<text>"}`: a call whose JSON on standard
+input holds the key `steps` then prints nothing on standard output, `<code>: <text>` on standard error, and
+exits 1, while a call with no `steps` is answered as above. A test uses it to stand for Plannotator that
+refuses the checklist of a message (for its session or its size) and takes the same message with no list;
+beside `"exit"`, `"code"` and `"message"` it stands for Plannotator that refuses the call with the list with
+one error and the call with no list with another.
+
+An answer may also hold `"refuse_supersedes": {"code": "<code>", "message": "<text>"}`, in the same way for a
+call whose JSON holds the key `supersedes`: it stands for Plannotator that refuses the refs of a message (a
+card the person ticked) and takes the same message with none. `refuse_steps` is checked first, so a call that
+holds both keys meets the refusal of the list when the answer holds both.
+
+An answer may also hold `"run": [[<word>, ...], ...]`: the stand-in runs each list of words, with no shell, after
+it has recorded the call and before it answers, and stops with exit 2 when one of them fails. A test uses it to
+stand for another writer of the log, such as the Inbox reader, that writes while the send is under way.
+"""
+import json
+import os
+import subprocess
+import sys
+
+
+def _holds(text, key):
+    """True when the standard input is one JSON object that holds the key `key`."""
+    try:
+        sent = json.loads(text)
+    except ValueError:
+        return False
+    return isinstance(sent, dict) and key in sent
+
+
+def answer(words):
+    if not words:
+        print("usage_error: the stand-in needs its state folder first", file=sys.stderr)
+        return 2
+    state, argv = words[0], words[1:]
+    text = sys.stdin.read()
+    rest = argv[2:] if argv[:2] == ["inbox", "call"] else []
+    session = None
+    if rest[:1] == ["--session"] and len(rest) > 1:
+        session, rest = rest[1], rest[2:]
+    action = rest[0] if rest else None
+    with open(os.path.join(state, "calls.jsonl"), "a", encoding="utf-8") as f:
+        f.write(json.dumps({"argv": argv, "session": session, "action": action, "stdin": text}) + "\n")
+    try:
+        with open(os.path.join(state, "answer.json"), encoding="utf-8") as f:
+            given = json.load(f)
+    except OSError:
+        print("usage_error: the stand-in has no answer file in %s" % state, file=sys.stderr)
+        return 2
+    for words in given.get("run") or []:
+        done = subprocess.run(words, capture_output=True, text=True)
+        if done.returncode != 0:
+            print("usage_error: the stand-in could not run %s: %s" % (words[0], done.stderr.strip()),
+                  file=sys.stderr)
+            return 2
+    for key in ("steps", "supersedes"):
+        refusal = given.get("refuse_" + key)
+        if refusal and _holds(text, key):
+            print("%s: %s" % (refusal.get("code", "refused"), refusal.get("message", "")), file=sys.stderr)
+            return 1
+    code = given.get("exit", 0)
+    if code != 0:
+        print("%s: %s" % (given.get("code", "refused"), given.get("message", "")), file=sys.stderr)
+        return code
+    print(json.dumps(given["result"]))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(answer(sys.argv[1:]))

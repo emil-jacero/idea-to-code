@@ -1,0 +1,10 @@
+{
+  "seq": 41,
+  "seq_floor": 41,
+  "sizes": {
+    "p-wombat/messages.jsonl": 5120,
+    "p-wombat/questions.jsonl": 2048,
+    "p-wombat/annotations.jsonl": 0
+  },
+  "version": "0.29.29"
+}

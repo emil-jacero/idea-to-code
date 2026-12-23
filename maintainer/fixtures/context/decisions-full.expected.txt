@@ -1,0 +1,27 @@
+Least confident
+Which language writes the counter?
+Python may be too slow for video
+Changed in the build
+Should photos be kept for a week?
+Product design
+Decision | Decided | By
+Who counts the wombats?
+A camera
+### Critical behaviours
+Never lose a sighting
+lost-data
+A lost sighting cannot be counted again
+Architecture design
+Decision | Decided | By
+Which store holds the sightings?
+A database
+Program design
+Decision | Decided | By
+Which language writes the counter?
+Python
+Should photos be kept for a week?
+Drop
+Slices and tests
+Decision | Decided | By
+How many slices make the change?
+Three

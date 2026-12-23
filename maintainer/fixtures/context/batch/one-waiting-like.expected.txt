@@ -1,0 +1,12 @@
+:::question
+Keep this as a like: The owner likes a table more than a list in a report?
+
+In a report I like a table far more than a long list of bullets.
+
+- [ ] keep as it is
+- [ ] keep, and make it a rule
+- [ ] keep, and make it a check
+- [ ] keep, and make it a decision record
+- [ ] keep, and make it a glossary term
+- [ ] drop
+:::

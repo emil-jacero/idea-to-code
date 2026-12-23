@@ -58,7 +58,7 @@ The session SHALL give each writer the `context` text and the `contextFiles` pat
 - **THEN** the brief holds the project context of `openspec/config.yaml` and each path of `contextFiles`
 
 ### Requirement: The progress of the build
-When a slice closes, the session SHALL report a progress line in the form `S<n> of <total> done · <done>/<all> tasks`, with the counts of the CLI.
+When a slice closes, the session SHALL send the message of the finished slice with `context-send slice S<n>`, after the drafter has written its summary. The message SHALL carry a progress line in the form `S<n> of <total> done · <done>/<all> tasks`, with the counts of the ticked boxes of the task file.
 
 #### Scenario: The second of four slices closes
 - **WHEN** the code commit of S2 of a change with four slices and sixteen tasks is made, and seven tasks are done
@@ -76,15 +76,15 @@ Where the change folder holds a file `decisions.md`, the brief of each writer SH
 - **THEN** the brief names no decisions file
 
 ### Requirement: The entry of a design flaw names its parent
-When the build writes the open entry of a design flaw, it SHALL name as the parent of the entry the decision of the plan that the flaw puts in question, or the idea when the flaw names no decision.
+When the build writes the question for a design flaw, it SHALL name in `opened_by` the decision of the plan that the flaw puts in question, or the record of the idea when the flaw names no decision.
 
 #### Scenario: A flaw in a decision of the plan
 - **WHEN** a writer hands back a design flaw that puts a decision of the plan in question, and the build writes its entry
-- **THEN** the entry names that decision as its parent
+- **THEN** the question names that decision in `opened_by`
 
 #### Scenario: A flaw that names no decision
-- **WHEN** a writer hands back a design flaw that no decision of the ledger covers
-- **THEN** the entry names the idea as its parent
+- **WHEN** a writer hands back a design flaw that no decision of the log covers
+- **THEN** the question names the record of the idea in `opened_by`
 
 ### Requirement: The test writer gets the tests that a slice may affect
 Where the slice block holds a field `May affect`, the brief of the test writer SHALL hold that field with the other fields of the block. The report of the test writer MAY name more tests that the slice may affect, as the requirement on a test that the test writer adds says.
@@ -164,7 +164,7 @@ When the test writer finds an existing test that the slice may break and that th
 - **THEN** each run of the test list of S3 passes `--add tests/test_store.py`, and the record of the build names it under S3
 
 ### Requirement: The owner's answers bind the writers
-A decision of `decisions.md` that the owner answered SHALL bind the writers. A writer that cannot keep such an answer SHALL stop and hand it back as an owner decision, and the session SHALL ask the owner. An answer that changes the decision SHALL replace the entry of the ledger, by the owner. A choice of the agent SHALL be a default that a writer may depart from.
+A decision of `decisions.md` that the owner answered SHALL bind the writers. A writer that cannot keep such an answer SHALL stop and hand it back as an owner decision, and the session SHALL ask the owner. An answer that changes the decision SHALL be a `question` record of the log, with the owner's answer, that replaces the earlier record. A choice of the agent SHALL be a default that a writer may depart from.
 
 #### Scenario: An answer that the code cannot keep
 - **WHEN** a code writer finds that it cannot keep an answer of the owner in `decisions.md`
@@ -175,15 +175,15 @@ A decision of `decisions.md` that the owner answered SHALL bind the writers. A w
 - **THEN** each says that the owner's answers bind and that a choice of the agent is a default
 
 ### Requirement: A departure from a choice of the agent is recorded
-The report of a writer SHALL hold a section `Departures`: for each choice of the agent that it departed from, the decision in the words of `decisions.md`, the new choice and why. For each departure, the session SHALL run `ledger.py replace` on the entry, with `--phase build` and `--by agent`, SHALL print `decisions.md` again, and the code commit of the slice SHALL carry both files.
+The report of a writer SHALL hold a section `Departures`: for each choice of the agent that it departed from, the decision in the words of `decisions.md`, the new choice and why. For each departure, the session SHALL write a `decision` record with `context-record add decision`, with `--phase build`, `--by agent` and `--replaces` the id of that choice, SHALL print `decisions.md` again with `context-print decisions`, and the code commit of the slice SHALL carry `decisions.md`.
 
 #### Scenario: A writer keeps the runner in another file
 - **WHEN** the report of a code writer holds a departure from the choice of the agent on the file of a function
-- **THEN** the ledger in the change folder holds a new entry that replaces that choice with `phase: build`, `decisions.md` names it under its section of what changed in the build, and the code commit of the slice holds both files
+- **THEN** the log of the run holds a new `decision` record of the phase `build` that replaces that choice, `decisions.md` names it under its section of what changed in the build, and the code commit of the slice holds `decisions.md`
 
 #### Scenario: A report with no departure
 - **WHEN** the report of a writer holds no departure
-- **THEN** the session writes no entry for a departure, and its section `Departures` says none
+- **THEN** the session writes no record for a departure, and its section `Departures` says none
 
 ### Requirement: The build adds no library
 A writer SHALL add no library, and change the version of none, that the Libraries section of the design does not name; a writer that needs one SHALL hand it back. The session SHALL run the library check on it and ask the owner one question with its sheet, and on a yes SHALL add it to the Libraries section before a fresh writer goes on. Verify SHALL report a library that the change adds and that the Libraries section does not name.
@@ -250,3 +250,73 @@ The test lock at verify SHALL accept a commit with a `Text-Only: S<n>` trailer a
 - **GIVEN** a branch with a commit that carries no `Tests-For` trailer and no `Text-Only` trailer and deletes test files
 - **WHEN** the test lock runs at verify
 - **THEN** it reports an offence for that commit
+
+### Requirement: The build records each stage with its slice
+The slice-build skill SHALL tell the session to run `context-send stage <stage name>` at the start of each of the six stages of the build, and to name the slice with `--slice S<n>` at the stages Tests first and Code. The stage Intake SHALL so open the build with a stage opener in the thread of the run.
+
+#### Scenario: The slice-build skill names the call at each stage
+- **WHEN** the text of the slice-build skill is read
+- **THEN** each of the six stages names `context-send stage` with its stage name, and the stages Tests first and Code name `--slice`
+
+#### Scenario: The checklist follows the slice
+- **WHEN** a build starts the stage Tests first of S3 and runs `context-send stage "Tests first" --slice S3`
+- **THEN** the next message of the run shows `Build: S3` as `doing` in the checklist of the thread
+
+### Requirement: A drafter writes the summary of each slice
+After the code commit of a slice and before the next slice, the session SHALL start a fresh sub-agent, the drafter, in the foreground. The drafter SHALL read the commits of the slice, its block of the design and its lines of the build record, and SHALL write the slice summary to `slices/S<n>.md` in the change folder, with one line that starts with `Departures:`. A slice of text only SHALL get its summary after its one commit.
+
+#### Scenario: The drafter runs after a code commit
+- **WHEN** the code commit of S2 is made
+- **THEN** the session starts a fresh drafter before any writer of S3, and the change folder then holds `slices/S2.md`
+
+#### Scenario: A slice that kept to the plan
+- **WHEN** the drafter finds no departure from the plan in the commits and the build record of the slice
+- **THEN** the summary holds the line `Departures: none`
+
+#### Scenario: A departure is named
+- **WHEN** the build record of the slice holds a decision that a writer replaced, a departure
+- **THEN** the line on departures of the summary names it, and names no assumption of a writer
+
+#### Scenario: A slice of text only
+- **WHEN** the one commit of a slice of text only is made
+- **THEN** the session starts the drafter for that slice, as after a code commit
+
+### Requirement: The summary of a slice rides on the next commit of the build
+The build SHALL make no commit for a slice summary alone. The next commit that the build makes SHALL carry the file: the first commit of the next slice, or after the last slice the docs commit or the commit of the build report. The build report SHALL name the summary file of each slice.
+
+#### Scenario: The summary of the first slice
+- **WHEN** the tests commit of S2 is made after the summary of S1 was sent
+- **THEN** that commit holds `slices/S1.md` beside the test files of S2
+
+#### Scenario: The summary of the last slice
+- **WHEN** the last slice of a build is finished and no doc changes
+- **THEN** the commit of the build report holds the summary file of the last slice, and the build report names the summary file of each slice
+
+### Requirement: A build is quiet
+During a build the session SHALL send to the thread of the run only the opener, the message of each finished slice, a question to the owner and the hand-over. A tests commit SHALL send no message, and neither SHALL the start of a writer.
+
+#### Scenario: A tests commit
+- **WHEN** the tests commit of S2 is made in a run with Plannotator on
+- **THEN** the thread of the run gets no message, and the step of S2 in the checklist of the thread shows as in work
+
+#### Scenario: Between two slices
+- **WHEN** a build goes from the finished S1 to the code commit of S2 with no question to the owner
+- **THEN** the thread of the run gets no message between the message of the finished S1 and that of the finished S2
+
+### Requirement: A refused summary goes back to a drafter once
+The drafter SHALL check its file with `context-send slice S<n> --print` before it reports. When the send command still refuses the summary, the session SHALL start a fresh drafter once, with the lines of the refusal, and after a second refusal SHALL put it to the owner as one question.
+
+#### Scenario: The drafter checks its own file
+- **WHEN** the print mode refuses the first draft for 280 words of prose
+- **THEN** the drafter shortens the file and runs the print mode again before it reports
+
+#### Scenario: A second refusal
+- **WHEN** the send command refuses the summary of the second drafter too
+- **THEN** the session sends no summary and puts the refusal to the owner as one question
+
+### Requirement: The build ends with a hand-over of three lines
+At the end of a build the session SHALL send one hand-over to the thread of the run, of three lines: what was built, the docs and the tests, and what comes next, with `build-report.md` attached. With Plannotator off the hand-over SHALL go to the chat, after the report.
+
+#### Scenario: A build of four slices ends
+- **WHEN** the build report of a build of four slices is committed in a run with Plannotator on
+- **THEN** the thread of the run gets one hand-over of three lines with `build-report.md` attached, and no other message for the docs pass or the whole suite

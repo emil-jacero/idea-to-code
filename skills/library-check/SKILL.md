@@ -37,17 +37,6 @@ A fact that the script does not read for a system reads `not read`. A fact that 
 
 Each call holds the system, the name and the version of the library, and the client name `library-check`. No other text of the repo, of the project or of the person leaves the machine. A check makes at most eight calls and waits at most 20 seconds for each. With `--answers` nothing leaves the machine.
 
-### Save new answers for the fixtures
-
-The tests of the script replay saved answers, in `maintainer/fixtures/library-check/`, one folder for each case.
-
-1. Run the script with no `--answers`, on a public library, with an `--out` outside the repo.
-2. Copy `<out>/answers/` to `maintainer/fixtures/library-check/<system>-<name>-<version>/`.
-3. Replace each name and each mail address of a person in the files with a neutral value such as `maintainer-1` and `redacted`. Keep each file as JSON with the four keys `url`, `request`, `status` and `body`, and keep the count of maintainers.
-4. For a service that gave no answer in the case, leave its file out.
-
-A saved answer counts only when its `url` and its `request` equal what the script would send, so change neither.
-
 ## The reader
 
 The script reads facts, and a reader judges them. Sizes and models stand in `MODELS.md` of the `idea-to-code:grilling` skill.

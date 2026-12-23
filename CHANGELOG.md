@@ -1,5 +1,66 @@
 # Changelog
 
+## [0.18.0](https://github.com/emil-jacero/idea-to-code/compare/v0.17.0...v0.18.0) (2026-12-22)
+
+
+### Features
+
+* **skills:** make a build quiet and verify explain each finding ([#93](https://github.com/emil-jacero/idea-to-code/issues/93)) ([a2312d5](https://github.com/emil-jacero/idea-to-code/commit/a2312d5b4c66fe0e381ede176ed7dc3527b83adb))
+
+## [0.17.0](https://github.com/emil-jacero/idea-to-code/compare/v0.16.0...v0.17.0) (2026-12-21)
+
+
+### Features
+
+* **skills:** give each question to the owner its context ([#90](https://github.com/emil-jacero/idea-to-code/issues/90)) ([9a1f232](https://github.com/emil-jacero/idea-to-code/commit/9a1f2324ffa4f8d0e4f11c35e531178f3a74e9a4))
+
+
+### Bug Fixes
+
+* **context:** send a message again on two plannotator refusals ([#91](https://github.com/emil-jacero/idea-to-code/issues/91)) ([9477427](https://github.com/emil-jacero/idea-to-code/commit/947742719a284a91ca5d8ab6aa0a5d66916debae))
+
+## [0.16.0](https://github.com/emil-jacero/idea-to-code/compare/v0.15.0...v0.16.0) (2026-12-19)
+
+
+### Features
+
+* **context:** send each message of a run with one command ([#87](https://github.com/emil-jacero/idea-to-code/issues/87)) ([24a9875](https://github.com/emil-jacero/idea-to-code/commit/24a98759883698577a68b3ed176727f52a2a3ee9))
+
+## [0.15.0](https://github.com/emil-jacero/idea-to-code/compare/v0.14.2...v0.15.0) (2026-12-18)
+
+
+### Features
+
+* **skills:** split five large skills by condition ([#80](https://github.com/emil-jacero/idea-to-code/issues/80)) ([0788852](https://github.com/emil-jacero/idea-to-code/commit/0788852e2b56295c97dd3355aee9978286aa9434))
+
+## [0.14.2](https://github.com/emil-jacero/idea-to-code/compare/v0.14.1...v0.14.2) (2026-12-18)
+
+
+### Bug Fixes
+
+* **context:** let a question and a decision replace each other ([#85](https://github.com/emil-jacero/idea-to-code/issues/85)) ([cae8af3](https://github.com/emil-jacero/idea-to-code/commit/cae8af33d1c7415eac85e7bf56a5b716bb111ee7))
+
+## [0.14.1](https://github.com/emil-jacero/idea-to-code/compare/v0.14.0...v0.14.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **context:** convert an old question that holds a keep ([#83](https://github.com/emil-jacero/idea-to-code/issues/83)) ([1c3cb0d](https://github.com/emil-jacero/idea-to-code/commit/1c3cb0d78c9de7e65c87739b641689b534beb8dd))
+
+## [0.14.0](https://github.com/emil-jacero/idea-to-code/compare/v0.13.0...v0.14.0) (2026-12-18)
+
+
+### ⚠ BREAKING CHANGES
+
+* **context:** the question ledger and ledger.py are removed; every skill records through the context commands. A run folder of the old form is converted with context-convert; archived ledgers stay as they are.
+
+### Features
+
+* **context:** add the context system and move every skill to it ([e200ec7](https://github.com/emil-jacero/idea-to-code/commit/e200ec71bd902e637d4abb36825ee7427b1eca6b))
+* **idea:** ask for ADRs and glossary terms on multi-choice cards ([#73](https://github.com/emil-jacero/idea-to-code/issues/73)) ([91cb192](https://github.com/emil-jacero/idea-to-code/commit/91cb192bda8f0823f963c60c70da0e649bbdd4d9))
+* **inbox:** mark a waiting gate as stopped on you ([#70](https://github.com/emil-jacero/idea-to-code/issues/70)) ([facfa64](https://github.com/emil-jacero/idea-to-code/commit/facfa64be0ea7bd9848bbcc5d80a00a0e4e51f38))
+* **skills:** apply the answers of the skills prompt audit ([#79](https://github.com/emil-jacero/idea-to-code/issues/79)) ([be35bfb](https://github.com/emil-jacero/idea-to-code/commit/be35bfb0594ea54fed9dc3bdbd88daf7db620b47))
+
 ## [0.13.0](https://github.com/emil-jacero/idea-to-code/compare/v0.12.0...v0.13.0) (2026-12-17)
 
 

@@ -7,7 +7,7 @@ Defines how a pull request of a run shows where it belongs: the box at the top o
 ## Requirements
 
 ### Requirement: A pull request of a run names its thread at the top
-The body of each pull request of a run SHALL start with a GitHub note box: a quote whose first line is `[!NOTE]`. Nothing SHALL stand above the box. The box SHALL name the thread of the run as `**Thread:** <thread name>`. With Plannotator off, the run has no thread, and the box SHALL name the run as `**Run:** <run name>` instead. The session SHALL take the box from the ledger tool, and SHALL NOT write it by hand.
+The body of each pull request of a run SHALL start with a GitHub note box: a quote whose first line is `[!NOTE]`. Nothing SHALL stand above the box. The box SHALL name the thread of the run as `**Thread:** <thread name>`. With Plannotator off, the run has no thread, and the box SHALL name the run as `**Run:** <run name>` instead. The session SHALL take the box from `context-print block`, and SHALL NOT write it by hand.
 
 #### Scenario: The draft of a run with a thread
 - **WHEN** the session opens the draft pull request of a run whose thread is `PR Rewrite`
@@ -64,3 +64,10 @@ At Ship, the session SHALL write the body by the template of the `idea-to-code:p
 #### Scenario: The body at Ship
 - **WHEN** Ship updates the body of the draft pull request
 - **THEN** the body follows the template of the `idea-to-code:pr` skill and tells what the built diff does, as the build report and the verify report show it
+
+### Requirement: The prose words of a body are counted with a command
+The pr skill SHALL name a command that counts the prose words of a body, with the box of the run and the code blocks left out. The session SHALL take the count from that command and SHALL NOT count by reading.
+
+#### Scenario: A count before the pull request is created
+- **WHEN** the session has written the body of a pull request to a file
+- **THEN** it runs the command of the pr skill on that file, and its report names the number that the command printed

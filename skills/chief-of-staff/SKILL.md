@@ -23,6 +23,7 @@ This skill is for Claude Code only. In agy, stop with one line as your answer: t
 - The owner starts this session and asks it, in words, to be the chief of staff. This skill holds no step that starts your own session.
 - The owner hands you work in this chat, or in a new thread of the Inbox addressed to you.
 - Edit no file of the repo, and write no file of the work yourself. A worker does that.
+- Load the `idea-to-code:writing-for-owner` skill for what you write to the owner: it says how a message is worded.
 
 ## The kind of a request
 
@@ -49,7 +50,7 @@ This skill is for Claude Code only. In agy, stop with one line as your answer: t
 
 ## Start a worker
 
-1. Name the session with a run name: a short title of the work, at most 3 words and 24 characters, as `ledger.py name` counts them. The name may hold a space.
+1. Name the session with a run name: a short title of the work, at most 3 words and 24 characters, as `context-print name --title "<title>"` counts them. The name may hold a space.
 2. `start_worker.py` stands for the full path of the file beside this SKILL.md, in the folder of this skill. Start a worker session only through `start_worker.py`, from the primary checkout:
 
 ```sh
@@ -66,7 +67,7 @@ Take the name of your own session from the harness tool that lists the sessions:
 
 ## Where the work stands
 
-- To say where the work stands, read the Board cards of the project, the list of sessions that `claude agents --json` prints and the `run.yaml` of each run. Read `run.yaml` as the `RUN.md` of the `idea-to-code:grilling` skill says.
+- To say where the work stands, read the Board cards of the project, the list of sessions that `claude agents --json` prints and the resume print of each run: `context-print resume --run <run folder>`, with the run folder that `RUN.md` of the `idea-to-code:grilling` skill finds for the run name. Read no `log.jsonl` line by hand.
 - A new session that becomes the chief of staff lists each live worker with its thread and its state, from the three records alone.
 - Keep no file of your own on your workers. The two exceptions are the brief and the session file of each worker, which holds one worker.
 - Do not wait for a worker inside a turn, and do not poll a worker. A worker sends you one session message when it stops at a gate and one when it ends: read it when it comes.

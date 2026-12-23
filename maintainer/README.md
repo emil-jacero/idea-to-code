@@ -3,22 +3,29 @@
 Two scripts check this repo and write nothing. `build_site.py` builds the public site and writes
 only into the folder you give it. `run_tests.py` runs the test files. Run them from the repo root.
 
-- `check_tree.py` checks the plugin tree. It runs ten checks, each one for a tool, a link or a
+- `check_tree.py` checks the plugin tree. It runs eleven checks, each one for a tool, a link or a
   leak guard that relies on it, and it checks no wording: no fixed phrase, no retired string,
   no name, no dash and no form of a document.
   Without `--tree`, it reads the files that `git ls-files --cached --others --exclude-standard`
   lists: the files git would commit, and no file that git ignores. Add `--tree DIR` to read every
   file of another copy of the tree. The `maintainer/` folder, the `.git` folder and
   `.agents/skills/` are never part of the tree that is read.
+  After the checks, it prints one size line for each `skills/<folder>/SKILL.md` whose body holds
+  more than 20,000 characters: `NOTE  size     <path>  <count> characters, over 20000`. The body is
+  the text after the closing line of the front matter (the whole file when it has none), counted in
+  characters, not bytes. The line is a note and fails nothing: it changes no exit code and no count
+  of the summary line.
   The checks it keeps, with the letters and numbers of the older list:
   - Check 8: what another file names exists: the headings of `skills/slice-build/SKILL.md` and
     `skills/pr/SKILL.md` that other files point at, `skills/slice-build/CHECKS.md`,
+    `skills/slice-build/BEFORE-FIRST-SLICE.md`, `skills/slice-build/AFTER-LAST-SLICE.md`,
     `skills/codebase-design/DEEPENING.md` and the three files that the reference documents link to.
   - Check 9 and check a: the layout (no `PLUGIN.md`, no `commands/` folder, `profiles/` holds only
     `TEMPLATE.md`, `skills/` holds the skill folders) and the leak grep: a local path, an email
     address and the private words. Both accept one address, `noreply@anthropic.com`, of the
     attribution line in `AGENTS.md`.
-  - Check 10: the step commands `build`, `idea`, `ship` and `verify` hold only their allowed files, with
+  - Check 10: the step commands `build`, `idea`, `ship` and `verify` hold only their allowed files (`SKILL.md`; the folder of `idea` also `LEVELS.md`, `WRITE.md`,
+    `SECTIONS.md` and `REFINE.md`; the folder of `ship` also `FAILURES.md`), with
     a front matter that holds `name`, `description` and `argument-hint`.
   - Check b: the three JSON manifests parse and hold the expected values. Each `plugin.json` holds
     a `version` of the form `MAJOR.MINOR.PATCH`, such as `0.2.0`, and
@@ -87,3 +94,14 @@ only into the folder you give it. `run_tests.py` runs the test files. Run them f
 An optional file, `maintainer/private-words.txt`, adds a maintainer's own search words to the
 leak checks. Git ignores it. Each line is `<label>`, a tab, then `<regex>`. A line that starts
 with `#` is a comment. Without the file, both scripts say so in one line and run the generic checks.
+
+## Save new answers for the fixtures of the library check
+
+The tests of the script `skills/library-check/library_check.py` replay saved answers, in `maintainer/fixtures/library-check/`, one folder for each case.
+
+1. Run the script with no `--answers`, on a public library, with an `--out` outside the repo.
+2. Copy `<out>/answers/` to `maintainer/fixtures/library-check/<system>-<name>-<version>/`.
+3. Replace each name and each mail address of a person in the files with a neutral value such as `maintainer-1` and `redacted`. Keep each file as JSON with the four keys `url`, `request`, `status` and `body`, and keep the count of maintainers.
+4. For a service that gave no answer in the case, leave its file out.
+
+A saved answer counts only when its `url` and its `request` equal what the script would send, so change neither.

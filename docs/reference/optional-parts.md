@@ -204,7 +204,8 @@ issues of the workspace ([A tracker issue for several repos](#a-tracker-issue-fo
 empty block is valid, and a workspace that names no store and no tracker offers none. Each key of `global` that the workspace file
 states wins over the same key of the repo file: a key that it leaves out leaves the value of the
 repo file. For example, `global.plannotator` and `global.autonomy` of the workspace file win at an
-owner gate and for the autonomy of a run. The `i2c.yaml` of each repo stays complete, so a lone
+owner gate and for the autonomy of a run, and `global.capture.proposals` of the workspace file sets
+what the capture hooks do with a proposal in each repo below it. The `i2c.yaml` of each repo stays complete, so a lone
 clone runs the same flow.
 
 A workspace stores no code, no term and no decision. A decision that binds several repos goes to
@@ -276,8 +277,8 @@ A slice of text only takes the same path in any repo, also one that has a specs 
 every row that its `Seam` line names says `Not proven by a test` in the seam map, that slice skips
 the four parts below, has no tests commit and no `Tests-For` trailer, closes with one commit that
 carries the trailer `Text-Only: S<n>` (the test lock at verify accepts it), and the other slices of
-the change are built tests first. Its step `Build: S<n>` of Plannotator starts with the slice, not
-at a tests commit.
+the change are built tests first. Its step `Build: S<n>` of Plannotator is `doing` while the
+newest `stage` record names the slice, not from a tests commit.
 
 Each slice skips four parts (the test writer, the red check, the tests commit and the test-lock
 check) and runs the gate, the code writer and one closing commit:
@@ -348,6 +349,12 @@ An *owner gate* is a soft check that `owner-gate`
 ([`skills/owner-gate/SKILL.md`](../../skills/owner-gate/SKILL.md)) applies and records. The
 `repo.gates` keys of `i2c.yaml` turn each gate on or off (`repo.gates.plan`, `repo.gates.result`),
 and `global.plannotator` switches Plannotator. The owner can override either gate for a single change.
+The skill has one file for each gate. `SKILL.md` holds what every load needs: the criteria of the two
+gates, the record, the build check and the push check. A session at the plan gate reads
+[`PLAN-GATE.md`](../../skills/owner-gate/PLAN-GATE.md) (the autonomy, the steps of the gate, and the
+push and the draft pull request that follow it), and a session at the result gate reads
+[`RESULT-GATE.md`](../../skills/owner-gate/RESULT-GATE.md) (the steps of the gate, the roads of a
+comment, the review after feedback and the commit of the record).
 
 When a gate is on, the agent evaluates its criteria. At the plan gate at `step`, if none holds, the gate passes and
 the work goes on; at `run`, a plan gate that is on shows the plan anyway, with the outcome `reviewed` and the
@@ -389,7 +396,7 @@ still waits replaces the to-do of that review, so the thread holds one open to-d
 chat has no to-do. The form of the to-do is in [`skills/inbox/SKILL.md`](../../skills/inbox/SKILL.md#a-gate-that-waits).
 
 At `run`, the plan gate carries one question beside its review: build now, or park. An unanswered
-question counts as build now, and when the verdict arrives with the question still open, the agent withdraws it. A parked change waits on its pushed branch with its draft pull
+question counts as build now, and when the verdict arrives with the question still open, the agent withdraws it, unless the owner ticked a choice on it and did not send it: Plannotator then keeps the question as the owner left it, and the agent sends no second message on it. A parked change waits on its pushed branch with its draft pull
 request ([Stage 8: Checks and gate](idea.md#stage-8-checks-and-gate)).
 
 The agent records each gate's outcome in `gates.json` inside the change folder (accepted by
@@ -411,3 +418,48 @@ needs no review ([The ship tool](ship.md#the-ship-tool)). A record with no `comm
 [`MODELS.md`](../../skills/grilling/MODELS.md).
 
 **Without it.** One session works.
+
+## Context capture
+
+**When a project needs it.** The owner wants what they say and decide kept in the run's context
+log without writing it down: wants, likes, corrections, choices and the answers they give in the
+Inbox. The log and its commands are in [the context system
+reference](../../skills/context/REFERENCE.md).
+
+**Where it joins the path.** Four parts, each at its own moment:
+
+- The *capture hooks* run in Claude Code only, by the plugin's hook config
+  (`.claude-plugin/hooks.json`), beside the compaction hooks. The prompt hook runs when the owner
+  sends a prompt; it copies the Inbox into the log, notes the files, pull requests and links that the
+  prompt names, and adds one line to the session when it recorded something. The turn-end hook
+  copies the Inbox again and looks up the state of the pull requests that were named. The
+  compaction hook copies the Inbox before a compaction and tells the session, after it, to read the
+  run again. The session-end hook copies the Inbox once more, within a second and a half. Each hook
+  keeps a budget below its time limit, counted from its start, and starts no call past it, also when
+  `gh` is slow; a pull request that it did not reach is looked up at the next turn end. A hook never
+  blocks a prompt.
+- The *proposer* runs in a second hook that does not make the session wait, on each owner prompt.
+  It asks a model for the lasting wants, likes, corrections, choices and facts in the owner's message,
+  and writes each as a *proposal*: a record that waits for the owner's word. It leaves out what
+  answers a question that is open in the run. An Inbox reply counts as a message of the owner, by its
+  own words only.
+- The *transcript net* runs from skill text at the end of a phase. The model reads the stretch of the
+  session since the phase began, with the work of its sub-agents, and lists the choices that the agent
+  made and that no record or rule holds. It reads the stretch twice and keeps the union, and each
+  choice becomes a proposal.
+- The *phase-end batch* is one card for each proposal of the phase. The owner keeps it as it is,
+  keeps it and makes it a rule, a check, a decision record or a glossary term, drops it, or answers in
+  their own words. The answer is read from the Inbox, or typed in the chat when Plannotator is off.
+
+No skill runs the transcript net or sends the batch yet: the commands exist, and a later release
+moves the skills to them.
+
+**Without it.** The log holds only what a skill or a person writes by hand and what the Inbox reader
+copies when a skill runs it. No proposal is made and no batch is sent. A proposal waits for the
+owner's word by default, so nothing the model finds counts before the owner answers.
+
+The proposer and the net need a model command: `claude` on the path, or the one that the
+environment variable `CONTEXT_MODEL` names. Without one they are off, as in `agy`, where no hook
+runs; a like or a correction said there is never proposed. A hook writes only into a run whose
+newest event names the session, so it does nothing in a project whose skills do not write that
+event.

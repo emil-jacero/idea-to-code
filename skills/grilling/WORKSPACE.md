@@ -25,11 +25,11 @@ With no `workspace.openspec_store` in the workspace file, the sort offers no sto
 
 ## A run of the workspace
 
-A run of the workspace has its own run folder, ledger and thread (`RUN.md` holds the run folder, and The thread of a run of the workspace there holds its name). Its Idea phase grills only what spans the repos: the intent, the repos, their order and what passes between them. The run writes no change folder. It writes no file of a repo.
+A run of the workspace has its own run folder, log and thread (`RUN.md` holds the run folder, and The thread of a run of the workspace there holds its name). Its Idea phase grills only what spans the repos: the intent, the repos, their order and what passes between them. The run writes no change folder. It writes no file of a repo.
 
 The run ends with the repos in merge order and one idea line for each. Each line starts the Idea phase of one change in its repo, with the idea for that repo.
 
-With `workspace.tracker` in the workspace file, the run writes one tracking item. The run shows the owner the list of repos in merge order, and the item goes to the place of the tracker. The run writes the item by Write an item of the `ITEM.md` of the `idea-to-code:tracking` skill only after the owner approves the list, and it writes no item before that. Then each idea line ends with the item: `<repo>: <idea> · Part of <item URL>`. The run then makes the Board initiative of the item, one initiative for each item, named by its title, as The Board in `skills/inbox/SKILL.md` says.
+With `workspace.tracker` in the workspace file, the run writes one tracking item. The run shows the owner the list of repos in merge order, and the item goes to the place of the tracker. The run writes the item by Write an item of the `ITEM.md` of the `idea-to-code:tracking` skill only after the owner approves the list, and it writes no item before that. Then each idea line ends with the item: `<repo>: <idea> · Part of <item URL>`. The run then makes the Board initiative of the item, one initiative for each item, named by its title, as The Board in the `idea-to-code:inbox` skill says.
 With no `workspace.tracker`, the run writes no item, and it ends as above: the idea lines go to the owner in the thread of the run.
 
 The repos run one at a time, in that order. The session names the first line as the next run. It starts no run of a second repo before the change of the first has ended.

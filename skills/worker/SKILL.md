@@ -21,12 +21,13 @@ This skill is for Claude Code only. In agy, stop with one line as your answer: a
 ## The owner
 
 - Put each question for the owner into your own thread, as the `idea-to-code:inbox` skill says. The owner is not in your chat.
+- Load the `idea-to-code:writing-for-owner` skill for what you write to the owner: it says how a message is worded.
 - The owner answers in the thread, and the answer comes to you. The chief of staff does not answer for the owner, and it passes no answer of the owner on to you.
-- Answer a follow-up of the owner on your work in the thread.
+- Answer a follow-up of the owner on your work in the thread, with `context-send say`; the rule of the chat in the `idea-to-code:inbox` skill does not apply to you.
 
 ## The autonomy
 
-- `skills/grilling/AUTONOMY.md` says what you start when a step command ends.
+- The `AUTONOMY.md` of the `idea-to-code:grilling` skill says what you start when a step command ends.
 - The run of a worker is at `run`, unless the brief names another value.
 - Stop at each gate that is `on`, the final review of Ship included, and at each question for the owner.
 - Pass no gate for the owner.

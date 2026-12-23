@@ -1,0 +1,44 @@
+name: decision
+version: 1
+about: [any]
+fields:
+  ask:
+    type: string
+    search: true
+    required: true
+  choice:
+    type: group
+    required: true
+    fields:
+      label:
+        type: string
+        required: true
+      con:
+        type: string
+  pick:
+    type: string
+    required: true
+    label_of: choice
+  reason:
+    type: string
+    search: true
+    required: true
+  doubt:
+    type: string
+  scope:
+    type: string
+    allowed: [product, architecture, program-design, flow, slices]
+  opened_by:
+    type: string
+    names: about
+  replaces:
+    type: string
+    names: about
+  evidence:
+    type: list
+  rule:
+    type: string
+states: [kept]
+replace_field: replaces
+replay:
+  - {rule: second_look, list: second_looks, link: opened_by, settled_by: answer, label: [choice, other, picks], states: [kept], replaced: true}

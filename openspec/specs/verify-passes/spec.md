@@ -75,29 +75,29 @@ Where `i2c.yaml` names `repo.commands.doc_examples`, the mechanical sub-agent SH
 - **THEN** the mechanical sub-agent runs no examples, and records no finding for them
 
 ### Requirement: The decisions reader holds the code to the decisions of the change
-The decisions reader SHALL read the decisions of the change and the diff of its pass. Code that breaks an answer of the owner SHALL be a finding. Code that departs from a choice of the agent SHALL be a finding when no entry of the ledger of the phase build or verify replaces that choice.
+The decisions reader SHALL read the decisions of the change and the diff of its pass. Code that breaks an answer of the owner SHALL be a finding. Code that departs from a choice of the agent SHALL be a finding when no record of the log of the phase build or verify replaces that choice.
 
 #### Scenario: Code that breaks an answer of the owner
 - **WHEN** the owner answered that the runner adds the base as the last word, and the code puts the base in the middle of the command
 - **THEN** the report holds a finding of the decisions check that cites that answer
 
 #### Scenario: A departure with no entry
-- **WHEN** the code stores its records in another file than the choice of the agent names, and no entry of the ledger replaces that choice
+- **WHEN** the code stores its records in another file than the choice of the agent names, and no record of the log replaces that choice
 - **THEN** the report holds a finding of the decisions check that cites that choice
 
 #### Scenario: A departure that the ledger records
-- **WHEN** an entry of the phase build replaces a choice of the agent, and the code follows the new entry
+- **WHEN** a record of the phase build replaces a choice of the agent, and the code follows the new record
 - **THEN** the decisions check records no finding for it
 
 ### Requirement: A changed decision of Product design or Architecture design goes first in the final review
-The overview of the final review SHALL put first the criterion `changed-decision` when the ledger of the change holds an entry of the phase build or verify that replaces an entry of Product design or Architecture design. The criterion SHALL NOT decide whether the owner sees the final review. A replaced choice of Program design SHALL be listed in the summary of the final review, and SHALL hold no criterion.
+The overview of the final review SHALL put first the criterion `changed-decision` when the log of the run holds a record of the phase build or verify that replaces a record of Product design or Architecture design. The criterion SHALL NOT decide whether the owner sees the final review. A replaced choice of Program design SHALL be listed in the summary of the final review, and SHALL hold no criterion.
 
 #### Scenario: A changed decision of Product design
-- **WHEN** an entry of the phase build replaces an answer of Product design, and Ship starts the final review
+- **WHEN** a record of the phase build replaces an answer of Product design, and Ship starts the final review
 - **THEN** the overview holds the criterion `changed-decision` first, and shows the old and the new decision to the owner
 
 #### Scenario: A changed choice of Program design
-- **WHEN** the only entry of the phase build replaces a choice of Program design, and no other criterion holds
+- **WHEN** the only record of the phase build replaces a choice of Program design, and no other criterion holds
 - **THEN** the overview holds no criterion `changed-decision`, and its summary lists the changed choice
 
 ### Requirement: A passed verify hands over to Ship and applies no gate
@@ -136,3 +136,74 @@ The readers of a scoped pass SHALL read the diff that the ship tool gives with `
 #### Scenario: A scoped pass after a merge of the default branch
 - **WHEN** a scoped pass starts after a merge round that merged the default branch into the working branch
 - **THEN** its readers read the resolution of the conflict and the other changes of the working branch, and nothing that the default branch brought
+
+### Requirement: The ADR review accepts a record that the owner ticked
+The review of a decision record SHALL raise no finding for a record that fails the tests of a decision record when the decisions file of the change shows an ADR card on which the owner ticked that decision. Every other question of the review SHALL hold for such a record.
+
+#### Scenario: A record ticked against the recommendation
+- **WHEN** the diff adds a decision record whose decision the ADR card did not recommend, and the decisions file of the change shows that the owner ticked it
+- **THEN** the review raises no finding on the tests of a decision record for it
+
+#### Scenario: A ticked record with no bad consequence
+- **WHEN** the diff adds a decision record that the owner ticked and that states no bad consequence
+- **THEN** the review raises a finding on its consequences
+
+### Requirement: The code review of verify reports no commit title for its length
+The reader of the code review SHALL report no commit for the length of its title, in a repo with commit rules of its own and in a repo with none. It SHALL still report each commit message that breaks another commit rule of the repo. The fix round SHALL put no question to the owner on the length of a title.
+
+#### Scenario: A long title
+- **WHEN** a pass of verify reads a commit whose title holds 90 characters and breaks no other commit rule
+- **THEN** the pass holds no finding on that commit, and the fix round asks the owner nothing about it
+
+#### Scenario: A title with no scope
+- **WHEN** a pass of verify reads a commit whose title has no scope, in a repo whose commit rules ask for one
+- **THEN** the pass holds a finding on that commit, as before
+
+### Requirement: Verify records each stage and opens each pass
+The verify skill SHALL tell the session to run `context-send stage <stage name>` at the start of each stage of verify, in every pass. The stage Mechanical checks SHALL so open each pass with a stage opener in the thread of the run.
+
+#### Scenario: The verify skill names the call at each stage
+- **WHEN** the text of the verify skill is read
+- **THEN** each of the five stages names `context-send stage` with its stage name
+
+#### Scenario: A second pass opens
+- **WHEN** a verify run starts its second pass after a fix round
+- **THEN** the session runs `context-send stage "Mechanical checks"` again, and the thread of the run gets a second stage opener
+
+### Requirement: A pass shows its explained file to the owner
+After each pass, and before its verdict, the session SHALL print the explained file of the pass with the record tool and show it to the owner word for word: with Plannotator on, as a file attached to one short message in the thread of the run, which says how many findings the pass holds and what comes next; with Plannotator off, as text in its reply. The session SHALL change no word of the file.
+
+#### Scenario: A pass with findings
+- **WHEN** a pass of a run with Plannotator on ends with two findings
+- **THEN** the thread of the run gets one short message that names the pass and its two findings, with the explained file of the pass attached, and the chat gets one line that names the thread
+
+#### Scenario: A pass with no finding
+- **WHEN** a pass of a run with Plannotator on ends with no finding
+- **THEN** the thread of the run still gets the message with the explained file attached, before the verdict
+
+#### Scenario: A pass with Plannotator off
+- **WHEN** a pass ends in a repo with `global.plannotator: off`
+- **THEN** the session shows the explained file as text in its reply, word for word
+
+### Requirement: Each caller that records a finding gives its plain explanation
+The part that every brief of a sub-agent of a pass shares SHALL tell it to give a plain explanation with each finding, lead and item outside the change: what is wrong and why it matters, in two to four sentences, for a junior developer who has not seen the code. Ship, for a finding of the check `merge` or `host_check`, and the session, for a finding of the check `result_gate`, SHALL give one too.
+
+#### Scenario: A reader records a finding
+- **WHEN** a reader of a pass records a finding
+- **THEN** its call of the record tool gives a plain explanation of two to four sentences, as its brief says
+
+#### Scenario: A reader records a lead
+- **WHEN** a reader of a pass records a lead or an item outside the change
+- **THEN** its call of the record tool gives a plain explanation too, as its brief says
+
+#### Scenario: The mechanical sub-agent records a finding
+- **WHEN** the mechanical sub-agent records a finding for a failed check
+- **THEN** its call of the record tool gives a plain explanation, as the same part of its brief says
+
+#### Scenario: Ship records a conflict
+- **WHEN** Ship records a finding of the check `merge` for a conflict with the default branch
+- **THEN** its call of the record tool gives a plain explanation that names what conflicts and what the merge round does
+
+#### Scenario: The owner asks for a change at the final review
+- **WHEN** the session records a finding of the check `result_gate` for a comment of the owner
+- **THEN** its call of the record tool gives a plain explanation that says what the owner asked for

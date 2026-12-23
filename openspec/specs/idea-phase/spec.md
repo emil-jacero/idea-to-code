@@ -18,7 +18,7 @@ The plugin SHALL offer one step command for the Idea phase, `/idea-to-code:idea`
 - **THEN** it finds no folder `skills/explore/` or `skills/propose/`
 
 ### Requirement: The grill comes before the write
-The Idea phase SHALL look up the facts and run the grill before it writes any file of the checkout. While the grill runs, the session SHALL write only the run folder; the grill of a refine SHALL also write the ledger in the change folder, `openspec/changes/<change>/questions.yaml`, and no other file of the checkout.
+The Idea phase SHALL look up the facts and run the grill before it writes any file of the checkout. While the grill runs, the session SHALL write only the run folder, also in a refine: the log of the run stays in the run folder, and no file of the checkout changes.
 
 #### Scenario: The grill writes no file of the checkout
 - **WHEN** the grill of a run has asked two questions and waits for the owner
@@ -26,7 +26,7 @@ The Idea phase SHALL look up the facts and run the grill before it writes any fi
 
 #### Scenario: The grill of a refine writes the ledger of the change
 - **WHEN** the grill of a refine records an answer
-- **THEN** `openspec/changes/<change>/questions.yaml` holds it, and no other file of the checkout has changed
+- **THEN** the log in the run folder holds it, and no file of the checkout has changed
 
 ### Requirement: A design question stops before the grill
 An idea that asks how to make something possible SHALL show its researched design, the open questions and one next step, and stop for the owner before the grill. The session SHALL load the repo's `openspec-explore` skill only for such a design question.
@@ -40,19 +40,19 @@ An idea that asks how to make something possible SHALL show its researched desig
 - **THEN** the session looks up the facts and runs the grill without loading `openspec-explore`
 
 ### Requirement: The write stage waits for a settled ledger
-The write stage of the Idea phase SHALL start only when the grill's stop rule has ended the questions, no entry of the ledger is open, and no entry waits for a second look. Before it writes, it SHALL run `ledger.py settled` on the run folder, and on exit 1 it SHALL write no change file and go back to the grill for each entry that the command lists.
+The write stage of the Idea phase SHALL start only when the grill's stop rule has ended the questions, no question of the log is open, and no decision waits for a second look. Before it writes, it SHALL run `context-record check --settled` on the run folder, and on exit 1 it SHALL write no change file and go back to the grill for each record that the command lists.
 
 #### Scenario: An open entry holds the write back
-- **WHEN** the ledger of a run holds one entry with the status `open` and the grill is about to end
-- **THEN** `ledger.py settled` exits 1 and names the entry, and the session writes no change file
+- **WHEN** the log of a run holds one open question and the grill is about to end
+- **THEN** `context-record check --settled` exits 1 and names the question, and the session writes no change file
 
 #### Scenario: A settled ledger starts the write
-- **WHEN** every entry of the ledger is settled, replaced or dropped, and none waits for a second look
-- **THEN** `ledger.py settled` exits 0, and the write stage starts in the same session with no question to the owner
+- **WHEN** every question of the log is answered, replaced or dropped, and no decision waits for a second look
+- **THEN** `context-record check --settled` exits 0, and the write stage starts in the same session with no question to the owner
 
 #### Scenario: A marked entry holds the write back
-- **WHEN** no entry of the ledger is open, and one settled entry waits for a second look
-- **THEN** `ledger.py settled` exits 1 and names the entry, and the session writes no change file
+- **WHEN** no question of the log is open, and one decision waits for a second look
+- **THEN** `context-record check --settled` exits 1 and names the decision, and the session writes no change file
 
 ### Requirement: The plan gate is the only stop after the grill
 After the grill, the Idea phase SHALL stop for the owner only at the plan gate, or at an owner decision that the write stage finds open; a seam with a real alternative that no answer of the owner settled is such a decision. It SHALL ask no question on whether to write the change.
@@ -66,7 +66,7 @@ A small change with no open decision SHALL go through the same Idea phase, with 
 
 #### Scenario: A small decided change
 - **WHEN** the owner types `/idea-to-code:idea` with a change whose outcome, done-test and seam are given and that holds no open decision
-- **THEN** the session asks no grill question, writes the ledger with its claims and the seam that the owner gave, and writes the change
+- **THEN** the session asks no grill question, writes the log with its claims and the seam that the owner gave, and writes the change
 
 ### Requirement: The write stage works on the change's own branch
 Before it writes the change folder, the write stage SHALL create or switch to the change's own branch: a branch named after the change, unless the apply guidance of the repo's `openspec/config.yaml` names another form. It SHALL never commit on the default branch. The build SHALL use that branch as its working branch.
@@ -102,18 +102,18 @@ The draft pull request SHALL take the title of the change as it will merge, with
 - **THEN** the draft's title carries `!`, and its body links the change folder
 
 ### Requirement: Runs from before the merge resume in the Idea phase
-A run whose `run.yaml` holds `explore` or `propose` events SHALL resume in the Idea phase from its ledger. The session SHALL ask no settled entry again, and SHALL keep the old events as they are.
+A run whose old `run.yaml` held `explore` or `propose` events and whose log the converter wrote SHALL resume in the Idea phase from its log. The session SHALL ask no settled question again, and SHALL keep the converted events as the converter wrote them.
 
 #### Scenario: A run that stopped in explore
 - **WHEN** the owner types `/idea-to-code:idea <name>` for a run whose last event is a `stopped` of `explore`, and picks resume when the session asks to resume that run or take a new name
-- **THEN** the session goes on with the open entries of its ledger, and appends a `started` event of `idea`
+- **THEN** the session goes on with the open questions of its log, and writes a `started` event of `idea`
 
 ### Requirement: A written or part-built change can be refined
-`/idea-to-code:idea <change>` SHALL refine a written change, also when its build has closed slices. The refine SHALL read the ledger in the change folder, check its claims, reopen the grill only for what changed, rewrite the change files, commit them on the change's own branch and apply the plan gate again.
+`/idea-to-code:idea <change>` SHALL refine a written change, also when its build has closed slices. The refine SHALL read the log of the run folder and the `decisions.md` of the change folder, check its claims, reopen the grill only for what changed, rewrite the change files, commit them on the change's own branch and apply the plan gate again.
 
 #### Scenario: A parked change is refined
 - **WHEN** the owner types `/idea-to-code:idea <change>` for a parked change with no tests commit
-- **THEN** the session reads `openspec/changes/<change>/questions.yaml`, asks only what changed, rewrites the files and applies the plan gate again
+- **THEN** the session reads the log of the run folder, asks only what changed, rewrites the files and applies the plan gate again
 
 ### Requirement: A refine keeps the closed slices
 On a part-built change, a slice whose code commit exists SHALL be closed. The refine SHALL leave the design block, the task section and the commits of each closed slice as they are, and SHALL rewrite only the open slices. A change that a closed slice needs SHALL be a new fix slice. The build SHALL write the tests of a rewritten open slice again, also when that slice has a tests commit from before the refine.
@@ -160,7 +160,7 @@ A prototype, a research run, a record of a term or of a decision, and a diagnosi
 - **THEN** the session starts a research run in its own folder, asks the other open points of the level meanwhile, and settles the point at the level Architecture design when the finding is back
 
 ### Requirement: The name of a change is checked when the run takes it
-Before it creates the run folder, the Idea phase SHALL check the name of the run with the name check of the ledger tool, with `--new`. When an active change or a branch holds the name and the input did not name that change, it SHALL ask the owner one question before any write: refine that change, or take a new name. A name that changes later SHALL be checked in the same way. The write stage SHALL ask no question on the name.
+Before it creates the run folder, the Idea phase SHALL check the name of the run with the name check of the context commands, `context-print name --new`. When an active change or a branch holds the name and the input did not name that change, it SHALL ask the owner one question before any write: refine that change, or take a new name. A name that changes later SHALL be checked in the same way. The write stage SHALL ask no question on the name.
 
 #### Scenario: The name is taken by an active change
 - **WHEN** the owner types `/idea-to-code:idea` with an idea, and the name that the session takes for it is the name of an active change folder
@@ -204,19 +204,19 @@ Where the rule of the repo for the Slices section names the field `May affect`, 
 - **THEN** no slice block holds a line `May affect:`
 
 ### Requirement: The agent marks its least-confident choices
-At the end of the level Program design, the session SHALL mark with a doubt each of its own choices that it is least sure of: at least one when it made a choice of its own at a level of the design, and at most five. A doubt SHALL say in one sentence what could make the choice wrong. Every settled entry that the agent answered SHALL be able to take a doubt, whichever command wrote it, and the text of the levels SHALL say so.
+At the end of the level Program design, the session SHALL mark with a doubt each of its own choices that it is least sure of: at least one when it made a choice of its own at a level of the design, and at most five. A doubt SHALL say in one sentence what could make the choice wrong. Every decision of the agent SHALL be able to hold a doubt, and the text of the levels SHALL say so.
 
 #### Scenario: The agent made choices of its own
-- **WHEN** the level Program design of a run ends, and the ledger holds six choices of the agent
+- **WHEN** the level Program design of a run ends, and the log holds six decisions of the agent
 - **THEN** between one and five of them hold a doubt
 
 #### Scenario: Every decision was the owner's
-- **WHEN** the ledger of a run holds no choice of the agent at a level of the design
+- **WHEN** the log of a run holds no decision of the agent at a level of the design
 - **THEN** the session marks nothing
 
 #### Scenario: The text names every choice of the agent
 - **WHEN** the text of the levels is read
-- **THEN** it says that every settled entry that the agent answered can take a doubt, and it does not name only an entry that replaces another
+- **THEN** it says that every decision of the agent can hold a doubt, and it does not name only a decision that replaces another
 
 ### Requirement: The plan gate shows the least-confident choices first
 The plan gate SHALL show the section `## Least confident` of `decisions.md` before any other part of the plan: at the top of the overview of the guided review, or at the top of the summary in the chat.
@@ -241,7 +241,7 @@ At the level Product design, the session SHALL mark each behaviour of the change
 
 #### Scenario: A behaviour that decides who may read a file
 - **WHEN** a change holds a requirement that decides who may read a stored file
-- **THEN** the ledger of the run holds a mark on that requirement with the criterion security and one sentence why
+- **THEN** the log of the run holds a `critical` record on that requirement with the criterion security and one sentence why
 
 #### Scenario: A change with no critical behaviour
 - **WHEN** no behaviour of a change meets a criterion
@@ -275,11 +275,11 @@ A behaviour SHALL be critical only when it meets one of four criteria: money, lo
 - **THEN** the session may mark that requirement with the criterion `destructive operation`
 
 ### Requirement: The seams are settled at Architecture design, as a seam map
-At the level Architecture design, after the parts of the change are settled, the session SHALL settle the seam of each part: the public interface that the tests of the part go through. Each seam SHALL be an entry of the ledger that says what tests there catch and what they miss. The stage Slices and tests SHALL ask no seam question.
+At the level Architecture design, after the parts of the change are settled, the session SHALL settle the seam of each part: the public interface that the tests of the part go through. Each seam SHALL be a record of the log (a decision, or a question to the owner) that says what tests there catch and what they miss. The stage Slices and tests SHALL ask no seam question.
 
 #### Scenario: A change of three parts
 - **WHEN** the level Architecture design of a run has settled three parts
-- **THEN** the ledger holds one seam entry for each part, each with the scope `architecture`, before the session makes a choice of Program design
+- **THEN** the log holds one seam record for each part, each with the scope `architecture`, before the session makes a choice of Program design
 
 #### Scenario: No seam question after the cut
 - **WHEN** the stage Slices and tests of a run starts
@@ -297,7 +297,7 @@ The seam of a part SHALL say what stands in for each outside system that its tes
 - **THEN** its row says that it has no seam of its own, and names the row through which it is proven
 
 ### Requirement: Only a row with a real alternative is a question to the owner
-A seam with two or more real options SHALL be a question to the owner, and each option of the question SHALL say what its tests catch and what they miss. A seam with one sensible option SHALL be a choice of the agent, recorded in the ledger. On "you decide", the session SHALL pick the seam and record it as delegated.
+A seam with two or more real options SHALL be a question to the owner, and each option of the question SHALL say what its tests catch and what they miss. A seam with one sensible option SHALL be a choice of the agent, recorded in the log as a decision. On "you decide", the session SHALL pick the seam and record it as delegated.
 
 #### Scenario: Two real options
 - **WHEN** the tests of a part can go through its public API or through a function behind it, and each catches what the other misses
@@ -308,22 +308,22 @@ A seam with two or more real options SHALL be a question to the owner, and each 
 - **THEN** the session records the seam as a choice of its own and asks the owner nothing for it
 
 ### Requirement: A behaviour that no seam catches is closed or written down
-After the seams are settled, the session SHALL hold each critical behaviour, and each answer of the owner at the levels Product design and Architecture design that says what the code must do or hold, against the seams. Where no seam catches one, the session SHALL close the gap with a new seam or a new scenario, or SHALL record that the behaviour is not proven by a test, with the reason. Each gap SHALL be an entry of the ledger.
+After the seams are settled, the session SHALL hold each critical behaviour, and each answer of the owner at the levels Product design and Architecture design that says what the code must do or hold, against the seams. Where no seam catches one, the session SHALL close the gap with a new seam or a new scenario, or SHALL record that the behaviour is not proven by a test, with the reason. Each gap SHALL be a record of the log.
 
 #### Scenario: A decision that no test can see
 - **WHEN** the owner answered that only the hash of a secret is stored, and no seam of the change can show what the store holds
-- **THEN** the ledger holds an entry for that gap: a new seam, a new scenario, or the words that the behaviour is not proven by a test
+- **THEN** the log holds a record for that gap: a new seam, a new scenario, or the words that the behaviour is not proven by a test
 
 #### Scenario: Every behaviour is caught
 - **WHEN** each critical behaviour and each such answer of the owner is caught by a seam
-- **THEN** the session writes no entry for a gap
+- **THEN** the session writes no record for a gap
 
 ### Requirement: Program design works through four topics
-At the level Program design, the session SHALL work through four topics, each leaving its result in the plan: interfaces, libraries, errors, and layout and names. Each topic SHALL have a switch under `repo.program_design`. When a topic is off, the session SHALL decide each point of it alone and ask the owner nothing on it, except a decision of the owner's five kinds, which SHALL still go to the owner. It SHALL still record each choice in the ledger and leave the topic's result in the plan.
+At the level Program design, the session SHALL work through four topics, each leaving its result in the plan: interfaces, libraries, errors, and layout and names. Each topic SHALL have a switch under `repo.program_design`. When a topic is off, the session SHALL decide each point of it alone and ask the owner nothing on it, except a decision of the owner's five kinds, which SHALL still go to the owner. It SHALL still record each choice in the log and leave the topic's result in the plan.
 
 #### Scenario: The text names the four topics and their results
 - **WHEN** the text of the levels is read
-- **THEN** it names the interface sheet as the result of the topic interfaces, the Libraries section of the design as the result of libraries, the errors on the interface sheet as the result of errors, and choices in the ledger as the result of layout and names
+- **THEN** it names the interface sheet as the result of the topic interfaces, the Libraries section of the design as the result of libraries, the errors on the interface sheet as the result of errors, and decisions in the log as the result of layout and names
 
 #### Scenario: A topic that is off
 - **WHEN** `repo.program_design.layout_and_names` is `off`, and a point of layout has two real options
@@ -437,7 +437,7 @@ The session SHALL write a kept rule as a capture in the run folder during the gr
 - **THEN** the commit holds the file of the written standards with that rule
 
 ### Requirement: The cut names the seams of the seam map
-The cut SHALL be an entry of the ledger with the scope `slices`. The `Seam` line of each slice SHALL hold the name of each row of the seam map that the tests of the slice go through, word for word, with a semicolon between two names. A slice that no row of the map can test SHALL send the session back to the level Architecture design, where it settles the missing seam, before the cut is recorded.
+The cut SHALL be a record of the log with the scope `slices`. The `Seam` line of each slice SHALL hold the name of each row of the seam map that the tests of the slice go through, word for word, with a semicolon between two names. A slice that no row of the map can test SHALL send the session back to the level Architecture design, where it settles the missing seam, before the cut is recorded.
 
 #### Scenario: A slice names a row
 - **WHEN** the write stage writes the plan of a change whose seam map holds the row `The upload API`
@@ -466,11 +466,11 @@ In a change that has a design, the write stage SHALL write four sections before 
 The section Seam map SHALL be one table with a row for each part and the columns Part, Its tests go through, Catches, Misses and Outside systems. A behaviour that no test proves SHALL be a row that says so. The section Interface sheet SHALL hold one block for each row that is an interface, under the name of the row.
 
 #### Scenario: A row for each part
-- **WHEN** the ledger of a run holds the seams of three parts
+- **WHEN** the log of a run holds the seams of three parts
 - **THEN** the seam map of the design holds three rows, and the interface sheet holds one block under the name of each row that is an interface
 
 #### Scenario: A behaviour that no test proves
-- **WHEN** the ledger of a run records that a behaviour is not proven by a test
+- **WHEN** the log of a run records that a behaviour is not proven by a test
 - **THEN** the seam map holds a row for that behaviour that says so
 
 ### Requirement: A small change holds none of the four sections
@@ -503,7 +503,7 @@ An item of New SHALL say what a reader must learn and name the doc that will say
 - **THEN** the list Removed holds the path of that doc
 
 ### Requirement: The plan gate shows the critical behaviours and what no test proves
-Right after the section `## Least confident`, the plan gate SHALL show each critical behaviour of the change with its criterion, and each behaviour that the plan records as not proven by a test: in the overview of the guided review, or in the summary in the chat. A mark that the owner corrects at the plan gate SHALL be recorded in the ledger as the owner's, and the decisions file SHALL be printed again in the same plan commit.
+Right after the section `## Least confident`, the plan gate SHALL show each critical behaviour of the change with its criterion, and each behaviour that the plan records as not proven by a test: in the overview of the guided review, or in the summary in the chat. A mark that the owner corrects at the plan gate SHALL be recorded in the log as a `status` `dropped` by the owner on the mark, and the decisions file SHALL be printed again in the same plan commit.
 
 #### Scenario: A plan with two critical behaviours
 - **WHEN** the plan gate of a change is a guided review, and the decisions file lists two critical behaviours
@@ -511,7 +511,7 @@ Right after the section `## Least confident`, the plan gate SHALL show each crit
 
 #### Scenario: The owner removes a mark
 - **WHEN** the owner says at the plan gate that a marked behaviour is not critical
-- **THEN** the ledger holds that mark as dropped by the owner, with the owner's reason, and the next plan commit holds the decisions file without it
+- **THEN** the log holds a `status` `dropped` on that mark by the owner, with the owner's reason, and the next plan commit holds the decisions file without it
 
 ### Requirement: The example config names the four sections of the design
 The example config of the kit, `examples/openspec-config.yaml`, and the config of this repo, `openspec/config.yaml`, SHALL hold a rule for the design that names the four sections Seam map, Interface sheet, Libraries and Docs, and that says that the `Seam` line of a slice names the rows of the seam map that its tests go through.
@@ -542,7 +542,7 @@ The name of a run SHALL be optional in the input of the Idea phase. When the own
 - **AND** no run folder exists until the thread with the picked name is created
 
 ### Requirement: The change takes the run name
-The write stage SHALL give the change the kebab form of the run name, so the change, its branch and the run folder carry one name. Only when the run is cut into several changes SHALL each change take a name of its own, and the session SHALL record the part of each change with the ledger tool in the run folder of that change.
+The write stage SHALL give the change the kebab form of the run name, so the change, its branch and the run folder carry one name. Only when the run is cut into several changes SHALL each change take a name of its own, and the session SHALL record the part of each change as an `event` of the kind `part` in the log of the run folder of that change.
 
 #### Scenario: A run of one change
 - **WHEN** the write stage writes the one change of the run named `PR Rewrite`
@@ -550,7 +550,7 @@ The write stage SHALL give the change the kebab form of the run name, so the cha
 
 #### Scenario: A run cut into several changes
 - **WHEN** a run is cut into six changes
-- **THEN** the `run.yaml` of each change holds its part, its number of 6 and the change before it
+- **THEN** the log of the run folder of each change holds an `event` of the kind `part` with its number, the total 6 and the change before it
 
 ### Requirement: The plan marks a slice of text only by its Seam line
 The write stage SHALL give a slice that changes only text, and whose behaviour no test proves, a `Seam` line that names only rows of the seam map that say `Not proven by a test`. It SHALL add no other field, and no kind line. A slice that changes code, or that a test proves, SHALL name the row that its tests go through.
@@ -594,3 +594,177 @@ While the plan gate is on, the plan gate of a refine that a requirement of the f
 #### Scenario: The plan gate is off for the refine
 - **WHEN** `gates.plan` is `off`, and the refine of a requirement from the final review has written the changed plan
 - **THEN** the plan gate has the outcome `off`
+
+### Requirement: The ADR card closes Architecture design
+At the end of Architecture design, after the seams are settled and before Program design, the session SHALL put one multi-choice card to the owner, the ADR card. It SHALL list as a box each answer that the owner gave at that level in this run and that no later answer replaced, the answer on a test seam included. A level with no answer of the owner SHALL send no ADR card.
+
+#### Scenario: Two answers at Architecture design
+- **WHEN** the owner gave two answers at Architecture design, one of them on a test seam
+- **THEN** the session sends one ADR card with two boxes after the seams are settled, and asks no point of Program design before it
+
+#### Scenario: No answer of the owner at Architecture design
+- **WHEN** the session settled every decision of Architecture design by itself
+- **THEN** the session sends no ADR card
+
+### Requirement: The tests of a decision record give the recommendation of the ADR card
+The ADR card SHALL recommend the boxes that pass the tests of a decision record in the domain-modeling skill, and only those. The session SHALL leave no answer of the owner off the card because it fails a test, and the detail of each box SHALL say which test it passes or fails.
+
+#### Scenario: One of two answers passes the tests
+- **WHEN** the owner gave two answers at Architecture design, and one of them passes the tests of a decision record
+- **THEN** the `Recommended:` line of the ADR card names the box of that answer, and not the other box
+
+#### Scenario: An answer that fails the tests stands on the card
+- **WHEN** the one answer of the owner at Architecture design fails the test of a named quality attribute
+- **THEN** the ADR card holds a box for it, the detail of the box names the failed test, and the card recommends `None of these`
+
+### Requirement: A decision of several repos gets no box
+A decision that binds more than one repo SHALL get no box on the ADR card, and the message of the card SHALL name it as an open next step.
+
+#### Scenario: A decision of several repos
+- **WHEN** an answer of the owner at Architecture design binds this repo and another repo
+- **THEN** the ADR card holds no box for it, and the message of the card names it as an open next step
+
+### Requirement: The glossary card closes a level that brought a new term
+At the end of each of the four levels of the design, the session SHALL put one multi-choice card to the owner, the glossary card, when the level brought a new term. Each box SHALL hold the term as its label and its definition as its detail, with the words to avoid. The card SHALL recommend the terms that fit the rules of the glossary format. A level that brought no new term SHALL send no glossary card.
+
+#### Scenario: A level with two new terms
+- **WHEN** Product design settled two terms that the glossary does not hold
+- **THEN** the session sends one glossary card with two boxes at the end of Product design, each with the term and its definition
+
+#### Scenario: A level with no new term
+- **WHEN** Program design brought no new term
+- **THEN** the session sends no glossary card at the end of Program design
+
+### Requirement: A new term is listed once
+A new term SHALL be a term of the project that the level settled or coined, that the glossary of the repo does not hold, and that no earlier card of the run listed.
+
+#### Scenario: A term that the owner declined
+- **WHEN** the owner left the box of a term unticked on the glossary card of Product design
+- **THEN** no later glossary card of the run lists that term
+
+#### Scenario: A term that the glossary holds
+- **WHEN** a level uses a term that the glossary of the repo defines
+- **THEN** the glossary card of that level holds no box for it
+
+### Requirement: A question on what a word means stays a single question
+A question on what a word means, such as a clash with the glossary or a word with two meanings, SHALL stay a single question that the session asks when it comes up.
+
+#### Scenario: A word with two meanings
+- **WHEN** the owner uses a word that the glossary defines in another way
+- **THEN** the session asks which meaning holds as a single question at once, and waits for no card
+
+### Requirement: A card is an open decision of its level
+The session SHALL write each card to the log with `context-record add question --kind multi` before it shows the card, with the scope of its level. A card SHALL count as an open decision of its level: the session SHALL NOT start the next level, and SHALL NOT start the write stage, while a card is open. The session SHALL send no card that would hold no box.
+
+#### Scenario: A card is written to the ledger first
+- **WHEN** the session sends the glossary card of Architecture design
+- **THEN** the log holds an open `question` of the kind `multi` with the scope `architecture`, written before the send
+
+#### Scenario: The next level waits for a card
+- **WHEN** the ADR card is sent and the owner has not answered it
+- **THEN** the session asks no point of Program design
+
+### Requirement: A ticked box waits as a capture
+For each box that the owner ticked, the session SHALL write one capture in the run folder, in the form that the domain-modeling skill gives: the entry of a term for the glossary, or a decision record in the template of the repo. A box that the owner left unticked SHALL leave no capture.
+
+#### Scenario: A ticked decision
+- **WHEN** the owner ticked one box of the ADR card
+- **THEN** the run folder holds one capture with the decision record of that box, in the template of the repo, and the checkout is not changed
+
+#### Scenario: A box left unticked
+- **WHEN** the owner ticked one of two boxes of a card
+- **THEN** the run folder holds one capture, and none for the box that was left unticked
+
+### Requirement: A note of the owner changes the capture
+A note of the owner on a card that changes a word or a definition SHALL change the capture, and the session SHALL use the changed word from then on.
+
+#### Scenario: A ticked term with a changed word
+- **WHEN** the owner ticked a term and wrote another word for it in the note
+- **THEN** the capture holds the term under the word of the owner, and the later questions of the run use that word
+
+### Requirement: The grill of the Idea phase offers a write only on a card
+In the grill of the Idea phase, the session SHALL offer the write of a term or of a decision record only on a card, and never as a single question.
+
+#### Scenario: No single offer in the grill
+- **WHEN** the owner answers an architecture question of the grill with a decision that passes the tests of a decision record
+- **THEN** the session asks no capture question after the answer, and the decision stands on the ADR card at the end of the level
+
+### Requirement: The cards follow the places
+The session SHALL send the glossary card only in a repo that names `repo.glossary`. It SHALL send the ADR card only in a repo that names `repo.adr_folder` or the rule `repo.rules.decision_records.decision_home`. In a repo that names a decision home and no ADR folder, a ticked decision SHALL be captured for the decision home, in the form of that place.
+
+#### Scenario: A repo with no glossary
+- **WHEN** a level brings a new term in a repo whose `i2c.yaml` holds no `repo.glossary`
+- **THEN** the session sends no glossary card
+
+#### Scenario: A decision home takes a ticked decision
+- **WHEN** the owner ticks a box of the ADR card in a repo that names a decision home and no `repo.adr_folder`
+- **THEN** the capture of that decision names the decision home as its target
+
+#### Scenario: A repo with no place for a decision
+- **WHEN** the owner answers at Architecture design in a repo that names neither `repo.adr_folder` nor a decision home
+- **THEN** the session sends no ADR card
+
+### Requirement: A replaced decision goes on a new ADR card
+When a later answer replaces an answer of the owner that an ADR card listed, the session SHALL delete the capture of the replaced decision, when it holds one, and SHALL send a new ADR card that lists only the replacing answer.
+
+#### Scenario: A ticked decision is replaced
+- **WHEN** Program design replaces an answer of Architecture design whose box the owner had ticked
+- **THEN** the run folder holds no capture of the replaced decision, and the owner gets an ADR card with one box, for the replacing answer
+
+### Requirement: A refine lists only what it settles again
+On a refine, a card SHALL list only the answers and the terms of the levels that the refine settles again, and SHALL list nothing that a card of the run listed before.
+
+#### Scenario: A refine at Program design
+- **WHEN** a refine goes on at Program design and brings one new term
+- **THEN** the session sends one glossary card with that term, and sends no ADR card
+
+### Requirement: With Plannotator off a card is one chat question
+With `global.plannotator` off, the session SHALL put a card to the owner as one question in the chat, in the chat form that `context-print cards --chat` prints: each box with a letter, and an answer of letters or of none.
+
+#### Scenario: A card in the chat
+- **WHEN** a level ends with two new terms in a repo with Plannotator off
+- **THEN** the chat holds one question that lists both terms with the letters A and B, and the owner answers with letters or with none
+
+### Requirement: The Idea phase records each stage and opens each design level
+The Idea skill SHALL tell the session to run `context-send stage <stage name>` at the start of each of its eight stages, also on a refine and on a resume, for the stage that the session goes on with. Each of the four design levels SHALL so open with a stage opener in the thread of the run, and the session SHALL go on without waiting for an answer to it.
+
+#### Scenario: The Idea skill names the call at each stage
+- **WHEN** the text of the Idea skill, of its levels file and of its write file is read
+- **THEN** each of the eight stages names `context-send stage` with its stage name as its first act
+
+#### Scenario: A design level opens and stops nothing
+- **WHEN** a session of the Idea phase starts Architecture design with Plannotator on
+- **THEN** the thread of the run gets the stage opener of Architecture design, and the session asks its first question of the level without an answer to the opener
+
+### Requirement: A plan of more than eight slices is proposed as parts
+When the cut of the stage Slices and tests gives more than eight slices, the session SHALL propose to the owner, as one question before the write stage, to cut the run into parts, each a change with its own pull request, and SHALL name the slices of each part. The owner picks: the parts, or one change with all its slices. A cut of eight slices or fewer SHALL ask nothing.
+
+#### Scenario: A cut of nine slices
+- **WHEN** the cut of a change gives nine slices
+- **THEN** the session asks the owner one question that proposes parts, with the slices of each part, and writes no change folder before the answer
+
+#### Scenario: The owner keeps one change
+- **WHEN** the owner answers that the nine slices stay one change
+- **THEN** the session writes the plan with its nine slices and asks no second time
+
+#### Scenario: A cut of eight slices
+- **WHEN** the cut of a change gives eight slices
+- **THEN** the session asks nothing on parts and goes on to the write stage
+
+### Requirement: The pick of a waiting run has one home and goes in the chat
+The rule that asks the owner which run to take, when the Idea command starts with no input and several runs wait for the write stage, SHALL stand once, in the file of the run folder of the grilling skill, and the idea skill SHALL point at it. The question SHALL go to the chat, because no run and so no thread is picked yet, and it SHALL get no `question` record.
+
+#### Scenario: Several runs wait for the write stage
+- **WHEN** the Idea command starts with no input and two runs wait for the write stage
+- **THEN** the session asks the owner in the chat one question that lists the two runs, sends no message to a thread for it, and writes no record of it
+
+### Requirement: A new design points to the summaries of its slices
+The write stage SHALL add one line to the `## Slices` section of each `design.md` that it writes, before the first block of a slice: the summary of each slice stands in `slices/S<n>.md` of the change folder after its build. The build SHALL change no block of the design for a summary.
+
+#### Scenario: A design of three slices
+- **WHEN** the write stage writes a `design.md` with three slices
+- **THEN** its `## Slices` section holds one line that names `slices/S<n>.md` as the place of each summary, before the block of S1
+
+#### Scenario: The build leaves the design as it is
+- **WHEN** a slice of a build closes and its summary is written
+- **THEN** `design.md` is the file of the plan commit, and `slices/S<n>.md` holds the summary

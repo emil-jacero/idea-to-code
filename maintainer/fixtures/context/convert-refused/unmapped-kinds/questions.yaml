@@ -1,0 +1,94 @@
+idea: "A heron counts the fish of the pond once a day"
+idea_history: []
+claims: []
+critical: []
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "open"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-11-02T09:10:00Z"
+    question: "Does the heron count the frogs too?"
+    background: "The heron stands in the reeds at the edge of the pond."
+    options:
+      a: "Yes"
+      b: "No"
+    pros: {}
+    cons: {}
+    recommended: null
+    reason: null
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: null
+    predicted_outcome: null
+    answer: null
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+
+  - id: "q2"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "hunch"
+    status: "open"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-11-02T09:15:00Z"
+    question: "Does the heron count the snails?"
+    background: "The heron stands in the reeds at the edge of the pond."
+    options:
+      a: "Yes"
+      b: "No"
+    pros: {}
+    cons: {}
+    recommended: null
+    reason: null
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: null
+    predicted_outcome: null
+    answer: null
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+
+  - id: "q3"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "note"
+    status: "open"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-11-02T09:20:00Z"
+    question: "Does the heron count the eels?"
+    background: "The heron stands in the reeds at the edge of the pond."
+    options:
+      a: "Yes"
+      b: "No"
+    pros: {}
+    cons: {}
+    recommended: null
+    reason: null
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: null
+    predicted_outcome: null
+    answer: null
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null

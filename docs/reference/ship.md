@@ -14,8 +14,8 @@ gate ([Stage 8: Checks and gate of idea](idea.md#stage-8-checks-and-gate)). The 
 
 Before its first stage, the command makes the three checks of the start of every step command: no old
 place in the repo, an `i2c.yaml` at its root, and a check script that exits 0. It selects the change,
-starts the run with the event `started` of the step `ship`, and names the autonomy of the run. Before
-it appends its own `started`, it reads the last event of the step `ship` in `run.yaml` and the `result`
+starts the run with the `event` `started` of the step `ship`, and names the autonomy of the run. Before
+it appends its own `started`, it reads the last `event` of the step `ship` in the log (`context-print resume`) and the `result`
 record of `gates.json`. When that event is `stopped` with a note that starts with `final review at `, the
 commit after those words is the commit of the note. A final review waits only when the `result` record
 holds no outcome, or holds another `commit` than the commit of the note (a missing file or record holds no
@@ -46,7 +46,7 @@ merge rule says who merges.
 > - the merge rule makes the merge wait for the owner;
 > - a review finding on the pull request is still open.
 >
-> Every stop writes the event `stopped` with a note: the line of the tool for each exit 2, the answer of the
+> Every stop writes the `event` `stopped` to the log with a note: the line of the tool for each exit 2, the answer of the
 > owner where a question on the checks was not answered with green, and a word for the road, such as
 > `result_gate`, `requirement`, `merge`, `host_check`, `not pushed`, `archive link` or `archive checks red`.
 > A stop after the archive commit also names two ways on, because the change folder is archived and a new
@@ -67,6 +67,13 @@ The stages follow; the overview lists all phases
 
 ![Ship stages](../../diagrams/ship-stages.svg)
 
+Each stage starts with the call `context-send stage "<stage name>" --run <run folder>`, which
+writes the `stage` record of the run: Final review, Push and checks, Archive and Ready and merge.
+The call at Final review also sends a *stage opener* to the Inbox thread of the run, a diagram of
+the four stages with the current one marked, before the session submits the review. The other
+stages send no opener, and an opener stops nothing
+([The command `context-send`](README.md#the-command-context-send), [The stage opener](README.md#the-stage-opener)).
+
 A stage starts only when the stage before it is done. Before the archive, a finding of the final review,
 a red check of the host or a conflict with the default branch sends the session back to verify, and the
 stage Final review starts again after the next passed verdict. After the archive, a red check of the
@@ -79,7 +86,7 @@ Ship marks nothing ready, appends `stopped` and tells the owner, who goes on by 
 | | |
 | --- | --- |
 | Runs | Always |
-| Goes in | A change that verify passed on the head of the working branch, and the report of the last pass. |
+| Goes in | A change that verify passed on the head of the working branch, and the explained file of the last pass. |
 | Who acts | The session applies the result gate itself, with the `idea-to-code:owner-gate` skill; a fresh sub-agent writes the guide of a review in the Inbox; the owner reviews. |
 | Checks | `ship.py verified`: a pass, no open finding and no code commit after it. `ship.py unseen`: what the owner has not seen since the approved commit, or since the head that a waiting review showed; a restarted Ship with a review that waits (the record of the gate holds no outcome, or the `commit` of an earlier review) asks that first, before it applies the gate. |
 | Comes out | `gates.json` with the outcome of the result gate, committed on the working branch. |
@@ -94,8 +101,12 @@ Ship marks nothing ready, appends `stopped` and tells the owner, who goes on by 
    place of the note that holds the line, so that the next start finds the review. When the line says
    that there is no change folder and the change is archived, the session also names the two ways on of
    [After the archive commit](#after-the-archive-commit).
-2. The session shows the report of the last pass, `findings.py report --change <name> --pass <n>`, to the
-   owner as text, word for word. The result gate starts only after that report is shown.
+2. The session shows the explained file of the last pass, `findings.py explain --change <name> --pass <n>`
+   ([The explained file](verify.md#the-explained-file-of-a-pass)), to the owner word for word: it keeps the
+   print as `<run folder>/explained/pass-<n>.md`, and with Plannotator on it attaches it, with the summary
+   file `slices/S<n>.md` of each slice of the change beside it, to one message of `context-send say` in the
+   thread of the run; with Plannotator off, it shows the file as text in its reply. The result gate starts
+   only after that file is shown.
 3. When a final review waits (the start of the command kept its commit), the session runs
    `ship.py unseen --base <Base> --since <waiting commit>` from the root of the repo, before any gate and whether
    `gates.json` holds an outcome or not: a review that waits has no answer yet, and its record holds no
@@ -156,15 +167,17 @@ Ship marks nothing ready, appends `stopped` and tells the owner, who goes on by 
 | Runs | Always |
 | Goes in | The change with an approved final review, the working branch and its draft pull request. |
 | Who acts | The agent. |
-| Checks | `ship.py merge`: the branch merges with the default branch. `pr` counts the prose words of the body, searches it for a bare `@`, and checks the breaking footer on a `!` title and that the body of a run's pull request starts with the box of `ledger.py block` with nothing above it. The push check of the owner gate. `ship.py checks`: the checks of the host. |
+| Checks | `ship.py merge`: the branch merges with the default branch. `pr` counts the prose words of the body with a command, searches it for a bare `@`, and checks the breaking footer on a `!` title and that the body of a run's pull request starts with the box of `context-print block` with nothing above it. The push check of the owner gate. `ship.py checks`: the checks of the host. |
 | Comes out | The pushed working branch, whose pull request has green checks or none, or a finding and a way back to verify. |
 | Stops for the owner | Checks that still run after four waits; a push that did not arrive (`ship.py checks` exits 2 with `not pushed`: the session appends `stopped` and stops); a host that the tool cannot ask and an owner who does not say the checks are green. |
+
+The roads of an answer of `ship.py merge` and of `ship.py checks` other than `merge: clean`, `checks: green` and `checks: none` are in [`FAILURES.md`](../../skills/ship/FAILURES.md) of the ship command; the items below name them.
 
 1. The session tests the merge with the default branch before any push, with `ship.py merge --base <Base>`.
    The tool writes nothing to the working tree, the index or a branch. On `merge: clean` the stage goes on,
    also when the branch is only behind the default branch, and the session merges nothing. On
    `merge: conflict` nothing is pushed: the session writes one finding of the check `merge` with
-   `findings.py add`, appends `stopped` with a note that holds `merge`, runs the merge round and the next
+   `findings.py add` (with a plain explanation, `--plain`), appends `stopped` with a note that holds `merge`, runs the merge round and the next
    pass of verify ([The rounds](verify.md#the-rounds)), and the stage Final review starts again at item 1, so
    the final review comes before the next push. On exit 2 the session shows the line of the tool, appends
    `stopped` with a note that holds the line, and stops.
@@ -172,9 +185,9 @@ Ship marks nothing ready, appends `stopped` and tells the owner, who goes on by 
    pull request with them (`gh pr edit`). The body comes from the built diff, the build report and the verify
    report, and says only what the diff and the title cannot. It links the OpenSpec change instead of restating it; the
    stage Archive points that link to the archived folder after the archive commit. The title uses the repo's commit-title form.
-   The body of a run's pull request starts with a note box that `ledger.py block` prints, as at the draft:
+   The body of a run's pull request starts with a note box that `context-print block` prints, with `--after-pr` for a part of a run above 1, as at the draft:
    `> [!NOTE]` and a line `**Thread:** <thread name>`, or `**Run:** <run name>` when Plannotator is off. For a
-   run that was cut into several changes the line also names the part, as `**Part:** 4 of 6, after #58`.
+   run that was cut into several changes the line also names the part of the run, as `**Part:** 4 of 6, after #58`.
    Nothing stands above the box, and its words are not counted. With Plannotator on, the first message after
    the draft opens passes the pull request to the thread, so the thread lists it.
 3. If the title has `!` (a *breaking pull request*): `pr` ends the body with a fenced *breaking-change footer*
@@ -191,14 +204,14 @@ Ship marks nothing ready, appends `stopped` and tells the owner, who goes on by 
    pushed while the result gate has no outcome, so a finding still open after the pass that follows the third
    fix round ([The rounds](verify.md#the-rounds)) blocks the push, and the draft stays a draft. For the plan
    gate of a part-built refine, see
-   [Push and draft](../../skills/owner-gate/SKILL.md#push-and-draft) of the `idea-to-code:owner-gate` skill.
+   [Push and draft](../../skills/owner-gate/PLAN-GATE.md#push-and-draft) in `PLAN-GATE.md` of the `idea-to-code:owner-gate` skill.
 6. The agent asks the host for the checks of the pushed branch, with `ship.py checks`, which waits for them
    itself. While it exits 3 (a check has not finished), the session runs it again, up to four times in all.
    What follows each answer:
    - all checks passed, or the host reports none (`checks: green`, `checks: none`): the stage is done, and on
      `none` the session says that the host reported no check;
    - a check failed (`checks: red`): the session writes one finding of the check `host_check` for each failed
-     check, with no place, archives nothing, appends `stopped` with a note that holds `host_check`, and runs the
+     check, with a plain explanation and no place, archives nothing, appends `stopped` with a note that holds `host_check`, and runs the
      fix round, which is a round of its own, and the next pass of verify; the stage Final review starts again
      at item 1;
    - the host says that the pull request does not merge (`checks: conflict`): the session treats it as a
@@ -218,8 +231,9 @@ Ship marks nothing ready, appends `stopped` and tells the owner, who goes on by 
 > ask. A push that did not arrive (`not pushed`) stops Ship.
 
 > [!NOTE]
-> `pr` states defaults such as its word number. The word number of a body is an indicator, no hard rule: when
-> the count is over it, the session says so in its report, with the count, and goes on. A key of
+> `pr` states defaults such as its word number. The session counts the prose words of every body with a
+> command, never by reading, and names the printed number in its report at every count. The word number is an
+> indicator, no hard rule: when the count is over it, the session says so in its report and goes on. A key of
 > `repo.rules.pull_request` in `i2c.yaml`, or a labeled point in `## Text rules`, replaces its own default, an
 > added rule overrides an unlabeled default, and universal flow rules (such as no bare `@name`) always win.
 
@@ -233,6 +247,8 @@ Ship marks nothing ready, appends `stopped` and tells the owner, who goes on by 
 | Checks | `ship.py merge`, once more. `ship.py unseen`, once more. `ship.py checks` for the push of the archive commit. |
 | Comes out | The change folder in the archive, its delta specs folded into the repo's main specs, in one archive commit on the change's own branch, pushed. The body of the pull request links the archived folder. The checks of the push are green or none. |
 | Stops for the owner | A commit that the owner has not seen; a push of the archive commit that did not arrive (`not pushed`); no archived folder to link, or a failed edit of the body; red checks of the archive push, a conflict that the host reports after the archive, or checks of that push that still run after four waits, which verify cannot take back. |
+
+The roads of an answer of `ship.py merge` and of `ship.py checks` other than `merge: clean`, `checks: green` and `checks: none`, and the paragraph After the archive commit, are in [`FAILURES.md`](../../skills/ship/FAILURES.md) of the ship command. The roads of `ship.py unseen` and of a failed edit of the body link stay in [`SKILL.md`](../../skills/ship/SKILL.md) of the ship command.
 
 1. The session tests the merge again with `ship.py merge --base <Base>`. On `merge: conflict` it archives
    nothing and takes the road of the stage Push and checks for a conflict, which ends at item 1 of the stage
@@ -322,7 +338,7 @@ start of Ship goes on from the wait.
 6. Optional: With release rules
    ([Release rules tied to commit types](optional-parts.md#release-rules-tied-to-commit-types)),
    the merge rule may let the type in the title decide who merges.
-7. The session appends `ended` for the step `ship`, and reports with the link of the pull request.
+7. The session appends the `event` `ended` of the step `ship`, and reports with the link of the pull request.
 
 Squash merging ensures that commits with failing tests never reach main.
 

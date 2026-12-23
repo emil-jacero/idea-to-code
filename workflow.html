@@ -193,15 +193,15 @@ details li + li { margin-top: 6px; }
     <div class="repo-bar"><span>upload-service, <code>main</code></span><span class="repo-count">7 steps</span></div>
     <ol data-panel>
       <li data-step id="idea-1"><p class="cap"><b>You start idea</b> and give the idea in your own words.</p>
-        <div class="state"><code>$ /idea-to-code:idea</code><code class="you">&gt; An upload with an empty file name should be refused, so the uploader sees the mistake at once.</code><code>+ &lt;home&gt;/.i2c/runs/&lt;project&gt;/empty-file-name/run.yaml   started</code></div></li>
+        <div class="state"><code>$ /idea-to-code:idea</code><code class="you">&gt; An upload with an empty file name should be refused, so the uploader sees the mistake at once.</code><code>+ &lt;home&gt;/.i2c/runs/&lt;project&gt;/empty-file-name/log.jsonl   started</code></div></li>
       <li data-step id="idea-2"><p class="cap"><b>Facts first.</b> The agent looks up what it can before it asks you anything.</p>
-        <div class="state"><code>claim: the handler stores the file and answers 201   true</code><code>claim: the other errors name their field   true</code><code>+ questions.yaml   2 claims</code></div></li>
+        <div class="state"><code>claim: the handler stores the file and answers 201   true</code><code>claim: the other errors name their field   true</code><code>+ log.jsonl   2 claims</code></div></li>
       <li data-step id="idea-3"><p class="cap"><b>The grill.</b> One question per message in the chat, or one Inbox message per round with Plannotator on, each with options and a recommendation.</p>
         <div class="state"><code>Q1 What does the refusal tell the uploader?</code><code class="you">you: A, a 400 that says "filename must not be empty"</code><code>Q2 Does a name of only spaces count as empty?</code><code class="you">you: A, yes</code></div></li>
       <li data-step id="idea-4"><p class="cap"><b>The seam map.</b> The agent settles where the tests go, and asks you only where two real options exist.</p>
         <div class="state"><code>seam map: the upload API, tests at POST /files</code><code>one sensible seam, so no question</code></div></li>
-      <li data-step id="idea-5"><p class="cap"><b>The write stage.</b> The ledger is settled, so the same session writes the change folder on its own branch: what must be true, and thin slices.</p>
-        <div class="state"><code class="ok">ledger: settled</code><code>branch refuse-empty-file-name</code><code>+ openspec/changes/refuse-empty-file-name/proposal.md</code><code>+ specs/upload/spec.md   Scenario: Empty file name</code><code>+ design.md   S1 Refuse an empty file name   S2 A name of only spaces</code><code>+ tasks.md   ## 1. two tasks   ## 2. one task</code></div></li>
+      <li data-step id="idea-5"><p class="cap"><b>The write stage.</b> The log holds no open question, so the same session writes the change folder on its own branch: what must be true, and thin slices.</p>
+        <div class="state"><code class="ok">log: settled</code><code>branch refuse-empty-file-name</code><code>+ openspec/changes/refuse-empty-file-name/proposal.md</code><code>+ specs/upload/spec.md   Scenario: Empty file name</code><code>+ design.md   S1 Refuse an empty file name   S2 A name of only spaces</code><code>+ tasks.md   ## 1. two tasks   ## 2. one task</code></div></li>
       <li data-step id="idea-6"><p class="cap"><b>Checks and the plan commit.</b> The folder passes its checks. One commit holds the change folder and the files written from captures.</p>
         <div class="state"><code class="ok">OpenSpec validate: passed</code><code class="ok">slice check: passed</code><code class="commit">docs(upload): plan the refusal of an empty file name</code></div></li>
       <li data-step id="idea-7"><p class="cap"><b>The plan gate, the draft, and the park.</b> After the gate the branch is pushed and a draft pull request opens, holding only the change folder and the files written from captures. At the autonomy <code>run</code> you also choose: build now, or park.</p>
@@ -277,8 +277,8 @@ details li + li { margin-top: 6px; }
         <div class="state"><code class="ok">test files changed since the tests commit: none</code><code class="ok">$ pytest   13 passed</code></div></li>
       <li data-step id="build-8"><p class="cap"><b>(g) Code commit.</b> The task boxes of the slice are ticked, and the slice is closed.</p>
         <div class="state"><code class="commit">feat(upload): refuse an empty file name</code><code>tasks.md   section 1 ticked</code></div></li>
-      <li data-step id="build-9"><p class="cap"><b>The next slice</b> runs the same seven parts. Then the report is committed alone.</p>
-        <div class="state"><code class="commit">test(upload): cover a file name of only spaces</code><code class="commit">feat(upload): refuse a file name of only spaces</code><code class="commit">build-report.md, alone</code><code>next: /idea-to-code:verify, in a fresh session</code></div></li>
+      <li data-step id="build-9"><p class="cap"><b>The next slice</b> runs the same seven parts. Then the report is committed, with the summary of the last slice.</p>
+        <div class="state"><code class="commit">test(upload): cover a file name of only spaces</code><code class="commit">feat(upload): refuse a file name of only spaces</code><code class="commit">build-report.md and slices/S2.md</code><code>next: /idea-to-code:verify, in a fresh session</code></div></li>
     </ol>
     <div class="repo-nav" hidden><button type="button">Back</button><button type="button">Next</button></div>
   </div>
@@ -341,7 +341,7 @@ details li + li { margin-top: 6px; }
         <div class="state"><code class="ok">$ pytest   14 passed</code><code class="ok">check command: passed</code><code class="ok">slice check: passed</code><code class="ok">test lock, main..HEAD: passed</code></div></li>
       <li data-step id="verify-3"><p class="cap"><b>Reading checks.</b> A reader for each check: the code review reads the diff against the written standards, the smell check looks for smells, and OpenSpec compares the code with the change folder.</p>
         <div class="state"><code class="bad">code review: error text inline, not in upload/messages.py   Fix</code><code>smell check: Primitive Obsession, no written rule   Lead</code><code class="ok">OpenSpec: specs, design and tasks met</code></div></li>
-      <li data-step id="verify-4"><p class="cap"><b>Report and verdict.</b> The report goes to you. One finding is open, so a fix round runs.</p>
+      <li data-step id="verify-4"><p class="cap"><b>Report and verdict.</b> The explained file of the pass goes to you. One finding is open, so a fix round runs.</p>
         <div class="state"><code>report: 1 finding, 1 lead</code><code class="bad">verdict: fix round</code></div></li>
       <li data-step id="verify-5"><p class="cap"><b>Fix round.</b> A fresh code writer fixes the finding, with the tests locked.</p>
         <div class="state"><code>~ upload/messages.py</code><code>~ upload/handler.py</code><code class="commit">refactor(upload): keep the error text in upload/messages.py</code><code class="commit">build-report.md and findings.yaml: the fix round</code></div></li>
@@ -351,7 +351,7 @@ details li + li { margin-top: 6px; }
     <div class="repo-nav" hidden><button type="button">Back</button><button type="button">Next</button></div>
   </div>
   <div class="more">
-    <p data-owner><strong>What you do:</strong> start it with <code>/idea-to-code:verify</code> in a fresh session, read the report, and answer the questions of the fix round. Verify applies no owner gate: it ends at its verdict and names <code>/idea-to-code:ship</code>.</p>
+    <p data-owner><strong>What you do:</strong> start it with <code>/idea-to-code:verify</code> in a fresh session, read the explained file of each pass, and answer the questions of the fix round. Verify applies no owner gate: it ends at its verdict and names <code>/idea-to-code:ship</code>.</p>
     <details data-what-if><summary>What if verify finds something?</summary>
       <ul>
         <li>A finding needs a change of the spec, or keeps behaviour nobody asked for: it goes to you as one question.</li>

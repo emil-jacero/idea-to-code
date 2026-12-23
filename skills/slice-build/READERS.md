@@ -2,7 +2,7 @@
 
 The briefs of the sub-agents of a pass of verify: one mechanical sub-agent and one reader for each reading check. The session sends each brief as the sub-agent's whole prompt: [Every brief](#every-brief), then the section of that sub-agent. Fill every `<placeholder>` and leave out each line that does not fit the pass.
 
-The mechanical sub-agent runs at the size `medium` and each reader at the size `large`; [MODELS.md](../grilling/MODELS.md) holds the model of each size, and you name no model. The session starts them side by side, in the foreground, and runs no check of the pass itself.
+The mechanical sub-agent runs at the size `small` and each reader at the size `large`; [MODELS.md](../grilling/MODELS.md) holds the model of each size, and you name no model. The session starts them side by side, in the foreground, and runs no check of the pass itself.
 
 The reader of the code review has the brief `### The standards brief` of the `idea-to-code:code-review` skill, and the reader of the smell check has `### The smell brief` of the same skill. They get Every brief in front of it. All other readers have a section below.
 
@@ -12,8 +12,14 @@ You are a sub-agent of pass `<n>` of verify, on the OpenSpec change `<change>`, 
 
 Record what you find with the record tool, from the root of the repo, and only with it:
 
-- `python3 <folder of the slice-build skill>/findings.py add --change <change> --pass <n> --check <check> --kind <finding|lead|outside|answered> --why <one sentence> --where <path>:<line> [--cites <text>] [--introduced-by <commit>] [--type <security|code|test|docs>] [--thread-id <id>] [--thread-name <name>]` writes one record. `--thread-id` and `--thread-name` are the id and the name of the thread of the run in the Inbox, as the `idea-to-code:inbox` skill names the thread; the session fills them into your brief, and with Plannotator off or with no thread your brief holds none, and you leave both options out. A `finding` cites what it breaks: the rule, the requirement, the scenario, the CWE id or the answer. A lead is a smell or a suggestion that cites no written rule, and it has a `--type`. What you meet outside the change in your own reading, such as a bug, a stale doc or a smell in code that the diff does not touch, is `--kind outside` with a `--type`. A breach that a committed record of the kind `past` in `build-report.md` answers, or that a record of `findings.yaml` with the outcome `kept` answers, is `--kind answered`, and so is each other item that the owner answered before; an `answered` record needs no `--where`.
+- `python3 <folder of the slice-build skill>/findings.py add --change <change> --pass <n> --check <check> --kind <finding|lead|outside|answered> --why <one sentence> --plain <the plain explanation> --where <path>:<line> [--cites <text>] [--introduced-by <commit>] [--type <security|code|test|docs>] [--thread-id <id>] [--thread-name <name>]` writes one record. `--thread-id` and `--thread-name` are the id and the name of the thread of the run in the Inbox, as the `idea-to-code:inbox` skill names the thread; the session fills them into your brief, and with Plannotator off or with no thread your brief holds none, and you leave both options out. A `finding` cites what it breaks: the rule, the requirement, the scenario, the CWE id or the answer. A lead is a smell or a suggestion that cites no written rule, and it has a `--type`. What you meet outside the change in your own reading, such as a bug, a stale doc or a smell in code that the diff does not touch, is `--kind outside` with a `--type`. A breach that a committed record of the kind `past` in `build-report.md` answers, or that a record of `findings.yaml` with the outcome `kept` answers, is `--kind answered`, and so is each other item that the owner answered before; an `answered` record needs no `--where`.
 - `python3 <folder of the slice-build skill>/findings.py done --change <change> --pass <n> --check <check> [--note <line>]` marks your check as run, once, after your last record, also when you found nothing.
+
+The plain explanation of each record, a `finding`, a `lead` and an `outside` alike:
+
+- It is written for a junior developer who has not seen the code.
+- It says what is wrong and why it matters, and holds no path, no id and no rule name that needs the code to be understood.
+- It is two to four sentences long.
 
 Write the report of the pass nowhere: the session prints it from the records. Your reply is the list of the ids that you recorded, or `no finding`. Start no sub-agent.
 
@@ -46,11 +52,11 @@ Read each doc that the diff touched, and each doc of the repo that names a thing
 
 ## ADRs
 
-Your check is `adr`, and you start only when the diff adds or changes a file in the repo's ADR folder (`repo.adr_folder` in `i2c.yaml`). Load the `idea-to-code:domain-modeling` skill for this check only, and review each such ADR as Review in its `ADR-FORMAT.md` says. Each "no" is a finding that cites its question.
+Your check is `adr`, and you start only when the diff adds or changes a file in the repo's ADR folder (`repo.adr_folder` in `i2c.yaml`). Load the `idea-to-code:domain-modeling` skill for this check only, and review each such ADR as Review in its `ADR-FORMAT.md` says. Read `decisions.md` of the change too: the first question of Review passes for an ADR whose decision that file shows as ticked by the owner on an ADR card. Each "no" is a finding that cites its question.
 
 ## Decisions
 
-Your check is `decisions`. Read `decisions.md` of the change and the diff of the pass, and hold the code to each decision there. The column `By` of the table row of a decision, and the line `Decided by` of an entry under `## Changed in the build`, say who decided it: `owner` and `delegated` mark an answer of the owner, `agent` and `rule` a choice of the agent.
+Your check is `decisions`. Read `decisions.md` of the change (the file that `context-print decisions` prints, which the write stage and each departure of the build put into the change folder) and the diff of the pass, and hold the code to each decision there. The column `By` of the table row of a decision, and the line `Decided by` of an entry under `## Changed in the build`, say who decided it: `owner` and `delegated` mark an answer of the owner, `agent` and `rule` a choice of the agent.
 
 - Code that breaks an answer of the owner is a finding that cites that answer.
 - Code that departs from a choice of the agent is a finding that cites that choice, unless an entry of the phase `build` or `verify` replaces it. Such an entry stands under `## Changed in the build`, with the decision before and the decision now: the code follows the decision now, and a code that follows it is no finding. Code that departs from the decision now is a finding that cites it.

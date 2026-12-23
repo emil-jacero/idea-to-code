@@ -1,0 +1,19 @@
+name: claim
+version: 1
+about: [claim]
+fields:
+  claim:
+    type: string
+    required: true
+  mark:
+    type: string
+    required: true
+    allowed: ["true", "false", "open"]
+  source:
+    type: string
+    required: true
+  read_at:
+    type: string
+states: []
+replay:
+  - {rule: chain, map: marks, field: mark}

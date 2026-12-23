@@ -5,7 +5,9 @@ adds the ship command; its tree-check delta spec: The tree check holds the four 
 their folders). A copy of the tree fails with a new FAIL
 line when it holds `skills/explore/` or `skills/propose/`, or when it lacks `skills/idea/`. The
 tree check takes `skills/idea/SECTIONS.md` as a file of the idea folder and gives no FAIL line on
-it. The tests of the text of the skills are gone: the suite holds no test that searches the
+it; since skills-prompt-audit it takes `skills/idea/REFINE.md` as well, and still fails on any
+other file of that folder (its tree-check delta spec: The tree check takes the refine file as a
+file of the idea command). The tests of the text of the skills are gone: the suite holds no test that searches the
 prose of a Markdown file (plugin-release: The suite holds no word test).
 """
 
@@ -122,6 +124,51 @@ class TheTreeCheckWithSectionsMd(unittest.TestCase):
                    if "SECTIONS.md" in line]
         self.assertEqual(bad, [], "the tree check fails on skills/idea/SECTIONS.md:\n"
                          + "\n".join(bad))
+
+
+class TheFilesOfTheIdeaFolder(unittest.TestCase):
+    """Requirement: The tree check takes the refine file as a file of the idea command
+    (skills-prompt-audit, tree-check delta spec; design.md, interface sheet, block The files of
+    the idea folder). Seam: the command line of `maintainer/check_tree.py`, called as a process
+    on a scratch copy of the tree. The folder `skills/idea/` holds five files: `SKILL.md`,
+    `LEVELS.md`, `WRITE.md`, `SECTIONS.md` and `REFINE.md`; any other file gives a `FAIL` line
+    that names it, and the script exits 1."""
+
+    def test_a_copy_with_refine_md_gives_no_fail_line_on_it(self):
+        """Scenario: The refine file in the folder of the idea command
+
+        Fails when: the tree check does not take `REFINE.md` as a file of the idea folder, so a
+        copy whose `skills/idea/` holds `REFINE.md` gives a `FAIL` line that names
+        `skills/idea/REFINE.md`.
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = copy_tree(tmp)
+            target = tree / "skills" / "idea" / "REFINE.md"
+            if not target.is_file():
+                target.write_text("# A written change\n\nThe rules of a refine.\n",
+                                  encoding="utf-8")
+            res = run_check_tree(tree)
+        bad = sorted(line for line in fail_lines(res.stdout) if "skills/idea/REFINE.md" in line)
+        self.assertEqual(bad, [], "the tree check fails on skills/idea/REFINE.md:\n"
+                         + "\n".join(bad))
+
+    def test_a_copy_with_notes_md_in_the_idea_folder_fails(self):
+        """Scenario: Another file in the folder of the idea command
+        Guard: the behaviour holds before the change.
+
+        Fails when: the tree check lets any file pass in the idea folder, so a copy whose
+        `skills/idea/` holds `notes.md` exits 0 or gives no `FAIL` line that names
+        `skills/idea/notes.md`.
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = copy_tree(tmp)
+            (tree / "skills" / "idea" / "notes.md").write_text("# Notes\n\nA file of no use.\n",
+                                                               encoding="utf-8")
+            res = run_check_tree(tree)
+        named = [line for line in fail_lines(res.stdout) if "skills/idea/notes.md" in line]
+        self.assertTrue(named, "no FAIL line names skills/idea/notes.md; output:\n"
+                        + res.stdout + res.stderr)
+        self.assertNotEqual(res.returncode, 0, res.stdout + res.stderr)
 
 
 if __name__ == "__main__":

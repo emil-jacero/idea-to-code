@@ -1,0 +1,145 @@
+{
+  "version": "plannotator 0.29.30",
+  "cards": {
+    "plain": {
+      "send_keys": [
+        "attachments",
+        "cursor",
+        "message_id",
+        "new_thread",
+        "project",
+        "questions",
+        "replayed",
+        "superseded",
+        "thread_id",
+        "thread_name",
+        "url"
+      ],
+      "recommended_unmatched": null,
+      "send_error": null,
+      "kind": "multi",
+      "recommendation": "Alpha and Gamma",
+      "why": "Both are used many times.",
+      "choices": [
+        {
+          "label": "Alpha",
+          "recommended": true
+        },
+        {
+          "label": "Beta",
+          "recommended": false
+        },
+        {
+          "label": "Gamma",
+          "recommended": true
+        }
+      ]
+    },
+    "comma_and": {
+      "send_keys": [
+        "attachments",
+        "cursor",
+        "message_id",
+        "new_thread",
+        "project",
+        "questions",
+        "replayed",
+        "superseded",
+        "thread_id",
+        "thread_name",
+        "url"
+      ],
+      "recommended_unmatched": null,
+      "send_error": null,
+      "kind": "multi",
+      "recommendation": "Retries, with backoff, Fast and loose and Plain one",
+      "why": null,
+      "choices": [
+        {
+          "label": "Retries, with backoff",
+          "recommended": true
+        },
+        {
+          "label": "Fast and loose",
+          "recommended": true
+        },
+        {
+          "label": "Plain one",
+          "recommended": true
+        }
+      ]
+    },
+    "none_box": {
+      "send_keys": [
+        "attachments",
+        "cursor",
+        "message_id",
+        "new_thread",
+        "project",
+        "questions",
+        "replayed",
+        "superseded",
+        "thread_id",
+        "thread_name",
+        "url"
+      ],
+      "recommended_unmatched": null,
+      "send_error": null,
+      "kind": "multi",
+      "recommendation": "None of these",
+      "why": "The decision is a rule of behaviour.",
+      "choices": [
+        {
+          "label": "Ledger tool learns the card",
+          "recommended": false
+        },
+        {
+          "label": "None of these",
+          "recommended": true
+        }
+      ]
+    },
+    "no_line": {
+      "send_keys": [
+        "attachments",
+        "cursor",
+        "message_id",
+        "new_thread",
+        "project",
+        "questions",
+        "replayed",
+        "superseded",
+        "thread_id",
+        "thread_name",
+        "url"
+      ],
+      "recommended_unmatched": null,
+      "send_error": null,
+      "kind": "multi",
+      "recommendation": null,
+      "why": null,
+      "choices": [
+        {
+          "label": "Ledger tool learns the card",
+          "recommended": false
+        },
+        {
+          "label": "None of these",
+          "recommended": false
+        }
+      ]
+    }
+  },
+  "empty_pick": {
+    "status": 200,
+    "state": "picked",
+    "answer": {
+      "v": 1,
+      "key": "q-bde6090b",
+      "kind": "multi",
+      "prompt": "Which terms go into the glossary?",
+      "selected": [],
+      "sourceLine": 2
+    }
+  }
+}

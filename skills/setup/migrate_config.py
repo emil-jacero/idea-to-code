@@ -25,7 +25,7 @@ examples/workspace-guide.md gives them. Without `--kind` the kind of the file st
 is not empty is printed, and it is removed only with `--yes`.
 
 A file from before the version goes through the step to version 1, which moves each key, and
-the steps to versions 2, 3, 4, 5, 6 and 7. The program writes it anew, with `version: 7` as its first line. A
+the steps to versions 2, 3, 4, 5, 6, 7 and 8. The program writes it anew, with `version: 8` as its first line. A
 file of version 1 or above needs no move: the program changes the number on the line of the
 version and keeps each other byte of the file, each comment and each line end included.
 
@@ -75,6 +75,7 @@ GLOBAL_LAYOUT = {
     "compaction_hooks": None,
     "autonomy": None,
     "models": {"small": None, "medium": None, "large": None},
+    "capture": {"proposals": None},
 }
 REPO_LAYOUT = {
     "specs": None,
@@ -844,6 +845,22 @@ class StepToSeven:
         return new
 
 
+# The step to version 8.
+
+
+class StepToEight:
+    """Version 8 changes no key: the state of the file stays, and its version becomes 8."""
+
+    def __init__(self, old, root, given, report, spelling=None):
+        self.old = old
+        self.needs = []
+
+    def run(self):
+        new = dict(self.old)
+        new["version"] = 8
+        return new
+
+
 # The steps of the program: one entry for each version, in order. The current version is the
 # number of the last entry.
 STEPS = [
@@ -854,6 +871,7 @@ STEPS = [
     (5, StepToFive),
     (6, StepToSix),
     (7, StepToSeven),
+    (8, StepToEight),
 ]
 CURRENT_VERSION = STEPS[-1][0]
 

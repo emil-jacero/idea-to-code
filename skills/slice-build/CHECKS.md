@@ -61,7 +61,7 @@ When the tests commits that the working branch ends in carry different values, o
 
 The record of the build is `build-record.md` in the run folder, outside the repo: no commit carries it, and the change folder holds none.
 
-- The record is the build report in the making. It has the headings of the build report (SKILL.md, After the last slice), and each item goes under its heading.
+- The record is the build report in the making. It has the headings of the build report ([AFTER-LAST-SLICE.md](AFTER-LAST-SLICE.md), The report), and each item goes under its heading.
 - After each part of a slice, (a) to (g), add what the part produced to the record: assumptions, bugs, disputed tests, guard tests, failed checks with their slice and their round, and commits.
 - At each stop of the build, add the stop to the record, with its cause and the owner's answer, and leave the file as it is.
 - Keep each test that the test writer lists under `Added to the test list` in the record, under its slice. Pass each one with `--add <path>` in the runner line, at each run of the test list of that slice and at the rest of the slice.
@@ -96,6 +96,10 @@ test(upload): cover the empty file name refusal
 Tests-For: S1
 <the attribution line, where the repo has one>
 ```
+
+## Tests commit trailer check
+
+After the commit, read the trailer block as git reads it: `git log -1 --format='%(trailers)'`. Its first line must be `Tests-For: <slice name>`, and its last line must be the attribution line where the repo has one. When it is not so, stop and make no further commit. Put it to the owner as one question in the form of the `idea-to-code:grilling` skill. The question offers two options: a new tests commit with the right trailer block (recommended), or a stop. For the new commit, remove the cause first, then run the same command with `--allow-empty`. The wrong commit stays, because the flow never amends. When the trailer read of the wrong commit does not give `Tests-For` the value `<slice name>` alone, the background of the question says that the test lock at verify will report the wrong commit, and that only the owner's answer at verify clears it. Check the new commit the same way, and stop when it fails too. Keep the commit hash in your own notes, never in a file a sub-agent writes.
 
 ## Test lock
 
@@ -132,7 +136,7 @@ Give the last two commands the repo's test-file patterns as pathspecs, in the fo
 
 At verify, the test lock holds when no commit in `<default branch>..HEAD` without a `Tests-For` trailer or a `Text-Only` trailer (the trailer of the one commit of a text-only slice, NO-SPECS.md) adds, changes, deletes or renames a test file, and the tree holds no uncommitted test-file change. The test check script does not run at verify.
 
-Set `B` to the default branch that [Default branch](#default-branch) finds. It is the branch that the verify report names on its `Base:` line. After `set --`, give each of the repo's test-file patterns (`repo.commands.test_files` in `i2c.yaml`, else the patterns of the repo's language and test runner) as one argument in single quotes, with `:(glob)` before it. A pattern with no slash, such as a test runner's `test_*.py`, becomes `:(glob)**/test_*.py`. Git's glob knows `*`, `?`, `[...]` and `**` as a whole path part, and nothing more. Give a pattern with braces, or with `?(...)`, `+(...)` or `@(...)`, as one argument per form that it stands for: `**/*.{test,spec}.ts` becomes `':(glob)**/*.test.ts' ':(glob)**/*.spec.ts'`. Remove a slash at the end of a pattern. Remove a slash at the start of a pattern. No pattern may match a path under `openspec/`: the code commits and the report commits change files of the change folder, and they carry no trailer. Narrow such a pattern, for example `**/test/**` and `**/tests/**` in place of `**/test*/**`. For example, with the patterns `tests/test_*.py` and `**/*_test.go`: `set -- ':(glob)tests/test_*.py' ':(glob)**/*_test.go'`. Replace `<change>` in the line `R=` with the name of the change. Then run the whole block in one shell call, from the repo root. The Bash tool runs it as written: it is safe in bash and in zsh, and prints the same lines under both. `B` and the patterns do not carry over to another shell call. Claude Code's permission check may ask the owner before it runs the block (a nested trial with a narrow allow list refused it with "Contains brace with quote character (expansion obfuscation)"). That is expected, and the owner allows it once.
+Set `B` to the default branch that [Default branch](#default-branch) finds. It is the branch that the verify report names on its `Base:` line. After `set --`, give each of the repo's test-file patterns (`repo.commands.test_files` in `i2c.yaml`, else the patterns of the repo's language and test runner) as one argument in single quotes, with `:(glob)` before it. A pattern with no slash, such as a test runner's `test_*.py`, becomes `:(glob)**/test_*.py`. Git's glob knows `*`, `?`, `[...]` and `**` as a whole path part, and nothing more. Give a pattern with braces, or with `?(...)`, `+(...)` or `@(...)`, as one argument per form that it stands for: `**/*.{test,spec}.ts` becomes `':(glob)**/*.test.ts' ':(glob)**/*.spec.ts'`. Remove a slash at the end of a pattern. Remove a slash at the start of a pattern. No pattern may match a path under `openspec/`: the code commits and the report commits change files of the change folder, and they carry no trailer. Narrow such a pattern, for example `**/test/**` and `**/tests/**` in place of `**/test*/**`. For example, with the patterns `tests/test_*.py` and `**/*_test.go`: `set -- ':(glob)tests/test_*.py' ':(glob)**/*_test.go'`. Replace `<change>` in the line `R=` with the name of the change. Then run the whole block in one shell call, from the repo root. The Bash tool runs it as written: it is safe in bash and in zsh, and prints the same lines under both. `B` and the patterns do not carry over to another shell call. Claude Code's permission check may ask the owner before it runs the block, or refuse it with "Contains brace with quote character (expansion obfuscation)". That is expected, and the owner allows it once.
 
 ```sh
 B=<default branch>
@@ -209,7 +213,7 @@ Run the test command and the check command as `i2c.yaml` gives them, at every st
 
 ## Answers in the build report
 
-The fix round writes each owner's answer on a commit that the flow cannot change, and on a base failure, as one record line in `build-report.md`, under the heading `### Answers` in the `## Fix round` section of that round (SKILL.md, After verify, step 7). The build writes an answer on a base failure under the heading `### Answers` of the build report itself (SKILL.md, After the last slice). Each round appends its own section, and the records of every section count. One form serves every kind of answer:
+The fix round writes each owner's answer on a commit that the flow cannot change, and on a base failure, as one record line in `build-report.md`, under the heading `### Answers` in the `## Fix round` section of that round (SKILL.md, After verify, step 7). The build writes an answer on a base failure under the heading `### Answers` of the build report itself ([AFTER-LAST-SLICE.md](AFTER-LAST-SLICE.md), The report). Each round appends its own section, and the records of every section count. One form serves every kind of answer:
 
 ```text
 - Answer: <kind> | <full hash> | <choice> | <detail> | <UTC time>

@@ -187,9 +187,13 @@ CHANGE_FOLDER = "openspec/changes/%s" % CHANGE
 # A finding of the test command and one of the docs check, as the readers of verify record them.
 TEST_FINDING = {"check": "test", "cites": "Scenario: A file is uploaded",
                 "why": "The test of the upload exits 1, so a file is not uploaded.",
+                "plain": "The test that sends a file to the store ends with an error. So the "
+                         "change cannot show that a file reaches the store at all.",
                 "where": "tests/test_upload.py:4"}
 DOCS_FINDING = {"check": "docs", "cites": "Requirement: The guide names each flag",
                 "why": "The guide names a dry run that the upload does not take.",
+                "plain": "The guide tells the reader to try a dry run first. The command has no "
+                         "such option, so a reader who follows the guide gets an error.",
                 "where": "docs/guide.md:4"}
 # A lead and an item outside the change, which go to the debt log and never stop the change.
 SMELL_LEAD = {"check": "smell", "type": "code",

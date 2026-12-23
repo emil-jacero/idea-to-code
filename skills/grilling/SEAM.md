@@ -6,14 +6,14 @@ A **seam** is the public interface where the tests of a part of the work go. The
 
 Write one row for each part that Architecture design settled. A row names the part and the interface that its tests go through, and says what those tests catch and what they miss.
 
-A row also says what stands in for each outside system that its tests reach: the real thing, a fake or a contract test. Where the repo has a test strategy document, the row takes its kinds of test and its stand-ins from that document, and a row that differs from the document says why in its ledger entry, as `LEVELS.md` says.
+A row also says what stands in for each outside system that its tests reach: the real thing, a fake or a contract test. Where the repo has a test strategy document, the row takes its kinds of test and its stand-ins from that document, and a row that differs from the document says why in its record, as `LEVELS.md` says.
 
 A part that is reached only through another part is a part inside another part: it has no seam of its own, and its row names the row through which it is proven.
 
-Each row is an entry of the ledger with the scope `architecture`, and it takes the entry whose answer opened it as its parent, as `LEVELS.md` says.
+Each row is a record of the log with the scope `architecture`, and it takes the record whose answer opened it as its parent (`opened_by`), as `LEVELS.md` says.
 
-- A row with a real alternative is written with `ledger.py ask`, and the next section says how.
-- Every other row has one sensible option, so it is written with `ledger.py choice`, and the owner is asked nothing for it. A kind of part that the repo tests at one seam only gets that seam.
+- A row with a real alternative is an item of the file of `context-send ask --run <run folder> --file <JSON file>`, which writes, sends and records the round; an item holds the fields of a `question` record, and the next section says how.
+- Every other row has one sensible option, so it is written with `context-record add decision`, and the owner is asked nothing for it. A kind of part that the repo tests at one seam only gets that seam.
 - A seam that the owner gave with the idea is the owner's answer: record it as the grill records any requirement that the owner states outright, and ask no second time.
 
 ## A row with a real alternative
@@ -56,8 +56,8 @@ Next: answer A or B.
 
 After the rows are settled, hold each critical behaviour against the rows: does a seam catch it? Hold the same way each answer of the owner at Product design and Architecture design that says what the code must do or hold.
 
-Each behaviour or answer that no row catches is a gap, and each gap is one entry of the ledger. Close a gap with a new row, with a new scenario, or with the words that the behaviour is not proven by a test, and give the reason for those words.
+Each behaviour or answer that no row catches is a gap, and each gap is one record of the log, a `question` or a `decision`. Close a gap with a new row, with a new scenario, or with the words that the behaviour is not proven by a test, and give the reason for those words.
 
-When a seam catches each behaviour and each answer, there is no gap, and the session writes no entry for one.
+When a seam catches each behaviour and each answer, there is no gap, and the session writes no record for one.
 
-Example: the owner answered that only the hash of a secret is stored, and no row shows what the store holds. That is a gap. Its entry says that the behaviour is not proven by a test, because no seam reaches the store, or it adds a row that does.
+Example: the owner answered that only the hash of a secret is stored, and no row shows what the store holds. That is a gap. Its record says that the behaviour is not proven by a test, because no seam reaches the store, or it adds a row that does.
