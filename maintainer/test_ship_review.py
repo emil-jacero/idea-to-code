@@ -1,5 +1,5 @@
-"""Tests of the review cut of the ship tool, slices S1 and S2 of guided-review: the command
-`review` on the slices, the docs pass and the fix rounds of a built change, and since a commit.
+"""Tests of the review cut of the ship tool, slices S1 to S3 of guided-review: the command `review`
+on the slices, the docs pass, the fix rounds and the merges of a built change, and since a commit.
 
 Seam: the command line of `skills/slice-build/ship.py`, run as a process on a temporary git repo
 with a built change (design.md, seam map, row The review cut). Git and the file system are real.
@@ -13,7 +13,8 @@ each round a tests commit with `Tests-For: verify`, a fix commit, a docs commit 
 
 Expected values come from the guided-review-form delta spec of the change (The ship tool cuts a
 built change into its review patches; The review cut finds the parts of the build; The review cut
-sorts each file into one patch) and the block The review cut of the interface sheet of design.md:
+sorts each file into one patch; The review cut loses no change and shows no change of another
+branch) and the block The review cut of the interface sheet of design.md:
 
 - `review --base <branch> --change <name> --out <folder>` writes `code.patch`, `tests.patch` and
   `docs.patch` into the folder, each only when it holds a file, and `parts.json`, a list of the
@@ -25,6 +26,8 @@ sorts each file into one patch) and the block The review cut of the interface sh
   changed, goes to the docs patch, and every other path to the code patch.
 - The docs commit after the last slice makes the part `docs-pass`, and the commits between two
   report commits after the build report the part `fix-<n>`.
+- A commit that nothing else places joins the part before it. What a merge of the default branch
+  brought stands in no patch, and what was changed by hand in it makes the part `merge-<n>`.
 - With `--since <commit>`, the parts and the diff of the change folder start at that commit. With
   nothing to review: exit 1 and no file written.
 - One line per patch written, `review: <kind> <n> files`, and exit 0.
@@ -52,8 +55,14 @@ The contract that these tests read beyond the interface sheet (the code writer f
 - `<n>` of `fix-<n>` is the number of the round in the build, also with `--since`.
 - "Only docs commits changed" (decisions.md: docs commits of the build) looks at the whole build,
   also with `--since`, so a file has one kind in every part and in every review.
-
-The merges are the slice S3.
+- A merge does not end the part it stands in: a slice whose tests commit and code commit stand on
+  both sides of it is one part, with one diff for a file that both changed.
+- `<n>` of `merge-<n>` counts the merges that make a part, in the order of the build, also with
+  `--since`. A clean merge, and one whose hand edit is in the change folder alone, takes no number.
+- `from` and `to` of `merge-<n>` are the merge commit.
+- A conflict solved with one of its two sides is solved by hand too, so it makes a part.
+- The lines that the diff of a conflict removes are free, as long as none is a line that merged by
+  itself: a tool can show there both sides of the conflict, or the side of the branch.
 
 Each test names its scenario and the wrong behaviour that makes it fail, in a `Scenario:` and a
 `Fails when:` line.
@@ -108,6 +117,35 @@ S2_LINE = "    return drop(name)"
 # What the first and the second fix round make of that line.
 FIX_1_LINE = "    return drop(name.strip())"
 FIX_2_LINE = "    return drop(name.strip().lower())"
+
+# The file that the branch and `main` both change, and the four lines of it that change.
+DEBT = "skills/debt/debt.py"
+OTHER = "other.py"
+PICK, COUNT, CLOSE, SHOW = ("    return entries[0]", "    return len(entries)",
+                            "    entry.done = True", "    print(entry.title)")
+DEBT_TEXT = """\
+def pick(entries):
+%s
+
+
+def count(entries):
+%s
+
+
+def close(entry):
+%s
+
+
+def show(entry):
+%s
+""" % (PICK, COUNT, CLOSE, SHOW)
+# What the branch, `main` and a hand in a merge make of them.
+STUB = "    raise NotImplementedError"
+PICK_BRANCH, PICK_MAIN, PICK_HAND = ("    return entries[-1]", "    return min(entries)",
+                                     "    return max(entries)")
+COUNT_BRANCH = "    return len(set(entries))"
+CLOSE_BRANCH = "    entry.done = 1"
+SHOW_MAIN = "    print(entry.title.upper())"
 
 DIFF_HEADER = re.compile(r"^diff --git a/(.+) b/\1$")
 
@@ -832,6 +870,337 @@ class SinceAnApprovedCommit(FinishedCase):
         self.assertEqual(self.one("code", "fix-2/src/size.py"),
                          (["    return 10  # files"], ["    return 10"]))
         self.assertEqual(self.written(), ["code.patch", "parts.json"])
+
+
+# ---------------------------------------------------------------------------
+# guided-review-form: The review cut loses no change and shows no change of another branch
+# ---------------------------------------------------------------------------
+
+
+class MergeCase(ReviewCase):
+    """ReviewCase with the file `skills/debt/debt.py` on `main`, which the branch took in with a
+    clean merge before its first slice. The four lines of that file that the tests change stand so
+    far apart that git merges a change of one with a change of another."""
+
+    def setUp(self):
+        super().setUp()
+        self.on_main({DEBT: DEBT_TEXT})
+        self.merge_main()
+
+    def on_main(self, files, trailer="Reviewed-by: t"):
+        """A commit on `main` that writes `files` (path -> whole text)."""
+        self.git("checkout", "-q", BASE)
+        for rel, text in files.items():
+            self.write(rel, text)
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "feat: a change of main", "--trailer", trailer)
+        self.git("checkout", "-q", CHANGE)
+
+    def main_changes(self, *swaps):
+        """A commit on `main` that swaps lines of the debt file, each as (old, new), and brings
+        `other.py`."""
+        text = self.git("show", BASE + ":" + DEBT)
+        for old, new in swaps:
+            self.assertIn(old + "\n", text)
+            text = text.replace(old + "\n", new + "\n")
+        self.on_main({DEBT: text, OTHER: "OTHER = True\n"})
+
+    def merge_main(self, hand=None, conflict=()):
+        """Take `main` into the branch in a merge commit. `conflict` holds the files in which git
+        must find a conflict, and `hand` what is written by hand before the commit (path -> whole
+        text)."""
+        subprocess.run(["git", "merge", "-q", "--no-ff", "--no-commit", BASE], cwd=self.repo,
+                       env=self.env(), capture_output=True, text=True)
+        self.assertEqual(lines(self.git("diff", "--name-only", "--diff-filter=U")), list(conflict),
+                         "the fixture merges with other conflicts")
+        for rel, text in (hand or {}).items():
+            self.write(rel, text)
+        made = self.commit("Merge branch 'main' into upload")
+        self.assertEqual(len(self.git("rev-parse", made + "^@").split()), 2, "no merge commit")
+        return made
+
+    def swapped(self, *swaps):
+        """The debt file of the branch with lines swapped, each as (old, new)."""
+        text = self.read(DEBT)
+        for old, new in swaps:
+            self.assertIn(old + "\n", text)
+            text = text.replace(old + "\n", new + "\n")
+        return text
+
+    def slice_1(self):
+        """S1 changes the line `pick` of the debt file."""
+        self.commit_tests("S1", "tests/test_pick.py", "print('pick')\n")
+        return self.commit_code(DEBT, self.swapped((PICK, PICK_BRANCH)))
+
+    def slice_2(self):
+        """S2 adds the file `src/size.py`."""
+        self.commit_tests("S2", "tests/test_size.py", "print('size')\n")
+        return self.commit_code("src/size.py", "LIMIT = 10\n")
+
+    def conflict_in_pick(self):
+        """After S1: `main` changes the line `pick` too, and the line `show`, which merges by
+        itself. The line `pick` is then written by hand. Returns the merge."""
+        self.main_changes((PICK, PICK_MAIN), (SHOW, SHOW_MAIN))
+        return self.merge_main(conflict=[DEBT],
+                               hand={DEBT: DEBT_TEXT.replace(PICK, PICK_HAND)
+                                     .replace(SHOW, SHOW_MAIN)})
+
+    def assertPickSolvedByHand(self, path):
+        """The one diff of `path` in the code patch adds the line `pick` as it was written by hand
+        and nothing else, and does not show the line `show`, which the merge brought. How it shows
+        the two sides of the conflict is free: they can only stand there as removed lines."""
+        added, removed = self.one("code", path)
+        self.assertEqual(added, [PICK_HAND])
+        self.assertEqual([line for line in removed if line in (SHOW, SHOW_MAIN)], [])
+
+
+class ACleanMerge(MergeCase):
+
+    def test_a_clean_merge_between_two_slices_stands_nowhere(self):
+        """Scenario: A clean merge of the default branch
+        Fails when: a patch holds `other.py` or a line that the merge brought into a file that both slices changed too, `parts.json` holds a part for the merge, or the merged commit, which carries the trailer `Tests-For: S2` of another change, joins S2
+        """
+        self.slice_1()
+        self.on_main({OTHER: "OTHER = True\n",
+                      DEBT: DEBT_TEXT.replace(SHOW, SHOW_MAIN)}, trailer="Tests-For: S2")
+        self.merge_main()
+        self.commit_tests("S2", "tests/test_count.py", "print('count')\n")
+        self.commit_code(DEBT, self.swapped((COUNT, COUNT_BRANCH)))
+        self.cut()
+        self.assertEqual(self.prefixes(), ["S1", "S2"])
+        self.assertEqual(self.written(), ["code.patch", "parts.json", "tests.patch"])
+        self.assertEqual(self.paths("code"), ["S1/" + DEBT, "S2/" + DEBT])
+        self.assertEqual(self.paths("tests"), ["S1/tests/test_pick.py", "S2/tests/test_count.py"])
+        self.assertEqual(self.one("code", "S1/" + DEBT), ([PICK_BRANCH], [PICK]))
+        self.assertEqual(self.one("code", "S2/" + DEBT), ([COUNT_BRANCH], [COUNT]))
+
+    def test_a_clean_merge_inside_a_slice_shows_no_line_that_it_brought(self):
+        """Scenario: A clean merge of the default branch
+        Fails when: with a merge between the tests commit and the code commit of S1, the diff of S1 shows the line that the merge brought into a file of S1, shows the stub that the code commit replaced, splits the file into two diffs or counts the line of the merge in `parts.json`, or the merge ends S1 or makes a part
+        """
+        self.write(DEBT, self.swapped((PICK, STUB)))
+        first = self.commit_tests("S1", "tests/test_pick.py", "print('pick')\n")
+        self.main_changes((SHOW, SHOW_MAIN))
+        self.merge_main()
+        code = self.commit_code(DEBT, self.swapped((STUB, PICK_BRANCH)))
+        self.cut()
+        self.assertEqual(self.one("code", "S1/" + DEBT), ([PICK_BRANCH], [PICK]))
+        self.assertEqual(self.paths("code"), ["S1/" + DEBT])
+        self.assertEqual(self.rows(), [[(DEBT, "code", 1, 1),
+                                        ("tests/test_pick.py", "tests", 1, 0)]])
+        (part,) = self.parts()
+        self.assertCommit(part["from"], first, "`from` of S1")
+        self.assertCommit(part["to"], code, "`to` of S1")
+
+    def test_a_merge_after_since_shows_no_line_that_it_brought(self):
+        """Scenario: A clean merge of the default branch
+        Fails when: with `--since` a commit before the merges, a merge alone counts as something to review, or the patch holds `other.py` or the line that the second merge brought into a file that the branch changed before and after it
+        """
+        self.slice_1()
+        since = self.slice_2()
+        self.on_main({"first.py": "FIRST = True\n"})
+        self.merge_main()
+        self.assertNothingToReview(self.review(since=since))
+        self.commit_code(DEBT, self.swapped((COUNT, COUNT_BRANCH)))
+        self.main_changes((SHOW, SHOW_MAIN))
+        self.merge_main()
+        self.commit_code(DEBT, self.swapped((CLOSE, CLOSE_BRANCH)))
+        self.cut(since=since)
+        self.assertEqual(self.paths("code"), ["S2/" + DEBT])
+        self.assertEqual(self.one("code", "S2/" + DEBT),
+                         ([COUNT_BRANCH, CLOSE_BRANCH], [COUNT, CLOSE]))
+
+
+class AMergeWithAHandEdit(MergeCase):
+
+    def test_the_part_of_the_merge_holds_what_was_changed_by_hand_alone(self):
+        """Scenario: A merge with a conflict solved by hand
+        Fails when: the code patch lacks `merge-1/` with the line written by hand, shows there a line of the same file that merged by itself, holds `other.py`, which the merge brought, or shows the line written by hand under `S1/` or `S2/`
+        """
+        self.slice_1()
+        self.conflict_in_pick()
+        self.slice_2()
+        self.cut()
+        self.assertEqual(self.paths("code"), ["S1/" + DEBT, "S2/src/size.py", "merge-1/" + DEBT])
+        self.assertEqual(self.paths("tests"), ["S1/tests/test_pick.py", "S2/tests/test_size.py"])
+        self.assertPickSolvedByHand("merge-1/" + DEBT)
+        self.assertEqual(self.one("code", "S1/" + DEBT), ([PICK_BRANCH], [PICK]))
+
+    def test_parts_json_holds_the_merge_between_the_slices(self):
+        """Scenario: A merge with a conflict solved by hand
+        Fails when: `parts.json` lacks the part `merge-1`, sets it out of the order of the build, gives it no name, other commits than the merge, or another file, kind or count of added lines than was changed by hand, or git cannot read the code patch
+        """
+        self.slice_1()
+        merge = self.conflict_in_pick()
+        self.slice_2()
+        self.cut()
+        self.assertEqual(self.prefixes(), ["S1", "merge-1", "S2"])
+        part = self.parts()[1]
+        self.assertTrue(isinstance(part["name"], str) and part["name"].strip(), part)
+        self.assertCommit(part["from"], merge, "`from` of merge-1")
+        self.assertCommit(part["to"], merge, "`to` of merge-1")
+        self.assertEqual([(f["path"], f["kind"], f["added"]) for f in part["files"]],
+                         [(DEBT, "code", 1)])
+        done = subprocess.run(["git", "apply", "--numstat", "code.patch"], cwd=self.out,
+                              env=self.env(), capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_a_conflict_solved_with_one_of_its_sides_is_shown(self):
+        """Scenario: A merge with a conflict solved by hand
+        Fails when: a conflict that was solved by keeping the line of the branch or the line of `main` makes no part, so the owner never sees that the other line was dropped, or the part shows a line that merged by itself
+        """
+        self.slice_1()
+        self.main_changes((PICK, PICK_MAIN), (SHOW, SHOW_MAIN))
+        before = self.head()
+        for side in (PICK_BRANCH, PICK_MAIN):
+            with self.subTest(side=side):
+                self.git("reset", "-q", "--hard", before)
+                self.merge_main(conflict=[DEBT], hand={
+                    DEBT: DEBT_TEXT.replace(PICK, side).replace(SHOW, SHOW_MAIN)})
+                self.cut()
+                self.assertEqual(self.prefixes(), ["S1", "merge-1"])
+                added, removed = self.one("code", "merge-1/" + DEBT)
+                self.assertEqual([line for line in added + removed if line in (SHOW, SHOW_MAIN)],
+                                 [])
+
+    def test_a_hand_edit_with_no_conflict_is_shown(self):
+        """Scenario: A merge with a conflict solved by hand
+        Fails when: only a file with a conflict counts as changed by hand, so an edit that slipped into a clean merge is in no patch; or the part shows what the merge brought, as a line of the edited file or as the whole of `other.py`, or a test file changed by hand is not in the test patch
+        """
+        self.slice_1()
+        self.main_changes((SHOW, SHOW_MAIN))
+        self.merge_main(hand={
+            DEBT: DEBT_TEXT.replace(PICK, PICK_BRANCH).replace(COUNT, COUNT_BRANCH)
+            .replace(SHOW, SHOW_MAIN),
+            OTHER: "OTHER = True\nHAND = True\n", "tests/test_hand.py": "print('hand')\n"})
+        self.cut()
+        self.assertEqual(self.prefixes(), ["S1", "merge-1"])
+        self.assertEqual(self.paths("code"), ["S1/" + DEBT, "merge-1/" + OTHER, "merge-1/" + DEBT])
+        self.assertEqual(self.one("code", "merge-1/" + DEBT), ([COUNT_BRANCH], [COUNT]))
+        self.assertEqual(self.one("code", "merge-1/" + OTHER), (["HAND = True"], []))
+        self.assertEqual(self.one("tests", "merge-1/tests/test_hand.py"), (["print('hand')"], []))
+
+    def test_a_conflict_inside_a_slice_leaves_the_slice_whole(self):
+        """Scenario: A merge with a conflict solved by hand
+        Fails when: with the merge between the tests commit and the code commit of S1, the code commit joins the merge and not S1, or the diff of S1 shows the line written by hand or a line that the merge brought
+        """
+        self.write(DEBT, self.swapped((PICK, STUB)))
+        first = self.commit_tests("S1", "tests/test_pick.py", "print('pick')\n")
+        self.conflict_in_pick()
+        code = self.commit_code("src/pick.py", "PICK = True\n")
+        self.cut()
+        self.assertEqual(self.prefixes(), ["S1", "merge-1"])
+        self.assertEqual(self.paths("code"), ["S1/" + DEBT, "S1/src/pick.py", "merge-1/" + DEBT])
+        self.assertEqual(self.one("code", "S1/" + DEBT), ([STUB], [PICK]))
+        self.assertPickSolvedByHand("merge-1/" + DEBT)
+        part = self.parts()[0]
+        self.assertCommit(part["from"], first, "`from` of S1")
+        self.assertCommit(part["to"], code, "`to` of S1")
+
+    def test_a_clean_merge_and_one_with_a_conflict_make_one_part(self):
+        """Scenario: A merge with a conflict solved by hand
+        Fails when: the clean merge takes the number 1, so the merge with the conflict is `merge-2`, a patch holds `first.py` or `other.py`, which only the merges brought, or the commit with no trailer after S2 does not stand under `S2/`
+
+        Done when of S3.
+        """
+        self.slice_1()
+        self.on_main({"first.py": "FIRST = True\n"})
+        self.merge_main()
+        self.slice_2()
+        self.commit_code(DEBT, self.swapped((CLOSE, CLOSE_BRANCH)))
+        self.main_changes((PICK, PICK_MAIN), (SHOW, SHOW_MAIN))
+        self.merge_main(conflict=[DEBT], hand={
+            DEBT: DEBT_TEXT.replace(PICK, PICK_HAND).replace(CLOSE, CLOSE_BRANCH)
+            .replace(SHOW, SHOW_MAIN)})
+        self.cut()
+        self.assertEqual(self.prefixes(), ["S1", "S2", "merge-1"])
+        self.assertEqual(self.paths("code"), ["S1/" + DEBT, "S2/" + DEBT, "S2/src/size.py",
+                                              "merge-1/" + DEBT])
+        self.assertEqual(self.paths("tests"), ["S1/tests/test_pick.py", "S2/tests/test_size.py"])
+        self.assertEqual(self.written(), ["code.patch", "parts.json", "tests.patch"])
+        self.assertPickSolvedByHand("merge-1/" + DEBT)
+        self.assertEqual(self.one("code", "S2/" + DEBT), ([CLOSE_BRANCH], [CLOSE]))
+
+    def test_the_second_merge_keeps_its_number_since_the_first(self):
+        """Scenario: A merge with a conflict solved by hand
+        Fails when: two merges with a hand edit share one part or one number, or with `--since` the first of them the cut shows that merge again or names the second `merge-1`
+        """
+        self.slice_1()
+        first = self.conflict_in_pick()
+        self.slice_2()
+        self.on_main({OTHER: "OTHER = False\n"})
+        self.merge_main(hand={"src/size.py": "LIMIT = 20\n"})
+        self.cut()
+        self.assertEqual(self.prefixes(), ["S1", "merge-1", "S2", "merge-2"])
+        self.assertPickSolvedByHand("merge-1/" + DEBT)
+        self.assertEqual(self.one("code", "merge-2/src/size.py"), (["LIMIT = 20"], ["LIMIT = 10"]))
+        self.cut(since=first)
+        self.assertEqual(self.prefixes(), ["S2", "merge-2"])
+        self.assertEqual(self.paths("code"), ["S2/src/size.py", "merge-2/src/size.py"])
+
+    def test_a_hand_edit_of_the_change_folder_alone_makes_no_part(self):
+        """Scenario: A merge with a conflict solved by hand
+        Fails when: a merge in which only a file of the change folder was changed by hand makes a part or takes the number 1, or that edit is missing from the diff of the change folder
+        """
+        self.slice_1()
+        self.on_main({"first.py": "FIRST = True\n"})
+        self.merge_main(hand={TASKS: self.read(TASKS) + "- [ ] 3.1 Show the size\n"})
+        self.conflict_in_pick()
+        self.cut()
+        self.assertEqual(self.prefixes(), ["S1", "merge-1"])
+        self.assertEqual(self.paths("code"), ["S1/" + DEBT, "merge-1/" + DEBT, TASKS])
+        self.assertEqual(self.one("code", TASKS), (["- [ ] 3.1 Show the size"], []))
+
+
+class ACommitWithNoTrailer(MergeCase):
+
+    def test_a_commit_after_s2_stands_under_s2(self):
+        """Scenario: A commit with no trailer
+        Fails when: the commit after S2 that changes `skills/debt/debt.py` is in no patch, stands in the test or the docs patch or under another prefix than `S2/`, or `to` of S2 is not that commit
+
+        A guard: S1 built this behaviour.
+        """
+        self.slice_1()
+        self.slice_2()
+        last = self.commit_code(DEBT, self.swapped((COUNT, COUNT_BRANCH)))
+        self.cut()
+        self.assertEqual(self.prefixes(), ["S1", "S2"])
+        self.assertEqual(self.paths("code"), ["S1/" + DEBT, "S2/" + DEBT, "S2/src/size.py"])
+        self.assertEqual(self.one("code", "S2/" + DEBT), ([COUNT_BRANCH], [COUNT]))
+        self.assertCommit(self.parts()[1]["to"], last, "`to` of S2")
+
+    def test_a_commit_joins_the_part_before_it_at_each_place(self):
+        """Scenario: A commit with no trailer
+        Fails when: a commit with no trailer after S1, after S2 or after the docs pass is missing from the patches or joins another part than the one before it
+
+        A guard: S1 and S2 built this behaviour.
+        """
+        self.slice_1()
+        self.commit_code("src/after_s1.py", "AFTER = 1\n")
+        self.slice_2()
+        self.commit_code("src/after_s2.py", "AFTER = 2\n")
+        self.docs_pass({README: "It removes a file too.\n"})
+        self.commit_code("src/after_docs.py", "AFTER = 3\n")
+        self.cut()
+        self.assertEqual([path for path in self.paths("code") if not path.startswith("openspec/")],
+                         ["S1/" + DEBT, "S1/src/after_s1.py", "S2/src/after_s2.py",
+                          "S2/src/size.py", "docs-pass/src/after_docs.py"])
+
+    def test_a_commit_after_a_clean_merge_shows_its_own_change_alone(self):
+        """Scenario: A commit with no trailer
+        Fails when: a clean merge between S2 and the commit keeps the commit out of S2, or the diff of S2 shows the line that the merge brought into the file that both changed
+        """
+        self.slice_1()
+        self.commit_tests("S2", "tests/test_count.py", "print('count')\n")
+        self.commit_code(DEBT, self.swapped((COUNT, COUNT_BRANCH)))
+        self.main_changes((SHOW, SHOW_MAIN))
+        self.merge_main()
+        self.commit_code(DEBT, self.swapped((CLOSE, CLOSE_BRANCH)))
+        self.cut()
+        self.assertEqual(self.prefixes(), ["S1", "S2"])
+        self.assertEqual(self.paths("code"), ["S1/" + DEBT, "S2/" + DEBT])
+        self.assertEqual(self.one("code", "S2/" + DEBT),
+                         ([COUNT_BRANCH, CLOSE_BRANCH], [COUNT, CLOSE]))
 
 
 # ---------------------------------------------------------------------------
