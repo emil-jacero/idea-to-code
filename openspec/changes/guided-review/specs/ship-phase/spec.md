@@ -17,10 +17,21 @@ The stage Final review SHALL apply the result gate of the change, after it has s
 
 #### Scenario: Plannotator is off
 - **WHEN** Ship reaches the final review with Plannotator off
-- **THEN** the session shows the summary in the chat and asks the one question of the gate there
+- **THEN** the session shows the summary in the chat, with where the risk is, what differs from the plan, what is open and the parts of the change in this order, and asks the one question of the gate there
+
+### Requirement: A session that starts Ship again finds the review that waits
+A session that starts Ship SHALL read the last event of the step `ship` before it appends its own `started`. When that event holds the note of a final review that waits, the session SHALL ask what is unseen since the commit of the note, before it applies the result gate. With nothing unseen, the review SHALL wait as before, and the session SHALL send no second review. With a commit unseen, it SHALL send the reviews of the unseen commits, each in place of the waiting review of its kind.
+
+#### Scenario: Ship starts again and nothing is unseen
+- **WHEN** a session starts Ship for a change whose final review waits, and no commit follows the commit of the note
+- **THEN** it sends no second review, and the review waits as before
+
+#### Scenario: Ship starts again after a new commit
+- **WHEN** a session starts Ship for a change whose final review waits, and a commit of code follows the commit of the note
+- **THEN** it sends the owner the code review of the unseen commits, in place of the code review that waits, and a test review that waits stays open
 
 ### Requirement: The record of the result gate names the approved commit
-The record of the result gate in `gates.json` SHALL hold a field `commit` whenever its outcome is `reviewed`: the full hash of the head that the last approved reviews showed. A record with the outcome `off` or `skipped` SHALL hold no commit. A record with an outcome and no commit, written before this requirement, SHALL still count as an outcome.
+The record of the result gate in `gates.json` SHALL hold a field `commit` whenever its outcome is `reviewed`: the full hash of the head that the newest approved reviews showed. A record with the outcome `off` or `skipped` SHALL hold no commit. A record with an outcome and no commit, written before this requirement, SHALL still count as an outcome.
 
 #### Scenario: An approved review
 - **WHEN** the owner approves the final review that showed the head `H`
@@ -35,7 +46,7 @@ The record of the result gate in `gates.json` SHALL hold a field `commit` whenev
 - **THEN** the result record holds `outcome` and `source` and no commit
 
 ### Requirement: A change after a review brings a review of the new commits
-The session SHALL never change code, a test or a doc on a comment and go on with no second look. An approval with comments SHALL cover the commit that the review showed and no more. After feedback, the next reviews SHALL show only what changed since the commit of the reviews before, with each comment and the change made for it first in the overview of the review that holds the change, unless the owner asks for the whole diff.
+The session SHALL never change code, a test or a doc on a comment and go on with no second look. An approval with comments SHALL cover the commit that the review showed and no more. After feedback, the next reviews SHALL show only what changed since the commit of the reviews before, unless the owner asks for the whole diff. Each comment and the change made for it SHALL stand in a section `## Your comments`, first in the overview of the review that holds the change.
 
 #### Scenario: An approval with comments
 - **WHEN** the owner approves the review at the head `H` and adds a comment that asks for a change
@@ -43,11 +54,11 @@ The session SHALL never change code, a test or a doc on a comment and go on with
 
 #### Scenario: A review after feedback
 - **WHEN** the owner sent feedback on the review at the head `H1`, and the changes for it end at the head `H2`
-- **THEN** the next review shows the diff that `unseen --since H1` gives, and its overview lists each comment with the change made for it
+- **THEN** the next reviews show the patches that `review --since H1` cuts, and the overview of each opens with the comments whose change it holds
 
 #### Scenario: The owner asks for the whole diff again
 - **WHEN** the owner asks for the whole diff after feedback
-- **THEN** the next review shows the diff of the working branch from the default branch
+- **THEN** the next reviews show the patches that `review` cuts with no `--since`
 
 ## ADDED Requirements
 
@@ -63,15 +74,15 @@ With Plannotator on, the final review SHALL send the code review, then the test 
 - **THEN** the session sends two reviews, and the gate waits for those two
 
 ### Requirement: The result record holds the approved reviews while the gate waits
-While the gate waits for some of its reviews, the result record SHALL hold a list `approved` with the kinds that the owner approved at the head that the reviews showed, and no outcome. The outcome `reviewed` and the commit SHALL be written only when every review that was sent is approved at that head.
+The result record SHALL hold a list `approved` with the kinds, code, tests or docs, whose newest review the owner approved. A new review of a kind SHALL take that kind off the list, and a kind that a fix did not change SHALL keep its approval.
 
 #### Scenario: One of three reviews approved
 - **WHEN** the owner approves the code review at the head `H`, and the test and docs reviews wait
 - **THEN** the result record holds `approved: [code]` and no outcome, and Ship pushes nothing
 
-#### Scenario: The last review approved
-- **WHEN** the owner approves the docs review at `H`, and the code and test reviews at `H` are approved already
-- **THEN** the result record holds the outcome `reviewed`, the commit `H` and `approved: [code, tests, docs]`
+#### Scenario: A fix that changes the approved code
+- **WHEN** the owner approved the code review at `H1`, and the fix for a comment on the test review changes one code file
+- **THEN** the session sends a new code review of that fix, and the list `approved` holds no `code` until the owner approves it
 
 ### Requirement: A later review is cut into the same three reviews
 A review after feedback, and a review of commits made after an approval, SHALL be cut into the code, test and docs reviews in the same way as the first, each sent only when it holds a file.
@@ -79,3 +90,14 @@ A review after feedback, and a review of commits made after an approval, SHALL b
 #### Scenario: A fix that changes code and a test
 - **WHEN** the owner sent feedback on the code review at `H1`, and the fix changes one code file and one test file
 - **THEN** the session sends a code review and a test review of what changed since `H1`, and no docs review
+
+### Requirement: The gate passes when every kind is approved
+The outcome `reviewed` and the commit SHALL be written when every kind that was sent is on the list `approved` and no review waits for a verdict. Until then the result record SHALL hold no outcome, except the outcome of an earlier approval with its commit.
+
+#### Scenario: The last review approved
+- **WHEN** the owner approves the docs review at `H`, and the code and test reviews at `H` are approved already
+- **THEN** the result record holds the outcome `reviewed`, the commit `H` and `approved: [code, tests, docs]`
+
+#### Scenario: A fix that leaves the approved code alone
+- **WHEN** the owner approved the code and docs reviews at `H1` and sent feedback on the test review, and the fix that ends at `H2` changes one test file only
+- **THEN** the session sends one test review, and when the owner approves it the record holds the outcome `reviewed`, the commit `H2` and `approved: [code, tests, docs]`

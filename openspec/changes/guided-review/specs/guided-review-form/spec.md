@@ -63,6 +63,10 @@ The command `ship.py review --base <branch> --change <name> --out <folder> [--si
 - **WHEN** the tool runs with `--since` the head
 - **THEN** it writes no patch and exits 1
 
+#### Scenario: Only the gate record changed
+- **WHEN** the tool runs with `--since H1`, and the one commit after `H1` changes only the `gates.json` of the change
+- **THEN** it writes no patch and exits 1
+
 #### Scenario: No slice commit
 - **WHEN** the branch holds no commit with the trailer `Tests-For: S1` or `Text-Only: S1`
 - **THEN** the tool exits 2 with a line that starts with `ship:` and writes nothing
@@ -79,6 +83,10 @@ The command `ship.py review --base <branch> --change <name> --out <folder> [--si
 - **WHEN** the tool runs with `--since` a commit that is no ancestor of the head
 - **THEN** the tool exits 2 with a line that starts with `ship:` and writes nothing
 
+#### Scenario: A base that starts with a dash
+- **WHEN** the tool runs with `--base=--output=x`
+- **THEN** the tool exits 2 with a line that starts with `ship:`, runs no git command with that value and writes nothing
+
 ### Requirement: The review cut finds the parts of the build
 The parts SHALL start after the parent of the first commit with the trailer `Tests-For: S1` or `Text-Only: S1`. A tests commit with `Tests-For: S<n>` and the code commit after it SHALL make the part `S<n>`, a commit with `Text-Only: S<n>` the part `S<n>`, the docs commit after the last slice the part `docs-pass`, and the commits between two report commits after the build report the part `fix-<n>`. A commit that changes only the change folder SHALL join no part.
 
@@ -87,7 +95,7 @@ The parts SHALL start after the parent of the first commit with the trailer `Tes
 - **THEN** the tool writes a code patch with the parts `S1/`, `S2/` and `fix-1/` and the change folder, a test patch with the tests of `S1/`, `S2/` and `fix-1/`, a docs patch with the files of `docs-pass/`, and `parts.json` with the four parts and their files
 
 ### Requirement: The review cut sorts each file into one patch
-Each file of a part SHALL stand under the prefix of its part. A path that matches `repo.commands.test_files` SHALL go to the test patch; a path that the Docs section of `design.md` names in a code span, or that only docs commits changed, to the docs patch; every other path to the code patch. The diff of the change folder SHALL stand in the code patch with no prefix. With `--since`, the parts and that diff SHALL start at the given commit.
+Each file of a part SHALL stand under the prefix of its part. A path that matches `repo.commands.test_files` SHALL go to the test patch; a path that the Docs section of `design.md` names in a code span, or that only docs commits changed, to the docs patch; every other path to the code patch. The diff of the change folder, without its `gates.json`, SHALL stand in the code patch with no prefix. With `--since`, the parts and that diff SHALL start at the given commit.
 
 #### Scenario: Skill text is code
 - **WHEN** a slice changes `skills/debt/SKILL.md`, and the Docs section of `design.md` does not name it
@@ -98,7 +106,7 @@ Each file of a part SHALL stand under the prefix of its part. A path that matche
 - **THEN** it writes a test patch with that file and no code or docs patch, and prints one line
 
 ### Requirement: The ship tool checks a guide before it is sent
-The command `ship.py guide-check --patch <file> --guide <file> --body <file> --kind code|tests|docs|plan --thread <name>` SHALL print one line `guide: <fault>` per fault it finds in a guide and its message, and exit 1 on a fault, 0 with none, and 2 when a file cannot be read or the guide is no JSON, with one line on standard error that starts with `ship:`.
+The command `ship.py guide-check --patch <file> --guide <file> --body <file> --kind code|tests|docs|plan --thread <name> [--later]` SHALL print one line `guide: <fault>` per fault it finds in a guide and its message, and exit 1 on a fault, 0 with none, and 2 when a file cannot be read or the guide is no JSON, with one line on standard error that starts with `ship:`.
 
 #### Scenario: A guide with no fault
 - **WHEN** the session runs the check on a guide that places each file of its patch once and follows the form
@@ -106,6 +114,10 @@ The command `ship.py guide-check --patch <file> --guide <file> --body <file> --k
 
 #### Scenario: A guide that is no JSON
 - **WHEN** the guide file holds no JSON
+- **THEN** the check exits 2 with a line that starts with `ship:`
+
+#### Scenario: A patch that cannot be read
+- **WHEN** `--patch` names a file that does not exist
 - **THEN** the check exits 2 with a line that starts with `ship:`
 
 ### Requirement: The guide check finds a file out of place
@@ -119,6 +131,18 @@ The guide check SHALL find a file of the patch that stands in no chapter or in t
 - **WHEN** a note of a guide covers lines that no hunk of its file holds
 - **THEN** the check prints a line that names the file and the lines, and exits 1
 
+#### Scenario: A file placed in no chapter
+- **WHEN** no chapter of a guide holds a file of its patch, or the guide lists it as unplaced
+- **THEN** the check prints a line that names the file and exits 1
+
+#### Scenario: A file that the patch lacks
+- **WHEN** a chapter places a path that the patch does not hold
+- **THEN** the check prints a line that names the path and exits 1
+
+#### Scenario: Eleven chapters
+- **WHEN** a guide holds eleven chapters
+- **THEN** the check prints a line with the count and exits 1
+
 ### Requirement: The guide check finds a break of the form
 The guide check SHALL find a table, a numbered list or a fenced block in a text, a chapter named by a number, an intent of more than one line, a title that does not start with the thread name and a colon, a diagram with no Legend box, and a first line of the message that does not name its kind in bold. At the kind `code` it SHALL also find an overview outside 200 to 400 words or without its four headings.
 
@@ -130,10 +154,62 @@ The guide check SHALL find a table, a numbered list or a fenced block in a text,
 - **WHEN** a chapter text says `Chapter 6 shows the fix`
 - **THEN** the check prints a line that names the chapter number and exits 1
 
+#### Scenario: A numbered list and a fenced block
+- **WHEN** one chapter text holds a numbered list and another a fenced block
+- **THEN** the check prints one line for each, with the name of its chapter, and exits 1
+
+#### Scenario: A title and an intent out of form
+- **WHEN** the title of a guide does not start with the thread name and a colon, and its intent has two lines
+- **THEN** the check prints one line on the title and one on the intent, and exits 1
+
+#### Scenario: A map with no Legend
+- **WHEN** the diagram of a chapter holds no Legend box
+- **THEN** the check prints a line that names the chapter and exits 1
+
 #### Scenario: A message without its kind
 - **WHEN** the first line of the message of a test review does not name the Tests review in bold
 - **THEN** the check prints a line on the message and exits 1
 
 #### Scenario: A short overview of a code review
-- **WHEN** the overview of a code review holds 150 words
+- **WHEN** the overview of a code review holds 150 words, and the check runs with no `--later`
 - **THEN** the check prints a line with the count and exits 1
+
+### Requirement: The overview of a code review gives the reasons and the comments first
+The section Where the risk is SHALL open with one bullet for each criterion of the result gate that held, and the section What is open SHALL list each open lead of the change. In a review after feedback, a section `## Your comments` SHALL stand before the four sections and SHALL NOT count for the words. A review of what changed since an earlier review MAY hold fewer than 200 words and leave out a section with nothing to say.
+
+#### Scenario: A fix round and an open lead
+- **WHEN** verify needed a fix round for the change, and the change has one open lead
+- **THEN** the section Where the risk is opens with a bullet that says a fix round ran, and the section What is open lists the lead with its entry in the debt log
+
+#### Scenario: A code review after feedback
+- **WHEN** the owner sent feedback with two comments on the code review, and the fix changed code for both
+- **THEN** the overview of the next code review opens with `## Your comments`, which names both comments and the change made for each
+
+### Requirement: The review cut loses no change and shows no change of another branch
+A commit that no trailer and no report commit places, and that changes a file outside the change folder, SHALL join the part before it, so that no changed file is missing from the patches. What a merge of the default branch brought SHALL stand in no patch. What was changed by hand in such a merge SHALL make a part `merge-<n>`.
+
+#### Scenario: A clean merge of the default branch
+- **WHEN** the branch took in the default branch between S1 and S2 with no conflict, and the merge brought the file `other.py`
+- **THEN** no patch holds `other.py`, and `parts.json` holds no part for the merge
+
+#### Scenario: A merge with a conflict solved by hand
+- **WHEN** a merge of the default branch had a conflict in `skills/debt/debt.py` that was solved by hand
+- **THEN** the code patch holds the part `merge-1/` with what was changed by hand in that file, and nothing else that the merge brought
+
+#### Scenario: A commit with no trailer
+- **WHEN** a commit after slice S2 changes `skills/debt/debt.py` and carries no trailer
+- **THEN** the change stands in the code patch under `S2/`
+
+### Requirement: The guide check finds a missing item
+The guide check SHALL find a message that does not hold one action item whose first line names the kind of its review: the plan, the code review, the test review or the docs review.
+
+#### Scenario: A message without its item
+- **WHEN** the message of a docs review holds no action item, or one whose first line names the code review
+- **THEN** the check prints a line on the item and exits 1
+
+### Requirement: The guide check knows a later review
+The guide check SHALL take a section `## Your comments` before the four headings as no fault and count none of its words. With the option `--later`, for a review of what changed since an earlier one, it SHALL take an overview under 200 words and a missing heading as no fault.
+
+#### Scenario: A short review of a fix
+- **WHEN** the check runs with `--later` on a code review whose overview holds `## Your comments` and 60 more words
+- **THEN** the check prints nothing and exits 0
