@@ -7,8 +7,8 @@
 
 ## 2. The docs pass, the fix rounds and the cut since a commit
 
-- [ ] 2.1 Add tests for the scenarios A change with slices and a fix round (its docs pass and fix round), Since an approved commit, Nothing to review, Only the gate record changed and A since that is no ancestor.
-- [ ] 2.2 Give `review` the parts `docs-pass` and `fix-<n>` from the docs commit after the last slice and the report commits, the docs patch from the code spans of the Docs section of `design.md` that name a changed file and from the files that only docs commits changed, and the option `--since`; the tests of 2.1 pass.
+- [x] 2.1 Add tests for the scenarios A change with slices and a fix round (its docs pass and fix round), Since an approved commit, Nothing to review, Only the gate record changed and A since that is no ancestor.
+- [x] 2.2 Give `review` the parts `docs-pass` and `fix-<n>` from the docs commit after the last slice and the report commits, the docs patch from the code spans of the Docs section of `design.md` that name a changed file and from the files that only docs commits changed, and the option `--since`; the tests of 2.1 pass.
 
 ## 3. Merges and commits with no trailer
 

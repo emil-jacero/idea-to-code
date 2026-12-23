@@ -53,23 +53,31 @@ and no branch. Exit 0 and the line `merge: clean, behind
 Exit 1 and the line `merge: conflict`, then the path of each conflicted file, one on a line. A
 branch that neither the repo nor its remote holds is refused.
 
-`ship.py review --base <branch> --change <name> --out <folder>` cuts the slices of a built change
-into its review patches. The parts start at the first commit of the branch with the trailer
-`Tests-For: S1` or `Text-Only: S1`. A commit with `Tests-For: S<n>` or `Text-Only: S<n>`, and each
-commit with neither trailer after it, make the part `S<n>`; a commit that changes only the change
-folder joins no part, and neither does a merge commit. The diff of a part goes from the parent of
-its first commit to its last commit, over the files that its commits changed, and each file stands
+`ship.py review --base <branch> --change <name> --out <folder> [--since <commit>]` cuts a built
+change into its review patches. The parts start at the first commit of the branch with the trailer
+`Tests-For: S1` or `Text-Only: S1`. A commit with `Tests-For: S<n>` or `Text-Only: S<n>` belongs to
+the part `S<n>`. A report commit is one that changes `build-report.md` of the change: the first is
+that of the build, and each later one ends a fix round. A commit of the type `docs` with no such
+trailer, after the last slice commit and before the build report, belongs to the part `docs-pass`.
+A commit with no such trailer after the report commit number `n` belongs to the part `fix-<n>`.
+Each other commit belongs to the part before it. A commit that changes only the change folder
+joins no part, and neither does a merge commit. The diff of a part goes from the parent of its
+first commit to its last commit, over the files that its commits changed, and each file stands
 there as `<prefix>/<path>`; a rename is a removed and an added file, and a binary file is named
-with no content. A path that matches `repo.commands.test_files` goes to `tests.patch`, every other
-path to `code.patch`. `code.patch` also holds the diff of the change folder without its
-`gates.json`, from the parent of the first slice commit to the head, with no prefix. `parts.json`
-lists the parts in the order of the build, each with `prefix`, `name` (the title of the slice in
-`design.md`, else in `tasks.md`, else the prefix), `from`, `to` and `files`. The tool makes the
-folder `--out` where it is missing, and first removes the patches and the `parts.json` that an
-earlier run left there. It prints one line `review: <kind> <n> files` for each patch and exits 0;
-with nothing to review it writes no file and exits 1. It refuses a change with no folder, a branch
-with no commit of the slice S1, an `--out` inside the repo and an `i2c.yaml` with no
-`repo.commands.test_files`.
+with no content. A path that matches `repo.commands.test_files` goes to `tests.patch`. Any other
+path goes to `docs.patch` when a code span of the section `## Docs` of `design.md` is that path, or
+when only docs commits of the build changed it, and every other path goes to `code.patch`.
+`code.patch` also holds the diff of the change folder without its `gates.json`, from the parent of
+the first slice commit to the head, with no prefix. With `--since` the parts and that diff start at
+the given commit, and each part keeps the name it has in the whole build; commits between an older
+`--since` and the first slice commit belong to the part `S1`. `parts.json` lists the parts in the
+order of the build, each with `prefix`, `name` (the title of the slice in `design.md`, else in
+`tasks.md`, else the prefix; `Docs pass`; `Fix round <n>`), `from`, `to` and `files`. The tool
+makes the folder `--out` where it is missing, and first removes the patches and the `parts.json`
+that an earlier run left there. It prints one line `review: <kind> <n> files` for each patch and
+exits 0; with nothing to review it writes no file and exits 1. It refuses a change with no folder,
+a branch with no commit of the slice S1, a `--since` that is no ancestor of the head, an `--out`
+inside the repo and an `i2c.yaml` with no `repo.commands.test_files`.
 
 The change folder is `openspec/changes/<name>/`, and the tool reads it from the root of the repo,
 so it runs from any folder of the repo. It changes no file of the repo, nothing of the index and no
@@ -136,6 +144,7 @@ def build_parser():
     review.add_argument("--change", required=True, help="the name of the change")
     review.add_argument("--out", required=True,
                         help="the folder for the patches and parts.json, outside the repo")
+    review.add_argument("--since", help="cut only what changed after this commit of the branch")
     return parser
 
 
@@ -395,42 +404,95 @@ def outside_repo(root, out):
 
 
 def branch_commits(root, base):
-    """The commits of the branch that are no merge, oldest first, each as (hash, slice), where
-    slice is the `S<n>` of its trailer `Tests-For` or `Text-Only`, or None."""
+    """The commits of the branch that are no merge, oldest first, each as (hash, slice, docs):
+    slice is the `S<n>` of its trailer `Tests-For` or `Text-Only`, or None, and docs says that it
+    has no such trailer and its title has the type `docs`."""
     form = ("%H%x1f%(trailers:key=Tests-For,valueonly,separator=%x2C)"
-            "%x2C%(trailers:key=Text-Only,valueonly,separator=%x2C)")
+            "%x2C%(trailers:key=Text-Only,valueonly,separator=%x2C)%x1f%s")
     out = git(root, "log", "-z", "--reverse", "--topo-order", "--no-merges", "--format=" + form,
               "%s..HEAD" % base_commit_held(root, base), "--")
     commits = []
     for record in out.split("\0"):
         if not record:
             continue
-        commit, values = record.split("\x1f")
+        commit, values, title = record.split("\x1f", 2)
         names = [v.strip() for v in values.split(",") if re.fullmatch(r"S[0-9]+", v.strip())]
-        commits.append((commit, names[0] if names else None))
+        name = names[0] if names else None
+        docs = name is None and bool(re.match(r"docs(\([^)]*\))?!?:", title))
+        commits.append((commit, name, docs))
     return commits
 
 
-def files_of_commit(root, commit, folder):
-    """The files outside the change folder that the commit changed."""
+def files_of_commit(root, commit):
+    """The files that the commit changed."""
     out = git_bytes(root, "diff-tree", "-r", "-z", "--no-commit-id", "--no-renames",
                     "--name-only", commit)
-    return [path for path in map(os.fsdecode, out.split(b"\0"))
-            if path and not path.startswith(folder)]
+    return [os.fsdecode(path) for path in out.split(b"\0") if path]
 
 
-def parts_of(root, commits, folder):
-    """The parts of the build in its order: a dict `prefix -> {"commits": [...], "paths": set}`.
-    A commit that changes no file outside the change folder joins no part."""
-    parts, current = {}, None
-    for commit, name in commits:
-        current = name or current
-        paths = files_of_commit(root, commit, folder)
+def prefixes_of(commits, changed, first, folder):
+    """The prefix of the part of each commit, in the order of `commits`. `changed` holds the files
+    of each commit, `first` is the place of the first slice commit and `folder` the change
+    folder."""
+    last = max(at for at, (_, name, _) in enumerate(commits) if name)
+    found, current, reports, building = [], "S1", 0, True
+    for at, (commit, name, docs) in enumerate(commits):
+        if name:
+            current, building = name, True
+        elif not building:
+            current = "fix-%d" % reports
+        elif docs and at > last and any(not p.startswith(folder) for p in changed[commit]):
+            current = "docs-pass"
+        found.append(current)
+        if at >= first and folder + "build-report.md" in changed[commit]:
+            reports, building = reports + 1, False
+    return found
+
+
+def parts_of(commits, prefixes, changed, folder):
+    """The parts in the order of the build: a dict `prefix -> {"commits": [...], "paths": set}`,
+    from the commits and the prefix of each. A commit that changes no file outside the change
+    folder joins no part."""
+    parts = {}
+    for (commit, _, _), prefix in zip(commits, prefixes):
+        paths = [path for path in changed[commit] if not path.startswith(folder)]
         if paths:
-            part = parts.setdefault(current, {"commits": [], "paths": set()})
+            part = parts.setdefault(prefix, {"commits": [], "paths": set()})
             part["commits"].append(commit)
             part["paths"].update(paths)
     return parts
+
+
+def named_docs(root, change):
+    """The text of each code span in the section `## Docs` of `design.md` of the change."""
+    path = root / "openspec" / "changes" / change / "design.md"
+    if not path.is_file():
+        return set()
+    text = path.read_text(encoding="utf-8", errors="replace")
+    section = re.search(r"^## Docs[ \t]*$(.*?)(?=^##? |\Z)", text, re.MULTILINE | re.DOTALL)
+    if not section:
+        return set()
+    spans = re.findall(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)", section.group(1))
+    return {span.strip() for _, span in spans}
+
+
+def docs_only(commits, changed):
+    """The files that docs commits changed and no other commit did."""
+    docs, others = set(), set()
+    for commit, _, is_docs in commits:
+        (docs if is_docs else others).update(changed[commit])
+    return docs - others
+
+
+def commits_since(root, since):
+    """(commit, the commits after it) of a `--since` that the head holds."""
+    try:
+        commit = commit_of(root, since)
+    except Refusal:
+        raise Refusal("--since %r names no commit" % since)
+    if not is_ancestor(root, commit, "HEAD"):
+        raise Refusal("--since %s is no ancestor of the head" % since)
+    return commit, set(git(root, "rev-list", "%s..HEAD" % commit).split())
 
 
 def diff(root, old, new, pathspecs, prefix=""):
@@ -450,9 +512,13 @@ def diff(root, old, new, pathspecs, prefix=""):
     return patch, rows
 
 
-def slice_title(root, change, prefix):
-    """The title of the slice in `design.md`, else in `tasks.md`; the prefix where neither has
-    one."""
+def part_name(root, change, prefix):
+    """The name of a part for a reader. For a slice it is its title in `design.md`, else in
+    `tasks.md`, else the prefix."""
+    if prefix == "docs-pass":
+        return "Docs pass"
+    if prefix.startswith("fix-"):
+        return "Fix round %s" % prefix[len("fix-"):]
     number = prefix[1:]
     for name, heading in (("design.md", r"### %s:" % prefix), ("tasks.md", r"## %s\." % number)):
         path = root / "openspec" / "changes" / change / name
@@ -462,6 +528,13 @@ def slice_title(root, change, prefix):
             if found:
                 return found.group(1)
     return prefix
+
+
+def kind_of(patterns, docs, path):
+    """The kind of the patch that the file goes to."""
+    if runner.matches(patterns, path):
+        return "tests"
+    return "docs" if path in docs else "code"
 
 
 def write_review(folder, files):
@@ -477,30 +550,44 @@ def write_review(folder, files):
         raise Refusal("cannot write into --out: %s" % err)
 
 
-def review(base, change, out):
+def review(base, change, out, since):
     no_dash("--base", base)
+    if since is not None:
+        no_dash("--since", since)
     plain_change(change)
     root = repo_root()
     if not (root / "openspec" / "changes" / change).is_dir():
         raise Refusal("no change folder openspec/changes/%s" % change)
     target = outside_repo(root, out)
     commits = branch_commits(root, base)
-    first = next((at for at, (_, name) in enumerate(commits) if name == "S1"), None)
+    first = next((at for at, (_, name, _) in enumerate(commits) if name == "S1"), None)
     if first is None:
         raise Refusal("the branch holds no commit with Tests-For: S1 or Text-Only: S1")
-    start = commits[first][0] + "^"
+    if since is None:
+        start = commits[first][0] + "^"
+        kept = {commit for commit, _, _ in commits[first:]}
+    else:
+        start, kept = commits_since(root, since)
     patterns = test_patterns(root)
     folder = "openspec/changes/%s/" % change
+
+    changed = {commit: files_of_commit(root, commit) for commit, _, _ in commits}
+    prefixes = prefixes_of(commits, changed, first, folder)
+    taken = [at for at, (commit, _, _) in enumerate(commits) if commit in kept]
+    # The kind of a file is that of the whole build, so `--since` does not move it.
+    build = commits[min([first] + taken):]
+    docs = named_docs(root, change) | docs_only(build, changed)
+    parts = parts_of([commits[at] for at in taken], [prefixes[at] for at in taken], changed, folder)
 
     patches = {kind: [] for kind in KINDS}
     counts = dict.fromkeys(KINDS, 0)
     listed = []
-    for prefix, part in parts_of(root, commits[first:], folder).items():
+    for prefix, part in parts.items():
         begin, end = part["commits"][0], part["commits"][-1]
         files = []
         for kind in KINDS:
             paths = sorted(path for path in part["paths"]
-                           if kind == ("tests" if runner.matches(patterns, path) else "code"))
+                           if kind == kind_of(patterns, docs, path))
             if not paths:
                 continue
             patch, rows = diff(root, begin + "^", end, [":(literal)" + p for p in paths],
@@ -509,7 +596,7 @@ def review(base, change, out):
             counts[kind] += len(rows)
             files.extend({"path": path, "kind": kind, "added": added, "removed": removed}
                          for path, added, removed in rows)
-        listed.append({"prefix": prefix, "name": slice_title(root, change, prefix),
+        listed.append({"prefix": prefix, "name": part_name(root, change, prefix),
                        "from": begin, "to": end, "files": files})
 
     patch, rows = diff(root, start, "HEAD", [":(literal)" + folder,
@@ -634,7 +721,7 @@ def cli(argv=None):
         if args.command == "merge":
             return merge(args.base)
         if args.command == "review":
-            return review(args.base, args.change, args.out)
+            return review(args.base, args.change, args.out, args.since)
         if args.command == "checks":
             return checks(args.pr, args.wait, args.every, args.settle)
         return verified(args.change)
