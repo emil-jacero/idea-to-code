@@ -54,7 +54,8 @@ and no branch. Exit 0 and the line `merge: clean, behind
 Exit 1 and the line `merge: conflict`, then the path of each conflicted file, one on a line. A
 branch that neither the repo nor its remote holds is refused.
 
-`ship.py review --base <branch> --change <name> --out <folder> [--since <commit>]` cuts a built
+`ship.py review --base <branch> --change <name> --out <folder> [--since <commit>]
+[--test-files <pattern>]...` cuts a built
 change into its review patches. The commits of the branch are those that neither the branch
 `--base` nor its remote-tracking branch holds. The parts start at the first of them with the trailer
 `Tests-For: S1` or `Text-Only: S1`. A commit with `Tests-For: S<n>` or `Text-Only: S<n>` belongs to
@@ -72,7 +73,9 @@ makes by itself and the merge commit. The number `n` counts these merges in the 
 Where git leaves a conflict it shows both sides with their markers as removed lines. What a merge
 brought stands in no part. Each file of a part stands as `<prefix>/<path>`; a rename is a removed
 and an added file, and a binary file is named with no content. A path that matches
-`repo.commands.test_files` goes to `tests.patch`. Any other path goes to `docs.patch` when a code
+`repo.commands.test_files` goes to `tests.patch`. In a repo whose `i2c.yaml` states no such key,
+`--test-files`, given once for each pattern, holds the patterns, and they sort the files as the key
+does. Any other path goes to `docs.patch` when a code
 span of the section `## Docs` of `design.md` is that path, or when only docs commits of the build
 changed it, and every other path goes to `code.patch`. `code.patch` also holds the diff of the
 change folder without its `gates.json`, from the parent of the first slice commit to the head, with
@@ -85,7 +88,7 @@ folder `--out` where it is missing, and first removes the patches and the `parts
 earlier run left there. It prints one line `review: <kind> <n> files` for each patch and exits 0;
 with nothing to review it writes no file and exits 1. It refuses a change with no folder, a branch
 with no commit of the slice S1, a `--since` that is no ancestor of the head, an `--out` inside the
-repo and an `i2c.yaml` with no `repo.commands.test_files`.
+repo, `--test-files` where `i2c.yaml` states `repo.commands.test_files`, and neither of the two.
 
 `ship.py guide-check --patch <file> --guide <file> --body <file> --kind code|tests|docs|plan
 --thread <name> [--later]` checks a guide and the message beside it, before the guide is sent. It
@@ -109,9 +112,10 @@ message that cannot be read, and a guide that is no JSON, give exit 2.
 The change folder is `openspec/changes/<name>/`, and the tool reads it from the root of the repo,
 so it runs from any folder of the repo. It changes no file of the repo, nothing of the index and no
 branch; its only writes are the fetch of `merge`, the files of `review` in the folder `--out` and
-the git objects that `review` adds to the object store: those of a merge that no commit holds,
-and a file and a tree where a part changed a file again after another part, or a merge of the
-default branch, had changed it. It needs git 2.38 or newer.
+the git objects that its commands add to the object store: `unseen` and `merge` store the trial
+merge that git makes, and `review` stores those of a merge that no commit holds, and a file and a
+tree where a part changed a file again after another part, or a merge of the default branch, had
+changed it. It needs git 2.38 or newer.
 
 Exit 2 is a refusal or a failure of git or `gh`, with exactly one line on standard error that starts with `ship:`
 and nothing on standard output. The tool refuses, before it runs git, a change name that is no
@@ -208,6 +212,9 @@ def build_parser():
     review.add_argument("--out", required=True,
                         help="the folder for the patches and parts.json, outside the repo")
     review.add_argument("--since", help="cut only what changed after this commit of the branch")
+    review.add_argument("--test-files", action="append", metavar="PATTERN",
+                        help="a test-file pattern, once for each; only where i2c.yaml states no "
+                             "repo.commands.test_files")
     guide = sub.add_parser("guide-check",
                            help="whether a guide and its message keep the form of a guided review")
     guide.add_argument("--patch", required=True, help="the patch of the review")
@@ -459,11 +466,22 @@ def git_bytes(root, *args, feed=None, env=None):
     return done.stdout
 
 
-def test_patterns(root):
+def test_patterns(root, given):
+    """The patterns of `repo.commands.test_files`, else those of `--test-files`; never both. A
+    key with no value, and a repo with no `i2c.yaml`, state no patterns."""
+    hint = ""
     try:
-        return runner.test_file_patterns(root)
+        stated = ((root / "i2c.yaml").is_file()
+                  and runner.read_commands(root, "test_files").get("test_files") is not None)
+        if not stated:
+            if given:
+                return given
+            hint = "; or give each pattern with --test-files"
+        if not given:
+            return runner.test_file_patterns(root)
     except runner.Refusal as err:
-        raise Refusal("no file can be sorted into a patch: %s" % err)
+        raise Refusal("no file can be sorted into a patch: %s%s" % (err, hint))
+    raise Refusal("--test-files is refused: i2c.yaml states repo.commands.test_files")
 
 
 def outside_repo(root, out):
@@ -755,7 +773,7 @@ def write_review(folder, files):
         raise Refusal("cannot write into --out: %s" % err)
 
 
-def review(base, change, out, since):
+def review(base, change, out, since, test_files):
     no_dash("--base", base)
     if since is not None:
         no_dash("--since", since)
@@ -775,7 +793,7 @@ def review(base, change, out, since):
         kept = {commit for commit, _, _, _ in history[begin:]}
     else:
         start, kept = commits_since(root, since)
-    patterns = test_patterns(root)
+    patterns = test_patterns(root, test_files)
     folder = "openspec/changes/%s/" % change
 
     changed = {commit: changes_of(root, commit) for commit, _, _ in plain}
@@ -1228,7 +1246,7 @@ def cli(argv=None):
         if args.command == "merge":
             return merge(args.base)
         if args.command == "review":
-            return review(args.base, args.change, args.out, args.since)
+            return review(args.base, args.change, args.out, args.since, args.test_files)
         if args.command == "guide-check":
             return guide_check(args.patch, args.guide, args.body, args.kind, args.thread,
                                args.later)
