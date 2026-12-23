@@ -60,6 +60,29 @@ The session SHALL never change code, a test or a doc on a comment and go on with
 - **WHEN** the owner asks for the whole diff after feedback
 - **THEN** the next reviews show the patches that `review` cuts with no `--since`
 
+### Requirement: The ship tool answers by its exit code
+Each command of the ship tool SHALL answer by its exit code: 0 for yes, 1 for no, 3 for checks that still run, and 2 for a refusal or a failure of git or of `gh`, with one line on standard error that starts with `ship:` and nothing on standard output. The tool SHALL change no file of the repo, nothing of the index and no branch. It SHALL write only the fetch of `merge`, the files of `review` in the folder `--out` outside the repo, and the git objects that `review` adds to the object store.
+
+#### Scenario: A refusal
+- **WHEN** `unseen` runs with neither `--change` nor `--since`
+- **THEN** it exits 2, prints one line on standard error that starts with `ship:`, and prints nothing on standard output
+
+#### Scenario: A branch that the repo does not hold
+- **WHEN** `merge --base <branch>` names a branch that the repo and its remote do not hold
+- **THEN** it exits 2 with one line on standard error that starts with `ship:`
+
+#### Scenario: The host program fails
+- **WHEN** `gh` leaves with an error while `checks` asks it
+- **THEN** `checks` exits 2 with one line on standard error that starts with `ship:` and names the error of `gh`
+
+#### Scenario: The tool leaves the repo as it was
+- **WHEN** `verified`, `unseen` and `merge` have run in a repo with a change in its working tree
+- **THEN** the working tree, the index and the head are as they were before
+
+#### Scenario: The review cut writes only outside the repo
+- **WHEN** `review` has cut a built change into the folder `--out`, in a repo with a change in its working tree
+- **THEN** the working tree, the index, the head and the branches are as they were before, and the patches stand in that folder
+
 ## ADDED Requirements
 
 ### Requirement: The final review sends up to three reviews in a fixed order
@@ -74,7 +97,7 @@ With Plannotator on, the final review SHALL send the code review, then the test 
 - **THEN** the session sends two reviews, and the gate waits for those two
 
 ### Requirement: The result record holds the approved reviews while the gate waits
-The result record SHALL hold a list `approved` with the kinds, code, tests or docs, whose newest review the owner approved. A new review of a kind SHALL take that kind off the list, and a kind that a fix did not change SHALL keep its approval.
+The result record SHALL hold a list `approved` with the kinds, code, tests or docs, whose newest review the owner approved. A new review of a kind SHALL take that kind off the list, and a kind that a fix did not change SHALL keep its approval. After each write of the record, before the first review and at each verdict, the session SHALL commit `gates.json` in a commit of its own.
 
 #### Scenario: One of three reviews approved
 - **WHEN** the owner approves the code review at the head `H`, and the test and docs reviews wait
@@ -84,12 +107,20 @@ The result record SHALL hold a list `approved` with the kinds, code, tests or do
 - **WHEN** the owner approved the code review at `H1`, and the fix for a comment on the test review changes one code file
 - **THEN** the session sends a new code review of that fix, and the list `approved` holds no `code` until the owner approves it
 
+#### Scenario: A verdict is saved when it arrives
+- **WHEN** the owner approves the code review while the test review waits
+- **THEN** the session writes the approval into the result record and makes one commit that holds only `gates.json`, so a new session finds the approval
+
 ### Requirement: A later review is cut into the same three reviews
-A review after feedback, and a review of commits made after an approval, SHALL be cut into the code, test and docs reviews in the same way as the first, each sent only when it holds a file.
+A review after feedback, and a review of commits made after an approval, SHALL be cut into the code, test and docs reviews in the same way as the first, each sent only when it holds a file. When the new code patch holds only record files of the change folder, the code review stands approved and another review is sent, the session SHALL send no code review: the approval SHALL stay, and the message before the reviews SHALL name each of those files and what changed in it.
 
 #### Scenario: A fix that changes code and a test
 - **WHEN** the owner sent feedback on the code review at `H1`, and the fix changes one code file and one test file
 - **THEN** the session sends a code review and a test review of what changed since `H1`, and no docs review
+
+#### Scenario: A fix that changes a test and the records
+- **WHEN** the owner approved the code review and sent feedback on the test review, and the fix changes one test file, `build-report.md` and `findings.yaml` of the change
+- **THEN** the session sends one test review, `approved` still holds `code`, and the message before the review names the two record files and what changed in each
 
 ### Requirement: The gate passes when every kind is approved
 The outcome `reviewed` and the commit SHALL be written when every kind that was sent is on the list `approved` and no review waits for a verdict. Until then the result record SHALL hold no outcome, except the outcome of an earlier approval with its commit.
@@ -101,3 +132,28 @@ The outcome `reviewed` and the commit SHALL be written when every kind that was 
 #### Scenario: A fix that leaves the approved code alone
 - **WHEN** the owner approved the code and docs reviews at `H1` and sent feedback on the test review, and the fix that ends at `H2` changes one test file only
 - **THEN** the session sends one test review, and when the owner approves it the record holds the outcome `reviewed`, the commit `H2` and `approved: [code, tests, docs]`
+
+### Requirement: The comments of a verdict wait for every verdict
+The session SHALL start no change for a comment on a review of the final review while another review that was sent waits for its verdict. When every review that was sent has its verdict, one fix round SHALL serve all the comments.
+
+#### Scenario: Feedback on one of three reviews
+- **WHEN** the owner sends feedback on the code review, and the test and docs reviews still wait
+- **THEN** the session records the verdict, closes the item of the code review and starts no fix, and the fix round starts after the last of the three verdicts
+
+### Requirement: The owner settles a review that gets no new version
+When a kind has no approval, no review of it waits and the next cut holds no patch of it, the session SHALL ask the owner in one question whether the last review of that kind now stands approved. Only a yes SHALL put the kind on the list `approved`; any other answer SHALL count as a comment on that review.
+
+#### Scenario: Feedback that changes no file of its review
+- **WHEN** the owner sent feedback on the docs review, and no doc changed after it
+- **THEN** the session asks whether the docs review now stands approved, and the gate stays with no outcome until the owner answers
+
+### Requirement: The final review stops when a review cannot be made
+Ship SHALL stop, send no review, push nothing and show the owner the line of the tool when the review cut exits 2, or exits 1 for a first review. When a guide still has a fault as its writer hands it over, the session SHALL replace the writer once; when the guide of the second writer has a fault too, Ship SHALL stop in the same way and show those faults.
+
+#### Scenario: The review cut refuses
+- **WHEN** `review` exits 2 at the final review
+- **THEN** Ship shows the line of the tool, records that it stopped, and sends and pushes nothing
+
+#### Scenario: Two writers fail the check
+- **WHEN** the guide of the test review fails the guide check, and the guide of the fresh writer that took its place fails it too
+- **THEN** Ship shows the fault lines, records that it stopped, and sends none of the reviews

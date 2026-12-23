@@ -1,6 +1,7 @@
 """Tests of the guide check of the ship tool, slices S4 and S5 of guided-review: the command
 `guide-check` on the placement of the files, the notes and the chapters of a guide (S4), and on the
-writing rules of a guide and its message (S5).
+writing rules of a guide and its message (S5). The fix round after verify added the tests of a guide
+that is badly built.
 
 Seam: the command line of `skills/slice-build/ship.py`, run as a process with a patch, a guide and
 a message in a temporary folder (design.md, seam map, row The guide check). The file system is
@@ -8,8 +9,9 @@ real. The tool runs from that folder, which is no git repo.
 
 Expected values come from the guided-review-form delta spec of the change (The ship tool checks a
 guide before it is sent; The guide check finds a file out of place; The guide check finds a break
-of the form; The guide check finds a missing item; The guide check knows a later review) and the
-block The guide check of the interface sheet of design.md:
+of the form; The guide check finds a missing item; The guide check knows a later review; The guide
+check finds a guide that is badly built) and the block The guide check of the interface sheet of
+design.md:
 
 - `guide-check --patch <file> --guide <file> --body <file> --kind code|tests|docs|plan --thread
   <name> [--later]` prints one line `guide: <fault>` per fault, and exits 1 on a fault and 0 with
@@ -25,6 +27,10 @@ block The guide check of the interface sheet of design.md:
 - At the kind `code` also: an overview outside 200 to 400 words, and each of its four headings that
   is missing. The section `## Your comments` before them is no fault and its words do not count.
   With `--later`, an overview under 200 words and a missing heading are no fault.
+- A fault of a guide that is JSON and badly built: no JSON object; no `sections`; no text of the
+  overview; `sections`, `diffs`, `notes` or `unplacedFiles` that is no list or holds an entry of the
+  wrong type; a diff that names no file; a note with no whole `lineStart` and `lineEnd` or with an
+  unknown side; a chapter text that is no text; a diagram with no source.
 - A file that cannot be read, or a guide that is no JSON: exit 2, one line on standard error that
   starts with `ship:`, nothing on standard output.
 
@@ -52,6 +58,8 @@ The contract that these tests read beyond the interface sheet (the code writer f
 - A word of the overview is a word that a reader reads: the words of a heading count, and the marks
   of Markdown (`##`, `-`) do not. The section `## Your comments` ends at the next heading of the
   second level.
+- The line of a part of the wrong type names the part by its key in the guide, and beside `notes`
+  the file. The line of a bad part of a chapter names the chapter by its title or its number.
 - In bold, the first line of the message holds `Code review`, `Tests review` or `Docs review`, by
   the kind, and at the kind `plan` the word `plan`, in any case.
 
@@ -1226,6 +1234,283 @@ class AShortReviewOfAFix(OverviewCase):
                             "table", "overview")
         self.assertOneFault(self.check(guide_of(), PATCH, "code", "--later",
                                        message=message_of(item="")), "item")
+
+
+# ---------------------------------------------------------------------------
+# guided-review-form: The guide check finds a guide that is badly built
+# ---------------------------------------------------------------------------
+
+REST_CHAPTER = "The rest"
+A_TEXT = "The owner asked for this."
+
+
+def without(holder, key):
+    return {name: value for name, value in holder.items() if name != key}
+
+
+def places_in(value, place=()):
+    """The place of each value inside a guide, as the keys and indexes that lead to it."""
+    items = (value.items() if isinstance(value, dict)
+             else enumerate(value) if isinstance(value, list) else ())
+    for key, inner in items:
+        yield place + (key,)
+        yield from places_in(inner, place + (key,))
+
+
+def with_value(guide, place, value):
+    """A copy of the guide with `value` at a place of `places_in`."""
+    made = json.loads(json.dumps(guide))
+    holder = made
+    for key in place[:-1]:
+        holder = holder[key]
+    holder[place[-1]] = value
+    return made
+
+
+class BadlyBuiltCase(GuideCase):
+    """GuideCase with a fourth chapter, "The rest", which a test builds badly. The three chapters
+    before it place each file of the patch, so the bad part is the one fault of the guide."""
+
+    def check_rest(self, **given):
+        """The check of a guide whose fourth chapter has no file; `given` replaces a key of it."""
+        rest = dict(chapter(REST_CHAPTER), **given)
+        return self.check(guide_of(chapters=chapters_of() + [rest]))
+
+    def check_note(self, made):
+        """The check of a guide with one note, on the new file of five lines."""
+        return self.check(guide_of(chapters=chapters_of(tool=placed(TOOL, made))))
+
+    def assertNamesChapter(self, line, title, number):
+        self.assertTrue(title in line or names_number(line, number),
+                        "the line does not name the chapter %r, number %d: %s"
+                        % (title, number, line))
+
+    def assertFaultOfTheRest(self, done, *words):
+        """One fault, whose line names the fourth chapter and holds each of `words`."""
+        self.assertNamesChapter(self.assertOneFault(done, *words), REST_CHAPTER, 4)
+
+    def assertNamesSections(self, done):
+        """One line names `sections`, beside a line for each of the four files of the patch, which
+        now stand in no chapter."""
+        found = self.assertFaults(done, 5)
+        self.assertEqual(len([line for line in found if "sections" in line]), 1, msg=done.stdout)
+
+
+class AGuideThatIsNoObject(BadlyBuiltCase):
+
+    def test_a_guide_that_is_another_kind_of_json_is_named(self):
+        """Scenario: A guide that is no object
+        Fails when: a JSON list, with a good guide in it or empty, a text, a number, `true` or `null` passes, ends in a traceback or in exit 2, or gives no line that says that the guide is no JSON object
+        """
+        self.lay()
+        for text in (json.dumps([guide_of()]), "[]", '"The guide"', "7", "true", "null"):
+            with self.subTest(guide=text[:12]):
+                self.guide_file.write_text(text, encoding="utf-8")
+                self.assertOneFault(self.run_check(), "no JSON object")
+
+
+class AGuideWithNoChapters(BadlyBuiltCase):
+
+    def test_a_guide_with_no_sections_is_named(self):
+        """Scenario: A guide with no chapters
+        Fails when: a guide that lacks `sections` ends in a traceback or in exit 2, or gives only the lines of the files that stand in no chapter
+        """
+        self.assertNamesSections(self.check(without(guide_of(), "sections")))
+
+    def test_a_guide_with_no_sections_is_a_fault_beside_an_empty_patch(self):
+        """Scenario: A guide with no chapters
+        Fails when: only a file that stands in no chapter makes the guide fail, so a guide that lacks `sections` passes where the patch holds no file
+        """
+        self.assertOneFault(self.check(without(guide_of(), "sections"), patch=""), "sections")
+
+
+class APartOfTheWrongType(BadlyBuiltCase):
+
+    # What a list of a guide can hold in place of a list; the first two are empty for Python.
+    NO_LISTS = (None, {}, "S1", 7, {"title": "S1"})
+
+    def test_sections_that_is_no_list_is_named(self):
+        """Scenario: A part of the wrong type
+        Fails when: a text, a number, an object or `null` as `sections` ends in a traceback, is read as a guide with no chapter or letter by letter, or gives no line that names `sections`
+        """
+        for value in self.NO_LISTS:
+            with self.subTest(sections=value):
+                self.assertNamesSections(self.check(guide_of(sections=value)))
+
+    def test_diffs_that_is_no_list_is_named(self):
+        """Scenario: A part of the wrong type
+        Fails when: a text, a number, an object or `null` as the `diffs` of a chapter ends in a traceback, passes as a chapter with no file, or gives no line that names `diffs` and the chapter
+        """
+        for value in self.NO_LISTS:
+            with self.subTest(diffs=value):
+                self.assertFaultOfTheRest(self.check_rest(diffs=value), "diffs")
+
+    def test_notes_that_is_no_list_is_named(self):
+        """Scenario: A part of the wrong type
+        Fails when: a text, a number, an object (one note with no list around it) or `null` as the `notes` of a file ends in a traceback, passes, or gives no line that names `notes` and the file
+        """
+        for value in self.NO_LISTS + (note(1, 2),):
+            with self.subTest(notes=value):
+                done = self.check(guide_of(
+                    chapters=chapters_of(tool=dict(placed(TOOL), notes=value))))
+                self.assertNamesFile(done, TOOL)
+                self.assertOneFault(done, "notes")
+
+    def test_unplaced_files_that_is_no_list_is_named(self):
+        """Scenario: A part of the wrong type
+        Fails when: a text (the path of one file), a number, an object or `null` as `unplacedFiles` ends in a traceback, passes, is read letter by letter, or gives no line that names `unplacedFiles`
+        """
+        for value in self.NO_LISTS + (TASKS,):
+            with self.subTest(unplacedFiles=value):
+                self.assertOneFault(self.check(guide_of(unplacedFiles=value)), "unplacedFiles")
+
+    def test_an_entry_of_sections_that_is_no_chapter_is_named(self):
+        """Scenario: A part of the wrong type
+        Fails when: a number, a title, a list or `null` among the chapters ends in a traceback, is passed over with no fault, or gives no line that names `sections`
+        """
+        for value in (7, REST_CHAPTER, [], None):
+            with self.subTest(entry=value):
+                self.assertOneFault(self.check(guide_of(chapters=chapters_of() + [value])),
+                                    "sections")
+
+    def test_an_entry_of_diffs_that_is_no_diff_is_named(self):
+        """Scenario: A part of the wrong type
+        Fails when: a number, a path with no object around it, a list or `null` among the `diffs` of a chapter ends in a traceback, is passed over with no fault, or gives no line that names `diffs` and the chapter
+        """
+        for value in (7, SKILL, [], None):
+            with self.subTest(entry=value):
+                self.assertFaultOfTheRest(self.check_rest(diffs=[value]), "diffs")
+
+    def test_an_entry_of_notes_that_is_no_note_is_named(self):
+        """Scenario: A part of the wrong type
+        Fails when: a number, a text, a list or `null` beside a good note ends in a traceback, is passed over with no fault, or gives no line that names `notes` and the file
+        """
+        for value in (7, A_TEXT, [], None):
+            with self.subTest(entry=value):
+                done = self.check(guide_of(
+                    chapters=chapters_of(tool=placed(TOOL, note(1, 2), value))))
+                self.assertNamesFile(done, TOOL)
+                self.assertOneFault(done, "notes")
+
+    def test_an_entry_of_unplaced_files_that_is_no_path_is_named(self):
+        """Scenario: A part of the wrong type
+        Fails when: a number, an object that holds a path, a list or `null` in `unplacedFiles` ends in a traceback, is passed over with no fault, or gives no line that names `unplacedFiles`
+        """
+        for value in (7, {"file": TASKS}, [], None):
+            with self.subTest(entry=value):
+                self.assertOneFault(self.check(guide_of(unplaced=[value])), "unplacedFiles")
+
+    def test_no_value_of_a_guide_ends_in_a_traceback(self):
+        """Scenario: A part of the wrong type
+        Fails when: a list with a number in it at any one place of a guide, those that no fault speaks of included (a summary, the title of a chapter, the text of a note), ends in a traceback or in exit 2 in place of an answer
+        """
+        whole = guide_of(chapters=[chapter("S1, the skill and its tool",
+                                           placed(SKILL, note(13, 14, "new")))] + chapters_of()[1:],
+                         unplaced=[TOOL])
+        first = ("sections", 0)
+        places = [place for place in places_in(whole)
+                  if place[0] != "sections" or len(place) == 1 or place[:2] == first]
+        self.assertIn(first + ("diffs", 0, "notes", 0, "side"), places)
+        for place in places:
+            with self.subTest(place=place):
+                done = self.check(with_value(whole, place, [7]))
+                self.assertEqual((done.returncode, done.stderr), (1, ""))
+
+
+class AMissingField(BadlyBuiltCase):
+
+    # The keys and values that make a note with no whole lines, or with an unknown side. The other
+    # lines stand inside the hunk of the file, so nothing else is wrong with the note.
+    BAD_NOTES = (("no lineStart", without(note(1, 2), "lineStart")),
+                 ("no lineEnd", without(note(1, 2), "lineEnd")),
+                 ("no lines", {"text": A_TEXT}),
+                 ("lineStart true", note(True, 2)),
+                 ("lineEnd true", note(1, True)),
+                 ("lineStart 1.5", note(1.5, 2)),
+                 ("lineEnd 1.5", note(1, 1.5)),
+                 ("lineStart a text", note("1", 2)),
+                 ("lineEnd null", note(1, None)),
+                 ("lineStart a list", note([1], 2)),
+                 ("an unknown side", note(1, 2, "right")),
+                 ("a side that is a number", note(1, 2, 1)),
+                 ("a side that is a list", note(1, 2, ["new"])))
+
+    def test_a_diff_a_note_and_a_diagram_give_one_line_each(self):
+        """Scenario: A diff, a note and a diagram with a missing field
+        Fails when: a diff with no file, a note with no `lineEnd` or a diagram with no source ends in a traceback or hides one of the two others, or a line does not name its file or its chapter
+        """
+        no_file = without(placed(TOOL), "file")
+        chapters = [chapter("S1, the skill and its tool",
+                            placed(SKILL, without(note(13, 14), "lineEnd")), TOOL),
+                    chapter(LIMIT_CHAPTER, LIMIT, no_file),
+                    dict(chapter(PLAN_CHAPTER, TASKS), diagram={"kind": "mermaid"})]
+        found = self.assertFaults(self.check(guide_of(chapters=chapters)), 3)
+        (of_note,) = [line for line in found if names_path(line, SKILL)]
+        self.assertIn("note", of_note)
+        (of_diagram,) = [line for line in found if "diagram" in line]
+        self.assertNamesChapter(of_diagram, PLAN_CHAPTER, 3)
+        (of_diff,) = [line for line in found if line not in (of_note, of_diagram)]
+        self.assertIn("file", of_diff)
+        self.assertNamesChapter(of_diff, LIMIT_CHAPTER, 2)
+
+    def test_a_diff_that_names_no_file_is_named_by_its_chapter(self):
+        """Scenario: A diff, a note and a diagram with a missing field
+        Fails when: a diff with no `file`, or whose `file` is `null`, a number, a list or an object, ends in a traceback, passes, or gives no line that names its chapter
+        """
+        for name, entry in [("none", without(placed(TOOL), "file"))] + [
+                (repr(value), placed(value)) for value in (None, 7, [TOOL], {"path": TOOL})]:
+            with self.subTest(file=name):
+                self.assertFaultOfTheRest(self.check_rest(diffs=[entry]), "file")
+
+    def test_a_note_with_no_whole_lines_or_an_unknown_side_is_named_by_its_file(self):
+        """Scenario: A diff, a note and a diagram with a missing field
+        Fails when: a note that lacks a line, whose line is `true` (which Python counts as 1), a fraction, a text, a list or `null`, or whose side is neither `new` nor `old`, ends in a traceback, passes, or gives no line that names its file
+        """
+        for name, made in self.BAD_NOTES:
+            with self.subTest(note=name):
+                done = self.check_note(made)
+                self.assertNamesFile(done, TOOL)
+                self.assertOneFault(done, "note")
+
+    def test_a_diagram_with_no_source_is_named_by_its_chapter(self):
+        """Scenario: A diff, a note and a diagram with a missing field
+        Fails when: a diagram that is empty, lacks `source`, holds a source that is no text, or is itself a text, a list or `false` ends in a traceback, passes as a chapter with no diagram, or gives no line that names its chapter
+        """
+        for value in ({}, {"kind": "mermaid"}, {"kind": "mermaid", "source": None},
+                      {"kind": "mermaid", "source": 7}, {"kind": "mermaid", "source": [MAP]},
+                      MAP, [], False):
+            with self.subTest(diagram=value):
+                self.assertFaultOfTheRest(self.check_rest(diagram=value), "diagram")
+
+
+class ATextThatIsMissing(BadlyBuiltCase):
+
+    def test_a_guide_with_no_overview_text_is_named_at_each_kind(self):
+        """Scenario: A text that is missing
+        Fails when: a guide that lacks `overview` passes or ends in a traceback at a kind, where only a code review has its words counted, or `--later` excuses it
+        """
+        for kind in KINDS:
+            for extra in ((), ("--later",)):
+                with self.subTest(kind=kind, extra=extra):
+                    self.assertOneFault(self.check(without(guide_of(kind), "overview"), PATCH,
+                                                   kind, *extra), "overview")
+
+    def test_an_overview_whose_text_is_no_text_is_named(self):
+        """Scenario: A text that is missing
+        Fails when: an overview that is `null`, a list or a text with no object around it, or whose `text` is missing, `null`, a number or a list ends in a traceback, passes, or gives no line that names the overview
+        """
+        for value in (None, [], overview_of(), {}, {"text": None}, {"text": 7},
+                      {"text": [overview_of()]}):
+            with self.subTest(overview=str(value)[:24]):
+                self.assertOneFault(self.check(guide_of(overview=value)), "overview")
+
+    def test_a_chapter_text_that_is_no_text_is_named_by_its_chapter(self):
+        """Scenario: A text that is missing
+        Fails when: a chapter whose text is a number, `null`, a list or an object that holds the text, as the overview of the guide is, ends in a traceback, passes, or gives no line that names the chapter
+        """
+        for value in (7, 0, None, [], {"text": CHAPTER_TEXT}):
+            with self.subTest(text=value):
+                self.assertFaultOfTheRest(self.check_rest(overview=value))
 
 
 if __name__ == "__main__":

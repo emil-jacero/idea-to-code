@@ -14,7 +14,8 @@ each round a tests commit with `Tests-For: verify`, a fix commit, a docs commit 
 Expected values come from the guided-review-form delta spec of the change (The ship tool cuts a
 built change into its review patches; The review cut finds the parts of the build; The review cut
 sorts each file into one patch; The review cut loses no change and shows no change of another
-branch) and the block The review cut of the interface sheet of design.md:
+branch), from its ship-phase delta spec (The ship tool answers by its exit code, the scenario of the
+review cut) and from the block The review cut of the interface sheet of design.md:
 
 - `review --base <branch> --change <name> --out <folder>` writes `code.patch`, `tests.patch` and
   `docs.patch` into the folder, each only when it holds a file, and `parts.json`, a list of the
@@ -33,6 +34,8 @@ branch) and the block The review cut of the interface sheet of design.md:
 - One line per patch written, `review: <kind> <n> files`, and exit 0.
 - A refusal: exit 2, one line on standard error that starts with `ship:`, nothing on standard
   output and no file written.
+- The tool writes only the files in the folder `--out` and git objects: the working tree, the index,
+  the head and the branches stay as they were.
 
 The contract that these tests read beyond the interface sheet (the code writer follows it):
 
@@ -1412,6 +1415,53 @@ class ABaseThatStartsWithADash(BuiltCase):
                          str(self.out))
         self.assertEqual(done.returncode, 0, msg=done.stdout + done.stderr)
         self.assertEqual(self.paths("tests"), ["S1/tests/test_upload.py", "S2/tests/test_size.py"])
+
+
+# ---------------------------------------------------------------------------
+# ship-phase: The ship tool answers by its exit code
+# ---------------------------------------------------------------------------
+
+
+class ACutBesideChangesOfTheOwner(MergeCase):
+    """A build with a conflict solved by hand between its slices, for which the tool makes a merge
+    of its own. Beside it stand changes that the owner did not commit: one in the stash, one in the
+    index, one in the working tree alone and one file that git does not track."""
+
+    def setUp(self):
+        super().setUp()
+        self.slice_1()
+        self.conflict_in_pick()
+        self.slice_2()
+        self.append(README, "Kept in the stash.\n")
+        self.git("stash", "push", "-q", "-m", "kept by the owner")
+        self.append(GUIDE, "In the index.\n")
+        self.git("add", GUIDE)
+        self.append(DEBT, "# In the working tree alone.\n")
+        self.write("notes.txt", "A note of the owner, not tracked.\n")
+
+    def state(self):
+        """What the cut must leave as it was. The object store, to which it adds, is not read."""
+        return {"the working tree": self.everything(),
+                "git status": self.status(),
+                "the index": self.git("ls-files", "--stage"),
+                "the head": (self.head(), self.git("rev-parse", "--symbolic-full-name", "HEAD")),
+                "the branches, the stash and the other refs": self.git(
+                    "for-each-ref", "--format=%(refname) %(objectname)")}
+
+    def test_the_cut_writes_its_patches_and_leaves_the_repo_as_it_was(self):
+        """Scenario: The review cut writes only outside the repo
+        Fails when: the cut writes a file into the repo, stages, stashes or commits a change of the owner, moves the head or a branch, or leaves a merge in the working tree, or the patches do not stand in the folder `--out`
+        """
+        before = self.state()
+        self.assertEqual(len(before["git status"]), 3, before["git status"])
+        self.assertIn("refs/stash", before["the branches, the stash and the other refs"])
+        self.cut()
+        after = self.state()
+        for what, value in before.items():
+            with self.subTest(what=what):
+                self.assertEqual(after[what], value, "the cut changed %s" % what)
+        self.assertEqual(self.written(), ["code.patch", "parts.json", "tests.patch"])
+        self.assertIn("merge-1/" + DEBT, self.paths("code"))
 
 
 if __name__ == "__main__":

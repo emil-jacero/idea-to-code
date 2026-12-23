@@ -88,6 +88,21 @@ When the verdict of a guided review at a gate arrives, the session SHALL close t
 - **THEN** the session withdraws that question in the message that closes the item
 - **AND** the thread holds no open question of the gate
 
+### Requirement: Some sends stay with the session
+Three sends SHALL stay with the session, and the inbox skill SHALL list them. The first message of the thread of a run (the command needs a thread) and every send of the debt skill (it has no run folder) SHALL go with the Inbox tool of its harness. The guided review of a gate SHALL go from its files with the script of the inbox skill, through the command line of Plannotator, and with the Inbox tool where the shell names no session.
+
+#### Scenario: The list of the inbox skill
+- **WHEN** the `inbox` skill is read
+- **THEN** it names the first message of a thread, the review of a gate and the sends of the debt skill as the sends that a session makes itself
+
+#### Scenario: The review of a gate
+- **WHEN** a run reaches its plan gate with Plannotator on
+- **THEN** the session submits the guided review itself, and runs no `context-send` for it
+
+#### Scenario: A review sent from its files
+- **WHEN** the session sends a guided review of a gate from a shell that names its session
+- **THEN** it runs the script of the inbox skill on the guide, the patch and the message, and a second run on the same three files sends the same idempotency key
+
 ## ADDED Requirements
 
 ### Requirement: The item of a review of the result gate names the review

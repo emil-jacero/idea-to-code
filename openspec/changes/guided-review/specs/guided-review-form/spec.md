@@ -213,3 +213,26 @@ The guide check SHALL take a section `## Your comments` before the four headings
 #### Scenario: A short review of a fix
 - **WHEN** the check runs with `--later` on a code review whose overview holds `## Your comments` and 60 more words
 - **THEN** the check prints nothing and exits 0
+
+### Requirement: The guide check finds a guide that is badly built
+The guide check SHALL take a guide that is JSON and badly built as a guide with a fault: it SHALL print a line `guide: <fault>` and exit 1. Badly built is a guide that is no JSON object, that holds no `sections` or no text of its overview, a list of the guide that is no list or holds an entry of the wrong type, a diff that names no file, a note with no whole `lineStart` and `lineEnd` or with an unknown side, a chapter text that is no text, and a diagram with no source.
+
+#### Scenario: A guide that is no object
+- **WHEN** the guide file holds a JSON list
+- **THEN** the check prints a line that says that the guide is no JSON object, and exits 1
+
+#### Scenario: A guide with no chapters
+- **WHEN** a guide holds no `sections`
+- **THEN** the check prints a line that names `sections` and exits 1
+
+#### Scenario: A part of the wrong type
+- **WHEN** `sections` of a guide is a text, or a chapter holds a number among its `diffs`
+- **THEN** the check prints a line that names the part and exits 1
+
+#### Scenario: A diff, a note and a diagram with a missing field
+- **WHEN** a diff of a chapter names no file, a note holds no `lineEnd`, and the diagram of a chapter holds no source
+- **THEN** the check prints a line for each of the three and exits 1
+
+#### Scenario: A text that is missing
+- **WHEN** a guide holds no overview text, or the text of a chapter is a number
+- **THEN** the check prints a line that names the overview or the chapter, and exits 1

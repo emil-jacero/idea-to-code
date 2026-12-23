@@ -39,7 +39,7 @@ Settled at Architecture design.
 | Part | Its tests go through | Catches | Misses | Outside systems |
 | --- | --- | --- | --- | --- |
 | The review cut | the command line of the ship tool, run as a process on a temporary git repo with a built change, as `maintainer/test_ship_tool.py` runs it | the parts and their prefixes, a merge of the default branch, a commit with no trailer, the sort of each file into the code, test and docs patch, the change folder with no prefix, the cut since a commit, each refusal with exit 2, and exit 1 with nothing to review | what the writer makes of the patches | git, real, in a temporary repo; the file system, real, in a temporary folder |
-| The guide check | the command line of the ship tool, run as a process with a patch, a guide and a message in a temporary folder | a file out of place, a note outside its hunk, more than ten chapters, each break of the form, a message without its kind or its item, the overview of a code review out of its words or headings, and a short later review that passes | whether the text of a guide is true | the file system, real, in a temporary folder |
+| The guide check | the command line of the ship tool, run as a process with a patch, a guide and a message in a temporary folder | a file out of place, a note outside its hunk, more than ten chapters, a guide that is badly built, each break of the form, a message without its kind or its item, the overview of a code review out of its words or headings, and a short later review that passes | whether the text of a guide is true | the file system, real, in a temporary folder |
 | The writer's brief and the text of the gates | Not proven by a test | nothing | The three reviews and their order, the list `approved`, the later reviews, the files linked before a review, the plan gate's chapters and the map that each writer draws are text that the session and its writers carry out; the suite holds no word test, and verify's readers check each rule against its spec | none |
 
 ## Interface sheet
@@ -62,6 +62,7 @@ Settled at Program design.
 - `--later` says that the review shows what changed since an earlier review: at the kind `code`, an overview under 200 words and a missing heading are then no fault.
 - Prints one line per fault, `guide: <fault>`, naming the file, the chapter or the text it found in.
 - The item it looks for is the `:::action` block of the message. Its first line holds `the plan of`, `the code review of`, `the test review of` or `the docs review of`, by the kind.
+- A guide that is JSON and badly built (no object, no `sections`, a part of the wrong type, a field that is missing) has a fault for each such part.
 - Exit 0: no fault. Exit 1: at least one fault. Exit 2: a file that cannot be read, or a guide that is no JSON, with one line on standard error that starts with `ship:`.
 - Hides: how it counts words and finds a table, a numbered list or a chapter number in Markdown.
 
@@ -118,7 +119,7 @@ Done when: In a temporary repo with a docs pass and two fix rounds, the review c
 Evidence: evidence/04-debt-skill-case/README.md (fix rounds and a docs pass in a real build)
 
 ### S3: Merges and commits with no trailer
-Delivers: A clean merge of the default branch; A merge with a conflict solved by hand; A commit with no trailer
+Delivers: A clean merge of the default branch; A merge with a conflict solved by hand; A commit with no trailer; The review cut writes only outside the repo
 Seam: The review cut
 May affect: none
 Depends on: S2
@@ -126,7 +127,7 @@ Done when: In a temporary repo whose branch merged the default branch twice, onc
 Evidence: none
 
 ### S4: The guide check of the placement
-Delivers: A guide with no fault; A file placed twice; A file placed in no chapter; A file that the patch lacks; A note outside its hunk; Eleven chapters; A guide that is no JSON; A patch that cannot be read
+Delivers: A guide with no fault; A file placed twice; A file placed in no chapter; A file that the patch lacks; A note outside its hunk; Eleven chapters; A guide that is no JSON; A patch that cannot be read; A guide that is no object; A guide with no chapters; A part of the wrong type; A diff, a note and a diagram with a missing field; A text that is missing
 Seam: The guide check
 May affect: maintainer/test_ship_tool.py
 Depends on: none
@@ -150,7 +151,7 @@ Done when: `skills/owner-gate/REVIEW.md` holds the form of a guided review, the 
 Evidence: evidence/05-form-rounds/the-form.md (the form that the owner approved in round 7)
 
 ### S7: The final review in the skill text
-Delivers: Three reviews in their order; A change with no doc change; One of three reviews approved; The last review approved; A fix that leaves the approved code alone; A fix that changes the approved code; A fix that changes code and a test; The test review after feedback; A review after feedback; The owner asks for the whole diff again; Ship starts again after a new commit; Plannotator is off; The result gate in the Inbox; Three reviews of the result gate wait; A review takes the place of a review that waits; The result gate waits; A later review of the result gate waits; The owner approves and leaves the item alone; The documents of the docs review; A session at the result gate; The result gate is off; The owner skips the gate for a change; The review waits for the owner; Ship starts again and nothing is unseen; An approved review; A second approval; A gate that is off; An approval with comments; The result gate waits at Ship; A sub-agent of the build; The item of the review that waits is closed already; The owner sends feedback
+Delivers: Three reviews in their order; A change with no doc change; One of three reviews approved; The last review approved; A fix that leaves the approved code alone; A fix that changes the approved code; A fix that changes code and a test; The test review after feedback; A review after feedback; The owner asks for the whole diff again; Ship starts again after a new commit; Plannotator is off; The result gate in the Inbox; Three reviews of the result gate wait; A review takes the place of a review that waits; The result gate waits; A later review of the result gate waits; The owner approves and leaves the item alone; The documents of the docs review; A session at the result gate; The result gate is off; The owner skips the gate for a change; The review waits for the owner; Ship starts again and nothing is unseen; An approved review; A second approval; A gate that is off; An approval with comments; The result gate waits at Ship; A sub-agent of the build; The item of the review that waits is closed already; The owner sends feedback; A verdict is saved when it arrives; A fix that changes a test and the records; Feedback on one of three reviews; Feedback that changes no file of its review; The review cut refuses; Two writers fail the check; A review sent from its files
 Seam: The writer's brief and the text of the gates
 May affect: none
 Depends on: S3, S6
