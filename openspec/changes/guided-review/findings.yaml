@@ -107,6 +107,73 @@ passes:
   - no finding
   - 'findings.py docs: no line, exit 0 (design.md has ## Docs)'
   - 'findings.py docs: no line, exit 0 (design.md has ## Docs)'
+- number: 3
+  kind: full
+  base: main
+  rules: openspec/verify.md
+  from: d2783a8f188b6672f3b154adfa6552f3b37dc509
+  to: 766d25a9218ea01fb6084bd9e1c5a93ebbb3b5a9
+  at: '2026-12-23T19:04:26Z'
+  ran:
+  - verify_rules
+  - unasked
+  - smell
+  - decisions
+  - docs
+  - code_review
+  - openspec
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - 'openspec/verify.md is still the unedited template, identical to examples/verify.md:
+    its user-story check is commented out and it lists no repo rule, so no rule is
+    in effect; that gap is already open debt (D1 among others) and is not recorded
+    again. The user-story check, read by choice against the delta specs at 766d25a9,
+    finds each of the six stories covered by a requirement; the words ''one chapter
+    per part'' of the tests story stand in no requirement of their own, as pass 2
+    noted.'
+  - Read the skill, doc and ship.py diff of the change against the six delta specs,
+    the tasks, the Done when lines and the interface sheet; no behaviour that none
+    asks for. The behaviours of F2 to F7, F9 and F34 now each have a requirement or
+    a scenario, F8 is fixed, and the test-file option, the kept note of a waiting
+    review and the stated git objects of round 2 are asked for. Of the two test files
+    only the names of the tests were looked at, since a test adds no behaviour.
+  - 3 new leads, all on the second fix round, and no CWE Top 25 weakness in the change;
+    the smell leads of passes 1 and 2 (F10 to F23, F35 to F38) still stand, are in
+    the debt log and are not recorded again
+  - 'Held the whole diff to each decision and to the nine answers of the owner in
+    the fix rounds; ran the review cut on this branch, whole and since the last pass,
+    and it follows the decisions on the parts and the kinds. No breach that is not
+    answered. F1 (in the debt log), F39 and F40 (answered) still stand and are not
+    recorded again. decisions.md holds no section Changed in the build: the answer
+    on F34 changed the interface of the review cut and is no entry there.'
+  - Read the docs of the diff, the changed skill files and ship.py against each other
+    and the delta specs, tried review and guide-check in a scratch folder, and searched
+    the whole repo for the old names; the docs findings of passes 1 and 2 (F24 to
+    F31, F45) hold as fixed, and F46 is in the debt log and is not recorded again
+  - 'Project rules: i2c.yaml repo.rules.decision_records, repo.rules.release'
+  - 'openspec-verify-change: 20 of 20 tasks done, no CRITICAL and no WARNING issue;
+    every requirement and scenario of the six delta specs has its implementation,
+    those of skill text read and not tested, as the seam map says; the design is followed;
+    F41 to F44 hold as fixed, and no standing requirement was found that the change
+    contradicts with no delta; the review cut and its test-file option were run on
+    this branch and in a scratch clone; 1 suggestion, recorded as a lead.'
+  - ok
+  - ok
+  - ok
+  - findings.py docs exited 0, no line printed
+  - findings.py docs exited 0, no line printed
+  - ok
+  - ok
+  - ok
+  - ok
 findings:
 - id: F1
   pass: 1
@@ -1086,3 +1153,181 @@ findings:
     that a review for the owner is made from, and the map does not show it. The overview
     for readers was updated, so the two descriptions of the same folder now differ.
     Someone who relies on the map may take the new files for leftovers.
+- id: F47
+  pass: 3
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Mutable Data and Duplicated Code: `test_patterns` works out which
+    of the four cases of key and option holds with nested ifs, a `hint` that is set
+    on the way for the `except`, and a refusal that is reached only by falling out
+    of the `try`; it also reads the key twice, by `runner.read_commands(root, "test_files")`
+    and again inside `runner.test_file_patterns(root)`, and repeats the check `(root
+    / "i2c.yaml").is_file()` that read_commands makes itself.'
+  where: skills/slice-build/ship.py:469-484
+  introduced_by: fbfcc6bd
+  type: code
+  route: null
+  outcome: null
+  debt: D537
+  plain: 'One short function decides where the list of test-file patterns comes from:
+    the settings file, the command line, both or neither. The four cases are not written
+    out side by side: one is an early return, one builds half of an error text for
+    later, and one is reached only when nothing else happened. The settings file is
+    also read twice for the same value. Reading the value once and then naming each
+    case in turn would make it clear that no case is missed.'
+- id: F48
+  pass: 3
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Duplicate Assert: `self.assertRefusedAndWroteNothing("ship:", test_files=patterns)`
+    asks for the word `ship:`, which `assertRefused` already asks of every refusal,
+    so the test never checks that the line names `--test-files`, as the docstring
+    of the file says of a refusal, and the refused call of line 1561 checks no word
+    either.'
+  where: maintainer/test_ship_review.py:1544
+  introduced_by: 740b2066
+  type: test
+  route: null
+  outcome: null
+  debt: D538
+  plain: One test checks that the tool refuses when the patterns are given in two
+    places at once. The word that it looks for in the error message stands in every
+    error message of the tool, so that part of the check can never fail. If the tool
+    gave a misleading reason, the test would still pass. Asking for the name of the
+    option in the message would close that gap.
+- id: F49
+  pass: 3
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Test Code Duplication: `test_the_refusal_leaves_the_files_of_an_earlier_cut`
+    stands in PatternsInBothPlaces and in NoPatternsAtAll with the same steps (cut
+    with PY_AND_GO, `files = self.held()`, `assertRefused`, `assertEqual(self.held(),
+    files)`), and test_the_refusal_names_the_key_and_the_option beside it runs the
+    same refused call once for each of its two words, with a snapshot of the whole
+    tree each time, where one call could be checked for both.'
+  where: maintainer/test_ship_review.py:1552-1587
+  introduced_by: 740b2066
+  type: test
+  route: null
+  outcome: null
+  debt: D539
+  plain: Two groups of tests hold nearly the same test, which checks that a refused
+    call leaves earlier results alone. A third test runs the same slow command twice
+    only to look for two words in one message. The copies must be kept in step by
+    hand, and the repeated runs cost time without proving more. One shared helper,
+    and one run that is checked for both words, would do the same work.
+- id: F50
+  pass: 3
+  check: decisions
+  kind: answered
+  cites: 'Decisions ''What is the interface of the review cut?'' and ''How does the
+    review cut sort a file into the code, test and docs patch?'' (agent): no option
+    for patterns, and tests are the paths that match repo.commands.test_files. The
+    owner answered F34 in the fix round of pass 2: use the usual patterns of the project''s
+    language.'
+  why: The review cut also sorts test files by patterns given with the new option
+    `--test-files`, and refuses with exit 2 when no patterns or both kinds are given,
+    which the decided interface and the decided sort do not hold; the answer of the
+    owner on F34 allows it.
+  where: skills/slice-build/ship.py:469-484
+  introduced_by: fbfcc6bd
+  type: null
+  route: null
+  outcome: null
+  debt: null
+  plain: The plan said that the tool finds the test files only by a list in the settings
+    of the project. It now also takes such a list on the command line, for a project
+    that has none in its settings. The owner was asked about this case in the last
+    round of fixes and chose the usual patterns of the language, so nothing has to
+    change.
+- id: F51
+  pass: 3
+  check: docs
+  kind: finding
+  cites: 'skills/slice-build/ship.py (`form_faults` tests only the start of the title,
+    `message_faults` only the words `the test review of`), added by the change; in
+    a scratch folder a tests guide with the title `T: no ending`, no closing list
+    and an item with no change name gave no line and exit 0.'
+  why: 'The section says that `ship.py guide-check` proves the form of a guided review,
+    but the check passes a guide that breaks rules of that same section: a title of
+    a built change with no `, tests` ending, a chapter text with no closing list for
+    its map, and a to-do that names no change; skills/owner-gate/REVIEW.md:111 says
+    the same.'
+  where: docs/reference/ship.md:226
+  introduced_by: eb7cbaa8
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+  plain: 'The guide lists the rules for how a review for the owner must look, and
+    then says that an automatic check proves that these rules are kept. The check
+    covers only some of them: it accepts a title with a missing ending, a map with
+    no explanation below the text, and a request that does not say which change it
+    is about. A writer who trusts the sentence hands over a review as soon as the
+    check passes, and the owner can get one that breaks the rules. The sentence should
+    say which rules the check covers, or that the writer must check the rest by eye.'
+- id: F52
+  pass: 3
+  check: docs
+  kind: lead
+  cites: null
+  why: The doc says that the message before the plan review attaches every file of
+    the plan, but step 5 of The guided review of the plan gate in PLAN-GATE.md attaches
+    only the proposal, the design, the decisions, the tasks and the spec files, and
+    not the evidence files or the files written from captures, which the review also
+    shows; skills/writing-for-owner/SKILL.md:40 has the same words.
+  where: docs/reference/idea.md:779
+  introduced_by: eb7cbaa8
+  type: docs
+  route: null
+  outcome: null
+  debt: D540
+  plain: Before the owner reviews a plan, a message sends the documents of the plan
+    as separate files, so that their diagrams can be read. The guide says that every
+    file of the plan is in that message. The instructions list only the five main
+    kinds of document and leave out the notes with evidence and any extra document
+    that the planning wrote, such as a record of a design decision. An owner who looks
+    for one of those in the message does not find it, so the guide should name what
+    is attached.
+- id: F53
+  pass: 3
+  check: openspec
+  kind: lead
+  cites: null
+  why: The first line of a message, and the brief of the writer, know three states
+    of a review (first, after feedback, after an approval), and none fits the review
+    that Ship sends in place of one that still waits with no verdict, after a restart
+    finds a new commit.
+  where: skills/owner-gate/REVIEW.md:99
+  introduced_by: 28b2e7d8
+  type: docs
+  route: null
+  outcome: null
+  debt: D541
+  plain: 'The message beside each review must say whether it is the first review,
+    a review after comments, or a review after an approval. There is a fourth case:
+    a new commit arrives while the owner has not answered the first review yet, and
+    a new review takes its place. None of the three names is true then, so the writer
+    has to pick a wrong one, and the owner may think that an answer was given already.
+    A fourth name for this case would keep the message honest.'
+- id: F54
+  pass: 3
+  check: fails_when_line
+  kind: finding
+  cites: 'Each test names its scenario and the wrong behaviour that makes it fail,
+    in a Scenario: and a Fails when: line.'
+  why: Two tests added by the change share one Fails when line, so each does not name
+    its own wrong behaviour.
+  where: maintainer/test_ship_review.py:1552
+  introduced_by: null
+  type: test
+  route: test-first
+  outcome: fixed
+  debt: null
+  plain: Two tests in the review tests state the same wrong behaviour as the reason
+    they fail. A regression that one of them would catch could still pass the other,
+    and a reader cannot tell from the line which fault each test guards against. Each
+    test should name the fault that only it would catch.

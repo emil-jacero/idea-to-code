@@ -414,3 +414,50 @@ Check command: python3 -I -B maintainer/check_tree.py, 11 checks, 0 failed, befo
 ### Answers
 
 none
+
+## Fix round
+
+Round 3, after verify pass 3 (full, 2 findings, 1 answered record and 5 leads).
+
+### Findings
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| F51: two texts said that the guide check proves the whole form of a guided review | docs | fixed: `docs/reference/ship.md` and `REVIEW.md` say that it covers the placement and part of the form, and `REVIEW.md`, The check, lists the rules that the writer checks |
+| F54: two tests shared one `Fails when:` line | test-first | fixed: each line names its own wrong behaviour |
+
+F50 is an answered record: the owner's answer on F34 allows what it describes.
+
+### Commits
+
+- a0c81115 test(ship): tell the two refusals of the review cut apart (it also carries `decisions.md`, printed again)
+- 6c37e877 docs(ship): say which rules of the form the guide check leaves to the writer
+
+There is no fix commit: no finding asked for a change of behaviour.
+
+### Decisions
+
+The owner's answers of rounds 1 and 2 on F5, F7, F9 and F34 changed four decisions of the plan. The log had not marked them as replaced. The session recorded four replacements, and `decisions.md` shows them under Changed in the build.
+
+### Questions put to the owner
+
+None.
+
+### Checks
+
+- Three breaks of the code proved the two new `Fails when:` lines, and the tool was put back with no difference.
+- The writer of the docs compared the list in `REVIEW.md` with the check functions by reading. A scratch guide that broke many of the listed rules passed the check, as the text now says; it did not try each rule.
+- The session changed one help line of `ship.py guide-check` itself, in the docs commit, because it made the same claim as F51.
+- Whole suite after the docs commit: 76 passed, 0 failed, 0 errored.
+
+### Leads
+
+The five leads of pass 3 stand in the debt log, D537 to D541.
+
+Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules
+
+Check command: python3 -I -B maintainer/check_tree.py, 11 checks, 0 failed, before the docs commit
+
+### Answers
+
+none
