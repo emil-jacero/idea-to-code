@@ -41,7 +41,7 @@ Keep it short and end with a bullet list of the chapter titles. A test review sa
 
 At the result gate, a review after feedback, and a review of commits made after an approval, hold what changed since the reviews before. At the plan gate, a review after feedback holds the whole diff of the plan commits again.
 
-- After feedback, the overview of each review that holds a change made for a comment opens with `## Your comments`, before every other section: one bullet for each such comment and the change made for it. Its words do not count.
+- After feedback, the overview of each review that holds a change made for a comment holds `## Your comments`: one bullet for each such comment and the change made for it. Its words do not count. At the result gate it stands before every other section. At the plan gate, step 3 of [PLAN-GATE.md](PLAN-GATE.md) gives its place.
 - A code review of this kind may hold fewer than 200 words and leave out a section with nothing to say.
 
 ## The chapters
