@@ -12,6 +12,7 @@
     "datetime": "2026-12-23T07:27:47Z"
   },
   "result": {
+    "outcome": "reviewed",
     "source": "criteria",
     "criteria": [
       "fix-round",
@@ -22,7 +23,12 @@
     "reason": "Verify needed three fix rounds, and the answers of the owner in them replaced three decisions of the product and architecture design. The build report names one bug, fixed before its commit, and one stop that needed no answer. The suggestions of the four passes stand open in the debt log.",
     "approved": [
       "code",
-      "tests"
-    ]
+      "tests",
+      "docs"
+    ],
+    "result": "approve",
+    "comments": [],
+    "commit": "7a47cc1c19d99760ec790a4e5117596c98d3dacd",
+    "datetime": "2026-12-24T05:45:45Z"
   }
 }
