@@ -14,7 +14,7 @@ The plugin SHALL hold one skill, `inbox`, that holds every rule of the flow on P
 - **THEN** each names the `inbox` skill where it asks, gates or reports, and none holds a rule on Plannotator beside that pointer
 
 ### Requirement: The inbox skill names the tool of each harness
-The `inbox` skill SHALL name the tool of each supported harness: in Claude Code the Inbox tool of the Plannotator plugin, in `agy` the tools of the stdio server `plannotator inbox mcp`. It SHALL name `context-send` as the road of a round, of a stage and of a free message of a run, and SHALL say that a session uses the tool of its harness for the sends that stay with the session and for a message that the command printed because the shell names no session.
+The `inbox` skill SHALL name the tool of each supported harness: in Claude Code the Inbox tool of the Plannotator plugin, in `agy` the tools of the stdio server `plannotator inbox mcp`. It SHALL name `context-send` as the road of a round, of a stage and of a free message of a run, and SHALL say that a session uses the tool of its harness for the first message of a thread, for every send of the debt skill, and for each message and guided review where the shell names no session.
 
 #### Scenario: The tool of each harness
 - **WHEN** the `inbox` skill is read
@@ -61,7 +61,7 @@ Each question block of one pick SHALL hold the question, a background of one to 
 - **THEN** the block holds three labels with no letter in their order, a `Pros:` and a `Cons:` line under each, `Recommended:` with the second label, a `Why:` line, a `Stopped:` line and a `Stakes:` line
 
 ### Requirement: The owner gates are guided reviews with a verdict
-With Plannotator on, the plan gate SHALL be a guided review with a verdict of the plan commit, and the result gate one of the diff of the working branch from its base, which Ship applies. At `run`, the guided review of the plan gate SHALL carry the question approve and build or approve and park. The session SHALL write the plan gate's guide; a fresh sub-agent SHALL write the result gate's. While a gate waits, the card of the run SHALL stand in In review with a "You:" line that names the gate.
+With Plannotator on, the plan gate SHALL be a guided review with a verdict of the plan commit, and the result gate, which Ship applies, up to three of the built change. At `run`, the guided review of the plan gate SHALL carry the question approve and build or approve and park. The session SHALL write the plan gate's guide; a fresh sub-agent SHALL write each guide of the result gate. While a gate waits, the card of the run SHALL stand in In review with a "You:" line that names the gate.
 
 #### Scenario: The plan gate in the Inbox
 - **WHEN** the plan gate shows the plan to the owner with Plannotator on
@@ -70,7 +70,7 @@ With Plannotator on, the plan gate SHALL be a guided review with a verdict of th
 
 #### Scenario: The result gate in the Inbox
 - **WHEN** the stage Final review of Ship shows the result to the owner with Plannotator on
-- **THEN** a fresh sub-agent sends a guided review of the diff of the working branch, and the session applies the verdict
+- **THEN** the session sends the guided reviews that fresh sub-agents wrote, the code review first, and applies the verdict of each
 
 #### Scenario: The gate in the chat
 - **WHEN** the plan gate shows the plan in a repo with `global.plannotator: off`
@@ -107,7 +107,7 @@ No skill of the plugin SHALL open the Review page of Plannotator at a gate: neit
 - **THEN** none names the action `annotate`, the action `review` of the Review page or `gate: true`
 
 ### Requirement: Only the session writes to the owner
-A sub-agent SHALL report to the session that started it, and SHALL send nothing to the owner. Only the session SHALL write to the owner. The one exception SHALL be the sub-agent that writes the guide of the result gate, which sends that guide.
+A sub-agent SHALL report to the session that started it, and SHALL send nothing to the owner. Only the session SHALL write to the owner. This SHALL hold for the sub-agents that write the guides of the result gate too: each hands its guide and its message to the session, which sends them.
 
 #### Scenario: A sub-agent of the build
 - **WHEN** a code writer of a slice finds a choice that it hands back
@@ -233,27 +233,27 @@ With Plannotator on, each guided review that asks a verdict at an owner gate SHA
 - **THEN** the session asks the one question of the gate in the chat and sends no action item
 
 ### Requirement: The item of a new review replaces the item of a review that waits
-A guided review that takes the place of a review that still waits for its verdict SHALL carry its action item with a `Replaces:` line that names the open action item of that review, so that the thread holds one open action item of the gate. With no open action item of that review in the thread, the action item SHALL hold no `Replaces:` line.
+A guided review that takes the place of a review that still waits for its verdict SHALL carry its action item with a `Replaces:` line that names the open action item of that review, so that the thread holds one open action item for each review that waits. At the result gate a new review SHALL take the place only of a review of its own kind: code, tests or docs. With no open action item of that review in the thread, the action item SHALL hold no `Replaces:` line.
 
 #### Scenario: A review takes the place of a review that waits
 - **WHEN** Ship sends a review of the unseen commits in place of a final review that still waits, and the action item of that review is open
 - **THEN** the action item of the new review holds a `Replaces:` line with the id of the open action item of the review that waits
-- **AND** the thread holds one open action item of the gate
+- **AND** the thread holds one open action item for each kind of review that waits
 
 #### Scenario: The item of the review that waits is closed already
 - **WHEN** Ship sends a review in place of a review that still waits, and the owner has marked the action item of that review Done
 - **THEN** the action item of the new review holds no `Replaces:` line
 
 ### Requirement: The guide writer of the result gate writes the item
-At the result gate, the sub-agent that writes the guide SHALL write the action item into the note of its review, with the words that the session gives in its brief, and SHALL report the id of the message of the review to the session. This SHALL hold for each review of the result gate: the first review, the review after feedback and the review of the commits after an approved commit.
+At the result gate, each sub-agent that writes a guide SHALL write the action item into the note of its review, with the words that the session gives in its brief, and SHALL hand the guide and the note to the session. The session SHALL send the review and keep the id of its message. This SHALL hold for each review of the result gate: the first review, the review after feedback and the review of the commits after an approved commit.
 
 #### Scenario: The result gate waits
-- **WHEN** a fresh sub-agent sends the guided review of the result gate
+- **WHEN** the session sends a guided review of the result gate that a fresh sub-agent wrote
 - **THEN** the note of that review holds the action item with the order to give the verdict on the result of the change
-- **AND** the report of the sub-agent to the session names the id of the message of the review
+- **AND** the session holds the id of the message of the review, with which it closes the item later
 
 #### Scenario: A later review of the result gate waits
-- **WHEN** a fresh sub-agent sends the review after feedback, or the review of the commits after an approved commit
+- **WHEN** the session sends a review after feedback, or a review of the commits after an approved commit
 - **THEN** the note of that review holds a new action item, as at the first review of the result gate
 
 ### Requirement: The session closes the item of a gate when the verdict arrives
@@ -262,7 +262,7 @@ When the verdict of a guided review at a gate arrives, the session SHALL close t
 #### Scenario: The owner approves and leaves the item alone
 - **WHEN** the owner approves the guided review of a gate and does not mark its action item
 - **THEN** the next message of the session to the thread closes the item
-- **AND** the thread holds no open action item of the gate
+- **AND** the thread holds an open action item only for each other review of the gate that still waits
 
 #### Scenario: The owner sends feedback
 - **WHEN** the owner answers the guided review of a gate with Send feedback
@@ -333,7 +333,7 @@ With Plannotator on, the chat SHALL get one line for each message of a run that 
 - **THEN** the worker answers in that thread, and the rule of the chat does not apply to it
 
 ### Requirement: Some sends stay with the session
-Three sends SHALL stay with the session, which makes them with the Inbox tool of its harness: the first message that starts the thread of a run, because the command needs a thread; the review of a gate, which is a guided review; and every send of the debt skill, which has no run folder. The inbox skill SHALL list the three.
+Three sends SHALL stay with the session, and the inbox skill SHALL list them. The first message of the thread of a run (the command needs a thread) and every send of the debt skill (it has no run folder) SHALL go with the Inbox tool of its harness. The guided review of a gate SHALL go from its files with the script of the inbox skill, through the command line of Plannotator, and with the Inbox tool where the shell names no session.
 
 #### Scenario: The list of the inbox skill
 - **WHEN** the `inbox` skill is read
@@ -342,6 +342,10 @@ Three sends SHALL stay with the session, which makes them with the Inbox tool of
 #### Scenario: The review of a gate
 - **WHEN** a run reaches its plan gate with Plannotator on
 - **THEN** the session submits the guided review itself, and runs no `context-send` for it
+
+#### Scenario: A review sent from its files
+- **WHEN** the session sends a guided review of a gate from a shell that names its session
+- **THEN** it runs the script of the inbox skill on the guide, the patch and the message, and a second run on the same three files sends the same idempotency key
 
 ### Requirement: A kept build-or-park question gets no second message
 When the session withdraws the build-or-park question of the plan gate in the message that closes the item of the review, and Plannotator keeps the question because the owner ticked a choice on it and did not send it, the message that closes the item SHALL still go. The question SHALL stay as the owner left it, and the session SHALL send no second message on it: the verdict of the review is the outcome of the gate.
@@ -357,3 +361,10 @@ The `inbox` skill SHALL say where each message of a run goes and which command s
 #### Scenario: The wording of a message stands in the other skill
 - **WHEN** the file `skills/inbox/SKILL.md` is read
 - **THEN** it says where each message of a run goes and which command sends it, and for the reader, the level, the length and the background of a question it points at the skill `idea-to-code:writing-for-owner`
+
+### Requirement: The item of a review of the result gate names the review
+The first line of the action item of a review of the result gate SHALL name the review and the change: the verdict on the code review, on the test review or on the docs review of the change.
+
+#### Scenario: Three reviews of the result gate wait
+- **WHEN** the session has sent the code, the test and the docs review of the change `upload-retries`
+- **THEN** the thread holds three action items, and their first lines order the verdict on the code review, on the test review and on the docs review of `upload-retries`

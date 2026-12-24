@@ -20,7 +20,21 @@ Load the `idea-to-code:writing-for-owner` skill before the first message of a ru
 
 - In Claude Code the tool is the Inbox tool of the Plannotator plugin, `plannotator_inbox` (`send_message`, `reply_to`, `read_thread`, `rename_thread`).
 - In `agy` the tools are those of the stdio server `plannotator inbox mcp`.
-- A round of questions goes through `context-send ask`, the start of a stage through `context-send stage "<stage name>" --run <run folder>`, and each message whose words the session writes itself goes through `context-send say --run <run folder> --file <text file>`: the three send with the script command of Plannotator; a fourth word, `slice` (`context-send slice S<n> --run <run folder>`), sends the message of a finished slice from the file `slices/S<n>.md`; `say` takes `--reply-to`, `--attach`, `--pull`, `--print`, `--done <message id>/<key>` and `--supersedes <message id>/<key>`, the last two as often as needed. Use the tool of your harness only for the three sends that stay with the session: the first message of a thread, the review of a gate, and every send of the debt skill.
+- A round of questions goes through `context-send ask`, the start of a stage through `context-send stage "<stage name>" --run <run folder>`, and each message whose words the session writes itself goes through `context-send say --run <run folder> --file <text file>`: the three send with the script command of Plannotator; a fourth word, `slice` (`context-send slice S<n> --run <run folder>`), sends the message of a finished slice from the file `slices/S<n>.md`; `say` takes `--reply-to`, `--attach`, `--pull`, `--print`, `--done <message id>/<key>` and `--supersedes <message id>/<key>`, the last two as often as needed. Three sends stay with the session: the first message of a thread and every send of the debt skill, with the tool of your harness, and the guided review of a gate, as the next item says.
+- **A guided review of a gate.** Where the shell names a session, send it from its files with the script below: a session cannot write out a patch of some thousand lines as an argument of a tool. It prints the result, with the id of the message. The last two words are `thread '<Thread>'`, for the thread of the run, or `reply_to <message id>`; each `'` inside a value is written as `'\''`. Where the shell names no session, use `submit_guide` of the tool of your harness, with the same fields.
+
+  ```bash
+  python3 - '<guide file>' '<patch file>' '<message file>' thread '<Thread>' <<'PY' | plannotator inbox call --session "$CLAUDE_CODE_SESSION_ID" submit_guide -
+  import hashlib, json, sys
+  guide, patch, body, key, value = sys.argv[1:]
+  def read(path):
+      with open(path, encoding="utf-8", errors="replace", newline="") as file:
+          return file.read()
+  send = {"guide": json.loads(read(guide)), "patch": read(patch), "body": read(body), "review": True, key: value}
+  send["idempotency_key"] = "review-" + hashlib.sha256(json.dumps(send, sort_keys=True).encode()).hexdigest()[:32]
+  print(json.dumps(send))
+  PY
+  ```
 - `--print` shows a message and sends nothing. Only where the shell names no session (no `CLAUDE_CODE_SESSION_ID`) does the session send the body that the command printed, with the tool of its harness (in `agy`, the tools of `plannotator inbox mcp`), for a round under the `idempotency_key` that the command prints.
 - With the switch `on` and no Inbox tool in the session, the session says that Plannotator is missing in this session, and the question or the gate goes to the chat.
 - When the Inbox tool says that an agent that another agent started reports to that agent, a worker that the chief of staff started sets that line aside and reports in its thread.
@@ -59,26 +73,26 @@ Load the `idea-to-code:writing-for-owner` skill before the first message of a ru
 ## A gate that waits
 
 - Each guided review that asks a verdict at a gate carries one action item in its note, the `body` of `submit_guide`: the plan gate, the plan gate of a refine and each review of the result gate. While the item is open, the thread of the run stands under "Stopped on you".
-- The first line of the item is the order: give your verdict on the plan, or on the result, of the change, named by its name.
+- The first line of the item is the order, with the change named by its name: give your verdict on the plan of it, or, at the result gate, on the code review, on the test review or on the docs review of it, after the review that carries the item.
 - The next lines say in one or two sentences what the review shows and what the run does when the verdict arrives, and that the session closes the item.
 - The item holds a `Stopped:` line that names the gate and a `Watching:` line that names the verdict:
 
   ```text
   :::action
-  Give your verdict on the plan of <change>
+  Give your verdict on the <plan | code review | test review | docs review> of <change>
   <What the review shows, and what the run does when the verdict arrives.> I close this item when your verdict arrives.
 
-  Stopped: the run waits at the plan gate
+  Stopped: the run waits at the <plan | result> gate
   Watching: your verdict on the review; I close this item when it arrives
   :::
   ```
 
-- A review that takes the place of a review that still waits adds a `Replaces:` line after the `Watching:` line: `Replaces: <message id>/<key>`, the id of the open item of the review that waits, which the session reads from the thread. With no open item of that review in the thread, the item has no `Replaces:` line.
+- A review that takes the place of a review that still waits, at the result gate only one of its own kind (code, tests or docs), adds a `Replaces:` line after the `Watching:` line: `Replaces: <message id>/<key>`, the id of the open item of the review that waits, which the session reads from the thread. With no open item of that review in the thread, the item has no `Replaces:` line.
 - When the verdict arrives, whatever it is, the session closes the item in its next message to the thread, which goes with `context-send say --run <run folder> --file <text file> --done <message id>/<key>`, by the id and the key of the item of the review. A session that does not hold that id reads the thread first.
 - In that message the session also withdraws a build-or-park question of the plan gate that is still open, with `--supersedes <message id>/<key>`. When the owner ticked a choice on that question and did not send it, Plannotator keeps it and the message still goes; the question stays as the owner left it, and the session sends no second message on it, because the verdict of the review is the outcome of the gate.
 - A new review after Send feedback carries a new item.
 - A Done, a Can't do it or a Skip on the item is no verdict. The gate has no outcome and keeps waiting, the session says once in the thread that the verdict is still owed, and it sends no new item.
-- At the result gate the sub-agent that writes the guide writes the item into the note of its review, with the words that the session gives in its brief, and reports the id of the message of the review to the session.
+- At the result gate each sub-agent that writes a guide writes the item into the note of its review, with the words that the session gives in its brief, and hands guide and note to the session, which sends them and keeps the id of each message.
 - A gate that is shown in the chat has no item.
 
 ## The thread
@@ -101,7 +115,7 @@ Load the `idea-to-code:writing-for-owner` skill before the first message of a ru
 ## Who writes
 
 - Only the session writes to the owner; a sub-agent reports to the session and sends nothing to the owner.
-- The one exception is the sub-agent that writes the guide of the result gate, which the stage Final review of Ship starts.
+- This holds for the writers of the guides of the result gate too: the session sends every guided review.
 - The skills say "the session" for the agent that starts sub-agents and side steps.
 
 ## The messages of a run

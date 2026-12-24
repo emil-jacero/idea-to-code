@@ -415,7 +415,7 @@ outside the count of three. Ship starts each of them, and the next pass of verif
   writes each such change as a record of the kind `finding` of the last pass, with the check `result_gate` that cites the
   owner's comment, a plain explanation of what the owner asked for and the line of the comment as its place. A record whose place is a doc takes the Docs route. The round
   then sorts and routes the record as any finding and writes its outcome, and while the record is open, the report of
-  the next pass lists it under `## Open from earlier passes`. After a passed verdict, the owner gets a review of the new
+  the next pass lists it under `## Open from earlier passes`. After a passed verdict, the owner gets the reviews of the new
   commits, so a change never goes on with no second review.
 - **The round of a check of the host.** A check of the host that failed for the pull request starts it. Ship writes
   one finding of the check `host_check` for each failed check, with a plain explanation and no place, and the round sorts it as a Fix finding.

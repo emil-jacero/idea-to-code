@@ -37,6 +37,7 @@ No config key sets a level: the phase sets it.
 - Write prose only for what the diagram does not say.
 - A thing with no shape gets no diagram.
 - A guided review in the Inbox does not draw Mermaid in its read mode. A document with a diagram that the owner must read beside a guided review goes to the thread as an attached file, with a labelled link for each file, beside the review, at every review and at a fix review too.
+- Each gate sends one message of files before a review: at the plan gate every file of the plan, as [PLAN-GATE.md](../owner-gate/PLAN-GATE.md) says, and at the result gate, before the docs review, each document that this review shows, as [RESULT-GATE.md](../owner-gate/RESULT-GATE.md) says.
 
 ## The length
 

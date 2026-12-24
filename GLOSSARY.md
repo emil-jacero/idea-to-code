@@ -33,7 +33,7 @@ The last phase of the flow. It runs the final review, pushes the branch and read
 _Avoid_: Publish, land
 
 **Final review**:
-The first stage of Ship, where the session applies the result gate and the owner reviews the verified result. The owner sees it for every change while the gate is on, and an approval covers the commit that the review showed and no more.
+The first stage of Ship, where the session applies the result gate and the owner reviews the verified result. The owner sees it for every change while the gate is on. In the Inbox it is up to three guided reviews, of the code, the tests and the docs, each with its own verdict. An approval covers the commit that the reviews showed and no more.
 _Avoid_: Last review, sign-off
 
 **Merge round**:

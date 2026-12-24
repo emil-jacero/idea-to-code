@@ -31,25 +31,26 @@ Read the gate in `i2c.yaml` at the root of the repo: `repo.gates.plan` for the p
 ## The file of each gate
 
 - **The plan gate:** read [PLAN-GATE.md](PLAN-GATE.md) when you apply the plan gate or push the plan: the plan gate and the autonomy, the steps of the gate, and Push and draft.
-- **The result gate:** read [RESULT-GATE.md](RESULT-GATE.md) when you apply the result gate: the steps of the gate, the roads of a comment, Review after feedback and the commit of the record.
+- **The result gate:** read [RESULT-GATE.md](RESULT-GATE.md) when you apply the result gate: the steps of the gate, the roads of a comment, the send of the reviews, the later reviews and the commit of the record.
+- **A guided review:** at either gate, read [REVIEW.md](REVIEW.md) before you write or check a guide, or brief a sub-agent that writes one: the form of the guide and of the message beside it, the check before the send, and the brief of the writer. That sub-agent reads the whole file too.
 
-Each file holds the whole procedure of its gate. The build check and the push check below need neither file until they say to apply a gate.
+The file of a gate holds the whole procedure of that gate. The build check and the push check below need none of these files until they say to apply a gate.
 
 ## While a gate shows the work and waits
 
-The `idea-to-code:inbox` skill says where a gate goes and in what form. The review of a gate is a guided review that the session submits with the Inbox tool, and each other message of a gate that the session writes itself, a park with its action item included, goes with `context-send say`.
+The `idea-to-code:inbox` skill says where a gate goes and in what form. The review of a gate is a guided review that the session sends as The tool of that skill says, and each other message of a gate that the session writes itself, a park with its action item included, goes with `context-send say`.
 
 Read the switch of Plannotator as the `idea-to-code:inbox` skill says, and name the file it came from in the summary or the guide. The switch is `global.plannotator`, and the rule of the `CONFIG.md` of the `idea-to-code:setup` skill applies: the workspace file wins.
 
-- With the switch `on` and an Inbox tool in the session, the gate is a guided review with a verdict, and the file of the gate says what it shows and who writes the guide.
-- The review of each gate carries the item of the section A gate that waits of the `idea-to-code:inbox` skill.
-- While a gate waits, the card of the run stands in In review with a "You:" line that names the gate, as the `idea-to-code:inbox` skill says, then end your turn and wait for the verdict.
+- With the switch `on` and an Inbox tool in the session, the gate is a guided review with a verdict, at the result gate up to three, and the file of the gate says what each shows and who writes it.
+- Each review of a gate carries the item of the section A gate that waits of the `idea-to-code:inbox` skill.
+- While a gate waits, the card of the run stands in In review with a "You:" line that names the gate, as the `idea-to-code:inbox` skill says, then end your turn and wait for each verdict.
 - With the switch `off`, or with no Inbox in the session, show the summary and ask the one question of the file of the gate in the chat.
 - When the verdict arrives, the session closes what the gate left open in the thread, as the section A gate that waits of the `idea-to-code:inbox` skill says.
 
 ## The record
 
-Write `gates.json` in the change folder, `openspec/changes/<change>/`, only when a gate ends. It is one of the change's files: it reaches the default branch in the change's pull request, and it is archived with the change. After the archive, read it in the change's folder under `openspec/changes/archive/`.
+Write `gates.json` in the change folder, `openspec/changes/<change>/`, when a gate ends, and at the result gate also while it waits (below). It is one of the change's files: it reaches the default branch in the change's pull request, and it is archived with the change. After the archive, read it in the change's folder under `openspec/changes/archive/`.
 
 ```json
 {
@@ -74,6 +75,7 @@ Write `gates.json` in the change folder, `openspec/changes/<change>/`, only when
     "reason": "No criterion of the result gate holds for the change.",
     "result": "approve",
     "comments": [],
+    "approved": ["code", "tests", "docs"],
     "commit": "9f2c1d7a4b6e08135cd2f4a7b9e0c3d5a1f68b24",
     "datetime": "2026-11-23T10:02:00Z"
   }
@@ -82,14 +84,24 @@ Write `gates.json` in the change folder, `openspec/changes/<change>/`, only when
 
 - `outcome`: `off`, `skipped`, `passed` (the plan gate only) or `reviewed`.
 - `source`: what set the outcome: `i2c.yaml`, `owner` (the owner's word, or the plan gate of a refine from the final review that no criterion held for), `criteria`, `autonomy` or `always` (a review that ran with no criterion).
-- `criteria`: the keys of the criteria that held; empty for `passed`, and for `reviewed` with the source `autonomy` or `always`, or `owner` for a refine from the final review. Only with `passed` and `reviewed`.
-- `reason`: your reasoning, in one to three sentences. For `passed`, why no criterion held. Never a transcript. For `skipped`, the owner's word, in one sentence. Only with `passed`, `reviewed` and `skipped`.
+- `criteria`: the keys of the criteria that held; empty for `passed`, and for `reviewed` with the source `autonomy` or `always`, or `owner` for a refine from the final review. With `passed` and `reviewed`.
+- `reason`: your reasoning, in one to three sentences. For `passed`, why no criterion held. Never a transcript. For `skipped`, the owner's word, in one sentence. With `passed`, `reviewed` and `skipped`.
 - `result`: the owner's last answer, `approve` or `approve-with-changes`. Only with `reviewed`.
-- `comments`: each comment of the owner, with the change you made for it. Only with `reviewed`.
-- `commit`: the full hash of the head that the last approved review showed (`git rev-parse HEAD` when the review is sent). Only with `reviewed` at the result gate. A second approval after a fix holds the commit of the new review. A record with no `commit` still counts as an outcome.
+- `comments`: each comment of the owner, from every verdict of the gate, with the change you made for it. With `reviewed`.
+- `approved`: the kinds (`code`, `tests`, `docs`) whose newest guided review the owner approved. Only at the result gate, with guided reviews.
+- `commit`: the full hash of the head that the newest reviews showed (`git rev-parse HEAD` before they are cut), also where an approved kind was last shown at an older head. With `reviewed` at the result gate. A second approval after a fix holds the commit of the new reviews. A record with no `commit` still counts as an outcome.
 - `datetime`: when the gate ended, in UTC, as ISO 8601 with `Z` (`date -u +%Y-%m-%dT%H:%M:%SZ`). Only with `passed`, `reviewed` and `skipped`.
 
 A record with the outcome `off` holds `outcome` and `source`, and no other field, for example `{ "outcome": "off", "source": "i2c.yaml" }`. A record with the outcome `skipped` holds `outcome`, `source`, `reason` and `datetime`. Neither holds a `commit`.
+
+### While the result gate waits
+
+With guided reviews, the result record holds the approvals before the gate has an outcome. These fields apply to it, and they are the exception to "With `reviewed`" above:
+
+- **When the reviews are sent:** write `source`, `criteria`, `reason` and `approved`. A kind that gets a new review leaves `approved`; every other kind stays. No kind approved yet is `"approved": []`.
+- **At each verdict:** add its comments to `comments` (the `change` follows when it is made), and on an approval add its kind to `approved`.
+- **When every kind that was sent is on `approved` and no review waits for a verdict:** write `outcome` `reviewed`, `result` (the owner's last answer), `commit` and `datetime`. Before that moment the record gets none of the four.
+- **With an outcome that stands already,** from an earlier approval, its `outcome`, `result`, `commit` and `datetime` stay until the new reviews are all approved, and are written over then. Nothing is pushed meanwhile: the push check finds the new commits unseen since the old `commit`.
 
 ## The build check
 

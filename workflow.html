@@ -396,7 +396,7 @@ details li + li { margin-top: 6px; }
     <ol data-panel>
       <li data-step id="ship-1"><p class="cap"><b>You start Ship</b> after a passed verify.</p>
         <div class="state"><code class="carry">from verify: 7 commits, verify passed, the draft pull request still a draft</code><code>$ /idea-to-code:ship refuse-empty-file-name</code></div></li>
-      <li data-step id="ship-2"><p class="cap"><b>Final review.</b> You review the result of the build. Your approval covers the commit that the review showed.</p>
+      <li data-step id="ship-2"><p class="cap"><b>Final review.</b> You review the result of the build: its code, then its tests, then its docs. Your approval covers the commit that the reviews showed.</p>
         <div class="state"><code class="you">you: approve</code><code class="commit">gates.json, alone</code></div></li>
       <li data-step id="ship-3"><p class="cap"><b>Push and checks.</b> The agent pushes the branch, then reads the checks of the host.</p>
         <div class="state"><code class="ok">merge: clean</code><code>$ git push --force-with-lease origin refuse-empty-file-name</code><code class="ok">checks: green</code></div></li>
@@ -411,7 +411,7 @@ details li + li { margin-top: 6px; }
     <p data-owner><strong>What you do:</strong> review the result, then merge the pull request. By default you merge, and the agent merges nothing.</p>
     <details data-what-if><summary>What if Ship must wait?</summary>
       <ul>
-        <li>You comment on the review: a change goes back to verify, and a new requirement goes back to the Idea phase.</li>
+        <li>You comment on a review: a change goes back to verify, and a new requirement goes back to the Idea phase.</li>
         <li>A check of the host is red, or the branch conflicts with main: it goes back to verify. After the archive, it stops for you: tell the session to go on, or mark the pull request ready yourself.</li>
         <li>The pull request is breaking (a <code>!</code> in its title): it waits for your approval, and its body says what broke and how to migrate.</li>
         <li>The project's merge rule allows it: the agent merges a pull request that it opened, once every check is green and nothing is unseen since your approval.</li>

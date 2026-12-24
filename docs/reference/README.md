@@ -196,7 +196,7 @@ that a session words itself.
 
 Five roads lead to it: the inbox skill orders its load before the first message of a run, each of
 the four step commands names it beside the inbox skill, the worker skill and the chief-of-staff
-skill name it, and the brief of the sub-agent that writes the guide of the result gate orders its
+skill name it, and the brief of each sub-agent that writes a guide of the result gate orders its
 load. No config key sets a level.
 
 In a run, one call writes, sends and records a round: `context-send ask`
@@ -225,9 +225,11 @@ in its thread.
 
 A session sends each message through the command of the log, `context-send`: `ask` for a round of
 questions, `stage` for the start of a stage, `say` for a message whose words the session writes
-itself, from a text file, and `slice` for the message of a finished slice, from the summary file of the slice. Three sends stay with the session, which sends them with the Inbox tool of
-its harness: the first message of a thread, the review of a gate (a guided review that the session submits), and every send of the
-debt skill. `--print` shows a message and sends nothing: the command prints the body of the message
+itself, from a text file, and `slice` for the message of a finished slice, from the summary file of the slice. Three sends stay with the session: the first message of a thread and every send of the
+debt skill, with the Inbox tool of its harness, and the guided review of a gate. The session sends each guided
+review itself, from the files of the guide, the patch and the message, with `plannotator inbox call`, because a
+patch of some thousand lines cannot be written out as an argument of a tool; where the shell names no session,
+it uses the tool of its harness ([`skills/inbox/SKILL.md`](../../skills/inbox/SKILL.md)). `--print` shows a message and sends nothing: the command prints the body of the message
 and the session sends nothing from it. When a shell names no session (no `CLAUDE_CODE_SESSION_ID`),
 the command also prints the body of the message and sends nothing; only there does the session send
 the printed body by hand, with the tool of its harness. For a round (`ask`) the command prints the
@@ -579,8 +581,9 @@ and a run can stop after a phase and go on in a new session.
   it). A later session reads them to write the box of the pull request ([Stage 2: Push and
   checks](ship.md#stage-2-push-and-checks)).
 - **Its other files:** the cursor of the Inbox reader, the copy of each linked Inbox thread, the
-  drafts of `context-output` in `captures/`, and the folders `evidence/` and `scratch/` of the
-  side steps.
+  drafts of `context-output` in `captures/`, the folders `evidence/` and `scratch/` of the
+  side steps, and a folder `review/<head>/` for each head that a gate cut into a guided review: its patches,
+  guides and messages, and at the result gate also the map and `parts.json`.
 - **Who removes it:** no step command, also not after Ship. The owner removes a run folder by
   hand.
 
