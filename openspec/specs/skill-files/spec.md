@@ -7,15 +7,15 @@ Defines how the text of a skill is divided between its `SKILL.md` and its refere
 ## Requirements
 
 ### Requirement: The owner-gate skill holds the rules of each gate in a file of that gate
-The `SKILL.md` of the owner-gate skill SHALL hold what every load of the skill needs: the two gates with their criteria, how to tell whether a gate is on, the record, the build check and the push check. `PLAN-GATE.md` SHALL hold the whole procedure of the plan gate, with the push and the draft pull request that follow it. `RESULT-GATE.md` SHALL hold the whole procedure of the result gate. `SKILL.md` SHALL link both files and say when a session reads each.
+The `SKILL.md` of the owner-gate skill SHALL hold what every load of the skill needs: the two gates with their criteria, how to tell whether a gate is on, the record, the build check and the push check. `PLAN-GATE.md` SHALL hold the whole procedure of the plan gate, with the push and the draft pull request that follow it. `RESULT-GATE.md` SHALL hold the whole procedure of the result gate. `SKILL.md` SHALL link both files and `REVIEW.md`, and say when a session reads each.
 
 #### Scenario: A session at the plan gate
 - **WHEN** a session applies the plan gate to a change
-- **THEN** `SKILL.md` sends it to `PLAN-GATE.md`, and the two files hold every rule that it needs to give the gate its outcome, to record it and to push the plan, with no sentence of `RESULT-GATE.md`
+- **THEN** `SKILL.md` sends it to `PLAN-GATE.md`, and to `REVIEW.md` when it writes the guided review, and these files hold every rule that it needs to give the gate its outcome, to record it and to push the plan, with no sentence of `RESULT-GATE.md`
 
 #### Scenario: A session at the result gate
 - **WHEN** a session applies the result gate to a change
-- **THEN** `SKILL.md` sends it to `RESULT-GATE.md`, and the two files hold every rule that it needs to give the gate its outcome and to record it, with no sentence of `PLAN-GATE.md`
+- **THEN** `SKILL.md` sends it to `RESULT-GATE.md`, and the writers of the guides to `REVIEW.md`, and these files hold every rule that it needs to give the gate its outcome and to record it, with no sentence of `PLAN-GATE.md`
 
 #### Scenario: A session at the build check or the push check
 - **GIVEN** a change whose `gates.json` holds the outcome that the check asks for
@@ -105,3 +105,10 @@ The `SKILL.md` of the owner-gate skill SHALL hold what every load of the skill n
 #### Scenario: A pointer to a moved road of the ship command
 - **WHEN** a skill file or a reference document names a road that moved, such as After the archive commit
 - **THEN** it names `FAILURES.md` of the ship command, and a link to it resolves
+
+### Requirement: The form of a guided review has a file of its own
+`REVIEW.md` of the owner-gate skill SHALL hold the form of a guided review, which both gates follow, and the brief of its writer.
+
+#### Scenario: A writer of a guide
+- **WHEN** a fresh sub-agent writes the test review of a change
+- **THEN** `REVIEW.md` holds every rule on the form of its guide and its message, with no sentence of `PLAN-GATE.md`
