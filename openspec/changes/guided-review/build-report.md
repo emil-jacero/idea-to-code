@@ -461,3 +461,42 @@ Check command: python3 -I -B maintainer/check_tree.py, 11 checks, 0 failed, befo
 ### Answers
 
 none
+
+## Fix round
+
+After verify pass 4 (scoped, 1 finding and 4 leads). No writer started: the one finding is a failure that the default branch has too, and the owner keeps it out of this change.
+
+### Findings
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| F59: a test of the hook at the end of a session fails when the computer is very busy | owner | kept: it is fixed on its own later, and stands in the debt log |
+
+### Commits
+
+- 2a93b723 docs(openspec): show the changed decision on how the review cut sorts files
+
+### Questions put to the owner
+
+One, on F59: fix the test later, or in this change. The answer was the recommended one: fix it later, outside this change.
+
+### Checks
+
+- Full test run of pass 4: 75 passed, 1 failed. The failed test gives the hook 15 seconds to read 30 messages. It read 23 in the checkout and 28 on a clean default branch, with a load average of 60 to 100 on 16 cores.
+- The change touches neither the test nor the hook. With less load the whole test file passed again: 43 tests, 0 failed.
+
+### Decisions
+
+F56 is corrected: the decision on how the review cut sorts files now holds the owner's answer on F34. Two doubts of replaced decisions still stand, though the list no longer shows them: a doc that the design names with no code span can land in the code review, and the first review of a very small change still needs 200 words.
+
+### Leads
+
+The four leads of pass 4 stand in the debt log, D542 to D545. F56, D543, is corrected as said above.
+
+Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules
+
+Check command: python3 -I -B maintainer/check_tree.py, 11 checks, 0 failed, before the commit
+
+### Answers
+
+- Answer: base | 5781dae5ba69a0324458960d23a46d8151f586cc | keep | maintainer/test_context_capture.py, WidenedBudgetTest: the list of read messages stops before the 30th on a busy computer | 2026-12-24T05:36Z

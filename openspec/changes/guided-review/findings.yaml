@@ -174,6 +174,66 @@ passes:
   - ok
   - ok
   - ok
+- number: 4
+  kind: scoped
+  base: main
+  rules: openspec/verify.md
+  from: 766d25a9218ea01fb6084bd9e1c5a93ebbb3b5a9
+  to: 71c39bd90a1b2757fbd5bc58b0927743c14739de
+  at: '2026-12-23T19:45:53Z'
+  ran:
+  - verify_rules
+  - unasked
+  - smell
+  - code_review
+  - docs
+  - decisions
+  - openspec
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - 'openspec/verify.md is still the unedited template, identical to examples/verify.md:
+    its user-story check is commented out and it lists no repo rule, so no rule is
+    in effect; that gap is already open debt and is not recorded again. The commits
+    of this pass change neither the proposal nor the delta specs, so the coverage
+    of the six stories stands as pass 3 read it.'
+  - Read the patch since 766d25a9 against the six delta specs, the tasks, the Done
+    when lines and the interface sheet; no behaviour that none asks for. The one new
+    instruction, the list in REVIEW.md, The check, of the rules that the writer holds
+    its files against after exit 0, repeats rules that the same file already holds
+    and rests on task 6.1 and on the requirement The form of a guided review has a
+    file of its own. The rest rewords docs, one help line and two Fails when lines,
+    or is a record of the change.
+  - 1 new lead, on the third fix round, and no CWE Top 25 weakness in it; the smell
+    leads of passes 1 to 3 (F10 to F23, F35 to F38, F47 to F49) still stand, are in
+    the debt log and are not recorded again
+  - 'Project rules: i2c.yaml repo.rules.decision_records, repo.rules.release'
+  - Read the changed docs and every doc that names the guide check; guides that break
+    many of the rules listed as unchecked passed the check, as the text now says.
+  - The code, skill text and docs of the pass keep every decision, the four replaced
+    ones in their new form included; both leads are about the record of the decisions,
+    not the code.
+  - 'openspec-verify-change, scoped to the third fix round: 20 of 20 tasks done, no
+    CRITICAL and no WARNING issue; the round changes no behaviour, and its texts agree
+    with the guide check and the delta specs; F51 and F54 hold as fixed; 14 of the
+    rules that REVIEW.md now lists as outside the check were broken in a scratch guide
+    or message, and the check passed each; 1 suggestion, recorded as a lead.'
+  - one base failure recorded
+  - no finding
+  - no finding
+  - no finding
+  - no finding
+  - no finding
+  - no finding
+  - no finding
+  - no finding
 findings:
 - id: F1
   pass: 1
@@ -1331,3 +1391,106 @@ findings:
     they fail. A regression that one of them would catch could still pass the other,
     and a reader cannot tell from the line which fault each test guards against. Each
     test should name the fault that only it would catch.
+- id: F55
+  pass: 4
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Shotgun Surgery with Duplicated Code: the new list under "The rules
+    below have no line in the check" restates in eight bullets, from the sections
+    above it, each rule that `ship.py guide-check` does not read (as in "a `subgraph
+    Legend` with a box for each mark (the check only looks for the word `legend`)"),
+    so a new rule of the form, or a new fault in the check, forces an edit of this
+    list too, and nothing but reading keeps the list in step with the code.'
+  where: skills/owner-gate/REVIEW.md:113-122
+  introduced_by: 6c37e877
+  type: code
+  route: null
+  outcome: null
+  debt: D542
+  plain: The instructions for writing a review now hold a second list, which names
+    every rule that the automatic check does not cover. That list is the exact opposite
+    of what the check does, and it is kept by hand. When someone teaches the check
+    a new rule, or adds a rule to the instructions, they must remember to change this
+    list as well. If they forget, a writer trusts the list and a rule goes unchecked
+    by both the tool and the person.
+- id: F56
+  pass: 4
+  check: decisions
+  kind: lead
+  cites: null
+  why: The reprint replaces the decision on the interface of the review cut for the
+    owner's answer on F34, but the decision 'How does the review cut sort a file into
+    the code, test and docs patch?', which F50 names beside it, still says that only
+    repo.commands.test_files marks a test, with no entry under Changed in the build.
+  where: openspec/changes/guided-review/decisions.md:275
+  introduced_by: a0c81115
+  type: docs
+  route: null
+  outcome: null
+  debt: D543
+  plain: The owner agreed that the tool may also learn which files are tests from
+    patterns given on the command line. The list of decisions was then updated in
+    one place, where the options of the tool are described. The decision that says
+    how files are sorted still names only the project settings as the source, so the
+    list now gives two different answers. A reader who opens only that decision gets
+    the old rule, and a later check may report the tool as wrong again.
+- id: F57
+  pass: 4
+  check: decisions
+  kind: lead
+  cites: null
+  why: 'The four entries under Changed in the build say ''Decided by: agent'', while
+    the Why of each names an answer of the owner in a fix round as the reason for
+    the new text, so the line that tells whose decision it is does not show the owner''s
+    part.'
+  where: openspec/changes/guided-review/decisions.md:31
+  introduced_by: a0c81115
+  type: docs
+  route: null
+  outcome: null
+  debt: D544
+  plain: Four decisions of the plan were changed because the owner answered a question
+    about them. The list of decisions marks all four as made by the agent, and only
+    the longer explanation further down mentions the owner. That mark tells later
+    readers whether a choice belongs to the owner or can be changed by the agent alone.
+    Someone who reads only the mark could change something that the owner chose, without
+    asking.
+- id: F58
+  pass: 4
+  check: openspec
+  kind: lead
+  cites: null
+  why: The goals of design.md still say that a check proves the form of every guided
+    review before the send, and the seam map says that it catches each break of the
+    form, while the reference page and REVIEW.md now say that the check covers the
+    placement and only part of the form.
+  where: openspec/changes/guided-review/design.md:12
+  introduced_by: eb8d57ab
+  type: docs
+  route: null
+  outcome: null
+  debt: D545
+  plain: The design of this change says that an automatic check proves the whole form
+    of a review before it is sent. The check reads only part of the form, and the
+    user documentation was corrected to say so, but the design still makes the larger
+    promise. A reader who trusts the design may skip the rules that the writer must
+    check by hand.
+- id: F59
+  pass: 4
+  check: test
+  kind: finding
+  cites: 'Scenario: A widened budget reads every message'
+  why: The widened-budget end-event test fails on this change and on a clean main
+    alike, with the same assertion, so no record answers it.
+  where: maintainer/test_context_capture.py:981
+  introduced_by: null
+  type: test
+  route: owner
+  outcome: kept
+  debt: D546
+  plain: A test that reads a long run of messages fails. It expects the end of the
+    run to leave a note for each of the thirty messages, but the list of notes stops
+    early, so the test reports missing files. The same test fails the same way on
+    the main branch, so this change did not cause it, but no owner decision has been
+    recorded for it yet, so it still counts as a finding for this change.
