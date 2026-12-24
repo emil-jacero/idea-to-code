@@ -20,6 +20,8 @@
       "changed-decision"
     ],
     "reason": "Verify needed three fix rounds, and the answers of the owner in them replaced three decisions of the product and architecture design. The build report names one bug, fixed before its commit, and one stop that needed no answer. The suggestions of the four passes stand open in the debt log.",
-    "approved": []
+    "approved": [
+      "code"
+    ]
   }
 }
