@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.0](https://github.com/emil-jacero/idea-to-code/compare/v0.19.0...v0.20.0) (2026-12-24)
+
+
+### Features
+
+* **ship:** split the final review into code, tests and docs ([#77](https://github.com/emil-jacero/idea-to-code/issues/77)) ([308e468](https://github.com/emil-jacero/idea-to-code/commit/308e468245b42b9547e616fb03b547e751c46378))
+
 ## [0.19.0](https://github.com/emil-jacero/idea-to-code/compare/v0.18.0...v0.19.0) (2026-12-23)
 
 
